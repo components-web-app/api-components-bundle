@@ -1266,6 +1266,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.api_components.mercure.publishable_aware_hub.inner'),
                 new Reference(PublishableStatusChecker::class),
                 new Reference(IriConverterInterface::class),
+                new Reference(ApiResourceRouteFinder::class),
                 new Reference(CwaCollectorData::class),
             ]
         )
