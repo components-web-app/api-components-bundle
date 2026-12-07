@@ -22,6 +22,8 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class UploadAction
 {

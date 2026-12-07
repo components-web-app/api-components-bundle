@@ -15,7 +15,7 @@ use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
-class ConsoleOutputListener implements ResetInterface
+final class ConsoleOutputListener implements ResetInterface
 {
     /** @var list<OutputInterface> */
     private array $outputs = [];

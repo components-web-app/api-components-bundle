@@ -16,6 +16,9 @@ use League\Flysystem\Filesystem;
 use Symfony\Component\HttpFoundation\UrlHelper;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 
+/**
+ * @internal
+ */
 class ApiUrlGenerator implements UploadableUrlGeneratorInterface
 {
     public function __construct(private readonly IriConverterInterface $iriConverter, private readonly UrlHelper $urlHelper)

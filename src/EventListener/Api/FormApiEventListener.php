@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class FormApiEventListener
+final class FormApiEventListener
 {
     public function __construct(
         private readonly IriConverterInterface $iriConverter,

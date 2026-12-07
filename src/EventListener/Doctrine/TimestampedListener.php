@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class TimestampedListener
+final class TimestampedListener
 {
     private TimestampedAttributeReader $annotationReader;
 

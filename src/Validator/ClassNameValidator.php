@@ -17,6 +17,8 @@ use Symfony\Component\VarExporter\LazyObjectInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class ClassNameValidator
 {

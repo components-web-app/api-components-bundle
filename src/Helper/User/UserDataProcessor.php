@@ -22,6 +22,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 readonly class UserDataProcessor
 {

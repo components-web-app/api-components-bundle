@@ -21,7 +21,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class LayoutStateProvider implements ProviderInterface
+final class LayoutStateProvider implements ProviderInterface
 {
     public function __construct(
         private LayoutRepository $layoutRepository,

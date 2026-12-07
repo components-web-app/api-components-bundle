@@ -24,7 +24,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  *
  * @author Daniel West <daniel@silverback.is>
  */
-class UserStateProvider implements ProviderInterface
+final class UserStateProvider implements ProviderInterface
 {
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,

@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\EventListener\Doctrine;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\Event\PreFlushEventArgs;
 
-class SqlLiteForeignKeyEnabler
+final class SqlLiteForeignKeyEnabler
 {
     public function preFlush(PreFlushEventArgs $args): void
     {

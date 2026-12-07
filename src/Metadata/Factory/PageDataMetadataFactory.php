@@ -23,7 +23,7 @@ use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class PageDataMetadataFactory implements PageDataMetadataFactoryInterface
+final class PageDataMetadataFactory implements PageDataMetadataFactoryInterface
 {
     public function __construct(
         private readonly ManagerRegistry $registry,

@@ -19,6 +19,8 @@ use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 abstract class AttributeReader implements AttributeReaderInterface
 {

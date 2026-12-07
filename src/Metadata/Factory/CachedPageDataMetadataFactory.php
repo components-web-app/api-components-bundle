@@ -20,7 +20,7 @@ use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
  *
  * @description Based on API Platform CachedResourceMetadataFactory by Teoh Han Hui <teohhanhui@gmail.com>
  */
-class CachedPageDataMetadataFactory implements PageDataMetadataFactoryInterface
+final class CachedPageDataMetadataFactory implements PageDataMetadataFactoryInterface
 {
     use CachedTrait;
 

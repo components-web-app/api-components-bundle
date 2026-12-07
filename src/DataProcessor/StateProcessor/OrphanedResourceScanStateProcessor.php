@@ -20,7 +20,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * @implements ProcessorInterface<mixed, null>
  */
-class OrphanedResourceScanStateProcessor implements ProcessorInterface
+final class OrphanedResourceScanStateProcessor implements ProcessorInterface
 {
     public function __construct(
         private readonly ?MessageBusInterface $messageBus,

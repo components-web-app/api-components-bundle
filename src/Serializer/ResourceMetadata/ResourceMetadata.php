@@ -15,6 +15,9 @@ use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
+/**
+ * @internal
+ */
 class ResourceMetadata implements ResourceMetadataInterface
 {
     // for page data

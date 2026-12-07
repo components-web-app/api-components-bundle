@@ -18,7 +18,7 @@ use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 use Twig\Environment;
 
-class OrphanedResourcesChangedEmailFactory
+final class OrphanedResourcesChangedEmailFactory
 {
     public const string MESSAGE_ID_PREFIX = 'orc';
     public const string TEMPLATE = '@SilverbackApiComponents/emails/orphaned_resources_changed.html.twig';

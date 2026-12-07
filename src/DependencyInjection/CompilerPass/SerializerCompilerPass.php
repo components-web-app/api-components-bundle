@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Reference;
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>
  */
-class SerializerCompilerPass implements CompilerPassInterface
+final class SerializerCompilerPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {

@@ -31,6 +31,9 @@ use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\Validator\Constraint;
 
+/**
+ * @internal
+ */
 class OrphanedFileDetector
 {
     use ClassMetadataTrait;

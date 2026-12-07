@@ -23,7 +23,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'silverback:api-components:warm-http-cache', description: 'Requests the API responses server-side rendering fetches for the public routes, anonymously and with its headers, so the HTTP cache stores them under the same keys')]
-class WarmHttpCacheCommand extends Command
+final class WarmHttpCacheCommand extends Command
 {
     private const int SLOWEST = 5;
 

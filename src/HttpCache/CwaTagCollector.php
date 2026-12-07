@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ManifestIriFilter
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class CwaTagCollector implements TagCollectorInterface
+final class CwaTagCollector implements TagCollectorInterface
 {
     use ManifestIriFilterTrait;
 

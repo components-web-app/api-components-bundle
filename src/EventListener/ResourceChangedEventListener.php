@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\EventListener;
 use Silverback\ApiComponentsBundle\Event\ResourceChangedEvent;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 
-readonly class ResourceChangedEventListener
+final readonly class ResourceChangedEventListener
 {
     public function __construct(private iterable $resourceChangedPropagators)
     {

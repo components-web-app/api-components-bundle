@@ -19,7 +19,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 /**
  * @implements ProviderInterface<OrphanedFileReport>
  */
-class OrphanedFileReportStateProvider implements ProviderInterface
+final class OrphanedFileReportStateProvider implements ProviderInterface
 {
     public function __construct(private readonly OrphanedFileReportStore $store)
     {

@@ -13,6 +13,9 @@ namespace Silverback\ApiComponentsBundle\Serializer\ResourceMetadata;
 
 use Symfony\Component\Serializer\Attribute\Groups;
 
+/**
+ * @internal
+ */
 class ResourcePublishableMetadata
 {
     public function __construct(

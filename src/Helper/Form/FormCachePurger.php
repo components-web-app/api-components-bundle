@@ -19,6 +19,8 @@ use Symfony\Component\HttpKernel\CacheClearer\CacheClearerInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class FormCachePurger implements CacheClearerInterface
 {

@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class PasswordUpdateListener extends EntityPersistFormListener
+final class PasswordUpdateListener extends EntityPersistFormListener
 {
     public function __construct(private readonly UserDataProcessor $userDataProcessor)
     {

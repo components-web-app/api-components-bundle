@@ -24,6 +24,9 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Exception\InvalidArgumentException as MimeInvalidArgumentException;
 use Symfony\Component\Mime\Exception\RfcComplianceException;
 
+/**
+ * @internal
+ */
 class OrphanedResourceNotifier
 {
     /**

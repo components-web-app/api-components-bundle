@@ -16,6 +16,9 @@ use Doctrine\Persistence\ObjectManager;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
 use Silverback\ApiComponentsBundle\Entity\Core\OrphanedResourceReportRecord;
 
+/**
+ * @internal
+ */
 class OrphanedResourceReportStore
 {
     public function __construct(private readonly ManagerRegistry $registry)

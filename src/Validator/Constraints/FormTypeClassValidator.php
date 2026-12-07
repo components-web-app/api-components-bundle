@@ -19,7 +19,7 @@ use Symfony\Component\Validator\ConstraintValidator;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class FormTypeClassValidator extends ConstraintValidator
+final class FormTypeClassValidator extends ConstraintValidator
 {
     private iterable $formTypes;
 

@@ -26,7 +26,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class UserPasswordValidator extends ConstraintValidator
+final class UserPasswordValidator extends ConstraintValidator
 {
     use FindUserByUsernameTrait;
 

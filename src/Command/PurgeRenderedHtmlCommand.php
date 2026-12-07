@@ -19,7 +19,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'silverback:api-components:purge-rendered-html', description: 'Purges every page of rendered front-end HTML from the HTTP cache by its `cwa-html` tag')]
-class PurgeRenderedHtmlCommand extends Command
+final class PurgeRenderedHtmlCommand extends Command
 {
     public function __construct(private readonly ?HttpCachePurger $httpCachePurger)
     {

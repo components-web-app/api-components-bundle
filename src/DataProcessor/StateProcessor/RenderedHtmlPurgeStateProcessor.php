@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 /**
  * @implements ProcessorInterface<mixed, null>
  */
-class RenderedHtmlPurgeStateProcessor implements ProcessorInterface
+final class RenderedHtmlPurgeStateProcessor implements ProcessorInterface
 {
     public function __construct(private readonly ?HttpCachePurger $httpCachePurger)
     {

@@ -23,7 +23,7 @@ use Silverback\ApiComponentsBundle\Form\Type\User\PasswordUpdateType;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class FormStateProvider implements ProviderInterface
+final class FormStateProvider implements ProviderInterface
 {
     public function __construct(private readonly ProviderInterface $defaultProvider)
     {

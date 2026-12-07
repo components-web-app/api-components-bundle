@@ -25,7 +25,7 @@ use Silverback\ApiComponentsBundle\Utility\RouteSecurityPattern;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RouteExtension implements QueryCollectionExtensionInterface
+final class RouteExtension implements QueryCollectionExtensionInterface
 {
     private ?array $config;
     private ResourceAccessCheckerInterface $resourceAccessChecker;

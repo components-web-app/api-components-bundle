@@ -24,7 +24,7 @@ use Symfony\Component\Console\Output\OutputInterface;
     name: 'silverback:api-components:generate-fixtures',
     description: 'Walk the database and output an AbstractCwaScaffold-compatible PHP fixture class',
 )]
-class GenerateFixturesCommand extends Command
+final class GenerateFixturesCommand extends Command
 {
     private const string IDENTIFIER = '[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*';
 

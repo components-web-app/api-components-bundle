@@ -19,7 +19,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDeleter;
 /**
  * @implements ProcessorInterface<mixed, OrphanedFileDeletion>
  */
-class OrphanedFileDeletionStateProcessor implements ProcessorInterface
+final class OrphanedFileDeletionStateProcessor implements ProcessorInterface
 {
     public function __construct(private readonly OrphanedFileDeleter $deleter)
     {
