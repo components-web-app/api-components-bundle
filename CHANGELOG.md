@@ -37,6 +37,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- An embedded uploadable, publishable, page data or collection resource is always output with the bundle's own handling (`_metadata`, media objects), whatever its `id` and even when Doctrine has not loaded it yet ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- An application object whose typed `$id` is not set yet can be serialized ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
 
 ### Tooling
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))

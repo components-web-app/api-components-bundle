@@ -60,6 +60,7 @@ class MediaObjectFactory
     public function createMediaObjects(object $object): ?ArrayCollection
     {
         $collection = new ArrayCollection();
+        $this->getEntityManager($object)->initializeObject($object);
         $classMetadata = $this->getClassMetadata($object);
 
         $configuredProperties = $this->annotationReader->getConfiguredProperties($object, true);

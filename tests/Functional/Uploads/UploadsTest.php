@@ -14,6 +14,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadable;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadableChild;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadablePublicUrl;
@@ -37,6 +39,28 @@ final class UploadsTest extends FunctionalTestCase
     private const string STORED_SVG = '#^components/image-[0-9a-f]{8}\.svg$#';
 
     private const string STORED_PNG = '#^components/image-[0-9a-f]{8}\.png$#';
+
+    public function test_an_embedded_uploadable_is_output_as_an_uploadable_whatever_its_id(): void
+    {
+        $client = static::createClient();
+        $child = self::createUploadable(new DummyIntegerIdUploadableChild(1));
+        $child = static::getEntityManager()->find(DummyIntegerIdUploadableChild::class, $child->id);
+        $sameId = self::createUploadable(new DummyIntegerIdUploadable(1, $child));
+        $child = static::getEntityManager()->find(DummyIntegerIdUploadableChild::class, $child->id);
+        $anotherId = self::createUploadable(new DummyIntegerIdUploadable(2, $child));
+
+        foreach ([$sameId, $anotherId] as $parent) {
+            self::requestJsonLd($client, 'GET', self::iriOf($parent));
+
+            self::assertResponseStatusCodeSame(200);
+            self::assertJsonNodeExists('_metadata.mediaObjects.file[0].contentUrl');
+            self::assertJsonNodeNotExists('filename');
+            self::assertJsonNodeSame('child.@type', 'DummyIntegerIdUploadableChild');
+            self::assertJsonNodeNotExists('child.filename');
+            self::assertJsonNodeSame('child._metadata.persisted', true);
+            self::assertJsonNodeExists('child._metadata.mediaObjects.file[0].contentUrl');
+        }
+    }
 
     public static function base64Files(): iterable
     {

@@ -12,11 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
 
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Utility\ClassInfoTrait;
-use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
-use Symfony\Component\PropertyAccess\PropertyAccess;
-use Symfony\Component\PropertyAccess\PropertyAccessor;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -28,19 +26,17 @@ class CollectionNormalizer implements NormalizerInterface, NormalizerAwareInterf
 {
     use ClassInfoTrait;
     use NormalizerAwareTrait;
+    use ObjectStackTrait;
 
     private const ALREADY_CALLED = 'COLLECTION_NORMALIZER_ALREADY_CALLED';
 
-    private PropertyAccessor $propertyAccessor;
-
     public function __construct(private readonly ResourceMetadataProvider $resourceMetadataProvider)
     {
-        $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
 
     public function normalize($object, $format = null, array $context = []): float|array|\ArrayObject|bool|int|string|null
     {
-        $context[self::ALREADY_CALLED][] = $this->propertyAccessor->getValue($object, 'id');
+        $context = self::withObjectBeingNormalized($object, $context);
 
         $resourceMetadata = $this->resourceMetadataProvider->findResourceMetadata($object);
         $resourceMetadata->setCollection(true);
@@ -54,17 +50,7 @@ class CollectionNormalizer implements NormalizerInterface, NormalizerAwareInterf
             return false;
         }
 
-        if (!isset($context[self::ALREADY_CALLED])) {
-            $context[self::ALREADY_CALLED] = [];
-        }
-
-        try {
-            $id = $this->propertyAccessor->getValue($data, 'id');
-        } catch (NoSuchPropertyException $e) {
-            return false;
-        }
-
-        return !\in_array($id, $context[self::ALREADY_CALLED], true)
+        return !self::isBeingNormalized($data, $context)
             && $data instanceof Collection;
     }
 

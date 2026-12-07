@@ -41,8 +41,10 @@ class CollectionNormalizerTest extends TestCase
         $normalizer = new CollectionNormalizer(new ResourceMetadataProvider());
         $collection = $this->collection();
 
-        self::assertFalse($normalizer->supportsNormalization($collection, null, ['COLLECTION_NORMALIZER_ALREADY_CALLED' => [$collection->getId()]]));
-        self::assertTrue($normalizer->supportsNormalization($collection, null, ['COLLECTION_NORMALIZER_ALREADY_CALLED' => [$this->collection()->getId()]]));
+        self::assertFalse($normalizer->supportsNormalization($collection, null, ['COLLECTION_NORMALIZER_ALREADY_CALLED' => [spl_object_id($collection)]]));
+        $other = clone $collection;
+        self::assertEquals($collection->getId(), $other->getId());
+        self::assertTrue($normalizer->supportsNormalization($other, null, ['COLLECTION_NORMALIZER_ALREADY_CALLED' => [spl_object_id($collection)]]));
     }
 
     public function test_normalizing_a_collection_marks_its_metadata_and_is_not_supported_within_its_own_normalization(): void

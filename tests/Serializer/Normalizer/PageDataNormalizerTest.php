@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageDataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 class PageDataNormalizerTest extends TestCase
 {
@@ -71,9 +72,7 @@ class PageDataNormalizerTest extends TestCase
             public Page $page;
         };
 
-        $id = $pageData->getId();
-
-        $context = ['PAGE_DATA_NORMALIZER_ALREADY_CALLED' => [$id]];
+        $context = ['PAGE_DATA_NORMALIZER_ALREADY_CALLED' => [spl_object_id($pageData)]];
 
         $this->assertFalse($this->normalizer->supportsNormalization($pageData, null, $context));
     }
@@ -84,5 +83,21 @@ class PageDataNormalizerTest extends TestCase
         };
 
         $this->assertFalse($this->normalizer->supportsNormalization($objectWithoutId));
+    }
+
+    public function test_page_data_embedded_in_other_page_data_with_the_same_id_is_supported_within_its_normalization(): void
+    {
+        $pageData = new class extends AbstractPageData {
+            public Page $page;
+        };
+        $embedded = clone $pageData;
+        $inner = $this->createStub(NormalizerInterface::class);
+        $inner->method('normalize')->willReturnCallback(fn (object $object, ?string $format, array $context): array => [
+            $this->normalizer->supportsNormalization($pageData, $format, $context),
+            $this->normalizer->supportsNormalization($embedded, $format, $context),
+        ]);
+        $this->normalizer->setNormalizer($inner);
+
+        $this->assertSame([false, true], $this->normalizer->normalize($pageData));
     }
 }
