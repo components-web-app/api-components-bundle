@@ -12,9 +12,14 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
 
 use ApiPlatform\Test\Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\Route\RouteSiteTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
@@ -22,7 +27,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
 
 final class DynamicPageTest extends FunctionalTestCase
 {
@@ -30,7 +34,7 @@ final class DynamicPageTest extends FunctionalTestCase
     use AuthenticationTrait;
     use CacheTagsTrait;
     use JsonTrait;
-    use SiteTrait;
+    use RouteSiteTrait;
 
     private const string DUMMY_COMPONENT_IRI = '/\/component\/dummy_components\/[a-z0-9\-]+/';
 
@@ -116,6 +120,136 @@ final class DynamicPageTest extends FunctionalTestCase
         self::assertContains('path', self::getClient()->getResponse()->getVary());
     }
 
+    /**
+     * @return iterable<string, array{string, ?string, string}>
+     */
+    public static function hiddenPaths(): iterable
+    {
+        yield 'the path of a draft route' => ['/hidden', null, 'path'];
+        yield 'the path of a scheduled route' => ['/hidden', '+60 seconds', 'path'];
+        yield 'the path of a route restricted by route_security' => ['/user-area/hidden', '-1 day', 'path'];
+        yield 'the id of a draft route' => ['/hidden', null, 'routeId'];
+        yield 'the iri of page data whose route is a draft' => ['/hidden', null, 'pageDataIri'];
+        yield 'the iri of page data whose route is scheduled' => ['/hidden', '+60 seconds', 'pageDataIri'];
+    }
+
+    #[DataProvider('hiddenPaths')]
+    public function test_a_path_the_caller_may_not_read_gives_the_response_of_a_path_which_does_not_exist(string $path, ?string $liveAt, string $headerKind): void
+    {
+        $client = static::createClient();
+        $created = self::createPageDataWithRoute($path);
+        self::setRouteLiveAt($path, null === $liveAt ? null : new \DateTimeImmutable($liveAt));
+        $position = self::iriOf($created['position']);
+        $header = match ($headerKind) {
+            'path' => $path,
+            'routeId' => (string) $created['route']?->getId(),
+            'pageDataIri' => self::iriOf($created['pageData']),
+        };
+
+        self::assertSame(self::anonymousResponse($client, $position, '/does-not-exist'), self::anonymousResponse($client, $position, $header));
+        self::assertResponseStatusCodeSame(200);
+        self::assertArrayNotHasKey('component', self::lastJson());
+        self::assertResponseHeaderSame('cache-control', 'no-store, private');
+
+        self::loginAsAdmin($client);
+        self::requestJsonLd($client, 'GET', $position, headers: ['path' => $header]);
+        self::assertJsonNodeSame('component', self::iriOf($created['component']));
+    }
+
+    public function test_the_iri_of_a_route_resolves_no_page_data_whether_or_not_the_route_exists(): void
+    {
+        $client = static::createClient();
+        $position = self::iriOf(self::createPageDataWithRoute('/hidden')['position']);
+        self::setRouteLiveAt('/hidden', null);
+
+        self::assertSame(self::anonymousResponse($client, $position, '/_/routes//does-not-exist'), self::anonymousResponse($client, $position, '/_/routes//hidden'));
+    }
+
+    public function test_a_path_below_a_draft_parent_resolves_only_once_the_parent_is_live(): void
+    {
+        $client = static::createClient();
+        $created = self::createPageDataWithRoute('/parent/child');
+        $parentPage = self::createRouteWithPage('/parent')->getPage();
+        $manager = self::getEntityManager();
+        $manager->find(PageDataWithComponent::class, $created['pageData']->getId())->setParentPage($manager->find(Page::class, $parentPage->getId()));
+        $manager->flush();
+        $position = self::iriOf($created['position']);
+
+        self::setRouteLiveAt('/parent', null);
+        self::assertSame(self::anonymousResponse($client, $position, '/does-not-exist'), self::anonymousResponse($client, $position, '/parent/child'));
+
+        self::setRouteLiveAt('/parent', new \DateTimeImmutable('-1 day'));
+        self::requestJsonLd($client, 'GET', $position, headers: ['path' => '/parent/child']);
+        self::assertJsonNodeSame('component', self::iriOf($created['component']));
+    }
+
+    public function test_the_iri_of_page_data_with_no_route_resolves_only_when_it_is_reachable_without_one(): void
+    {
+        $client = static::createClient();
+        $created = self::createPageDataWithRoute(null);
+        $position = self::iriOf($created['position']);
+        $pageData = self::iriOf($created['pageData']);
+
+        self::assertSame(self::anonymousResponse($client, $position, '/does-not-exist'), self::anonymousResponse($client, $position, $pageData));
+
+        self::markReachableWithoutRoute($created['pageData']);
+        self::requestJsonLd($client, 'GET', $position, headers: ['path' => $pageData]);
+        self::assertJsonNodeSame('component', self::iriOf($created['component']));
+        self::assertStringNotContainsString('no-store', (string) self::getClient()->getResponse()->headers->get('cache-control'));
+    }
+
+    public function test_a_dynamic_position_resolved_by_a_live_path_is_publicly_cacheable_until_its_route_is_written(): void
+    {
+        $client = static::createClient();
+        $created = self::createPageDataWithRoute('/page-data');
+        $plainRoute = self::iriOf(self::createRouteWithPage('/plain'));
+        $route = self::iriOf(self::routeAt('/page-data'));
+
+        foreach (['/page-data' => $route, self::iriOf($created['pageData']) => $route, '/plain' => $plainRoute] as $path => $routeIri) {
+            self::requestJsonLd($client, 'GET', self::iriOf($created['position']), headers: ['path' => $path]);
+
+            self::assertResponseStatusCodeSame(200);
+            self::assertStringContainsString('public', (string) self::getClient()->getResponse()->headers->get('cache-control'));
+            self::assertResponseHasCacheTag($routeIri);
+        }
+
+        self::loginAsAdmin($client);
+        self::requestJsonLd($client, 'PATCH', $route, '{"liveAt": null}');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCacheTagPurged($route);
+    }
+
+    public function test_resolving_a_path_costs_the_same_queries_however_many_positions_and_page_data_the_template_has(): void
+    {
+        $client = static::createClient();
+        $created = self::createPageDataWithRoute('/page-data');
+        $position = self::iriOf($created['position']);
+        $countQueries = static function () use ($client, $position): int {
+            self::rebootKernel();
+            QueryCountingMiddleware::reset();
+            self::requestJsonLd($client, 'GET', $position, headers: ['path' => '/page-data']);
+
+            return QueryCountingMiddleware::count();
+        };
+        $before = $countQueries();
+
+        foreach (range(1, 5) as $number) {
+            $manager = self::getEntityManager();
+            $added = new ComponentPosition();
+            $added->pageDataProperty = 'component';
+            $added->pageDataClass = PageDataWithComponent::class;
+            $added->componentGroup = $manager->find(ComponentGroup::class, $created['group']->getId());
+            $added->sortValue = $number;
+            $pageData = new PageDataWithComponent();
+            $pageData->page = $manager->find(Page::class, $created['page']->getId());
+            self::persistAndFlush($added, $pageData, self::newRoute('/page-data-' . $number)->setPageData($pageData));
+        }
+
+        self::assertGreaterThan(0, $before);
+        self::assertSame($before, $countQueries());
+    }
+
     public function test_when_a_dynamic_component_is_deleted_related_component_positions_should_be_purged_from_the_cache(): void
     {
         $client = self::adminClient();
@@ -154,6 +288,30 @@ final class DynamicPageTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertResourceExists(self::iriOf($created['position']));
         self::assertCacheTagPurged(self::iriOf($created['position']));
+    }
+
+    public function test_two_page_data_resources_changed_in_one_flush_purge_the_dynamic_positions_of_every_changed_property(): void
+    {
+        $created = self::createPageDataWithRoute('/page-data');
+        $otherPosition = new ComponentPosition();
+        $otherPosition->pageDataProperty = 'publishableComponent';
+        $otherPosition->pageDataClass = PageDataWithComponent::class;
+        $otherPosition->componentGroup = self::getEntityManager()->find(ComponentGroup::class, $created['group']->getId());
+        $otherPosition->sortValue = 1;
+        $otherPageData = new PageDataWithComponent();
+        $otherPageData->page = self::getEntityManager()->find(Page::class, $created['page']->getId());
+        $otherPageData->publishableComponent = new DummyPublishableComponent();
+        self::persistAndFlush($otherPageData->publishableComponent, $otherPosition, $otherPageData);
+
+        $collector = self::traceOutsideAnHttpRequest(static function () use ($created, $otherPageData): void {
+            $manager = self::getEntityManager();
+            $manager->find(PageDataWithComponent::class, $created['pageData']->getId())->component = null;
+            $manager->find(PageDataWithComponent::class, $otherPageData->getId())->publishableComponent = null;
+            $manager->flush();
+        });
+
+        self::assertCacheTagPurged(self::iriOf($created['position']), $collector);
+        self::assertCacheTagPurged(self::iriOf($otherPosition), $collector);
     }
 
     public function test_a_static_position_names_its_component_as_the_static_component_and_does_not_vary_on_the_path_header(): void
@@ -220,6 +378,22 @@ final class DynamicPageTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertNull(self::lastJson()['component'] ?? null);
+    }
+
+    /**
+     * @return array{int, array<mixed>, array<string, list<string|null>>}
+     */
+    private static function anonymousResponse(Client $client, string $iri, string $path): array
+    {
+        self::requestJsonLd($client, 'GET', $iri, headers: ['path' => $path]);
+        $response = self::getClient()->getResponse();
+        $body = self::lastJson();
+        self::assertSame($path, $body['_metadata']['pageDataPath'] ?? null);
+        unset($body['_metadata']['pageDataPath'], $body['_metadata']['@id']);
+        $headers = $response->headers->all();
+        unset($headers['date'], $headers['etag'], $headers['x-debug-token'], $headers['x-previous-debug-token']);
+
+        return [$response->getStatusCode(), $body, $headers];
     }
 
     private static function adminClient(): Client
