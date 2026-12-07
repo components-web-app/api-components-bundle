@@ -19,10 +19,12 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Entity\Core\Route as CwaRoute;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
@@ -258,6 +260,104 @@ class MercureAuthorizationTest extends TestCase
         self::assertSame([['match' => 'http://example.com/_/realtime\\?', 'match_type' => 'urlpattern']], $payload['authorization_details'][0]['topics']);
     }
 
+    #[DataProvider('importPrefixes')]
+    public function test_an_admins_grants_match_the_draft_topic_of_a_route_at_any_depth(string $importPrefix): void
+    {
+        $topics = $this->createRouteAuthorization($importPrefix, true)->getSubscribeTopics();
+
+        self::assertSame(
+            [
+                'http://example.com' . $importPrefix . '/_/routes/:id\\?',
+                'http://example.com' . $importPrefix . '/_/routes/:id\\?draft=1',
+                'http://example.com' . $importPrefix . '/_/routes//*\\?draft=1',
+            ],
+            $topics,
+        );
+        foreach (['/', '/blog', '/blog/article'] as $path) {
+            self::assertTrue(self::isGranted($topics, 'http://example.com' . $importPrefix . '/_/routes/' . $path . '?draft=1'), $path);
+        }
+    }
+
+    #[DataProvider('importPrefixes')]
+    public function test_the_route_path_grant_matches_no_other_topic(string $importPrefix): void
+    {
+        $topics = $this->createRouteAuthorization($importPrefix, true)->getSubscribeTopics();
+        $grant = [end($topics)];
+        $api = 'http://example.com' . $importPrefix;
+
+        self::assertTrue(self::isGranted($grant, $api . '/_/routes//blog?draft=1'));
+        foreach ([
+            $api . '/_/routes//blog',
+            $api . '/_/routes//blog?draft=10',
+            $api . '/_/routes//blog?draft=1&x=1',
+            $api . '/_/routes//blog?x=1&draft=1',
+            $api . '/_/routes?draft=1',
+            $api . '/_/routes/blog?draft=1',
+            $api . '/_/routes_other//blog?draft=1',
+            $api . '/_/pages/1?draft=1',
+            $api . '/_/pages//routes//blog?draft=1',
+            $api . '/component/links/1?draft=1',
+            $api . '/_/realtime',
+            $api . '/_/realtime?draft=1',
+            'http://example.com/other' . $importPrefix . '/_/routes//blog?draft=1',
+            'http://example.org' . $importPrefix . '/_/routes//blog?draft=1',
+            'https://example.com' . $importPrefix . '/_/routes//blog?draft=1',
+        ] as $topic) {
+            self::assertFalse(self::isGranted($grant, $topic), $topic);
+        }
+    }
+
+    #[DataProvider('importPrefixes')]
+    public function test_a_caller_who_is_not_an_admin_is_granted_no_topic_of_a_route_path(string $importPrefix): void
+    {
+        $topics = $this->createRouteAuthorization($importPrefix, false)->getSubscribeTopics();
+
+        self::assertSame(['http://example.com' . $importPrefix . '/_/routes/:id\\?'], $topics);
+        foreach (['/', '/blog', '/blog/article'] as $path) {
+            self::assertFalse(self::isGranted($topics, 'http://example.com' . $importPrefix . '/_/routes/' . $path . '?draft=1'), $path);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function importPrefixes(): iterable
+    {
+        yield 'no import prefix' => [''];
+        yield 'imported under /_api' => ['/_api'];
+    }
+
+    public function test_the_route_path_grant_is_decided_by_the_publishable_permission_of_the_route_class(): void
+    {
+        $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
+        $publishableStatusChecker->method('isGranted')->willReturnCallback(static fn (string|object $class): bool => CwaRoute::class !== $class);
+        $authorization = $this->createAuthorization(
+            [
+                Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: true)],
+                CwaRoute::class => [self::routeOperation()],
+            ],
+            ['layout_get' => '/layouts/{id}', 'route_get' => '/_/routes/{id}.{_format}'],
+            publishableStatusChecker: $publishableStatusChecker,
+        );
+
+        self::assertSame(['http://example.com/layouts/:id\\?', 'http://example.com/layouts/:id\\?draft=1', 'http://example.com/_/routes/:id\\?'], $authorization->getSubscribeTopics());
+    }
+
+    public function test_secure_subscriptions_hiding_the_route_resource_leaves_out_the_route_path_grant(): void
+    {
+        self::assertSame([], $this->createRouteAuthorization('', true, true, false)->getSubscribeTopics());
+    }
+
+    public function test_secure_subscriptions_allowing_the_route_resource_keeps_the_route_path_grant(): void
+    {
+        self::assertContains('http://example.com/_/routes//*\\?draft=1', $this->createRouteAuthorization('', true, true, true)->getSubscribeTopics());
+    }
+
+    public function test_without_secure_subscriptions_the_route_operations_security_does_not_decide_the_route_path_grant(): void
+    {
+        self::assertContains('http://example.com/_/routes//*\\?draft=1', $this->createRouteAuthorization('', true, false, false)->getSubscribeTopics());
+    }
+
     public function test_the_cookie_and_its_token_expire_after_the_refresh_token_ttl(): void
     {
         $authorization = $this->createAuthorization(
@@ -396,6 +496,42 @@ class MercureAuthorizationTest extends TestCase
         return $logger;
     }
 
+    private function createRouteAuthorization(string $importPrefix, bool $draftsGranted, bool $secureSubscriptions = false, bool $operationGranted = true): MercureAuthorization
+    {
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturn($operationGranted);
+
+        return $this->createAuthorization(
+            [CwaRoute::class => [self::routeOperation()]],
+            ['route_get' => $importPrefix . '/_/routes/{id}.{_format}'],
+            $draftsGranted,
+            authorizationChecker: $checker,
+            realtimeEnabled: false,
+            secureSubscriptions: $secureSubscriptions,
+        );
+    }
+
+    private static function routeOperation(): Get
+    {
+        return new Get(uriTemplate: '/routes/{id}{._format}', class: CwaRoute::class, name: 'route_get', routePrefix: '/_', security: "is_granted('ROLE_ROUTES')", mercure: true);
+    }
+
+    /**
+     * @param list<string> $patterns
+     */
+    private static function isGranted(array $patterns, string $topic): bool
+    {
+        foreach ($patterns as $pattern) {
+            [$url, $query] = explode('\\?', $pattern);
+            $expression = strtr(preg_quote($url), ['\\:id' => '[^/]+', '\\*' => '.*']) . ('' === $query ? '' : '\\?' . preg_quote($query));
+            if (1 === preg_match('{\A' . $expression . '\z}', $topic)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function realtimeOperation(): Post
     {
         return new Post(uriTemplate: '/realtime', class: RealtimeEvent::class, name: RealtimeEvent::OPERATION_NAME, routePrefix: '/_', security: RealtimeEvent::SECURITY);
@@ -419,6 +555,7 @@ class MercureAuthorizationTest extends TestCase
         string $requestHost = 'example.com',
         ?TokenFactoryInterface $tokenFactory = null,
         ?LoggerInterface $logger = null,
+        bool $secureSubscriptions = false,
     ): MercureAuthorization {
         if (null === $resourceNames) {
             $resourceNames = $this->createStub(ResourceNameCollectionFactoryInterface::class);
@@ -428,7 +565,7 @@ class MercureAuthorizationTest extends TestCase
         $metadata = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $metadata->method('create')->willReturnCallback(static fn (string $resourceClass): ResourceMetadataCollection => new ResourceMetadataCollection(
             $resourceClass,
-            $operations[$resourceClass] ? [new ApiResource(operations: $operations[$resourceClass])] : [],
+            ($operations[$resourceClass] ?? []) ? [new ApiResource(operations: $operations[$resourceClass])] : [],
         ));
 
         $routeCollection = new RouteCollection();
@@ -465,7 +602,7 @@ class MercureAuthorizationTest extends TestCase
             $cookieLifetime,
             $cookieSameSite,
             null,
-            false,
+            $secureSubscriptions,
             $realtimeEnabled ?? true,
             $logger,
         );

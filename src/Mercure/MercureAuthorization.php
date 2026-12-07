@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
 use Silverback\ApiComponentsBundle\Utility\MercureCookieDomain;
@@ -107,6 +108,10 @@ class MercureAuthorization
 
         $topics = array_merge([], ...$subscribeIris);
 
+        if (null !== $routePathTopic = $this->getRoutePathDraftTopic()) {
+            $topics[] = $routePathTopic;
+        }
+
         if ($this->realtimeEnabled && $this->isRealtimeGranted()) {
             $topics[] = $this->getRealtimeTopic() . self::EMPTY_QUERY;
         }
@@ -153,6 +158,16 @@ class MercureAuthorization
         }
 
         return $subscribeIris;
+    }
+
+    private function getRoutePathDraftTopic(): ?string
+    {
+        $operation = $this->getMercureResourceOperation(Route::class);
+        if (!$operation || ($this->secureSubscriptions && !$this->isOperationAccessible($operation)) || !$this->publishableStatusChecker->isGranted(Route::class)) {
+            return null;
+        }
+
+        return $this->buildAbsoluteUrl() . preg_replace('/:id$/', '/*', $this->getOperationUrlPattern($operation)) . self::DRAFT_QUERY;
     }
 
     private function getOperationUrlPattern(HttpOperation $operation): string
