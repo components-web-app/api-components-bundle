@@ -43,6 +43,9 @@ final class InvalidUuidTest extends FunctionalTestCase
         yield 'a layout' => ['/_/layouts/not-a-uuid'];
         yield 'a component group' => ['/_/component_groups/not-a-uuid'];
         yield 'a media object download' => ['/component/dummy_uploadables/not-a-uuid/download/file'];
+        yield 'a resource manifest' => ['/_/resource_manifest/not-a-uuid'];
+        yield 'a resource manifest with the literal {id} from the API docs' => ['/_/resource_manifest/%7Bid%7D'];
+        yield 'a resource manifest of a page data iri' => ['/_/resource_manifest/page_data/page_datas/not-a-uuid'];
         yield 'the literal {id} from the API docs' => ['/_/pages/%7Bid%7D'];
     }
 

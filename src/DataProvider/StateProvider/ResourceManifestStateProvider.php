@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
@@ -40,6 +41,8 @@ class ResourceManifestStateProvider implements ProviderInterface
 
         if (str_starts_with($id, '/')) {
             $entity = $this->routeRepository->findOneByIdOrPath($id);
+        } elseif (!Uuid::isValid($id)) {
+            return null;
         } else {
             $entity = $this->entityManager->find(Page::class, $id)
                 ?? $this->entityManager->find(AbstractPageData::class, $id);
