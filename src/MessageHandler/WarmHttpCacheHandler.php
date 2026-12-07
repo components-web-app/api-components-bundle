@@ -32,8 +32,20 @@ final readonly class WarmHttpCacheHandler
     ) {
     }
 
+    public static function isBaseUrl(string $value): bool
+    {
+        return 1 === preg_match('{\Ahttps?://[^/]}i', $value);
+    }
+
     public function __invoke(WarmHttpCacheMessage $message): ?HttpCacheWarmResult
     {
+        $invalidOptions = $this->findInvalidOptions();
+        if ([] !== $invalidOptions) {
+            $this->logger?->error(\sprintf('The HTTP cache was not warmed after the flush: http_cache.warm_after_flush has an invalid value for %s', implode(', ', $invalidOptions)));
+
+            return null;
+        }
+
         if (!$this->httpCacheWarmer->canDecode($message->acceptEncoding)) {
             $this->logger?->error(\sprintf('The HTTP cache was not warmed with Accept-Encoding %s after the flush: the brotli PHP extension is not installed, so the warm could not follow a route to its manifest and components', $message->acceptEncoding));
 
@@ -62,5 +74,20 @@ final readonly class WarmHttpCacheHandler
         ));
 
         return $result;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function findInvalidOptions(): array
+    {
+        return array_keys(array_filter([
+            'base_url' => !self::isBaseUrl($this->baseUrl),
+            'max_time' => $this->maxTime <= 0,
+            'concurrency' => $this->concurrency < 1,
+            'timeout' => $this->timeout <= 0,
+            'limit' => null !== $this->limit && $this->limit < 1,
+            'requests_per_connection' => null !== $this->requestsPerConnection && $this->requestsPerConnection < 1,
+        ]));
     }
 }

@@ -15,6 +15,7 @@ use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmResult;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
+use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -59,7 +60,7 @@ class WarmHttpCacheCommand extends Command
         $acceptEncoding = 'none' === strtolower($acceptEncoding) ? null : $acceptEncoding;
 
         $errors = [];
-        if (!preg_match('{\Ahttps?://[^/]}i', $baseUrl)) {
+        if (!WarmHttpCacheHandler::isBaseUrl($baseUrl)) {
             $errors[] = '--base-url must be an http or https URL';
         }
         foreach ($paths as $path) {

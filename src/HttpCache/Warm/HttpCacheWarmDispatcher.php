@@ -23,11 +23,16 @@ final readonly class HttpCacheWarmDispatcher
     public function __construct(
         private ?MessageBusInterface $messageBus,
         private ?LoggerInterface $logger = null,
+        private bool $enabled = true,
     ) {
     }
 
     public function dispatch(): void
     {
+        if (!$this->enabled) {
+            return;
+        }
+
         if (null === $this->messageBus) {
             $this->logger?->warning('http_cache.warm_after_flush is enabled but no message bus is configured, so the HTTP cache was not warmed after the flush');
 

@@ -58,6 +58,16 @@ class UploadableCacheControlTest extends TestCase
         self::assertNull($cacheControl->forImagine($field));
     }
 
+    public function test_a_blank_bundle_value_from_the_environment_sets_nothing(): void
+    {
+        $field = new UploadableField(adapter: 'gcs');
+        $cacheControl = $this->cacheControl('', ' ');
+
+        self::assertNull($cacheControl->forOriginal($field));
+        self::assertNull($cacheControl->forImagine($field));
+        self::assertNull($cacheControl->forVariantOf('photo.png'));
+    }
+
     public function test_a_field_override_applies_when_the_bundle_sets_nothing(): void
     {
         $cacheControl = $this->cacheControl(null, null);

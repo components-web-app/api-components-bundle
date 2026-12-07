@@ -32,6 +32,10 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $this->registry = $registry;
         $this->ttl = $ttl;
 
+        if ($ttl < 1) {
+            throw new \InvalidArgumentException(\sprintf('silverback_api_components.refresh_token.ttl must be at least 1 second, got %d.', $ttl));
+        }
+
         if (!isset($options['class'])) {
             throw new \InvalidArgumentException('You must specify silverback_api_components.refresh.token.options.class option.');
         }

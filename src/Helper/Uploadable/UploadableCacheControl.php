@@ -23,12 +23,16 @@ final class UploadableCacheControl implements ResetInterface
      * @var array<string, ?string>
      */
     private array $variantSources = [];
+    private readonly ?string $original;
+    private readonly ?string $imagine;
 
     public function __construct(
         private readonly FilesystemFactory $filesystemFactory,
-        private readonly ?string $original,
-        private readonly ?string $imagine,
+        ?string $original,
+        ?string $imagine,
     ) {
+        $this->original = '' === trim((string) $original) ? null : $original;
+        $this->imagine = '' === trim((string) $imagine) ? null : $imagine;
     }
 
     public function forOriginal(UploadableField $field): ?string
