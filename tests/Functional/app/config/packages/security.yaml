@@ -44,6 +44,7 @@ security:
         - { path: ^/token/refresh, roles: PUBLIC_ACCESS }
         # For a specific tests to ensure anonymous users can use publishable
         - { path: ^/component/dummy_publishable_components, roles: PUBLIC_ACCESS, methods: [POST] }
+        - { path: ^/public_dummy_relation_holders, roles: PUBLIC_ACCESS, methods: [POST] }
         # The 2 options below prevents anonymous users from making changes to your API resources while allowing form submissions and password resets
         - { path: ^/component/forms/(.*)/submit, roles: PUBLIC_ACCESS, methods: [POST, PATCH] }
         - { path: ^/, roles: IS_AUTHENTICATED_FULLY, methods: [POST, PUT, PATCH, DELETE] }
