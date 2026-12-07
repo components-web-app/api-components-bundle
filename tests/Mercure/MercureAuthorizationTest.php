@@ -157,6 +157,25 @@ class MercureAuthorizationTest extends TestCase
         );
     }
 
+    public function test_the_whole_cookie_of_an_admin_is_under_the_browser_limit_with_60_resources_and_a_long_host_name(): void
+    {
+        $host = 'a-long-review-app-name-for-a-feature-branch.staging.components-web-app.example.com';
+        $operations = [RealtimeEvent::class => [self::realtimeOperation()]];
+        $routes = [RealtimeEvent::OPERATION_NAME => '/_api/_/realtime.{_format}'];
+        foreach (['_' => 6, 'page_data' => 14, 'component' => 40] as $prefix => $count) {
+            for ($i = 1; $i <= $count; ++$i) {
+                $name = \sprintf('%s_resource_number_%d', $prefix, $i);
+                $operations[$name] = [new Get(uriTemplate: '/' . $name . '/{id}{._format}', class: $name, name: $name, routePrefix: '/' . $prefix, mercure: true)];
+                $routes[$name] = \sprintf('/_api/%s/%s/{id}.{_format}', $prefix, $name);
+            }
+        }
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturn(true);
+        $authorization = $this->createAuthorization($operations, $routes, true, hubHost: $host, authorizationChecker: $checker, requestHost: $host, requestContext: new RequestContext(host: $host, scheme: 'https'));
+
+        self::assertLessThan(4096, \strlen((string) $authorization->getAuthorizationCookie()));
+    }
+
     public function test_the_realtime_topic_is_the_absolute_url_of_the_realtime_operations_route(): void
     {
         $authorization = $this->createAuthorization(
@@ -419,6 +438,7 @@ class MercureAuthorizationTest extends TestCase
         string $requestHost = 'example.com',
         ?TokenFactoryInterface $tokenFactory = null,
         ?LoggerInterface $logger = null,
+        ?RequestContext $requestContext = null,
     ): MercureAuthorization {
         if (null === $resourceNames) {
             $resourceNames = $this->createStub(ResourceNameCollectionFactoryInterface::class);
@@ -456,7 +476,7 @@ class MercureAuthorizationTest extends TestCase
             $resourceNames,
             $metadata,
             $publishableStatusChecker,
-            new RequestContext(host: 'example.com'),
+            $requestContext ?? new RequestContext(host: 'example.com'),
             new Authorization($hubRegistry),
             $hubRegistry,
             $requestStack,
