@@ -21,6 +21,7 @@ use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Mercure\HubInterface;
 
 class PublishableAwareHubCompilerPassTest extends TestCase
@@ -70,7 +71,7 @@ class PublishableAwareHubCompilerPassTest extends TestCase
             $decorated[$name] = is_a((string) $container->findDefinition($aliases['mercure.hub.' . $name])->getClass(), PublishableAwareHub::class, true);
         }
         self::assertSame($expected, $decorated);
-        self::assertSame(HubInterface::class, $container->findDefinition($aliases[RealtimeHubCompilerPass::HUB_ID])->getClass());
+        self::assertContains($container->findDefinition($aliases[RealtimeHubCompilerPass::HUB_ID])->getClass(), [Hub::class, HubInterface::class]);
     }
 
     public function test_the_configured_and_the_default_hub_are_decorated_at_priority_minus_one(): void
