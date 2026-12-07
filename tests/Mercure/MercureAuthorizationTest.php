@@ -19,17 +19,27 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
+use Silverback\ApiComponentsBundle\Entity\Component\Form;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route as CwaRoute;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithValidation;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\ExpressionLanguage\SyntaxError;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -53,6 +63,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
 class MercureAuthorizationTest extends TestCase
 {
     private const array SITE = ['layouts' => '_', 'pages' => '_', 'links' => 'component', 'html_contents' => 'component', 'secrets' => 'component'];
+    private const array SITE_CLASSES = ['layouts' => Layout::class, 'pages' => Page::class, 'links' => DummyPublishableComponent::class, 'html_contents' => Collection::class, 'secrets' => Form::class];
 
     public function test_a_resource_with_no_operation_is_left_out_of_the_subscribe_topics(): void
     {
@@ -169,7 +180,7 @@ class MercureAuthorizationTest extends TestCase
         foreach (['_' => 5, 'page_data' => 14, 'component' => 40] as $prefix => $count) {
             for ($i = 1; $i <= $count; ++$i) {
                 $name = \sprintf('%s_resource_number_%d', $prefix, $i);
-                $operations[$name] = [new Get(uriTemplate: '/' . $name . '/{id}{._format}', class: $name, name: $name, routePrefix: '/' . $prefix, mercure: true)];
+                $operations[$name] = [new Get(uriTemplate: '/' . $name . '/{id}{._format}', class: Layout::class, name: $name, routePrefix: '/' . $prefix, mercure: true)];
                 $routes[$name] = \sprintf('/_api/%s/%s/{id}.{_format}', $prefix, $name);
             }
         }
@@ -236,15 +247,85 @@ class MercureAuthorizationTest extends TestCase
     {
         $authorization = $this->createAuthorization(
             [
-                'layouts' => [new Get(class: 'layouts', name: 'layouts', mercure: true)],
-                'lines' => [new Get(class: 'lines', name: 'lines', mercure: true)],
-                'pages' => [new Get(class: 'pages', name: 'pages', mercure: true)],
+                'layouts' => [new Get(class: Layout::class, name: 'layouts', mercure: true)],
+                'lines' => [new Get(class: DummyPublishableComponent::class, name: 'lines', mercure: true)],
+                'pages' => [new Get(class: Page::class, name: 'pages', mercure: true)],
             ],
             ['layouts' => '/_/layouts/{id}', 'lines' => '/orders/{order}/lines/{id}', 'pages' => '/_/pages/{id}'],
             true,
         );
 
         self::assertSame(['http://example.com/_/(layouts|pages)/:id\\?{draft=1}?', 'http://example.com/orders/:order/lines/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
+    }
+
+    /**
+     * @return iterable<string, array{class-string, bool}>
+     */
+    public static function resourceClasses(): iterable
+    {
+        yield 'a layout' => [Layout::class, true];
+        yield 'a page' => [Page::class, true];
+        yield 'a route' => [CwaRoute::class, true];
+        yield 'a component' => [Form::class, true];
+        yield 'page data' => [PageDataWithComponent::class, true];
+        yield 'a site config parameter' => [SiteConfigParameter::class, true];
+        yield 'a publishable class that is not a component' => [DummyPublishableWithValidation::class, true];
+        yield 'a user' => [User::class, false];
+        yield 'any other application class' => [DummyTimestamped::class, false];
+    }
+
+    /**
+     * @param class-string $resourceClass
+     */
+    #[DataProvider('resourceClasses')]
+    public function test_the_publishable_permission_grants_the_draft_topic_of_cms_resources_alone(string $resourceClass, bool $granted): void
+    {
+        $authorization = $this->createAuthorization(
+            [$resourceClass => [new Get(class: $resourceClass, name: 'get', mercure: true)]],
+            ['get' => '/things/{id}'],
+            true,
+            realtimeEnabled: false,
+        );
+
+        self::assertContains('http://example.com/things/:id\\?' . ($granted ? '{draft=1}?' : ''), $authorization->getSubscribeTopics());
+    }
+
+    public function test_the_security_a_resource_names_for_its_private_updates_is_what_grants_them(): void
+    {
+        foreach ([true, false] as $granted) {
+            $checker = $this->createMock(AuthorizationCheckerInterface::class);
+            $checker->expects(self::once())->method('isGranted')->with(new Expression("is_granted('ROLE_USER_ADMIN')"))->willReturn($granted);
+
+            self::assertSame(['http://example.com/users/:id\\?' . ($granted ? '{draft=1}?' : '')], $this->createUserAuthorization("is_granted('ROLE_USER_ADMIN')", $checker)->getSubscribeTopics());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function privateUpdatesSecurityThatNeedsAnObject(): iterable
+    {
+        yield 'object' => ["is_granted('view', object)"];
+        yield 'a negated object check' => ['object != user'];
+        yield 'subject' => ['subject != user'];
+        yield 'not an expression' => [true];
+    }
+
+    #[DataProvider('privateUpdatesSecurityThatNeedsAnObject')]
+    public function test_private_updates_security_that_needs_an_object_is_denied_without_being_evaluated(mixed $security): void
+    {
+        $checker = $this->createMock(AuthorizationCheckerInterface::class);
+        $checker->expects(self::never())->method('isGranted');
+
+        self::assertSame(['http://example.com/users/:id\\?'], $this->createUserAuthorization($security, $checker)->getSubscribeTopics());
+    }
+
+    public function test_private_updates_security_that_cannot_be_evaluated_is_denied(): void
+    {
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willThrowException(new SyntaxError('Variable "previous_object" is not valid'));
+
+        self::assertSame(['http://example.com/users/:id\\?'], $this->createUserAuthorization('previous_object == user', $checker)->getSubscribeTopics());
     }
 
     public function test_a_cookie_of_4096_bytes_is_not_logged(): void
@@ -634,6 +715,17 @@ class MercureAuthorizationTest extends TestCase
         return $logger;
     }
 
+    private function createUserAuthorization(mixed $privateUpdatesSecurity, AuthorizationCheckerInterface $checker): MercureAuthorization
+    {
+        return $this->createAuthorization(
+            [User::class => [new Get(class: User::class, name: 'user_get', mercure: true, extraProperties: [MercureAuthorization::PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY => $privateUpdatesSecurity])]],
+            ['user_get' => '/users/{id}'],
+            true,
+            authorizationChecker: $checker,
+            realtimeEnabled: false,
+        );
+    }
+
     private function createRouteAuthorization(string $importPrefix, bool $draftsGranted, bool $secureSubscriptions = false, bool $operationGranted = true): MercureAuthorization
     {
         $checker = $this->createStub(AuthorizationCheckerInterface::class);
@@ -678,11 +770,11 @@ class MercureAuthorizationTest extends TestCase
         $operations = [RealtimeEvent::class => [self::realtimeOperation()]];
         $routes = [RealtimeEvent::OPERATION_NAME => '/_api/_/realtime.{_format}'];
         foreach (self::SITE as $name => $prefix) {
-            $operations[$name] = [new Get(class: $name, security: 'secrets' === $name ? "is_granted('ROLE_ADMIN')" : null, name: $name, mercure: true)];
+            $operations[$name] = [new Get(class: self::SITE_CLASSES[$name], security: 'secrets' === $name ? "is_granted('ROLE_ADMIN')" : null, name: $name, mercure: true)];
             $routes[$name] = \sprintf('/_api/%s/%s/{id}.{_format}', $prefix, $name);
         }
         $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
-        $publishableStatusChecker->method('isGranted')->willReturnCallback(static fn (string $class): bool => \in_array($class, $draftClasses, true));
+        $publishableStatusChecker->method('isGranted')->willReturnCallback(static fn (string $class): bool => \in_array(array_search($class, self::SITE_CLASSES, true), $draftClasses, true));
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')->willReturn($admin);
 
@@ -736,6 +828,7 @@ class MercureAuthorizationTest extends TestCase
         if (null === $publishableStatusChecker) {
             $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
             $publishableStatusChecker->method('isGranted')->willReturn($draftsGranted);
+            $publishableStatusChecker->method('getAttributeReader')->willReturn(new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
         }
 
         $factory = new DefaultClaimsTokenFactory(

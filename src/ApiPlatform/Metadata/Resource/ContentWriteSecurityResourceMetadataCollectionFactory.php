@@ -60,7 +60,7 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
     {
         $resourceMetadataCollection = $this->decorated->create($resourceClass);
 
-        if (!$this->isContent($resourceClass)) {
+        if (!self::isContent($resourceClass)) {
             return $resourceMetadataCollection;
         }
 
@@ -82,7 +82,7 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
         return $resourceMetadataCollection;
     }
 
-    private function isContent(string $resourceClass): bool
+    public static function isContent(string $resourceClass): bool
     {
         foreach (self::CONTENT_CLASSES as $contentClass) {
             if (is_a($resourceClass, $contentClass, true)) {

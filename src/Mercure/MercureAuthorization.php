@@ -16,7 +16,9 @@ use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
 use Silverback\ApiComponentsBundle\Utility\MercureCookieDomain;
@@ -33,6 +35,8 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
 
 class MercureAuthorization
 {
+    public const string PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY = 'mercure_private_updates_security';
+
     private const string SYMFONY_FORMAT_SUFFIX = '.{_format}';
     private const string URI_TEMPLATE_FORMAT_SUFFIX = '{._format}';
     private const string EMPTY_QUERY = '\\?';
@@ -132,7 +136,7 @@ class MercureAuthorization
             }
 
             $path = $this->getOperationUrlPattern($operation);
-            if ($this->publishableStatusChecker->isGranted($operation->getClass())) {
+            if ($this->isPrivateUpdatesGranted($operation)) {
                 $draftPaths[] = $path;
             } else {
                 $livePaths[] = $path;
@@ -197,6 +201,32 @@ class MercureAuthorization
         }
 
         return preg_replace('/\{(\w+)\}/', ':$1', $path);
+    }
+
+    private function isPrivateUpdatesGranted(HttpOperation $operation): bool
+    {
+        $resourceClass = (string) $operation->getClass();
+        if ($this->isCmsResource($resourceClass)) {
+            return $this->publishableStatusChecker->isGranted($resourceClass);
+        }
+
+        $security = $operation->getExtraProperties()[self::PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY] ?? null;
+        if (!\is_string($security) || preg_match('/\b(?:object|subject)\b/', $security)) {
+            return false;
+        }
+
+        try {
+            return $this->authorizationChecker->isGranted(new Expression($security));
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function isCmsResource(string $resourceClass): bool
+    {
+        return ContentWriteSecurityResourceMetadataCollectionFactory::isContent($resourceClass)
+            || is_a($resourceClass, SiteConfigParameter::class, true)
+            || $this->publishableStatusChecker->getAttributeReader()->isConfigured($resourceClass);
     }
 
     private function isOperationAccessible(HttpOperation $operation): bool

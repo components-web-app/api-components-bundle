@@ -14,13 +14,14 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
 use ApiPlatform\Metadata\ApiResource;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 
 /**
  * A mercure-enabled resource with ROLE_ADMIN security, used to test secure_subscriptions.
  *
  * @author Daniel West <daniel@silverback.is>
  */
-#[ApiResource(mercure: true, security: "is_granted('ROLE_ADMIN')")]
+#[ApiResource(mercure: true, security: "is_granted('ROLE_ADMIN')", extraProperties: [MercureAuthorization::PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY => "is_granted('ROLE_ADMIN')"])]
 #[ORM\Entity]
 class DummySecuredMercureResource
 {
