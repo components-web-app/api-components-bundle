@@ -22,6 +22,7 @@
 /tools/
 /.claude/
 /tests/Functional/app/config/reference.php
+/tests/Functional/app/config/schema.json
 
 ###> symfony/phpunit-bridge ###
 .phpunit
