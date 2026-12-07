@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -41,7 +42,7 @@ class UserFactory
         $this->userClass = $userClass;
     }
 
-    public function create(string $username, string $password, ?string $email = null, bool $inactive = false, bool $superAdmin = false, bool $admin = false, bool $overwrite = false): void
+    public function create(string $username, string $password, ?string $email = null, bool $inactive = false, bool $superAdmin = false, bool $admin = false, bool $overwrite = false, bool $cmsAdmin = false, bool $userAdmin = false): void
     {
         if (!$email) {
             $email = $username;
@@ -56,12 +57,11 @@ class UserFactory
 
         $encodedPassword = $this->passwordHasher->hashPassword($user, $password);
 
-        $roles = ['ROLE_USER'];
-        if ($superAdmin) {
-            $roles = ['ROLE_SUPER_ADMIN'];
-        } elseif ($admin) {
-            $roles = ['ROLE_ADMIN'];
-        }
+        $roles = $superAdmin ? ['ROLE_SUPER_ADMIN'] : array_keys(array_filter([
+            'ROLE_ADMIN' => $admin,
+            AdminRoles::CMS_ADMIN => $cmsAdmin && !$admin,
+            AdminRoles::USER_ADMIN => $userAdmin,
+        ]));
 
         $user
             ->setUsername($username)
@@ -69,7 +69,7 @@ class UserFactory
             ->setEmailAddress($email)
             ->setEnabled(!$inactive)
             ->setEmailAddressVerified(true)
-            ->setRoles($roles);
+            ->setRoles($roles ?: ['ROLE_USER']);
 
         $this->timestampedDataPersister->persistTimestampedFields($user, true);
         $violations = $this->validator->validate($user);

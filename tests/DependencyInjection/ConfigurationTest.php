@@ -983,10 +983,10 @@ class ConfigurationTest extends TestCase
         $this->process($config);
     }
 
-    public function test_emails_show_the_bundle_logo_at_its_own_width_by_default(): void
+    public function test_emails_are_sent_from_mailer_email_and_show_the_bundle_logo_at_its_own_width_by_default(): void
     {
         self::assertSame(
-            ['logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'logo_width' => null],
+            ['from' => '%env(default::MAILER_EMAIL)%', 'logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'logo_width' => null],
             $this->process(self::minimalConfig())['emails']
         );
     }
@@ -994,9 +994,9 @@ class ConfigurationTest extends TestCase
     public function test_the_email_logo_and_its_width_can_be_configured(): void
     {
         $config = self::minimalConfig();
-        $config['emails'] = ['logo' => 'emails/logo.png', 'logo_width' => 200];
+        $config['emails'] = ['from' => 'My Website <website@example.com>', 'logo' => 'emails/logo.png', 'logo_width' => 200];
 
-        self::assertSame(['logo' => 'emails/logo.png', 'logo_width' => 200], $this->process($config)['emails']);
+        self::assertSame(['from' => 'My Website <website@example.com>', 'logo' => 'emails/logo.png', 'logo_width' => 200], $this->process($config)['emails']);
     }
 
     /**

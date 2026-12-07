@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\RawMessage;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -152,6 +153,13 @@ class OrphanedResourceNotifierTest extends TestCase
         self::assertSame(1, $context['resolved_count']);
         self::assertSame('https://admin.example.com/_cwa/orphaned', $context['admin_url']);
         self::assertStringStartsWith(OrphanedResourcesChangedEmailFactory::MESSAGE_ID_PREFIX . '-', $email->getHeaders()->get('X-Message-ID')?->getBodyAsString() ?? '');
+    }
+
+    public function test_the_subject_is_plain_text(): void
+    {
+        $factory = new OrphanedResourcesChangedEmailFactory(new Environment(new ArrayLoader()), 'Orphans at {{ website_name }}', ['website_name' => "Tom & Jerry's"]);
+
+        self::assertSame("Orphans at Tom & Jerry's", $factory->create($this->changed(), [new Address('admin@example.com')], null)->getSubject());
     }
 
     public function test_the_admin_page_path_and_subject_are_configurable(): void

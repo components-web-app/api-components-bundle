@@ -31,8 +31,25 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Fixed
 - A Mercure update an application publishes itself, such as a Turbo stream, plain text or JSON whose `@id` is not an IRI of this API, is published unchanged instead of throwing; an update naming a publishable resource that cannot be resolved is made private ([#630](https://github.com/components-web-app/api-components-bundle/pull/630))
 - `mercure.hub_name`, or a default hub that is not named `default`, no longer fails to compile: the draft-aware decorator is attached to the configured hub and to the default hub ([#630](https://github.com/components-web-app/api-components-bundle/pull/630))
+- The bundle no longer requires `nelmio/cors-bundle`, `lcobucci/clock` or `ramsey/collection`, which it never used: an application that uses one must require it itself, and a CWA template project must run `composer require nelmio/cors-bundle` with this update, or Flex removes its CORS configuration ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- An application's email keeps its own From; the bundle used to replace it with `MAILER_EMAIL` on every email sent ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- `UploadableUrlGeneratorInterface::TAG` is `silverback.api_components.uploadable.url_generator` (it was misspelt `silveback…`); a service tagged with the old string must be updated ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+
+### Added
+- `emails.from`, the sender of every email sent with no From of its own, the application's included; it defaults to `MAILER_EMAIL`, and a From in `framework.mailer.headers` wins over it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- `user:create --cms-admin` and `--user-admin` create a `ROLE_CMS_ADMIN` or `ROLE_USER_ADMIN` user ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+
+### Fixed
+- Email subjects are plain text, so a website name such as `Tom & Jerry's` no longer arrives as `Tom &amp; Jerry&#039;s` ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - Admins receive a route's private (`?draft=1`) Mercure update: a route's topic holds its path, which the granted `/_/routes/:id` pattern never matched, so their subscriber cookie also grants `/_/routes//*\?draft=1` ([#623](https://github.com/components-web-app/api-components-bundle/pull/623))
 - The Mercure subscriber cookie names each resource once, in at most two merged URL patterns plus the real-time topic, so it stays under the browser's 4096 bytes up to roughly 110 to 130 resources instead of about 12; what each user may receive is unchanged, `_metadata.mercureSubscribeTopics` on a user lists the merged patterns, a cookie still over the limit is logged as an error, and signed-in users get the smaller cookie at their next login or JWT refresh ([#624](https://github.com/components-web-app/api-components-bundle/pull/624))
+
+### Tooling
+- `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- The test and mutation testing instructions moved from the README to `CONTRIBUTING.md`, the README links the live documentation and has a quick start, and the unused `infection.json5.dist` is gone ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 
 ## [2.0.0-alpha.49](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.48...2.0.0-alpha.49) - 2026-11-27
 
