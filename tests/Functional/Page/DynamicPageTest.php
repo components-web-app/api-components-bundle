@@ -13,7 +13,9 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
 
 use ApiPlatform\Test\Client;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -154,6 +156,30 @@ final class DynamicPageTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertResourceExists(self::iriOf($created['position']));
         self::assertCacheTagPurged(self::iriOf($created['position']));
+    }
+
+    public function test_two_page_data_resources_changed_in_one_flush_purge_the_dynamic_positions_of_every_changed_property(): void
+    {
+        $created = self::createPageDataWithRoute('/page-data');
+        $otherPosition = new ComponentPosition();
+        $otherPosition->pageDataProperty = 'publishableComponent';
+        $otherPosition->pageDataClass = PageDataWithComponent::class;
+        $otherPosition->componentGroup = self::getEntityManager()->find(ComponentGroup::class, $created['group']->getId());
+        $otherPosition->sortValue = 1;
+        $otherPageData = new PageDataWithComponent();
+        $otherPageData->page = self::getEntityManager()->find(Page::class, $created['page']->getId());
+        $otherPageData->publishableComponent = new DummyPublishableComponent();
+        self::persistAndFlush($otherPageData->publishableComponent, $otherPosition, $otherPageData);
+
+        $collector = self::traceOutsideAnHttpRequest(static function () use ($created, $otherPageData): void {
+            $manager = self::getEntityManager();
+            $manager->find(PageDataWithComponent::class, $created['pageData']->getId())->component = null;
+            $manager->find(PageDataWithComponent::class, $otherPageData->getId())->publishableComponent = null;
+            $manager->flush();
+        });
+
+        self::assertCacheTagPurged(self::iriOf($created['position']), $collector);
+        self::assertCacheTagPurged(self::iriOf($otherPosition), $collector);
     }
 
     public function test_a_static_position_names_its_component_as_the_static_component_and_does_not_vary_on_the_path_header(): void

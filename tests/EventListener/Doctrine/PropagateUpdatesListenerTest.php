@@ -72,6 +72,22 @@ class PropagateUpdatesListenerTest extends TestCase
         $listener->postFlush(new PostFlushEventArgs($this->entityManager([], [])));
     }
 
+    public function test_the_properties_changed_on_every_page_data_resource_of_a_flush_are_looked_up_once_each_and_forgotten_after_it(): void
+    {
+        $first = new PageData();
+        $second = new PageData();
+        $positionRepository = $this->createMock(ComponentPositionRepository::class);
+        $positionRepository->expects(self::once())->method('findByPageDataProperties')->with(['title', 'component', 'mainSlot'])->willReturn([]);
+        $listener = $this->listener($positionRepository, $this->createStub(EntityRepository::class));
+
+        $listener->onFlush(new OnFlushEventArgs($this->entityManager([], static fn (PageData $pageData): array => $pageData === $first
+            ? ['title' => ['old', 'new'], 'component' => [null, null]]
+            : ['title' => ['old', 'new'], 'mainSlot' => [null, null]], [$first, $second])));
+        $listener->postFlush(new PostFlushEventArgs($this->entityManager([], [])));
+        $listener->onFlush(new OnFlushEventArgs($this->entityManager([], [])));
+        $listener->postFlush(new PostFlushEventArgs($this->entityManager([], [])));
+    }
+
     public function test_while_fixtures_load_a_flush_collects_and_propagates_nothing(): void
     {
         $positionRepository = $this->createMock(ComponentPositionRepository::class);
@@ -216,12 +232,12 @@ class PropagateUpdatesListenerTest extends TestCase
     }
 
     /**
-     * @param list<object>                $insertions
-     * @param array<string, array<mixed>> $changeSet
-     * @param list<object>                $updates
-     * @param list<object>                $deletions
+     * @param list<object>                         $insertions
+     * @param array<string, array<mixed>>|\Closure $changeSet
+     * @param list<object>                         $updates
+     * @param list<object>                         $deletions
      */
-    private function entityManager(array $insertions, array $changeSet, array $updates = [], array $deletions = []): EntityManagerInterface
+    private function entityManager(array $insertions, array|\Closure $changeSet, array $updates = [], array $deletions = []): EntityManagerInterface
     {
         $unitOfWork = $this->createStub(UnitOfWork::class);
         $unitOfWork->method('getScheduledEntityInsertions')->willReturn($insertions);
@@ -229,7 +245,7 @@ class PropagateUpdatesListenerTest extends TestCase
         $unitOfWork->method('getScheduledEntityDeletions')->willReturn($deletions);
         $unitOfWork->method('getScheduledCollectionUpdates')->willReturn([]);
         $unitOfWork->method('getScheduledCollectionDeletions')->willReturn([]);
-        $unitOfWork->method('getEntityChangeSet')->willReturn($changeSet);
+        $unitOfWork->method('getEntityChangeSet')->willReturnCallback($changeSet instanceof \Closure ? $changeSet : static fn (): array => $changeSet);
 
         $classMetadata = $this->createStub(ClassMetadata::class);
         $classMetadata->method('getAssociationMappings')->willReturn(['component' => ['inversedBy' => null]]);
