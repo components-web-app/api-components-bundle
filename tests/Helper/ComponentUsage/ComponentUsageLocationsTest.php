@@ -139,6 +139,16 @@ class ComponentUsageLocationsTest extends TestCase
         self::assertSame(['/titled', '/untitled'], array_column($presented, 'componentPosition'));
     }
 
+    public function test_relations_rendered_on_the_same_page_are_ordered_by_the_holding_component_then_the_property(): void
+    {
+        $presented = ComponentUsageLocations::present(array_map(
+            static fn (array $use): array => ['component' => $use[0]] + self::pageDataUse('', $use[1], [self::page('/page', 'Page', '/page')]),
+            [['/b', 'photo'], ['/a', 'photos'], ['/a', 'photo']],
+        ));
+
+        self::assertSame([['/a', 'photo'], ['/a', 'photos'], ['/b', 'photo']], array_map(static fn (array $location): array => [$location['component'], $location['property']], $presented));
+    }
+
     public function test_locations_are_capped_at_50_after_sorting(): void
     {
         $locations = [];
@@ -161,6 +171,7 @@ class ComponentUsageLocationsTest extends TestCase
             'componentPosition' => '/position',
             'pageDataProperty' => 'component',
             'pageData' => null,
+            'component' => null,
             'property' => null,
             'layout' => $layout,
             'renderedOn' => [],
@@ -169,6 +180,7 @@ class ComponentUsageLocationsTest extends TestCase
             'componentPosition' => '/position',
             'pageDataProperty' => 'component',
             'pageData' => null,
+            'component' => null,
             'property' => null,
             'layout' => $layout,
             'renderedOn' => [],
@@ -179,21 +191,21 @@ class ComponentUsageLocationsTest extends TestCase
      * @param array{iri: string, reference: string}|null                   $layout
      * @param list<array{iri: string, title: ?string, routePath: ?string}> $renderedOn
      *
-     * @return array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, property: ?string, layout: ?array{iri: string, reference: string}, renderedOn: list<array{iri: string, title: ?string, routePath: ?string}>}
+     * @return array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, component: ?string, property: ?string, layout: ?array{iri: string, reference: string}, renderedOn: list<array{iri: string, title: ?string, routePath: ?string}>}
      */
     private static function position(string $iri, ?array $layout, array $renderedOn): array
     {
-        return ['componentPosition' => $iri, 'pageDataProperty' => null, 'pageData' => null, 'property' => null, 'layout' => $layout, 'renderedOn' => $renderedOn];
+        return ['componentPosition' => $iri, 'pageDataProperty' => null, 'pageData' => null, 'component' => null, 'property' => null, 'layout' => $layout, 'renderedOn' => $renderedOn];
     }
 
     /**
      * @param list<array{iri: string, title: ?string, routePath: ?string}> $renderedOn
      *
-     * @return array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, property: ?string, layout: ?array{iri: string, reference: string}, renderedOn: list<array{iri: string, title: ?string, routePath: ?string}>}
+     * @return array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, component: ?string, property: ?string, layout: ?array{iri: string, reference: string}, renderedOn: list<array{iri: string, title: ?string, routePath: ?string}>}
      */
     private static function pageDataUse(string $iri, string $property, array $renderedOn): array
     {
-        return ['componentPosition' => null, 'pageDataProperty' => null, 'pageData' => $iri, 'property' => $property, 'layout' => null, 'renderedOn' => $renderedOn];
+        return ['componentPosition' => null, 'pageDataProperty' => null, 'pageData' => $iri, 'component' => null, 'property' => $property, 'layout' => null, 'renderedOn' => $renderedOn];
     }
 
     /**

@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
 class OrphanedResourceDetector
@@ -36,6 +37,7 @@ class OrphanedResourceDetector
         ManagerRegistry $registry,
         private readonly PublishableAttributeReader $publishableAttributeReader,
         private readonly IriConverterInterface $iriConverter,
+        private readonly ComponentRelations $componentRelations,
     ) {
         $this->initRegistry($registry);
     }
@@ -84,6 +86,13 @@ class OrphanedResourceDetector
         foreach ($positions as ['group' => $group, 'component' => $component]) {
             if (null !== $component && isset($components[$component])) {
                 $reaches['g' . $group][] = 'c' . $component;
+            }
+        }
+        foreach ($this->componentRelations->findAll() as ['holder' => $holder, 'held' => $held]) {
+            if (isset($components[$holder])) {
+                $reaches['c' . $holder][] = 'c' . $held;
+            } else {
+                $live['c' . $held] = true;
             }
         }
 

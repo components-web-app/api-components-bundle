@@ -19,9 +19,11 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 
 class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
@@ -31,7 +33,7 @@ class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->locator = new ComponentUsageLocator($this->registry, $this->publishableAttributeReader, $this->iriConverter);
+        $this->locator = new ComponentUsageLocator($this->registry, $this->componentRelations, $this->iriConverter);
     }
 
     public function test_nothing_to_locate_runs_no_query(): void
@@ -40,6 +42,98 @@ class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
 
         self::assertSame([], $this->locator->locate([], []));
         self::assertSame([], $this->queryLogger->queries);
+    }
+
+    public function test_a_relation_use_names_its_holder_and_renders_where_the_holder_is_placed_or_held_by_page_data(): void
+    {
+        $component = $this->persist(new DummyComponent());
+        $holder = $this->persist(new DummyComponentWithRelations());
+        $holder->photo = $component;
+        $page = $this->namedPage('Menu', '/menu');
+        $this->position($this->groupOf($page), $holder);
+        $layout = $this->namedLayout('main');
+        $this->position($this->groupOf($layout), $holder);
+        $template = $this->namedPage('Template', null, true);
+        $pageData = new PageDataWithParentTypedComponent();
+        $pageData->page = $template;
+        $pageData->setTitle('Special');
+        $pageData->component = $holder;
+        $this->persist($pageData);
+
+        self::assertSame([[
+            'componentPosition' => null,
+            'pageDataProperty' => null,
+            'pageData' => null,
+            'component' => $this->iri($holder),
+            'property' => 'photo',
+            'layout' => ['iri' => $this->iri($layout), 'reference' => 'main'],
+            'renderedOn' => [
+                ['iri' => $this->iri($page), 'title' => 'Menu', 'routePath' => '/menu'],
+                ['iri' => $this->iri($pageData), 'title' => 'Special', 'routePath' => null],
+            ],
+            'renderedOnCount' => 2,
+        ]], $this->locateRelationsOf($component));
+    }
+
+    public function test_a_relation_use_of_a_draft_holder_renders_where_its_published_component_is_placed(): void
+    {
+        $component = $this->persist(new DummyComponent());
+        $published = $this->persist(new DummyComponentWithRelations());
+        $draft = $this->persist((new DummyComponentWithRelations())->setPublishedResource($published));
+        $draft->photo = $component;
+        $page = $this->namedPage('Menu', '/menu');
+        $this->position($this->groupOf($page), $published);
+
+        $located = $this->locateRelationsOf($component);
+
+        self::assertSame([$this->iri($published)], array_column($located, 'component'));
+        self::assertSame([['iri' => $this->iri($page), 'title' => 'Menu', 'routePath' => '/menu']], $located[0]['renderedOn']);
+    }
+
+    public function test_a_position_in_a_component_that_only_a_draft_s_relation_holds_climbs_to_where_the_published_holder_is_placed(): void
+    {
+        $component = $this->persist(new DummyComponent());
+        $owner = $this->persist(new DummyComponent());
+        $position = $this->position($this->groupOf($owner), $component);
+        $published = $this->persist(new DummyComponentWithRelations());
+        $draft = $this->persist((new DummyComponentWithRelations())->setPublishedResource($published));
+        $draft->photo = $owner;
+        $page = $this->namedPage('Menu', '/menu');
+        $this->position($this->groupOf($page), $published);
+
+        self::assertSame([['iri' => $this->iri($page), 'title' => 'Menu', 'routePath' => '/menu']], $this->locate([$position])[0]['renderedOn']);
+    }
+
+    public function test_the_number_of_queries_is_the_same_however_long_the_chain_of_relations(): void
+    {
+        $counts = [];
+        foreach ([1, 6] as $length) {
+            $component = $this->persist(new DummyComponent());
+            $held = $component;
+            for ($i = 0; $i < $length; ++$i) {
+                $holder = $this->persist(new DummyComponentWithRelations());
+                $holder->photo = $held;
+                $held = $holder;
+            }
+            $this->position($this->groupOf($this->namedPage('Page ' . $length, '/page-' . $length)), $held);
+            $this->entityManager->flush();
+            $uses = $this->componentRelations->findUsesOf($component);
+            $this->queryLogger->queries = [];
+            self::assertSame(1, $this->locator->locate([], [], $uses)[0]['renderedOnCount']);
+            $counts[] = \count($this->queryLogger->queries);
+        }
+
+        self::assertSame($counts[0], $counts[1]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function locateRelationsOf(AbstractComponent $component): array
+    {
+        $this->entityManager->flush();
+
+        return $this->locator->locate([], [], $this->componentRelations->findUsesOf($component));
     }
 
     public function test_a_position_on_a_routed_page_renders_on_that_page_with_its_title_and_route_path(): void
@@ -52,6 +146,7 @@ class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
             'componentPosition' => $this->iri($position),
             'pageDataProperty' => null,
             'pageData' => null,
+            'component' => null,
             'property' => null,
             'layout' => null,
             'renderedOn' => [['iri' => $this->iri($page), 'title' => 'About', 'routePath' => '/about']],
@@ -141,6 +236,7 @@ class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
             'componentPosition' => null,
             'pageDataProperty' => null,
             'pageData' => $this->iri($pageData),
+            'component' => null,
             'property' => 'component',
             'layout' => null,
             'renderedOn' => [['iri' => $this->iri($pageData), 'title' => 'Held', 'routePath' => null]],

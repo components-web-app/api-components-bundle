@@ -37,6 +37,7 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscri
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetector;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 
@@ -47,6 +48,7 @@ abstract class OrphanedResourceDatabaseTestCase extends TestCase
     protected TimestampedDataPersister $timestampedDataPersister;
     protected OrphanedResourceDetector $detector;
     protected IriConverterInterface $iriConverter;
+    protected ComponentRelations $componentRelations;
     protected PublishableAttributeReader $publishableAttributeReader;
 
     protected AbstractLogger $queryLogger;
@@ -93,7 +95,7 @@ abstract class OrphanedResourceDatabaseTestCase extends TestCase
         $iriConverter->method('getIriFromResource')->willReturnCallback($this->iri(...));
         $iriConverter->method('getResourceFromIri')->willReturnCallback($this->resourceFromIri(...));
         $this->iriConverter = $iriConverter;
-        $this->detector = new OrphanedResourceDetector($registry, $this->publishableAttributeReader, $iriConverter);
+        $this->detector = new OrphanedResourceDetector($registry, $this->publishableAttributeReader, $iriConverter, $this->componentRelations = new ComponentRelations($registry, $this->publishableAttributeReader));
     }
 
     protected function iri(object $resource): string
