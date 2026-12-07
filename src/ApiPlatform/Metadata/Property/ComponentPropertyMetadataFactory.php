@@ -16,9 +16,6 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
 /**
- * We should allow componentPositions to be writable. API Platform will not do this automatically based on
- * AbstractComponent xml definitions or groups as we define them using our decorators.
- *
  * @author Daniel West <daniel@silverback.is>
  */
 class ComponentPropertyMetadataFactory implements PropertyMetadataFactoryInterface
@@ -33,10 +30,10 @@ class ComponentPropertyMetadataFactory implements PropertyMetadataFactoryInterfa
     public function create(string $resourceClass, string $property, array $options = []): ApiProperty
     {
         $propertyMetadata = $this->decorated->create($resourceClass, $property, $options);
-        if ('componentPositions' === $property && !is_a($resourceClass, AbstractComponent::class, true)) {
-            return $propertyMetadata;
+        if ('componentPositions' === $property && is_a($resourceClass, AbstractComponent::class, true)) {
+            return $propertyMetadata->withWritableLink(true);
         }
 
-        return $propertyMetadata->withWritableLink(true);
+        return $propertyMetadata;
     }
 }
