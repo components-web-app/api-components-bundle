@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\SilverbackApiComponentsBundle;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -28,5 +29,6 @@ class SilverbackApiComponentsBundleTest extends TestCase
 
         $passes = array_map(static fn (CompilerPassInterface $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
         self::assertContains(RealtimeHubCompilerPass::class, $passes);
+        self::assertContains(PublishableAwareHubCompilerPass::class, $passes);
     }
 }

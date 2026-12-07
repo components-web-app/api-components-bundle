@@ -11,10 +11,12 @@
 
 namespace Silverback\ApiComponentsBundle\Mercure;
 
-use ApiPlatform\Metadata\Exception\ItemNotFoundException;
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
+use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException as RouteNotFoundException;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Symfony\Component\Mercure\Jwt\TokenProviderInterface;
@@ -24,7 +26,7 @@ use Symfony\Component\Mercure\Update;
 
 class PublishableAwareHub implements RemoteHubInterface
 {
-    public function __construct(private HubInterface $decorated, private PublishableStatusChecker $publishableStatusChecker, private IriConverterInterface $iriConverter, private readonly ?CwaCollectorData $collectorData = null)
+    public function __construct(private HubInterface $decorated, private PublishableStatusChecker $publishableStatusChecker, private IriConverterInterface $iriConverter, private readonly ApiResourceRouteFinder $routeFinder, private readonly ?CwaCollectorData $collectorData = null)
     {
     }
 
@@ -68,25 +70,39 @@ class PublishableAwareHub implements RemoteHubInterface
 
     public function publish(Update $update): string
     {
-        $decoded = $update->getData() ? json_decode($update->getData(), true, flags: \JSON_THROW_ON_ERROR) : null;
-        $data = \is_array($decoded) ? $decoded : [];
-        $iri = \array_key_exists('@id', $data) ? $data['@id'] : null;
-        if (!\is_string($iri) || $this->isPublicDelete($update, $data)) {
+        $data = json_decode($update->getData(), true);
+        $iri = \is_array($data) ? $data['@id'] ?? null : null;
+        if (!\is_string($iri) || $this->isPublicDelete($update, $data) || null === $resourceClass = $this->findHiddenPublishableClass($iri)) {
             return $this->decorated->publish($update);
         }
+
+        $this->collectorData?->recordMercurePrivateUpgrade($update->getTopics(), $resourceClass);
+
+        return $this->decorated->publish(new Update(topics: $update->getTopics(), data: $update->getData(), private: true, id: $update->getId(), type: $update->getType(), retry: $update->getRetry()));
+    }
+
+    private function findHiddenPublishableClass(string $iri): ?string
+    {
+        $attributeReader = $this->publishableStatusChecker->getAttributeReader();
 
         try {
             $resource = $this->iriConverter->getResourceFromIri($iri);
-        } catch (ItemNotFoundException $e) {
-            return $this->decorated->publish($update);
+        } catch (InvalidArgumentException) {
+            $resourceClass = $this->findResourceClass($iri);
+
+            return null !== $resourceClass && $attributeReader->isConfigured($resourceClass) ? $resourceClass : null;
         }
 
-        if ($this->publishableStatusChecker->getAttributeReader()->isConfigured($resource) && !$this->publishableStatusChecker->isActivePublishedAt($resource)) {
-            $update = new Update(topics: $update->getTopics(), data: $update->getData(), private: true, id: $update->getId(), type: $update->getType(), retry: $update->getRetry());
-            $this->collectorData?->recordMercurePrivateUpgrade($update->getTopics(), $resource::class);
-        }
+        return $attributeReader->isConfigured($resource) && !$this->publishableStatusChecker->isActivePublishedAt($resource) ? $resource::class : null;
+    }
 
-        return $this->decorated->publish($update);
+    private function findResourceClass(string $iri): ?string
+    {
+        try {
+            return $this->routeFinder->findByIri($iri)['_api_resource_class'];
+        } catch (RouteNotFoundException) {
+            return null;
+        }
     }
 
     private function isPublicDelete(Update $update, array $data): bool
