@@ -16,11 +16,12 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\Mercure\Hub;
-use Symfony\Component\Mercure\HubInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class RealtimeHubCompilerPass implements CompilerPassInterface
 {
+    use MercureHubTrait;
+
     public const string HUB_ID = 'silverback.api_components.realtime.hub';
     public const string HUB_NAME_PARAMETER = 'silverback.api_components.mercure.hub_name';
     public const string MERCURE_HUB_FACTORY = 'Symfony\Bundle\MercureBundle\HubFactory';
@@ -28,8 +29,7 @@ final class RealtimeHubCompilerPass implements CompilerPassInterface
 
     public function process(ContainerBuilder $container): void
     {
-        $hubName = $container->getParameter(self::HUB_NAME_PARAMETER);
-        $hubId = \is_string($hubName) ? \sprintf('mercure.hub.%s', $hubName) : (string) $container->getAlias(HubInterface::class);
+        $hubId = self::configuredHubId($container);
         $hub = $container->findDefinition($hubId);
 
         if (!self::publishesOverHttp($hub)) {

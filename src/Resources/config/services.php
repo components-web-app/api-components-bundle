@@ -88,6 +88,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteStateProvider
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UserStateProvider;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\PublishableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
@@ -1258,12 +1259,11 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(MercureAuthorization::class, 'silverback.api_components.mercure.authorization');
 
     $services
-        ->set('silverback.api_components.mercure.publishable_aware_hub')
+        ->set(PublishableAwareHubCompilerPass::HUB_ID)
         ->class(PublishableAwareHub::class)
-        ->decorate('mercure.hub.default', null, -1)
         ->args(
             [
-                new Reference('silverback.api_components.mercure.publishable_aware_hub.inner'),
+                new Reference('.inner'),
                 new Reference(PublishableStatusChecker::class),
                 new Reference(IriConverterInterface::class),
                 new Reference(ApiResourceRouteFinder::class),
@@ -1271,7 +1271,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('mercure.hub');
-    $services->alias(PublishableAwareHub::class, 'silverback.api_components.mercure.publishable_aware_hub');
+    $services->alias(PublishableAwareHub::class, PublishableAwareHubCompilerPass::HUB_ID);
 
     $services
         ->set('silverback.api_components.doctrine.orm.extension.publishable')

@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformC
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\SerializerCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ValidatorCompilerPass;
@@ -39,6 +40,7 @@ class SilverbackApiComponentsBundle extends Bundle
         $container->addCompilerPass(new ValidatorCompilerPass());
         $container->addCompilerPass(new FlysystemCompilerPass());
         $container->addCompilerPass(new RealtimeHubCompilerPass());
+        $container->addCompilerPass(new PublishableAwareHubCompilerPass());
         $container->addCompilerPass(new AdminRoleHierarchyCompilerPass());
 
         if (class_exists(DoctrineOrmMappingsPass::class)) {
