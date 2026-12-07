@@ -15,6 +15,8 @@ use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Annotation\Publishable;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\UnpublishedRouteExceptionListener;
@@ -186,6 +188,15 @@ class CacheHeadersEventListenerTest extends TestCase
     public function test_a_response_for_a_route_which_is_not_live_is_never_stored(): void
     {
         $response = $this->dispatch(Route::class, 'GET', [], 3600, true);
+
+        self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        self::assertTrue($response->headers->hasCacheControlDirective('private'));
+        self::assertFalse($response->headers->hasCacheControlDirective('s-maxage'));
+    }
+
+    public function test_a_response_for_a_path_header_which_resolved_to_nothing_is_never_stored(): void
+    {
+        $response = $this->dispatch(ComponentPosition::class, 'GET', [], 3600, unresolvedPath: true);
 
         self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
         self::assertTrue($response->headers->hasCacheControlDirective('private'));
@@ -478,6 +489,7 @@ class CacheHeadersEventListenerTest extends TestCase
         ?\DateTimeInterface $expires = null,
         ?int $initialMaxAge = null,
         mixed $nextHiddenPublication = null,
+        bool $unresolvedPath = false,
     ): Response {
         $publishableReader = new PublishableAttributeReader($this->createStub(ManagerRegistry::class));
         $statusChecker = $this->createStub(PublishableStatusChecker::class);
@@ -501,6 +513,9 @@ class CacheHeadersEventListenerTest extends TestCase
         }
         if ($unpublishedRoute) {
             $request->attributes->set(UnpublishedRouteExceptionListener::REQUEST_ATTRIBUTE, true);
+        }
+        if ($unresolvedPath) {
+            $request->attributes->set(PageDataProvider::UNRESOLVED_PATH_ATTRIBUTE, true);
         }
         if (null !== $nextHiddenPublication) {
             $request->attributes->set(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE, $nextHiddenPublication);

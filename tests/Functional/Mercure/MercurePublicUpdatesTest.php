@@ -12,7 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
 
 use ApiPlatform\Test\Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
@@ -71,6 +73,43 @@ final class MercurePublicUpdatesTest extends FunctionalTestCase
         self::assertOnePrivateUpdateOnTheDraftTopic($pageIri);
         self::assertSame('A secret title', self::mercureUpdateData(self::mercureUpdateFor($pageIri, true))['title'] ?? null);
         self::assertNoPublicMercureUpdateContainsIri($pageIri);
+    }
+
+    #[DataProvider('routeStates')]
+    public function test_the_public_update_of_a_dynamic_position_holds_nothing_of_the_page_the_writer_is_on(?string $liveAt): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $site = self::createPageDataWithRoute('/writer-page');
+        self::setRouteLiveAt('/writer-page', null === $liveAt ? null : new \DateTimeImmutable($liveAt));
+        $position = self::iriOf($site['position']);
+        $replacement = new DummyComponent();
+        self::persistAndFlush($replacement);
+        $replacementIri = self::iriOf($replacement);
+        HubStub::clearPublished();
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($site['pageData']), json_encode(['component' => $replacementIri], \JSON_THROW_ON_ERROR), ['path' => '/writer-page']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertPublishedPubliclyAndThenPrivately($position);
+        $public = self::mercureUpdateData(self::mercureUpdateFor($position, false));
+        self::assertSame('ComponentPosition', $public['@type'] ?? null);
+        self::assertTrue($public['_metadata']['isDynamicPosition'] ?? null);
+        self::assertArrayNotHasKey('component', $public);
+        self::assertArrayNotHasKey('pageDataPath', $public['_metadata']);
+        $private = self::mercureUpdateData(self::mercureUpdateFor($position, true));
+        self::assertSame($replacementIri, $private['component'] ?? null);
+        self::assertSame('/writer-page', $private['_metadata']['pageDataPath'] ?? null);
+        self::assertPublicUpdateEqualsAnAnonymousGet($client, $position);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function routeStates(): iterable
+    {
+        yield 'a live route' => ['-1 day'];
+        yield 'a draft route' => [null];
     }
 
     public function test_an_admin_scheduling_a_live_route_publishes_only_a_delete_publicly(): void

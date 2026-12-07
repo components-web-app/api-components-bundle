@@ -397,26 +397,64 @@ class ConfigurationTest extends TestCase
         self::assertSame('env_email_links_test_DEFAULT', $emailLinks['default_origin']);
     }
 
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function optionsThatDefaultToNull(): iterable
+    {
+        yield 'default origin' => [['user', 'email_links', 'default_origin']];
+        yield 'email logo width' => [['emails', 'logo_width']];
+        yield 'warm limit' => [['http_cache', 'warm_after_flush', 'limit']];
+        yield 'warm requests per connection' => [['http_cache', 'warm_after_flush', 'requests_per_connection']];
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('optionsThatDefaultToNull')]
+    public function test_a_null_default_can_be_written_out(array $path): void
+    {
+        $override = null;
+        foreach (array_reverse($path) as $key) {
+            $override = [$key => $override];
+        }
+
+        $processed = $this->process(array_replace_recursive(self::minimalConfig(), $override));
+        foreach ($path as $key) {
+            self::assertArrayHasKey($key, $processed);
+            $processed = $processed[$key];
+        }
+        self::assertNull($processed);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidRefreshTokenTtls(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'negative' => [-1];
+        yield 'null' => [null];
+        yield 'a string' => ['1 week'];
+    }
+
+    #[DataProvider('invalidRefreshTokenTtls')]
+    public function test_a_refresh_token_ttl_that_is_not_a_positive_integer_is_rejected(mixed $ttl): void
+    {
+        $config = self::minimalConfig();
+        $config['refresh_token']['ttl'] = $ttl;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.refresh_token.ttl');
+        $this->process($config);
+    }
+
     public function test_an_empty_default_origin_is_accepted_as_no_default(): void
     {
         $config = self::minimalConfig();
         $config['user']['email_links'] = ['default_origin' => ''];
 
         self::assertSame('', $this->process($config)['user']['email_links']['default_origin']);
-    }
-
-    public function test_unresolved_email_link_parameters_seen_while_prepending_are_not_validated(): void
-    {
-        $config = self::minimalConfig();
-        $config['user']['email_links'] = [
-            'allowed_origins' => ['%env(ALLOWED_ORIGIN)%'],
-            'default_origin' => '%env(default::DEFAULT_ORIGIN)%',
-        ];
-
-        $emailLinks = $this->process($config)['user']['email_links'];
-
-        self::assertSame(['%env(ALLOWED_ORIGIN)%'], $emailLinks['allowed_origins']);
-        self::assertSame('%env(default::DEFAULT_ORIGIN)%', $emailLinks['default_origin']);
     }
 
     public function test_orphaned_files_are_reported_only_after_an_hour_and_nothing_is_excluded_by_default(): void
@@ -613,9 +651,6 @@ class ConfigurationTest extends TestCase
     public function test_a_fixture_asset_store_from_environment_variables_is_left_to_run_time(): void
     {
         $config = self::minimalConfig();
-        $config['fixtures']['assets'] = ['store' => '%env(FIXTURE_ASSETS_STORE)%', 'adapter' => '%env(default::FIXTURE_ASSETS_ADAPTER)%'];
-
-        self::assertSame('%env(FIXTURE_ASSETS_STORE)%', $this->process($config)['fixtures']['assets']['store']);
 
         BaseNode::setPlaceholderUniquePrefix('env_fixture_assets_test');
         try {
@@ -846,14 +881,6 @@ class ConfigurationTest extends TestCase
         self::assertSame([], $this->process($config)['orphaned_resources']['notify']['recipients']);
     }
 
-    public function test_orphaned_resource_notification_recipients_from_environment_variables_are_left_to_run_time(): void
-    {
-        $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = ['%env(ORPHAN_RECIPIENT)%'];
-
-        self::assertSame(['%env(ORPHAN_RECIPIENT)%'], $this->process($config)['orphaned_resources']['notify']['recipients']);
-    }
-
     public function test_orphaned_resource_notification_recipients_may_be_one_comma_separated_string(): void
     {
         $config = self::minimalConfig();
@@ -907,14 +934,6 @@ class ConfigurationTest extends TestCase
         yield 'an invalid address in a list with a named one' => [['My Website <website@website.com>', 'not an email']];
     }
 
-    public function test_orphaned_resource_notification_recipients_may_be_an_unresolved_parameter_while_prepending(): void
-    {
-        $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = '%env(ORPHAN_RECIPIENTS)%';
-
-        self::assertSame('%env(ORPHAN_RECIPIENTS)%', $this->process($config)['orphaned_resources']['notify']['recipients']);
-    }
-
     public function test_orphaned_resource_notification_recipients_from_an_environment_variable_are_left_to_run_time(): void
     {
         BaseNode::setPlaceholderUniquePrefix('env_orphan_test');
@@ -964,10 +983,10 @@ class ConfigurationTest extends TestCase
         $this->process($config);
     }
 
-    public function test_emails_show_the_bundle_logo_at_its_own_width_by_default(): void
+    public function test_emails_are_sent_from_mailer_email_and_show_the_bundle_logo_at_its_own_width_by_default(): void
     {
         self::assertSame(
-            ['logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'logo_width' => null],
+            ['from' => '%env(default::MAILER_EMAIL)%', 'logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'logo_width' => null],
             $this->process(self::minimalConfig())['emails']
         );
     }
@@ -975,9 +994,9 @@ class ConfigurationTest extends TestCase
     public function test_the_email_logo_and_its_width_can_be_configured(): void
     {
         $config = self::minimalConfig();
-        $config['emails'] = ['logo' => 'emails/logo.png', 'logo_width' => 200];
+        $config['emails'] = ['from' => 'My Website <website@example.com>', 'logo' => 'emails/logo.png', 'logo_width' => 200];
 
-        self::assertSame(['logo' => 'emails/logo.png', 'logo_width' => 200], $this->process($config)['emails']);
+        self::assertSame(['from' => 'My Website <website@example.com>', 'logo' => 'emails/logo.png', 'logo_width' => 200], $this->process($config)['emails']);
     }
 
     /**

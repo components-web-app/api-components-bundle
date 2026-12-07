@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Mercure;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -22,6 +23,7 @@ use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mercure\PublishableAwareHub;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
@@ -29,6 +31,8 @@ use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\ProtocolVersion;
 use Symfony\Component\Mercure\RemoteHubInterface;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+use Symfony\Component\Routing\RouterInterface;
 
 class PublishableAwareHubTest extends TestCase
 {
@@ -49,7 +53,7 @@ class PublishableAwareHubTest extends TestCase
         );
     }
 
-    private function buildHub(HubInterface $decorated, ?object $resource = null, bool $activePublishedAt = true, ?CwaCollectorData $collectorData = null): PublishableAwareHub
+    private function buildHub(HubInterface $decorated, ?object $resource = null, bool $activePublishedAt = true, ?CwaCollectorData $collectorData = null, ?string $routeClass = \stdClass::class, \Throwable $failure = new ItemNotFoundException()): PublishableAwareHub
     {
         $statusChecker = $this->createStub(PublishableStatusChecker::class);
         $statusChecker->method('getAttributeReader')->willReturn(new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
@@ -59,10 +63,17 @@ class PublishableAwareHubTest extends TestCase
         if ($resource) {
             $iriConverter->method('getResourceFromIri')->willReturn($resource);
         } else {
-            $iriConverter->method('getResourceFromIri')->willThrowException(new ItemNotFoundException());
+            $iriConverter->method('getResourceFromIri')->willThrowException($failure);
         }
 
-        return new PublishableAwareHub($decorated, $statusChecker, $iriConverter, $collectorData);
+        $router = $this->createStub(RouterInterface::class);
+        if (null === $routeClass) {
+            $router->method('match')->willThrowException(new ResourceNotFoundException());
+        } else {
+            $router->method('match')->willReturn(['_api_resource_class' => $routeClass]);
+        }
+
+        return new PublishableAwareHub($decorated, $statusChecker, $iriConverter, new ApiResourceRouteFinder($router), $collectorData);
     }
 
     private function update(bool $private = false, array $data = ['@id' => '/component/1', 'reference' => 'draft'], string $topic = 'https://example.com/component/1'): Update
@@ -167,6 +178,52 @@ class PublishableAwareHubTest extends TestCase
         self::assertSame([$update], $this->published);
     }
 
+    public function test_an_update_whose_id_is_not_an_iri_of_this_api_is_published_unchanged(): void
+    {
+        $update = $this->update(data: ['@id' => 'https://schema.org/Thing/1', 'name' => 'Thing']);
+        $hub = $this->buildHub($this->mockHub(), routeClass: null, failure: new InvalidArgumentException('No route matches "https://schema.org/Thing/1".'));
+
+        $hub->publish($update);
+
+        self::assertSame([$update], $this->published);
+    }
+
+    /**
+     * @return iterable<string, array{\Throwable}>
+     */
+    public static function resolutionFailures(): iterable
+    {
+        yield 'a draft hidden from the caller, or a deleted resource' => [new ItemNotFoundException()];
+        yield 'a collection, or an id that is not valid' => [new InvalidArgumentException()];
+    }
+
+    #[DataProvider('resolutionFailures')]
+    public function test_an_update_for_a_publishable_resource_that_cannot_be_resolved_is_made_private(\Throwable $failure): void
+    {
+        $collectorData = new CwaCollectorData();
+        $hub = $this->buildHub($this->mockHub(), collectorData: $collectorData, routeClass: DummyPublishableComponent::class, failure: $failure);
+
+        $hub->publish($this->update());
+
+        self::assertCount(1, $this->published);
+        self::assertTrue($this->published[0]->isPrivate());
+        self::assertSame(json_encode(['@id' => '/component/1', 'reference' => 'draft']), $this->published[0]->getData());
+        self::assertSame([['topics' => ['https://example.com/component/1'], 'resourceClass' => DummyPublishableComponent::class]], $collectorData->getMercurePrivateUpgrades());
+    }
+
+    public function test_a_failure_that_is_not_about_the_iri_is_not_swallowed(): void
+    {
+        $hub = $this->buildHub($this->mockHub(), routeClass: DummyPublishableComponent::class, failure: new \RuntimeException('database down'));
+
+        try {
+            $hub->publish($this->update());
+            self::fail('The failure was swallowed.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('database down', $exception->getMessage());
+        }
+        self::assertSame([], $this->published);
+    }
+
     public function test_a_delete_on_the_public_topic_of_a_draft_publishable_resource_stays_public(): void
     {
         $update = $this->update(data: ['@id' => '/component/1']);
@@ -195,6 +252,9 @@ class PublishableAwareHubTest extends TestCase
         yield 'an @id that is not a string' => ['{"@id":1,"reference":"x"}'];
         yield 'a list' => ['["/component/1"]'];
         yield 'a string' => ['"/component/1"'];
+        yield 'a Turbo stream' => ['<turbo-stream action="append" target="messages"></turbo-stream>'];
+        yield 'plain text' => ['deployed'];
+        yield 'no data' => [''];
     }
 
     #[DataProvider('dataWithNoResourceId')]
@@ -202,7 +262,7 @@ class PublishableAwareHubTest extends TestCase
     {
         $iriConverter = $this->createMock(IriConverterInterface::class);
         $iriConverter->expects(self::never())->method('getResourceFromIri');
-        $hub = new PublishableAwareHub($this->mockHub(), $this->createStub(PublishableStatusChecker::class), $iriConverter);
+        $hub = new PublishableAwareHub($this->mockHub(), $this->createStub(PublishableStatusChecker::class), $iriConverter, new ApiResourceRouteFinder($this->createStub(RouterInterface::class)));
         $update = new Update(topics: ['https://example.com/_/realtime'], data: $data, private: true);
 
         $hub->publish($update);

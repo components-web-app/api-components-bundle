@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 #[CoversClass(EmbeddedRouteDenormalizer::class)]
@@ -134,6 +135,38 @@ class EmbeddedRouteDenormalizerTest extends TestCase
 
         self::assertSame([], $this->calls[0][3]['groups']);
         self::assertArrayNotHasKey('groups', $this->calls[1][3]);
+    }
+
+    public function test_a_route_document_is_refused_for_a_page_that_already_has_a_route(): void
+    {
+        $page = new Page();
+        $page->setRoute(new Route());
+
+        try {
+            $this->buildDenormalizer()->denormalize(['route' => ['path' => '/about']], Page::class, 'json', ['object_to_populate' => $page]);
+            self::fail('The route document was not refused.');
+        } catch (NotNormalizableValueException $exception) {
+            self::assertSame('An existing "Route" cannot be updated by a nested document. Use IRIs instead.', $exception->getMessage());
+            self::assertSame('route', $exception->getPath());
+        }
+        self::assertSame([], $this->calls);
+    }
+
+    public function test_a_route_document_is_accepted_for_an_existing_page_with_no_route(): void
+    {
+        $this->buildDenormalizer()->denormalize(['route' => ['path' => '/about']], Page::class, 'json', ['object_to_populate' => new Page()]);
+
+        self::assertSame(['route' => ['path' => '/about', 'name' => 'about']], $this->calls[0][0]);
+    }
+
+    public function test_a_route_iri_is_accepted_for_a_page_that_already_has_a_route(): void
+    {
+        $page = new Page();
+        $page->setRoute(new Route());
+
+        $this->buildDenormalizer()->denormalize(['route' => '/_/routes/about'], Page::class, 'json', ['object_to_populate' => $page]);
+
+        self::assertSame(['route' => '/_/routes/about'], $this->calls[0][0]);
     }
 
     public function test_an_unowned_route_is_given_the_page(): void

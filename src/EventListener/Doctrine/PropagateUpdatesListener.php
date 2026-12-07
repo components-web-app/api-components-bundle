@@ -162,7 +162,7 @@ class PropagateUpdatesListener implements ResetInterface
         $associationMappings = $em->getClassMetadata($class)->getAssociationMappings();
 
         if ($entity instanceof PageDataInterface) {
-            $this->pageDataPropertiesChanged = array_keys($changeSet);
+            $this->pageDataPropertiesChanged = array_values(array_unique([...$this->pageDataPropertiesChanged, ...array_keys($changeSet)]));
         }
 
         if ('updated' === $type) {

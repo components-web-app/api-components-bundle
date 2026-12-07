@@ -6,7 +6,7 @@
     <spacer size="16"></spacer>
 
     <p>Hello {{ user.username }},</p>
-    <p>We have reviewed your website registration and your account has now been enabled. You can sign in with the password you provided during the sign up process.</p>
+    <p>Your {{ website_name }} account has been enabled. You can now sign in.</p>
     <button class="large expand" href="{{ login_url }}">Login</button>
     {% include "@SilverbackApiComponents/emails/_signature.html.twig" %}
 {% endblock %}

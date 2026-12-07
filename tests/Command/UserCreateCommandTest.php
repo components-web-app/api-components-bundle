@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Command\UserCreateCommand;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
@@ -69,6 +70,64 @@ class UserCreateCommandTest extends TestCase
         $status = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $status);
+    }
+
+    public function test_an_empty_username_or_password_is_reported_and_asked_for_again(): void
+    {
+        $factory = $this->createMock(UserFactory::class);
+        $factory->expects(self::once())->method('create')->with('bob', 'pass', 'bob@example.com');
+
+        $command = new UserCreateCommand($factory);
+        $command->setHelperSet(new HelperSet([new QuestionHelper()]));
+        $tester = new CommandTester($command);
+        $tester->setInputs(['', 'bob', 'bob@example.com', '', 'pass']);
+        $status = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertStringContainsString('Username can not be empty', $tester->getDisplay());
+        self::assertStringContainsString('Password can not be empty', $tester->getDisplay());
+    }
+
+    public function test_an_empty_email_is_accepted_and_left_to_the_factory(): void
+    {
+        $factory = $this->createMock(UserFactory::class);
+        $factory->expects(self::once())->method('create')->with('bob@example.com', 'pass', '');
+
+        $command = new UserCreateCommand($factory);
+        $command->setHelperSet(new HelperSet([new QuestionHelper()]));
+        $tester = new CommandTester($command);
+        $tester->setInputs(['bob@example.com', '', 'pass']);
+
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
+    }
+
+    public function test_the_help_names_the_command_as_it_is_registered(): void
+    {
+        $command = new UserCreateCommand($this->createStub(UserFactory::class));
+        $command->setName('app:user:create');
+
+        self::assertStringContainsString('The <info>app:user:create</info> command creates a user', $command->getProcessedHelp());
+        self::assertStringNotContainsString('silverback:api-components', $command->getProcessedHelp());
+    }
+
+    /**
+     * @param array<string, bool> $options
+     */
+    #[DataProvider('limitedAdminOptions')]
+    public function test_the_cms_admin_and_user_admin_options_reach_the_factory(array $options, bool $cmsAdmin, bool $userAdmin): void
+    {
+        $factory = $this->createMock(UserFactory::class);
+        $factory->expects(self::once())->method('create')->with('bob', 'pass', 'bob@example.com', false, false, false, false, $cmsAdmin, $userAdmin);
+
+        $status = (new CommandTester(new UserCreateCommand($factory)))->execute(['username' => 'bob', 'email' => 'bob@example.com', 'password' => 'pass'] + $options);
+
+        self::assertSame(Command::SUCCESS, $status);
+    }
+
+    public static function limitedAdminOptions(): iterable
+    {
+        yield 'a CMS admin' => [['--cms-admin' => true], true, false];
+        yield 'a user admin' => [['--user-admin' => true], false, true];
     }
 
     public function test_asking_for_missing_arguments_fails_clearly_without_a_question_helper(): void

@@ -180,6 +180,26 @@ final class ComponentMoveTest extends FunctionalTestCase
         self::assertMercurePublishedFor($other);
     }
 
+    public function test_a_component_moved_between_differently_named_slots_purges_and_publishes_the_dynamic_positions_of_both(): void
+    {
+        $client = self::adminClient();
+        $site = self::pageDataSite();
+        $from = self::addParentTypedPageDataUsing($site['page'], $site['publishableComponent']);
+        self::emptySlot($site['pageData'], 'publishableComponent');
+        $otherDynamicPosition = self::addDynamicPosition($site['group'], 'publishableComponent');
+        HubStub::clearPublished();
+
+        self::move($client, $site['publishableComponent'], ['pageData' => $from, 'property' => 'component'], ['pageData' => $site['pageData'], 'property' => 'publishableComponent']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSlotHolds($from, 'component', null);
+        self::assertSlotHolds($site['pageData'], 'publishableComponent', $site['publishableComponent']);
+        foreach ([$site['dynamicPosition'], $otherDynamicPosition] as $position) {
+            self::assertCacheTagPurged($position);
+            self::assertMercurePublishedFor($position);
+        }
+    }
+
     public function test_a_component_moved_out_of_a_slot_of_a_mercure_page_data_resource_publishes_it(): void
     {
         $client = self::adminClient();
@@ -649,6 +669,20 @@ final class ComponentMoveTest extends FunctionalTestCase
         self::persistAndFlush($pageData, $route);
 
         return self::iriOf($pageData);
+    }
+
+    private static function addDynamicPosition(string $groupIri, string $property): string
+    {
+        $group = self::findByIri($groupIri);
+        self::assertInstanceOf(ComponentGroup::class, $group);
+        $position = new ComponentPosition();
+        $position->pageDataProperty = $property;
+        $position->pageDataClass = PageDataWithComponent::class;
+        $position->componentGroup = $group;
+        $position->sortValue = 1;
+        self::persistAndFlush($position);
+
+        return self::iriOf($position);
     }
 
     private static function emptySlot(string $pageDataIri, string $property): void

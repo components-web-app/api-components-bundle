@@ -20,19 +20,16 @@ use Symfony\Component\Mime\Email;
  */
 class MessageEventListener
 {
-    private string $fromEmailAddress;
-
-    public function __construct(string $fromEmailAddress)
+    public function __construct(private readonly ?string $from)
     {
-        $this->fromEmailAddress = $fromEmailAddress;
     }
 
     public function __invoke(MessageEvent $messageEvent): void
     {
         $message = $messageEvent->getMessage();
-        if (!$message instanceof Email) {
+        if (!$message instanceof Email || [] !== $message->getFrom() || '' === trim((string) $this->from)) {
             return;
         }
-        $message->from(Address::create($this->fromEmailAddress));
+        $message->from(Address::create($this->from));
     }
 }

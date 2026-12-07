@@ -14,17 +14,22 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
+use Silverback\ApiComponentsBundle\Entity\Component\Form;
 use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
+use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
 use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
 use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
@@ -76,6 +81,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -90,6 +96,8 @@ use Symfony\Component\Security\Http\Event\LogoutEvent;
  */
 class SilverbackApiComponentsExtension extends Extension implements PrependExtensionInterface
 {
+    private const array BUILT_IN_COMPONENTS = ['form' => Form::class, 'collection' => Collection::class];
+
     /**
      * @throws \Exception
      */
@@ -111,12 +119,10 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $cookieProvider = new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']);
         $definition = $container->getDefinition('silverback.security.jwt_event_listener');
         $definition->setArgument('$cookieProvider', $cookieProvider);
-        $container->setParameter('silverback.api_components.refresh_token.ttl', (int) $config['refresh_token']['ttl']);
+        $container->setParameter('silverback.api_components.refresh_token.ttl', $config['refresh_token']['ttl']);
 
-        if (!empty($config['refresh_token']['options'])) {
-            $definition = $container->getDefinition($config['refresh_token']['handler_id']);
-            $definition->setArgument('$options', $config['refresh_token']['options']);
-        }
+        $container->setParameter(RefreshTokenStorageCompilerPass::HANDLER_ID_PARAMETER, $config['refresh_token']['handler_id']);
+        $container->setParameter(RefreshTokenStorageCompilerPass::OPTIONS_PARAMETER, $config['refresh_token']['options']);
 
         if ('silverback.api_components.refresh_token.storage.doctrine' === $config['refresh_token']['handler_id']) {
             $container
@@ -163,7 +169,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$timeout', $warmAfterFlush['timeout']);
         $definition->setArgument('$limit', $warmAfterFlush['limit']);
         $definition->setArgument('$requestsPerConnection', $warmAfterFlush['requests_per_connection']);
-        if ($warmAfterFlush['enabled']) {
+        $container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterFlush['enabled']);
+        if (false !== $warmAfterFlush['enabled']) {
             $container->getDefinition('silverback.api_components.http_cache.flusher')->setArgument('$warmDispatcher', new Reference('silverback.api_components.http_cache.warm_dispatcher'));
         }
 
@@ -201,6 +208,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$excludedPaths', $config['orphaned_files']['excluded_paths']);
 
         $container->findDefinition('silverback.api_components.api_platform.uuid_uri_variable_transformer')->setArgument('$acceptAnyIdentifier', $config['uuid_uri_variables']['accept_any_identifier']);
+
+        $container->findDefinition(EnabledComponentsResourceNameCollectionFactory::class)->setArgument('$disabledClasses', array_values(array_diff_key(self::BUILT_IN_COMPONENTS, array_filter($config['enabled_components']))));
 
         $this->setEmailVerificationArguments($container, $config['user']);
         $this->setUserClassArguments($container, $config['user']['class_name']);
@@ -335,6 +344,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
     private function setMailerServiceArguments(ContainerBuilder $container, array $config): void
     {
+        $container->findDefinition(MessageEventListener::class)->setArgument('$from', $config['emails']['from']);
+
         $definition = $container->findDefinition(UserMailer::class);
         $definition->setArgument('$context', self::emailContext($config));
 
@@ -404,9 +415,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
     public function prepend(ContainerBuilder $container): void
     {
-        $configs = $container->getExtensionConfig($this->getAlias());
-        $configuration = new Configuration();
-        $config = $this->processConfiguration($configuration, $configs);
+        $config = (new Processor())->process((new Configuration())->getPrependTreeBuilder()->buildTree(), $container->getExtensionConfig($this->getAlias()));
         $this->prependApiPlatformConfig($container, $config);
         $this->prependDoctrineConfiguration($container);
         $this->prependFrameworkConfiguration($container);
@@ -452,26 +461,13 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $srcBase = __DIR__ . '/..';
         $mappingPaths = [
             $srcBase . '/Entity/Core',
+            $srcBase . '/Entity/Component',
             $srcBase . '/ApiResource',
             $srcBase . '/Model/Uploadable',
             $srcBase . '/Metadata',
         ];
         if ($config['realtime']['enabled']) {
             $mappingPaths[] = $srcBase . '/Realtime/ApiResource';
-        }
-
-        $componentDirMap = [
-            'form' => $srcBase . '/Entity/Component',
-            'collection' => $srcBase . '/Entity/Component',
-        ];
-        $enabledComponentDirs = [];
-        foreach ($config['enabled_components'] as $component => $is_enabled) {
-            if (true === $is_enabled && isset($componentDirMap[$component])) {
-                $enabledComponentDirs[$componentDirMap[$component]] = true;
-            }
-        }
-        foreach (array_keys($enabledComponentDirs) as $dir) {
-            $mappingPaths[] = $dir;
         }
 
         $websiteName = $config['website_name'];

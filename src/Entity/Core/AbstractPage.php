@@ -38,6 +38,7 @@ abstract class AbstractPage implements RoutableInterface
     use IdTrait;
     use TimestampedTrait;
 
+    #[ApiProperty(writableLink: true)]
     #[ORM\OneToOne(targetEntity: Route::class, cascade: ['persist'])]
     #[ORM\JoinColumn(name: 'route_id', onDelete: 'SET NULL', nullable: true)]
     #[Groups(['Route:manifest:read'])]

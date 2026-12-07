@@ -1,0 +1,222 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNode;
+use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
+use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
+use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
+use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
+use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
+use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
+use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
+use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
+use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Security\UserChecker;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
+use Symfony\Component\Config\Definition\BaseNode;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
+use Symfony\Component\DependencyInjection\Compiler\RegisterEnvVarProcessorsPass;
+use Symfony\Component\DependencyInjection\Compiler\ValidateEnvPlaceholdersPass;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+#[CoversClass(Configuration::class)]
+#[CoversClass(EnvAwareScalarNode::class)]
+#[CoversClass(EnvAwareScalarNodeDefinition::class)]
+#[CoversClass(EnvPlaceholder::class)]
+#[CoversClass(SilverbackApiComponentsExtension::class)]
+final class EnvironmentConfigurationTest extends TestCase
+{
+    private const string ENV = 'CWA_CONFIG_TEST';
+    private const string WARM_HANDLER = 'silverback.api_components.message_handler.warm_http_cache';
+
+    protected function tearDown(): void
+    {
+        BaseNode::resetPlaceholders();
+        unset($_ENV[self::ENV]);
+    }
+
+    /**
+     * @return iterable<string, array{list<string|int>, mixed, string, mixed, string, int|string}>
+     */
+    public static function optionsFromTheEnvironment(): iterable
+    {
+        $bool = '%env(bool:CWA_CONFIG_TEST)%';
+        $int = '%env(int:CWA_CONFIG_TEST)%';
+        $float = '%env(float:CWA_CONFIG_TEST)%';
+        $string = '%env(CWA_CONFIG_TEST)%';
+        $warm = ['http_cache', 'warm_after_flush'];
+
+        yield 'secure subscriptions' => [['mercure', 'secure_subscriptions'], $bool, '1', true, MercureAuthorization::class, '$secureSubscriptions'];
+        yield 'deny unverified login' => [['user', 'email_verification', 'deny_unverified_login'], $bool, '1', true, UserChecker::class, '$denyUnverifiedLogin'];
+        yield 'password reset throttle' => [['user', 'password_reset', 'repeat_ttl_seconds'], $int, '60', 60, UserDataProcessor::class, '$passwordResetRepeatTtl'];
+        yield 'new email throttle' => [['user', 'new_email_confirmation', 'repeat_ttl_seconds'], $int, '60', 60, UserDataProcessor::class, '$newEmailConfirmationRepeatTtl'];
+        yield 'email verification throttle' => [['user', 'email_verification', 'repeat_ttl_seconds'], $int, '60', 60, UserDataProcessor::class, '$emailVerificationRepeatTtl'];
+        yield 'warm base url' => [[...$warm, 'base_url'], $string, 'http://cache', 'http://cache', self::WARM_HANDLER, '$baseUrl'];
+        yield 'warm base url around a variable' => [[...$warm, 'base_url'], 'http://%env(CWA_CONFIG_TEST)%:80', 'cache', 'http://cache:80', self::WARM_HANDLER, '$baseUrl'];
+        yield 'warm concurrency' => [[...$warm, 'concurrency'], $int, '5', 5, self::WARM_HANDLER, '$concurrency'];
+        yield 'warm maximum time' => [[...$warm, 'max_time'], $float, '5.5', 5.5, self::WARM_HANDLER, '$maxTime'];
+        yield 'warm timeout' => [[...$warm, 'timeout'], $float, '5.5', 5.5, self::WARM_HANDLER, '$timeout'];
+        yield 'warm limit' => [[...$warm, 'limit'], $int, '5', 5, self::WARM_HANDLER, '$limit'];
+        yield 'optional warm limit' => [[...$warm, 'limit'], '%env(default::int:CWA_CONFIG_TEST)%', '5', 5, self::WARM_HANDLER, '$limit'];
+        yield 'warm requests per connection' => [[...$warm, 'requests_per_connection'], $int, '5', 5, self::WARM_HANDLER, '$requestsPerConnection'];
+        yield 'imagine memory limit' => [['imagine', 'memory_limit'], $string, '512M', '512M', ImagineFilterGenerator::class, 4];
+        yield 'upload cache control' => [['uploadable', 'cache_control', 'original'], $string, 'public', 'public', UploadableCacheControl::class, '$original'];
+        yield 'uploaded image pixels' => [['uploadable', 'image_max_pixels'], $int, '5', 5, UploadedImageValidator::class, '$defaultMaxPixels'];
+        yield 'fixture asset store' => [['fixtures', 'assets', 'store'], $string, 'local', 'local', FixtureAssetStoreFactory::class, '$store'];
+        yield 'default origin' => [['user', 'email_links', 'default_origin'], $string, 'https://a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
+        yield 'default origin around a variable' => [['user', 'email_links', 'default_origin'], 'https://%env(CWA_CONFIG_TEST)%', 'a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
+        yield 'allowed origin' => [['user', 'email_links', 'allowed_origins'], [$string], 'https://a', ['https://a'], RefererUrlResolver::class, '$allowedOrigins'];
+        yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
+        yield 'a recipient in a list' => [['orphaned_resources', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], OrphanedResourceNotifier::class, '$recipients'];
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('optionsFromTheEnvironment')]
+    public function test_an_option_can_come_from_the_environment(array $path, mixed $value, string $env, mixed $expected, string $service, int|string $argument): void
+    {
+        $container = self::compileConfiguration(self::at($path, $value));
+        $_ENV[self::ENV] = $env;
+
+        self::assertSame($expected, $container->resolveEnvPlaceholders($container->findDefinition($service)->getArgument($argument), true));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function switchValues(): iterable
+    {
+        yield 'on' => ['1', true];
+        yield 'off' => ['0', false];
+    }
+
+    #[DataProvider('switchValues')]
+    public function test_the_warm_after_a_flush_follows_a_switch_from_the_environment(string $env, bool $enabled): void
+    {
+        $_ENV[self::ENV] = $env;
+        $container = self::compileConfiguration(self::at(['http_cache', 'warm_after_flush', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%'));
+
+        self::assertSame($enabled, $container->resolveEnvPlaceholders($container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->getArgument('$enabled'), true));
+        if ($enabled) {
+            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('silverback.api_components.http_cache.flusher')->getArguments());
+        }
+    }
+
+    public function test_the_refresh_token_ttl_from_the_environment_keeps_its_value(): void
+    {
+        $container = self::compileConfiguration(['refresh_token' => ['ttl' => '%env(int:CWA_CONFIG_TEST)%']]);
+        $_ENV[self::ENV] = '3600';
+
+        self::assertSame(3600, $container->resolveEnvPlaceholders($container->getParameter('silverback.api_components.refresh_token.ttl'), true));
+    }
+
+    public function test_a_typed_option_can_be_a_container_parameter(): void
+    {
+        $container = self::compileConfiguration(
+            ['mercure' => ['secure_subscriptions' => '%app.secure%'], 'enabled_components' => ['form' => '%app.form%'], 'website_name' => '%app.name%'],
+            ['app.secure' => true, 'app.form' => false, 'app.name' => 'Tom & Jerry']
+        );
+
+        self::assertTrue($container->findDefinition(MercureAuthorization::class)->getArgument('$secureSubscriptions'));
+        self::assertSame('Tom & Jerry', $container->findDefinition(UserMailer::class)->getArgument('$context')['website_name']);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, mixed, string}>
+     */
+    public static function compileTimeOptions(): iterable
+    {
+        yield 'hub name' => [['mercure', 'hub_name'], '%env(CWA_CONFIG_TEST)%', 'mercure.hub_name'];
+        yield 'refresh token handler' => [['refresh_token', 'handler_id'], '%env(CWA_CONFIG_TEST)%', 'refresh_token.handler_id'];
+        yield 'refresh token cookie' => [['refresh_token', 'cookie_name'], '%env(CWA_CONFIG_TEST)%', 'refresh_token.cookie_name'];
+        yield 'refresh token user provider' => [['refresh_token', 'database_user_provider'], 'users_%env(CWA_CONFIG_TEST)%', 'refresh_token.database_user_provider'];
+        yield 'form component' => [['enabled_components', 'form'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.form'];
+        yield 'collection component' => [['enabled_components', 'collection'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.collection'];
+        yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('compileTimeOptions')]
+    public function test_an_option_fixed_at_compile_time_refuses_an_environment_variable_by_name(array $path, mixed $value, string $name): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($name . ' is fixed when the container is compiled');
+
+        self::compileConfiguration(self::at($path, $value));
+    }
+
+    public function test_the_last_configuration_wins_when_prepending(): void
+    {
+        $container = new ContainerBuilder();
+        $container->registerExtension($extension = new SilverbackApiComponentsExtension());
+        $container->loadFromExtension('silverback_api_components', ['website_name' => 'First', 'realtime' => ['enabled' => true]]);
+        $container->loadFromExtension('silverback_api_components', ['website_name' => '%env(CWA_CONFIG_TEST)%', 'realtime' => false]);
+        $container->loadFromExtension('silverback_api_components', ['table_prefix' => 'app_']);
+
+        $extension->prepend($container);
+
+        $config = $container->getExtensionConfig('api_platform')[0];
+        self::assertSame('%env(CWA_CONFIG_TEST)%', $config['title']);
+        self::assertSame('API for %env(CWA_CONFIG_TEST)%', $config['description']);
+        self::assertSame([], array_filter($config['mapping']['paths'], static fn (string $path): bool => str_ends_with($path, '/Realtime/ApiResource')));
+    }
+
+    /**
+     * @param list<string> $path
+     *
+     * @return array<string, mixed>
+     */
+    private static function at(array $path, mixed $value): array
+    {
+        foreach (array_reverse($path) as $key) {
+            $value = [$key => $value];
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $parameters
+     */
+    private static function compileConfiguration(array $config, array $parameters = []): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        foreach (['kernel.project_dir' => sys_get_temp_dir(), 'kernel.debug' => false, 'api_components.imagine_enabled' => true, ...$parameters] as $name => $value) {
+            $container->setParameter($name, $value);
+        }
+        $container->registerExtension(new SilverbackApiComponentsExtension());
+        $container->loadFromExtension('silverback_api_components', [
+            'refresh_token' => ['handler_id' => 'app.refresh_token.storage', 'cookie_name' => 'api_components', 'ttl' => 604800, 'database_user_provider' => 'database'],
+            'website_name' => 'Test Website',
+            'user' => ['class_name' => 'App\Entity\User'],
+        ]);
+        $container->loadFromExtension('silverback_api_components', $config);
+
+        (new MergeExtensionConfigurationPass())->process($container);
+        (new RegisterEnvVarProcessorsPass())->process($container);
+        (new ValidateEnvPlaceholdersPass())->process($container);
+
+        return $container;
+    }
+}

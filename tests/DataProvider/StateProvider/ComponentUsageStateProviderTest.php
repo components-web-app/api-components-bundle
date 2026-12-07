@@ -26,7 +26,7 @@ class ComponentUsageStateProviderTest extends TestCase
     public function test_the_usage_operation_returns_the_usage_metadata_of_the_component_and_sets_it_as_the_request_data(): void
     {
         $component = new DummyComponent();
-        $usage = new ComponentUsageMetadata(2, 1, []);
+        $usage = new ComponentUsageMetadata(2, 1, 0, []);
         $factory = $this->createMock(ComponentUsageMetadataFactory::class);
         $factory->expects(self::never())->method('create');
         $factory->expects(self::once())->method('createWithLocations')->with($component)->willReturn($usage);
@@ -42,7 +42,7 @@ class ComponentUsageStateProviderTest extends TestCase
     public function test_the_usage_operation_without_a_request_still_returns_the_usage_metadata(): void
     {
         $component = new DummyComponent();
-        $usage = new ComponentUsageMetadata(0, 0, []);
+        $usage = new ComponentUsageMetadata(0, 0, 0, []);
         $factory = $this->createStub(ComponentUsageMetadataFactory::class);
         $factory->method('createWithLocations')->willReturn($usage);
 

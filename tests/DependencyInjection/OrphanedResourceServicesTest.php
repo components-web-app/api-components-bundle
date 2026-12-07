@@ -96,7 +96,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(self::EMAIL_FACTORY_ID, (string) $container->getAlias(OrphanedResourcesChangedEmailFactory::class));
     }
 
-    public function test_the_detector_is_wired_to_doctrine_the_publishable_reader_and_the_iri_converter(): void
+    public function test_the_detector_is_wired_to_doctrine_the_publishable_reader_the_iri_converter_and_the_component_relations(): void
     {
         $container = $this->loadContainer();
         $definition = $container->getDefinition(self::DETECTOR_ID);
@@ -104,7 +104,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(OrphanedResourceDetector::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class],
+            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
             array_map('strval', $definition->getArguments())
         );
         self::assertSame(self::DETECTOR_ID, (string) $container->getAlias(OrphanedResourceDetector::class));

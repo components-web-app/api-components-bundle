@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Factory\OrphanedResource;
 
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportChange;
 use Silverback\ApiComponentsBundle\Security\TokenGenerator;
+use Silverback\ApiComponentsBundle\Utility\EmailSubject;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 use Twig\Environment;
@@ -46,7 +47,7 @@ class OrphanedResourcesChangedEmailFactory
 
         $email = (new TemplatedEmail())
             ->to(...$recipients)
-            ->subject($this->twig->createTemplate($this->subject)->render($context))
+            ->subject(EmailSubject::render($this->twig, $this->subject, $context))
             ->htmlTemplate(self::TEMPLATE)
             ->context($context);
         $email->getHeaders()->addTextHeader('X-Message-ID', \sprintf('%s-%s', self::MESSAGE_ID_PREFIX, TokenGenerator::generateToken()));

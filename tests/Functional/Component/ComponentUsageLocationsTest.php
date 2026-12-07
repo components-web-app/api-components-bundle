@@ -36,6 +36,8 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
     use JsonTrait;
     use SiteTrait;
 
+    private const int RELATION_QUERIES = 10;
+
     /** @var list<object> */
     private static array $site = [];
 
@@ -59,6 +61,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
                 'componentPosition' => self::iriOf($position),
                 'pageDataProperty' => null,
                 'pageData' => null,
+                'component' => null,
                 'property' => null,
                 'layout' => null,
                 'renderedOn' => [self::rendered($page, 'About us', '/about')],
@@ -83,6 +86,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
                 'componentPosition' => self::iriOf($position),
                 'pageDataProperty' => null,
                 'pageData' => null,
+                'component' => null,
                 'property' => null,
                 'layout' => ['iri' => self::iriOf($layout), 'reference' => 'primary'],
                 'renderedOn' => [],
@@ -166,6 +170,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
                 'componentPosition' => null,
                 'pageDataProperty' => null,
                 'pageData' => self::iriOf($pageData),
+                'component' => null,
                 'property' => 'component',
                 'layout' => null,
                 'renderedOn' => [self::rendered($pageData, 'Launch', '/launch')],
@@ -247,6 +252,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
                 'componentPosition' => self::iriOf($position),
                 'pageDataProperty' => 'component',
                 'pageData' => null,
+                'component' => null,
                 'property' => null,
                 'layout' => null,
                 'renderedOn' => [
@@ -259,6 +265,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
                 'componentPosition' => null,
                 'pageDataProperty' => null,
                 'pageData' => self::iriOf($same),
+                'component' => null,
                 'property' => 'component',
                 'layout' => null,
                 'renderedOn' => [self::rendered($same, 'Same', '/same')],
@@ -422,7 +429,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
         $deepQueries = self::countQueriesCreatingUsage($deep);
 
         self::assertSame($shallowQueries, $deepQueries);
-        self::assertLessThanOrEqual(12, $deepQueries);
+        self::assertLessThanOrEqual(12 + self::RELATION_QUERIES, $deepQueries);
     }
 
     public function test_the_number_of_queries_does_not_grow_with_the_page_data_overriding_a_dynamic_position(): void
@@ -435,7 +442,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
         $manyQueries = self::countQueriesCreatingUsage($many);
 
         self::assertSame($fewQueries, $manyQueries);
-        self::assertLessThanOrEqual(12, $manyQueries);
+        self::assertLessThanOrEqual(12 + self::RELATION_QUERIES, $manyQueries);
     }
 
     private static function componentInDynamicPosition(int $overriding, string $name): DummyComponent

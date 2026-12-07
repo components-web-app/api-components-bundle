@@ -35,6 +35,7 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Property\ComponentProper
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Property\ImagineFiltersPropertyMetadataFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutingPrefixResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
@@ -88,6 +89,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteStateProvider
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UserStateProvider;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\PublishableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
@@ -160,6 +162,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIri
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
 use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
@@ -915,12 +918,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.event_listener.mailer.message')
         ->class(MessageEventListener::class)
-        ->tag('kernel.event_listener', ['event' => MessageEvent::class])
-        ->args(
-            [
-                '%env(MAILER_EMAIL)%',
-            ]
-        );
+        ->tag('kernel.event_listener', ['event' => MessageEvent::class, 'priority' => -10]);
     $services->alias(MessageEventListener::class, 'silverback.api_components.event_listener.mailer.message');
 
     $services
@@ -987,6 +985,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference('silverback.metadata_provider.page_data'),
             new Reference(ManagerRegistry::class),
+            new Reference('security.helper'),
         ]);
     $services->alias(PageDataProvider::class, 'silverback.api_components.data_provider.page_data');
 
@@ -1258,19 +1257,19 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(MercureAuthorization::class, 'silverback.api_components.mercure.authorization');
 
     $services
-        ->set('silverback.api_components.mercure.publishable_aware_hub')
+        ->set(PublishableAwareHubCompilerPass::HUB_ID)
         ->class(PublishableAwareHub::class)
-        ->decorate('mercure.hub.default', null, -1)
         ->args(
             [
-                new Reference('silverback.api_components.mercure.publishable_aware_hub.inner'),
+                new Reference('.inner'),
                 new Reference(PublishableStatusChecker::class),
                 new Reference(IriConverterInterface::class),
+                new Reference(ApiResourceRouteFinder::class),
                 new Reference(CwaCollectorData::class),
             ]
         )
         ->tag('mercure.hub');
-    $services->alias(PublishableAwareHub::class, 'silverback.api_components.mercure.publishable_aware_hub');
+    $services->alias(PublishableAwareHub::class, PublishableAwareHubCompilerPass::HUB_ID);
 
     $services
         ->set('silverback.api_components.doctrine.orm.extension.publishable')
@@ -2235,6 +2234,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ContentWriteSecurityResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.content_write_security_factory');
 
     $services
+        ->set('silverback.api_components.api_platform.metadata.resource.enabled_components_factory')
+        ->class(EnabledComponentsResourceNameCollectionFactory::class)
+        ->decorate('api_platform.metadata.resource.name_collection_factory', null, -5)
+        ->args([new Reference('silverback.api_components.api_platform.metadata.resource.enabled_components_factory.inner')]);
+    $services->alias(EnabledComponentsResourceNameCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.enabled_components_factory');
+
+    $services
         ->set(VerifyEmailAddressAction::class)
         ->public()
         ->args(
@@ -2327,8 +2333,20 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference('doctrine'),
                 new Reference('silverback.api_components.helper.component_usage_locator'),
+                new Reference('silverback.api_components.helper.component_relations'),
             ]
         );
+
+    $services
+        ->set('silverback.api_components.helper.component_relations')
+        ->class(ComponentRelations::class)
+        ->args(
+            [
+                new Reference('doctrine'),
+                new Reference(PublishableAttributeReader::class),
+            ]
+        );
+    $services->alias(ComponentRelations::class, 'silverback.api_components.helper.component_relations');
 
     $services
         ->set('silverback.api_components.helper.component_usage_locator')
@@ -2336,7 +2354,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference('doctrine'),
-                new Reference(PublishableAttributeReader::class),
+                new Reference('silverback.api_components.helper.component_relations'),
                 new Reference('api_platform.iri_converter'),
             ]
         );

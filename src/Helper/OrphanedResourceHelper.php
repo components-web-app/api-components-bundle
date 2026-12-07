@@ -128,7 +128,11 @@ final readonly class OrphanedResourceHelper
 
     private function removeOrphanedComponent(ComponentInterface $component): void
     {
-        if ($this->isScheduledForDelete($component) || 1 !== $this->usageMetadataFactory->create($component)->getTotal()) {
+        if ($this->isScheduledForDelete($component)) {
+            return;
+        }
+        $usage = $this->usageMetadataFactory->create($component);
+        if (0 !== $usage->getComponentCount() || 1 !== $usage->getTotal()) {
             return;
         }
         $this->registry->getManagerForClass($component::class)?->remove($component);

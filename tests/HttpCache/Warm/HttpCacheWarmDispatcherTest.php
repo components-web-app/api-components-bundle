@@ -67,6 +67,17 @@ class HttpCacheWarmDispatcherTest extends TestCase
         self::assertSame(['gzip', 'br'], HttpCacheWarmDispatcher::ACCEPT_ENCODINGS);
     }
 
+    public function test_switched_off_by_the_environment_it_dispatches_and_logs_nothing(): void
+    {
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::never())->method('dispatch');
+
+        (new HttpCacheWarmDispatcher($bus, $this->logger(), false))->dispatch();
+        (new HttpCacheWarmDispatcher(null, $this->logger(), false))->dispatch();
+
+        self::assertSame([], $this->logs->getRecords());
+    }
+
     public function test_a_failed_dispatch_is_logged_at_error_and_the_next_encoding_is_still_dispatched(): void
     {
         $calls = 0;

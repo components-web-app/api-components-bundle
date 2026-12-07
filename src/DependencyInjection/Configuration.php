@@ -12,6 +12,8 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
+use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
+use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
@@ -22,12 +24,13 @@ use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
+use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
+use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
-use Symfony\Component\Config\Definition\Builder\ScalarNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -49,26 +52,26 @@ class Configuration implements ConfigurationInterface
 
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        $treeBuilder = new TreeBuilder('silverback_api_components');
+        $treeBuilder = new TreeBuilder('silverback_api_components', 'array', (new NodeBuilder())->setNodeClass('scalar', EnvAwareScalarNodeDefinition::class));
         $rootNode = $treeBuilder->getRootNode();
+        $this->addWebsiteNameNode($rootNode);
         $rootNode
             ->children()
-                ->scalarNode('website_name')->isRequired()->end()
                 ->scalarNode('table_prefix')->defaultValue('_acb_')->end()
                 ->scalarNode('metadata_key')->defaultValue('_metadata')->end()
                 ->arrayNode('emails')
                     ->addDefaultsIfNotSet()
                     ->children()
+                        ->scalarNode('from')
+                            ->info('The sender, bare or `Name <address>`, of every email sent with no From of its own, the application\'s included. Null sets none.')
+                            ->defaultValue('%env(default::MAILER_EMAIL)%')
+                        ->end()
                         ->scalarNode('logo')
                             ->info('The Twig path of the logo at the top of every email the bundle sends.')
                             ->cannotBeEmpty()
                             ->defaultValue('@SilverbackApiComponents/assets/images/email_logo.png')
                         ->end()
-                        ->integerNode('logo_width')
-                            ->info('The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width.')
-                            ->defaultNull()
-                            ->min(1)
-                        ->end()
+                        ->append(self::positiveIntegerOrNullNode('logo_width', 'The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width.'))
                     ->end()
                 ->end()
             ->end();
@@ -92,6 +95,41 @@ class Configuration implements ConfigurationInterface
         return $treeBuilder;
     }
 
+    public function getPrependTreeBuilder(): TreeBuilder
+    {
+        $treeBuilder = new TreeBuilder('silverback_api_components');
+        $rootNode = $treeBuilder->getRootNode();
+        $rootNode->ignoreExtraKeys();
+        $this->addWebsiteNameNode($rootNode);
+        $this->addRealtimeNode($rootNode);
+
+        return $treeBuilder;
+    }
+
+    private function addWebsiteNameNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->scalarNode('website_name')->isRequired()->end()
+            ->end();
+    }
+
+    private static function refuseEnvironmentVariable(string $path): \Closure
+    {
+        return static fn (): never => throw new InvalidConfigurationException(\sprintf('%s is fixed when the container is compiled, so it cannot be an environment variable.', $path));
+    }
+
+    private static function positiveIntegerOrNullNode(string $name, string $info, ?int $default = null): NodeDefinition
+    {
+        return (new EnvAwareScalarNodeDefinition($name))
+            ->info($info)
+            ->defaultValue($default)
+            ->validate()
+                ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_int($value) || $value < 1))
+                ->thenInvalid('The value must be a positive integer, or null for none; got %s.')
+            ->end();
+    }
+
     private function addFixturesNode(ArrayNodeDefinition $rootNode): void
     {
         $rootNode
@@ -107,7 +145,7 @@ class Configuration implements ConfigurationInterface
                                     ->info('local (a folder) or flysystem (one of the application\'s filesystem adapters).')
                                     ->defaultValue(FixtureAssetStoreFactory::LOCAL)
                                     ->validate()
-                                        ->ifTrue(static fn (mixed $store): bool => !\in_array($store, [FixtureAssetStoreFactory::LOCAL, FixtureAssetStoreFactory::FLYSYSTEM], true) && !str_contains((string) $store, '%'))
+                                        ->ifTrue(static fn (mixed $store): bool => !\in_array($store, [FixtureAssetStoreFactory::LOCAL, FixtureAssetStoreFactory::FLYSYSTEM], true))
                                         ->thenInvalid(\sprintf('The fixture asset store %%s is not one of "%s" or "%s".', FixtureAssetStoreFactory::LOCAL, FixtureAssetStoreFactory::FLYSYSTEM))
                                     ->end()
                                 ->end()
@@ -187,7 +225,7 @@ class Configuration implements ConfigurationInterface
                                     ->info('The URL of the HTTP cache in front of the API, as `warm-http-cache --base-url`.')
                                     ->defaultValue('http://localhost')
                                     ->validate()
-                                        ->ifTrue(static fn (mixed $value): bool => !\is_string($value) || !preg_match('{\Ahttps?://[^/]}i', $value))
+                                        ->ifTrue(static fn (mixed $value): bool => !\is_string($value) || !WarmHttpCacheHandler::isBaseUrl($value))
                                         ->thenInvalid('The warm base URL must be an http or https URL, got %s.')
                                     ->end()
                                 ->end()
@@ -208,16 +246,8 @@ class Configuration implements ConfigurationInterface
                                     ->min(0.001)
                                     ->defaultValue(30.0)
                                 ->end()
-                                ->integerNode('limit')
-                                    ->info('Warm at most this many routes, shortest paths first; null warms every public route until the maximum time.')
-                                    ->min(1)
-                                    ->defaultNull()
-                                ->end()
-                                ->integerNode('requests_per_connection')
-                                    ->info('Send `Connection: close` on every Nth warm request, as `warm-http-cache --requests-per-connection`, so a Kubernetes Service, which balances per connection, spreads the warm across its pods; 1 opens a new connection for every request; null keeps connections alive.')
-                                    ->min(1)
-                                    ->defaultNull()
-                                ->end()
+                                ->append(self::positiveIntegerOrNullNode('limit', 'Warm at most this many routes, shortest paths first; null warms every public route until the maximum time.'))
+                                ->append(self::positiveIntegerOrNullNode('requests_per_connection', 'Send `Connection: close` on every Nth warm request, as `warm-http-cache --requests-per-connection`, so a Kubernetes Service, which balances per connection, spreads the warm across its pods; 1 opens a new connection for every request; null keeps connections alive.'))
                             ->end()
                         ->end()
                     ->end()
@@ -336,14 +366,7 @@ class Configuration implements ConfigurationInterface
                                 ->append($this->cacheControlNode('imagine', 'public, max-age=2592000', 'For an imagine variant, which is rewritten at the same path when its filter is regenerated.'))
                             ->end()
                         ->end()
-                        ->scalarNode('image_max_pixels')
-                            ->info('The pixel limit of a #[UploadedImage] constraint that sets no maxPixels, on upload and in the orphaned files report. 30 megapixels fits the default imagine memory_limit. null sets no limit.')
-                            ->defaultValue(UploadedImage::DEFAULT_MAX_PIXELS)
-                            ->validate()
-                                ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_int($value) || $value < 1))
-                                ->thenInvalid('The uploaded image pixel limit must be a positive integer, or null for none; got %s.')
-                            ->end()
-                        ->end()
+                        ->append(self::positiveIntegerOrNullNode('image_max_pixels', 'The pixel limit of a #[UploadedImage] constraint that sets no maxPixels, on upload and in the orphaned files report. 30 megapixels fits the default imagine memory_limit. null sets no limit.', UploadedImage::DEFAULT_MAX_PIXELS))
                     ->end()
                 ->end()
             ->end();
@@ -351,7 +374,7 @@ class Configuration implements ConfigurationInterface
 
     private function cacheControlNode(string $name, string $default, string $info): NodeDefinition
     {
-        return (new ScalarNodeDefinition($name))
+        return (new EnvAwareScalarNodeDefinition($name))
             ->info($info)
             ->defaultValue($default)
             ->validate()
@@ -373,7 +396,7 @@ class Configuration implements ConfigurationInterface
                 return false;
             }
             $recipient = trim($recipient);
-            if ('' !== $recipient && !str_contains($recipient, '%') && !self::isEmailAddress($recipient)) {
+            if ('' !== $recipient && !EnvPlaceholder::isIn($recipient) && !self::isEmailAddress($recipient)) {
                 return false;
             }
         }
@@ -399,7 +422,7 @@ class Configuration implements ConfigurationInterface
                 ->arrayNode('mercure')
                     ->addDefaultsIfNotSet()
                     ->children()
-                        ->scalarNode('hub_name')->defaultNull()->end()
+                        ->scalarNode('hub_name')->defaultNull()->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('mercure.hub_name'))->end()->end()
                         ->booleanNode('secure_subscriptions')
                             ->defaultFalse()
                             ->info('When true, subscriber JWT tokens only include topics for resources the current user can access. Requires class-level security expressions (i.e. no "object" variable) on API operations to be evaluated at subscription time.')
@@ -465,14 +488,14 @@ class Configuration implements ConfigurationInterface
                     ->isRequired()
                     ->addDefaultsIfNotSet()
                     ->children()
-                        ->scalarNode('handler_id')->cannotBeEmpty()->isRequired()->end()
+                        ->scalarNode('handler_id')->cannotBeEmpty()->isRequired()->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('refresh_token.handler_id'))->end()->end()
                         ->arrayNode('options')
                             ->useAttributeAsKey('key')
                             ->prototype('variable')->end()
                         ->end()
-                        ->scalarNode('cookie_name')->cannotBeEmpty()->isRequired()->end()
-                        ->scalarNode('ttl')->cannotBeEmpty()->isRequired()->end()
-                        ->scalarNode('database_user_provider')->cannotBeEmpty()->isRequired()->end()
+                        ->scalarNode('cookie_name')->cannotBeEmpty()->isRequired()->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('refresh_token.cookie_name'))->end()->end()
+                        ->integerNode('ttl')->info('Seconds a refresh token and the Mercure subscriber cookie last.')->isRequired()->min(1)->end()
+                        ->scalarNode('database_user_provider')->cannotBeEmpty()->isRequired()->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('refresh_token.database_user_provider'))->end()->end()
                     ->end()
                     ->validate()
                         ->ifTrue(static fn (array $v): bool => self::DOCTRINE_REFRESH_TOKEN_STORAGE === $v['handler_id'] && empty($v['options']['class']))
@@ -506,8 +529,8 @@ class Configuration implements ConfigurationInterface
                 ->arrayNode('enabled_components')
                     ->addDefaultsIfNotSet()
                     ->children()
-                        ->booleanNode('form')->defaultValue(true)->end()
-                        ->booleanNode('collection')->defaultValue(true)->end()
+                        ->booleanNode('form')->defaultValue(true)->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('enabled_components.form'))->end()->end()
+                        ->booleanNode('collection')->defaultValue(true)->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('enabled_components.collection'))->end()->end()
                     ->end()
                 ->end()
             ->end();
@@ -588,7 +611,7 @@ class Configuration implements ConfigurationInterface
                                     ->defaultValue([])
                                     ->scalarPrototype()
                                         ->validate()
-                                            ->ifTrue(static fn (string $pattern): bool => !str_contains($pattern, '%') && false === @preg_match(RefererUrlResolver::allowedOriginRegex($pattern), ''))
+                                            ->ifTrue(static fn (mixed $pattern): bool => !\is_string($pattern) || false === @preg_match(RefererUrlResolver::allowedOriginRegex($pattern), ''))
                                             ->thenInvalid('The allowed origin pattern %s for links in emails is not a valid regular expression.')
                                         ->end()
                                     ->end()
@@ -596,7 +619,7 @@ class Configuration implements ConfigurationInterface
                                 ->scalarNode('default_origin')
                                     ->defaultNull()
                                     ->validate()
-                                        ->ifTrue(static fn (string $origin): bool => '' !== $origin && !str_contains($origin, '%') && null === RefererUrlResolver::normaliseOrigin($origin))
+                                        ->ifTrue(static fn (mixed $origin): bool => !\in_array($origin, [null, ''], true) && (!\is_string($origin) || null === RefererUrlResolver::normaliseOrigin($origin)))
                                         ->thenInvalid('The default origin %s for links in emails must be a scheme and host with an optional port.')
                                     ->end()
                                 ->end()
