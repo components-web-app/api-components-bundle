@@ -366,6 +366,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 $definition->setArgument('$defaultRedirectPath', $config['user']['email_verification']['email']['default_redirect_path']);
                 $definition->setArgument('$redirectPathQueryKey', $config['user']['email_verification']['email']['redirect_path_query']);
             }
+            if (UserEnabledEmailFactory::class === $class) {
+                $definition->setArgument('$defaultRedirectPath', $config['user']['emails'][$key]['default_redirect_path']);
+            }
         }
 
         $mapping = [

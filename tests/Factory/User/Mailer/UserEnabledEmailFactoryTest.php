@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Factory\User\Mailer;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
@@ -33,7 +34,17 @@ class UserEnabledEmailFactoryTest extends AbstractFinalEmailFactoryTestCase
         );
     }
 
-    public function test_redirect_url_context_added_and_html_template_passed(): void
+    /**
+     * @return iterable<string, array{?string, string}>
+     */
+    public static function provideLoginPaths(): iterable
+    {
+        yield 'a configured path' => ['/members/sign-in', '/members/sign-in'];
+        yield 'no configured path' => [null, '/login'];
+    }
+
+    #[DataProvider('provideLoginPaths')]
+    public function test_redirect_url_context_added_and_html_template_passed(?string $configuredPath, string $expectedPath): void
     {
         $user = new class extends AbstractUser {
         };
@@ -41,13 +52,13 @@ class UserEnabledEmailFactoryTest extends AbstractFinalEmailFactoryTestCase
             ->setUsername('username')
             ->setEmailAddress('email@address.com');
 
-        $factory = new UserEnabledEmailFactory($this->containerInterfaceMock, $this->eventDispatcherMock, 'subject', true, '/default-path');
+        $factory = new UserEnabledEmailFactory($this->containerInterfaceMock, $this->eventDispatcherMock, 'subject', true, $configuredPath);
 
         $referrerUrlMock = $this->createMock(RefererUrlResolver::class);
         $referrerUrlMock
             ->expects(self::once())
             ->method('getAbsoluteUrl')
-            ->with(RelativeUrlPath::fromConfiguration('/login'))
+            ->with(RelativeUrlPath::fromConfiguration($expectedPath))
             ->willReturn('https://login');
         $this->assertCommonMockMethodsCalled(false, [[
             [RefererUrlResolver::class],

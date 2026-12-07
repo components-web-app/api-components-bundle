@@ -640,6 +640,7 @@ class Configuration implements ConfigurationInterface
                                     ->addDefaultsIfNotSet()
                                     ->children()
                                         ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Your account has been enabled')->end()
+                                        ->scalarNode('default_redirect_path')->cannotBeEmpty()->defaultValue('/login')->end()
                                     ->end()
                                 ->end()
                                 ->arrayNode('username_changed')
