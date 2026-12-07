@@ -5,7 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Fixed
-- Admins receive a route's private (`?draft=1`) Mercure update: a route's topic holds its path, which the granted `/_/routes/:id` pattern never matched, so their subscriber cookie also grants `/_/routes//*\?draft=1` ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- Admins receive a route's private (`?draft=1`) Mercure update: a route's topic holds its path, which the granted `/_/routes/:id` pattern never matched, so their subscriber cookie also grants `/_/routes//*\?draft=1` ([#623](https://github.com/components-web-app/api-components-bundle/pull/623))
 
 ## [2.0.0-alpha.49](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.48...2.0.0-alpha.49) - 2026-11-27
 
