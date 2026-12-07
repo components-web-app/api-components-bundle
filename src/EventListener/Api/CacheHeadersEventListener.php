@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\EventListener\Api;
 
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,7 +53,10 @@ final class CacheHeadersEventListener
 
         $response = $event->getResponse();
 
-        if (true === $request->attributes->get(UnpublishedRouteExceptionListener::REQUEST_ATTRIBUTE)) {
+        if (
+            true === $request->attributes->get(UnpublishedRouteExceptionListener::REQUEST_ATTRIBUTE)
+            || true === $request->attributes->get(PageDataProvider::UNRESOLVED_PATH_ATTRIBUTE)
+        ) {
             $this->markNeverStored($response);
 
             return;

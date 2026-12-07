@@ -987,6 +987,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference('silverback.metadata_provider.page_data'),
             new Reference(ManagerRegistry::class),
+            new Reference('security.helper'),
         ]);
     $services->alias(PageDataProvider::class, 'silverback.api_components.data_provider.page_data');
 

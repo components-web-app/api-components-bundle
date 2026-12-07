@@ -16,10 +16,14 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
+use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
+use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -28,12 +32,15 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  */
 class PageDataProvider
 {
+    public const string UNRESOLVED_PATH_ATTRIBUTE = '_cwa_unresolved_path';
+
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly RouteRepository $routeRepository,
         private readonly IriConverterInterface $iriConverter,
         private readonly PageDataMetadataProvider $pageDataMetadataProvider,
         private readonly ManagerRegistry $managerRegistry,
+        private readonly Security $security,
     ) {
     }
 
@@ -59,20 +66,42 @@ class PageDataProvider
         }
 
         $route = $this->routeRepository->findOneByIdOrPath($path);
-        if (!$route) {
-            try {
-                $object = $this->iriConverter->getResourceFromIri($path);
-            } catch (\Exception) {
-                return null;
-            }
-            if ($object instanceof AbstractPageData) {
-                return $object;
-            }
+        if ($route && $this->security->isGranted(RouteVoter::READ_ROUTE, $route)) {
+            $this->tagResponseWithRoute($route);
+
+            return $route->getPageData();
+        }
+
+        $pageData = $this->findReadablePageData($path);
+        if (!$pageData) {
+            $this->requestStack->getCurrentRequest()?->attributes->set(self::UNRESOLVED_PATH_ATTRIBUTE, true);
 
             return null;
         }
 
-        return $route->getPageData();
+        if ($route = $pageData->getRoute()) {
+            $this->tagResponseWithRoute($route);
+        }
+
+        return $pageData;
+    }
+
+    private function findReadablePageData(string $iri): ?AbstractPageData
+    {
+        try {
+            $object = $this->iriConverter->getResourceFromIri($iri);
+        } catch (\Exception) {
+            return null;
+        }
+
+        return $object instanceof AbstractPageData && $this->security->isGranted(AbstractRoutableVoter::READ_ROUTABLE, $object) ? $object : null;
+    }
+
+    private function tagResponseWithRoute(Route $route): void
+    {
+        $request = $this->requestStack->getCurrentRequest();
+        $iri = $this->iriConverter->getIriFromResource($route);
+        $request?->attributes->set('_resources', $request->attributes->get('_resources', []) + [$iri => $iri]);
     }
 
     public function findPageDataComponentMetadata(object $component): iterable

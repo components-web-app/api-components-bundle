@@ -11,8 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use ApiPlatform\Test\Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
