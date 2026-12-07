@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Factory\User;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
@@ -78,6 +79,27 @@ class UserFactoryTest extends TestCase
         $this->buildFactory($captured)->create('bob', 'pass', 'bob@example.com', false, true, false);
 
         self::assertSame(['ROLE_SUPER_ADMIN'], $captured->getRoles());
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('limitedAdmins')]
+    public function test_the_cms_admin_and_user_admin_flags_grant_the_roles_a_wider_one_does_not_cover(bool $superAdmin, bool $admin, bool $cmsAdmin, bool $userAdmin, array $roles): void
+    {
+        $this->buildFactory($captured)->create('bob', 'pass', 'bob@example.com', false, $superAdmin, $admin, false, $cmsAdmin, $userAdmin);
+
+        self::assertSame($roles, $captured->getRoles());
+    }
+
+    public static function limitedAdmins(): iterable
+    {
+        yield 'a CMS admin' => [false, false, true, false, ['ROLE_CMS_ADMIN']];
+        yield 'a user admin' => [false, false, false, true, ['ROLE_USER_ADMIN']];
+        yield 'both' => [false, false, true, true, ['ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN']];
+        yield 'an admin also given CMS admin' => [false, true, true, false, ['ROLE_ADMIN']];
+        yield 'an admin also given user admin' => [false, true, false, true, ['ROLE_ADMIN', 'ROLE_USER_ADMIN']];
+        yield 'a super admin given everything' => [true, true, true, true, ['ROLE_SUPER_ADMIN']];
     }
 
     public function test_null_email_falls_back_to_username(): void

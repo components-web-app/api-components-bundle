@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\Exception\UnexpectedValueException;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
 use Silverback\ApiComponentsBundle\Security\TokenGenerator;
+use Silverback\ApiComponentsBundle\Utility\EmailSubject;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -109,13 +110,9 @@ abstract class AbstractUserEmailFactory implements ResetInterface
         );
         $this->validateContext($context);
 
-        $twig = $this->container->get('twig');
-        $template = $twig->createTemplate($this->subject);
-        $subject = $template->render($context);
-
         $email = (new TemplatedEmail())
             ->to($toEmailAddress)
-            ->subject($subject)
+            ->subject(EmailSubject::render($this->container->get('twig'), $this->subject, $context))
             ->htmlTemplate('@SilverbackApiComponents/emails/' . $this->getTemplate())
             ->context($context);
 

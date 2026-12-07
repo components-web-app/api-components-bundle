@@ -58,6 +58,8 @@ final class UserCreateCommandTest extends FunctionalTestCase
         yield 'an admin' => [['--admin' => true], ['ROLE_ADMIN'], true];
         yield 'a super admin' => [['--super-admin' => true], ['ROLE_SUPER_ADMIN'], true];
         yield 'a super admin also given admin' => [['--super-admin' => true, '--admin' => true], ['ROLE_SUPER_ADMIN'], true];
+        yield 'a CMS admin' => [['--cms-admin' => true], ['ROLE_CMS_ADMIN'], true];
+        yield 'a user admin' => [['--user-admin' => true], ['ROLE_USER_ADMIN'], true];
         yield 'an inactive user' => [['--inactive' => true], ['ROLE_USER'], false];
         yield 'an inactive admin' => [['--inactive' => true, '--admin' => true], ['ROLE_ADMIN'], false];
     }

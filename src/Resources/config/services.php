@@ -915,12 +915,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.event_listener.mailer.message')
         ->class(MessageEventListener::class)
-        ->tag('kernel.event_listener', ['event' => MessageEvent::class])
-        ->args(
-            [
-                '%env(MAILER_EMAIL)%',
-            ]
-        );
+        ->tag('kernel.event_listener', ['event' => MessageEvent::class, 'priority' => -10]);
     $services->alias(MessageEventListener::class, 'silverback.api_components.event_listener.mailer.message');
 
     $services

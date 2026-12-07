@@ -25,6 +25,7 @@ use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
+use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
 use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
 use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
@@ -335,6 +336,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
     private function setMailerServiceArguments(ContainerBuilder $container, array $config): void
     {
+        $container->findDefinition(MessageEventListener::class)->setArgument('$from', $config['emails']['from']);
+
         $definition = $container->findDefinition(UserMailer::class);
         $definition->setArgument('$context', self::emailContext($config));
 

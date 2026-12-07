@@ -34,6 +34,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
+use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
 use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
 use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
 use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
@@ -86,6 +87,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mercure\HubRegistry;
 
 /**
@@ -776,6 +778,24 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(['admin@example.com'], $this->argument($container, OrphanedResourceNotifier::class, '$recipients'));
         self::assertSame('/admin/orphans', $this->argument($container, OrphanedResourceNotifier::class, '$adminPagePath'));
         self::assertSame('Orphans', $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$subject'));
+    }
+
+    public function test_emails_with_no_from_are_sent_from_mailer_email_by_default(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertSame('%env(default::MAILER_EMAIL)%', $this->argument($container, MessageEventListener::class, '$from'));
+    }
+
+    public function test_the_configured_from_address_is_the_default_after_the_mailer_headers_of_the_application(): void
+    {
+        $config = self::minimalConfig();
+        $config['emails'] = ['from' => 'My Website <website@example.com>'];
+
+        [$container] = $this->load($config);
+
+        self::assertSame('My Website <website@example.com>', $this->argument($container, MessageEventListener::class, '$from'));
+        self::assertSame([['event' => MessageEvent::class, 'priority' => -10]], $container->findDefinition(MessageEventListener::class)->getTag('kernel.event_listener'));
     }
 
     public function test_the_configured_email_logo_reaches_every_email_sender(): void

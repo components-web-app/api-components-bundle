@@ -203,6 +203,19 @@ class AbstractUserEmailFactoryTest extends TestEmailCase
         $this->assertEmailEquals($emailMessage, $returnedEmailMessage, AbstractUserEmailFactory::MESSAGE_ID_PREFIX);
     }
 
+    public function test_the_subject_is_plain_text(): void
+    {
+        $user = new class extends AbstractUser {
+        };
+        $user->setUsername('my_username')->setEmailAddress('email@address.com');
+        $this->containerInterfaceMock->method('get')->willReturn(new Environment($this->createStub(LoaderInterface::class)));
+
+        $email = (new DummyUserEmailFactory($this->containerInterfaceMock, $this->eventDispatcherMock, 'Welcome to {{ website_name }}'))->create($user, ['website_name' => "Tom & Jerry's"] + self::VALID_CONTEXT);
+
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        self::assertSame("Welcome to Tom & Jerry's", $email->getSubject());
+    }
+
     public function test_do_not_create_email_message_if_not_enabled(): void
     {
         $userEmailFactory = new DummyUserEmailFactory($this->containerInterfaceMock, $this->eventDispatcherMock, 'subject', false);

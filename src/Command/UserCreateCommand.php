@@ -48,13 +48,15 @@ class UserCreateCommand extends Command
                     new InputArgument('password', InputArgument::REQUIRED, 'The password'),
                     new InputOption('admin', null, InputOption::VALUE_NONE, 'Set the user as admin'),
                     new InputOption('super-admin', null, InputOption::VALUE_NONE, 'Set the user as super admin'),
+                    new InputOption('cms-admin', null, InputOption::VALUE_NONE, 'Set the user as a CMS admin, who can edit content but not manage users'),
+                    new InputOption('user-admin', null, InputOption::VALUE_NONE, 'Set the user as a user admin, who can manage users'),
                     new InputOption('inactive', null, InputOption::VALUE_NONE, 'Set the user as inactive'),
                     new InputOption('overwrite', null, InputOption::VALUE_NONE, 'Overwrite the user if they already exist'),
                 ]
             )
             ->setHelp(
                 <<<EOT
-                    The <info>silverback:api-components:user:create</info> command creates a user:
+                    The <info>%command.name%</info> command creates a user:
                       <info>php %command.full_name% daniel</info>
                     This interactive shell will ask you for an email and then a password.
                     You can alternatively specify the email and password as the second and third arguments:
@@ -63,6 +65,8 @@ class UserCreateCommand extends Command
                       <info>php %command.full_name% admin --admin</info>
                     You can create a super admin via the super-admin flag:
                       <info>php %command.full_name% admin --super-admin</info>
+                    You can create a user who only edits content, only manages users, or both:
+                      <info>php %command.full_name% editor --cms-admin --user-admin</info>
                     You can create an inactive user (will not be able to log in):
                       <info>php %command.full_name% disabled_user --inactive</info>
                     You can overwrite a user if they already exist:
@@ -85,7 +89,7 @@ class UserCreateCommand extends Command
         $overwrite = $input->getOption('overwrite');
 
         try {
-            $this->userFactory->create($username, $password, $email, $inactive, $superAdmin, $admin, $overwrite);
+            $this->userFactory->create($username, $password, $email, $inactive, $superAdmin, $admin, $overwrite, $input->getOption('cms-admin'), $input->getOption('user-admin'));
         } catch (ValidationFailedException $exception) {
             $output->writeln(\sprintf('<error>Could not create user: %s</error>', $username));
             foreach ($exception->getViolations() as $violation) {
@@ -154,8 +158,8 @@ class UserCreateCommand extends Command
 
     private static function getNotEmptyValidator(string $label): callable
     {
-        return static function (string $string) use ($label) {
-            if (empty($string)) {
+        return static function (?string $string) use ($label): string {
+            if (null === $string || '' === $string) {
                 throw new \Exception($label . ' can not be empty');
             }
 
