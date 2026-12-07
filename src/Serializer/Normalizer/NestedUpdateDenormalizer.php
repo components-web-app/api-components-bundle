@@ -51,7 +51,12 @@ final class NestedUpdateDenormalizer implements DenormalizerInterface
 
     public function denormalize($data, $type, $format = null, array $context = []): never
     {
-        throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('An existing "%s" cannot be updated by a nested document. Use IRIs instead.', (new \ReflectionClass($type))->getShortName()), $data, ['string'], $context['deserialization_path'] ?? null, true);
+        throw self::refusal($data, $type, $context['deserialization_path'] ?? null);
+    }
+
+    public static function refusal(array $data, string $type, ?string $path): NotNormalizableValueException
+    {
+        return NotNormalizableValueException::createForUnexpectedDataType(\sprintf('An existing "%s" cannot be updated by a nested document. Use IRIs instead.', (new \ReflectionClass($type))->getShortName()), $data, ['string'], $path, true);
     }
 
     public function getSupportedTypes(?string $format): array

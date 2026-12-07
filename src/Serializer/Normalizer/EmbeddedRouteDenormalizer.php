@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Utility\RouteName;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -41,6 +42,10 @@ final class EmbeddedRouteDenormalizer implements DenormalizerInterface, Denormal
         $context[self::ALREADY_CALLED] = true;
 
         if (\is_array($data['route'] ?? null)) {
+            $populated = $context[AbstractNormalizer::OBJECT_TO_POPULATE] ?? null;
+            if ($populated instanceof AbstractPage && null !== $populated->getRoute()) {
+                throw NestedUpdateDenormalizer::refusal($data['route'], Route::class, 'route');
+            }
             if (null === ($data['route']['name'] ?? null) && \is_string($data['route']['path'] ?? null)) {
                 $data['route']['name'] = $this->uniqueName(RouteName::fromPath($data['route']['path']));
             }

@@ -67,7 +67,9 @@ final class NestedWriteSecurityTest extends FunctionalTestCase
     public static function heldUserWrites(): iterable
     {
         foreach (self::userProperties() as $name => [$property]) {
-            yield $name . ' with no identifier' => [$property, null];
+            if ('embeddableUser' !== $property) {
+                yield $name . ' with no identifier' => [$property, null];
+            }
             yield $name . ' by id' => [$property, 'id'];
             yield $name . ' by @id' => [$property, '@id'];
         }
@@ -89,6 +91,20 @@ final class NestedWriteSecurityTest extends FunctionalTestCase
         self::requestJsonLd($client, 'PATCH', self::iriOf($holder), [$property => $document]);
 
         self::assertNestedWriteRefused();
+        self::assertSame(['ROLE_USER'], self::findUserByUsername('new_user')?->getRoles());
+    }
+
+    public function test_a_patch_with_no_identifier_never_changes_the_user_an_embeddable_relation_holds(): void
+    {
+        $client = static::createClient();
+        self::loginAsUser($client);
+        $holder = new DummyRelationHolder();
+        $holder->embeddableUser = self::findUserByUsername('new_user');
+        self::persistAndFlush($holder);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($holder), ['embeddableUser' => ['roles' => ['ROLE_SUPER_ADMIN']]]);
+
+        self::assertGreaterThanOrEqual(400, $client->getResponse()?->getStatusCode());
         self::assertSame(['ROLE_USER'], self::findUserByUsername('new_user')?->getRoles());
     }
 
