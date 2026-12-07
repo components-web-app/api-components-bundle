@@ -130,6 +130,7 @@ final class ResourceVersionTest extends FunctionalTestCase
         self::assertNotEmpty($publishedUpdates, self::describeMercureUpdates());
         foreach ($publishedUpdates as $update) {
             self::assertSame(1, self::mercureUpdateData($update)['_metadata']['version'] ?? null);
+            self::assertFalse($update->isPrivate());
         }
     }
 

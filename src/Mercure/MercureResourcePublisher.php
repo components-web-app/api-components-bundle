@@ -64,7 +64,6 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
     ];
     public const string NORMALIZATION_CONTEXT_KEY = 'silverback_mercure_update';
 
-    private const string ADMIN_TOPIC_QUERY = '?draft=1';
     private const string SERIALIZATION_ID_PATTERN = '~"@id":"[^"]*(?:\\.well-known(?:\\\\/|/)genid|media_objects)(?:\\\\/|/)[^"]*"~';
 
     private readonly ?ExpressionLanguage $expressionLanguage;
@@ -369,10 +368,10 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
             $writerData = $this->getWriterData($object, $objectData['iri'], $options);
             $updates = [];
             if ($objectData['leftPublic']) {
-                $updates[] = $this->buildUpdate($this->withoutAdminQuery($topics), json_encode(['@id' => $this->withoutAdminQuery($objectData['id'])], \JSON_THROW_ON_ERROR), $options);
+                $updates[] = $this->buildUpdate(DraftTopic::without($topics), json_encode(['@id' => DraftTopic::without($objectData['id'])], \JSON_THROW_ON_ERROR), $options);
             }
             if (null !== $writerData) {
-                $updates[] = $this->buildUpdate($this->withAdminQuery($topics), $writerData, $options, true);
+                $updates[] = $this->buildUpdate(DraftTopic::with($topics), $writerData, $options, true);
             }
 
             return $updates;
@@ -387,7 +386,7 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
         }
         $writerData = $this->getWriterData($object, $objectData['iri'], $options);
         if (null !== $writerData && (null === $publicData || $this->withoutSerializationIds($writerData) !== $this->withoutSerializationIds($publicData))) {
-            $updates[] = $this->buildUpdate($this->withAdminQuery($topics), $writerData, $options, true);
+            $updates[] = $this->buildUpdate(DraftTopic::with($topics), $writerData, $options, true);
         }
 
         return $updates;
@@ -412,34 +411,6 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
         $mimeTypes = (array) current($this->formats);
 
         return (string) reset($mimeTypes);
-    }
-
-    /**
-     * @param string|string[] $topics
-     *
-     * @return string|string[]
-     */
-    private function withAdminQuery(string|array $topics): string|array
-    {
-        if (\is_array($topics)) {
-            return array_map($this->withAdminQuery(...), $topics);
-        }
-
-        return str_ends_with($topics, self::ADMIN_TOPIC_QUERY) ? $topics : $topics . self::ADMIN_TOPIC_QUERY;
-    }
-
-    /**
-     * @param string|string[] $topics
-     *
-     * @return string|string[]
-     */
-    private function withoutAdminQuery(string|array $topics): string|array
-    {
-        if (\is_array($topics)) {
-            return array_map($this->withoutAdminQuery(...), $topics);
-        }
-
-        return str_ends_with($topics, self::ADMIN_TOPIC_QUERY) ? substr($topics, 0, -\strlen(self::ADMIN_TOPIC_QUERY)) : $topics;
     }
 
     /**

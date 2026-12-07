@@ -80,6 +80,8 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
+use Symfony\Bundle\MercureBundle\DependencyInjection\MercureExtension;
+use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -147,6 +149,18 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(401, $mapped[UserDisabledException::class]);
         self::assertSame(502, $mapped[HttpCachePurgeFailedException::class]);
         self::assertSame(502, $mapped[HttpCacheFlushFailedException::class]);
+    }
+
+    public function test_the_mercure_bundle_leaves_the_subscriber_cookie_to_this_bundle_on_logout(): void
+    {
+        $container = new ContainerBuilder();
+        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        (new SilverbackApiComponentsExtension())->prepend($container);
+        self::assertSame([], $container->getExtensionConfig('mercure'));
+
+        $container->registerExtension(new MercureExtension());
+        (new SilverbackApiComponentsExtension())->prepend($container);
+        self::assertSame(class_exists(ClearSubscriberCookieOnLogoutListener::class) ? [['clear_cookie_on_logout' => false]] : [], $container->getExtensionConfig('mercure'));
     }
 
     public function test_the_bundle_leaves_use_symfony_listeners_to_api_platform_and_the_application(): void

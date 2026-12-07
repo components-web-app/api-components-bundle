@@ -81,6 +81,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
+use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -420,6 +421,14 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->prependDoctrineConfiguration($container);
         $this->prependFrameworkConfiguration($container);
         $this->prependSecurityConfiguration($container);
+        $this->prependMercureConfiguration($container);
+    }
+
+    private function prependMercureConfiguration(ContainerBuilder $container): void
+    {
+        if ($container->hasExtension('mercure') && class_exists(ClearSubscriberCookieOnLogoutListener::class)) {
+            $container->prependExtensionConfig('mercure', ['clear_cookie_on_logout' => false]);
+        }
     }
 
     private function prependSecurityConfiguration(ContainerBuilder $container): void

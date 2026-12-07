@@ -16,13 +16,14 @@ use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Annotation as Silverback;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
+use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Symfony\Component\HttpFoundation\File\File;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
 #[Silverback\Uploadable]
-#[ApiResource(mercure: true)]
+#[ApiResource(mercure: true, extraProperties: [MercureAuthorization::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY => "is_granted('ROLE_USER')"])]
 #[ORM\Entity]
 class DummyUploadable
 {
