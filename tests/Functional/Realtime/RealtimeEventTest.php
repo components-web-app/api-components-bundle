@@ -382,6 +382,7 @@ final class RealtimeEventTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(204);
         self::assertContains('http://example.com/_/realtime\?', self::mercureCookieTopics());
+        self::assertMercureCookieGrantsTopic('http://example.com/_/realtime');
     }
 
     public function test_a_users_mercure_cookie_grants_nothing_that_matches_the_realtime_topic(): void
@@ -392,11 +393,8 @@ final class RealtimeEventTest extends FunctionalTestCase
         self::requestJsonLd($client, 'POST', '/login', ['username' => 'user', 'password' => 'user-password']);
 
         self::assertResponseStatusCodeSame(204);
-        $topics = self::mercureCookieTopics();
-        self::assertNotEmpty($topics);
-        foreach ($topics as $topic) {
-            self::assertDoesNotMatchRegularExpression('#/_/(realtime|:\w+)\\\\\?#', $topic);
-        }
+        self::assertMercureCookieGrantsTopic('http://example.com/_/layouts/1');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/realtime');
     }
 
     private static function send(Client $client, string $body, ?string $contentType = 'application/json'): ResponseInterface

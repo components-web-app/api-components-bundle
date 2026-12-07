@@ -62,8 +62,9 @@ final class RealtimeDisabledTest extends FunctionalTestCase
         self::requestJsonLd($client, 'POST', '/login', ['username' => 'admin', 'password' => 'admin-password']);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsTopicMatching('#/_/layouts/:id\\\\\?draft=1$#');
-        self::assertMercureCookieGrantsNoTopicMatching('#/_/realtime#');
+        self::assertMercureCookieGrantsTopic('http://example.com/_/layouts/1?draft=1');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/realtime');
+        self::assertStringNotContainsString('realtime', implode(' ', self::mercureCookieTopics()));
     }
 
     public function test_with_the_channel_switched_off_a_write_still_echoes_its_last_write(): void

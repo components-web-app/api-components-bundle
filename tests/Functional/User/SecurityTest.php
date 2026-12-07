@@ -59,7 +59,7 @@ final class SecurityTest extends FunctionalTestCase
         self::assertResponseCookieAttributes('api_components', '/', 'lax');
         self::assertRefreshTokenCount(1);
         self::assertResponseCookieAttributes(self::mercureCookieName(), '/.well-known/mercure', 'strict');
-        self::assertEmpty(self::draftTopics(), 'The cookie allows a user to be subscribed to draft resources');
+        self::assertFalse(self::mercureCookieGrantsDrafts(), 'The cookie allows a user to be subscribed to draft resources');
         self::assertMercureCookieAndTokenExpireIn(604800);
     }
 
@@ -111,7 +111,7 @@ final class SecurityTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
         self::assertSame('', $response->getContent());
         self::assertResponseCookieAttributes(self::mercureCookieName(), '/.well-known/mercure', 'strict');
-        self::assertNotEmpty(self::draftTopics(), 'The cookie does not allow a user to subscribe to any draft resources');
+        self::assertTrue(self::mercureCookieGrantsDrafts(), 'The cookie does not allow a user to subscribe to any draft resources');
     }
 
     public function test_an_admins_mercure_cookie_grants_the_admin_topic_of_a_resource_class_that_is_not_publishable(): void
@@ -123,7 +123,7 @@ final class SecurityTest extends FunctionalTestCase
         self::login($client, 'admin', $password);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsTopicMatching('/\/_\/component_groups\/:id\\\\\?draft=1$/');
+        self::assertMercureCookieGrantsTopic('http://example.com/_/component_groups/1?draft=1');
     }
 
     public function test_a_users_mercure_cookie_does_not_grant_the_admin_topic_of_a_resource_class_that_is_not_publishable(): void
@@ -135,8 +135,8 @@ final class SecurityTest extends FunctionalTestCase
         self::login($client, 'user', $password);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsTopicMatching('/\/_\/component_groups\/:id\\\\\?$/');
-        self::assertMercureCookieGrantsNoTopicMatching('/\/_\/component_groups\/:id\\\\\?draft=1$/');
+        self::assertMercureCookieGrantsTopic('http://example.com/_/component_groups/1');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/component_groups/1?draft=1');
     }
 
     public function test_a_request_to_me_with_no_cookies_is_a_401_that_sets_no_mercure_cookie(): void
@@ -321,7 +321,8 @@ final class SecurityTest extends FunctionalTestCase
         self::login($client, 'user', $password);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsNoTopicMatching('/dummy_secured_mercure_resource/');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/dummy_secured_mercure_resources/1');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/dummy_secured_mercure_resources/1?draft=1');
     }
 
     public function test_with_secure_subscriptions_enabled_an_admin_users_mercure_cookie_includes_admin_only_resource_topics(): void
@@ -333,7 +334,8 @@ final class SecurityTest extends FunctionalTestCase
         self::login($client, 'admin', $password);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsTopicMatching('/dummy_secured_mercure_resource/');
+        self::assertMercureCookieGrantsTopic('http://example.com/dummy_secured_mercure_resources/1');
+        self::assertMercureCookieGrantsTopic('http://example.com/dummy_secured_mercure_resources/1?draft=1');
     }
 
     public function test_with_secure_subscriptions_enabled_an_anonymous_request_to_me_sets_no_mercure_cookie(): void
@@ -386,14 +388,6 @@ final class SecurityTest extends FunctionalTestCase
     private static function login(Client $client, string $username, string $password): ResponseInterface
     {
         return self::requestJsonLd($client, 'POST', '/login', ['username' => $username, 'password' => $password]);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function draftTopics(): array
-    {
-        return array_values(array_filter(self::mercureCookieTopics(), static fn (string $topic): bool => str_ends_with($topic, '?draft=1')));
     }
 
     private static function removeUser(User $user): void

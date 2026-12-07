@@ -64,7 +64,9 @@ final class MercureRouteGrantTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'POST', '/login', ['username' => 'new_user', 'password' => 'password']);
 
-        self::assertContains('http://example.com/_/routes//*\\?draft=1', self::mercureCookieTopics());
+        self::assertMercureCookieGrantsTopic('http://example.com/_/routes//?draft=1');
+        self::assertMercureCookieGrantsTopic('http://example.com/_/routes//blog?draft=1');
+        self::assertMercureCookieGrantsTopic('http://example.com/_/routes//blog/article?draft=1');
     }
 
     public function test_a_signed_in_user_who_is_not_an_admin_is_granted_no_draft_topic_and_no_route_path(): void
@@ -74,8 +76,9 @@ final class MercureRouteGrantTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'POST', '/login', ['username' => 'new_user', 'password' => 'password']);
 
-        self::assertNotEmpty(self::mercureCookieTopics());
-        self::assertMercureCookieGrantsNoTopicMatching('{draft|\*}');
+        self::assertFalse(self::mercureCookieGrantsDrafts());
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/routes//blog');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/routes//blog?draft=1');
     }
 
     public function test_the_route_path_grant_includes_the_import_prefix(): void
