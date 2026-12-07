@@ -21,6 +21,11 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Fixed
 - When one flush changes several page data resources, as a `/move` between two of them does, the dynamic positions of every changed property are purged and published, not only those of the last one ([#629](https://github.com/components-web-app/api-components-bundle/pull/629))
 - `GET /_/resource_manifest/{id}` with an id that is neither a route path nor a UUID is a 404 instead of a 500 ([#629](https://github.com/components-web-app/api-components-bundle/pull/629))
+### Added
+- `GET {component}/usage` counts the components whose own Doctrine associations hold the component as `componentCount`, included in `total`, with one location each whose new `component` field is the holder's IRI ([#631](https://github.com/components-web-app/api-components-bundle/pull/631))
+
+### Fixed
+- The orphan scan no longer lists a component that only a live component's own Doctrine association holds (to-one or to-many), so deleting all orphans leaves it alone; a delete cascade never removes a component another component holds, and orphans that point at each other can be deleted ([#631](https://github.com/components-web-app/api-components-bundle/pull/631))
 - Admins receive a route's private (`?draft=1`) Mercure update: a route's topic holds its path, which the granted `/_/routes/:id` pattern never matched, so their subscriber cookie also grants `/_/routes//*\?draft=1` ([#623](https://github.com/components-web-app/api-components-bundle/pull/623))
 - The Mercure subscriber cookie names each resource once, in at most two merged URL patterns plus the real-time topic, so it stays under the browser's 4096 bytes up to roughly 110 to 130 resources instead of about 12; what each user may receive is unchanged, `_metadata.mercureSubscribeTopics` on a user lists the merged patterns, a cookie still over the limit is logged as an error, and signed-in users get the smaller cookie at their next login or JWT refresh ([#624](https://github.com/components-web-app/api-components-bundle/pull/624))
 

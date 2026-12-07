@@ -12,8 +12,10 @@
 namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Events;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceDeletion;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentInterface;
@@ -25,6 +27,8 @@ use Silverback\ApiComponentsBundle\Metadata\Factory\ComponentUsageMetadataFactor
 use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
 use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelated;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 
@@ -62,6 +66,76 @@ class OrphanedResourceDeleterTest extends OrphanedResourceDatabaseTestCase
             }
         };
         $this->entityManager->getEventManager()->addEventListener(Events::postFlush, $this->flushCounter);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function relations(): iterable
+    {
+        yield 'a to-one relation' => ['photo'];
+        yield 'a many-to-many relation' => ['photos'];
+        yield 'a one-to-many relation' => ['sides'];
+    }
+
+    #[DataProvider('relations')]
+    public function test_components_that_only_hold_each_other_are_deleted_in_one_flush_whatever_reads_their_relations_on_the_way(string $relation): void
+    {
+        $components = [$this->persist(new DummyComponentWithRelations()), $this->persist(new DummyComponentWithRelations()), $this->persist(new DummyComponentWithRelations())];
+        $this->entityManager->flush();
+        foreach ($components as $index => $component) {
+            $component->hold($relation, $components[($index + 1) % 3]);
+        }
+        $iris = $this->iris(...$components);
+        sort($iris);
+        $this->entityManager->getEventManager()->addEventListener(Events::onFlush, new class {
+            public function onFlush(OnFlushEventArgs $args): void
+            {
+                foreach ($args->getObjectManager()->getUnitOfWork()->getScheduledEntityDeletions() as $component) {
+                    if ($component instanceof DummyComponentWithRelations) {
+                        $component->sides->toArray();
+                    }
+                }
+            }
+        });
+
+        $result = $this->delete(null);
+
+        self::assertSame($iris, $result->deleted['components']);
+        self::assertSame(1, $this->flushCounter->flushes);
+        self::assertSame([], $this->remaining(DummyComponentWithRelations::class));
+    }
+
+    public function test_only_a_relation_the_database_would_refuse_to_break_is_cleared_before_the_rows_are_deleted(): void
+    {
+        $kept = $this->persist(new DummyComponent());
+        $this->position($this->pageGroup(), $kept);
+        $holder = $this->persist(new DummyComponentWithRelations());
+        $holder->photo = $kept;
+        $link = $this->persist(new DummyComponentWithRelated());
+        $link->related = $holder;
+        $this->persist((new DummyComponentWithRelations())->setPublishedResource($holder));
+        $this->flushAndClear();
+        $this->queryLogger->queries = [];
+
+        $this->deleter->delete(null);
+
+        self::assertSame([], array_values(array_filter($this->queryLogger->queries, static fn (string $sql): bool => str_starts_with($sql, 'UPDATE'))));
+        self::assertSame([], $this->remaining(DummyComponentWithRelations::class));
+        self::assertSame([], $this->remaining(DummyComponentWithRelated::class));
+        self::assertSame([$this->iri($kept)], $this->remaining(DummyComponent::class));
+    }
+
+    public function test_an_orphan_holding_another_is_deleted_without_it_when_only_it_is_selected(): void
+    {
+        $holder = $this->persist(new DummyComponentWithRelations());
+        $holder->photo = $this->persist(new DummyComponent());
+        $iris = $this->iris($holder, $holder->photo);
+
+        $result = $this->delete([$iris[0]]);
+
+        self::assertSame([$iris[0]], $result->deleted['components']);
+        self::assertSame([$iris[1]], $this->remaining(DummyComponent::class));
     }
 
     public function test_only_the_selected_orphans_are_deleted(): void

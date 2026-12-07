@@ -15,6 +15,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentInterface;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
@@ -41,6 +42,7 @@ class ComponentUsageMetadataFactory
         PublishableStatusChecker $publishableStatusChecker,
         ManagerRegistry $registry,
         private readonly ComponentUsageLocator $locator,
+        private readonly ComponentRelations $componentRelations,
     ) {
         $this->componentPositionRepository = $componentPositionRepository;
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
@@ -56,6 +58,7 @@ class ComponentUsageMetadataFactory
         return new ComponentUsageMetadata(
             \count($this->componentPositionRepository->findByComponent($component)),
             \count($this->findPageDataUses($component)),
+            \count($this->componentRelations->findUsesOf($component)),
         );
     }
 
@@ -64,11 +67,13 @@ class ComponentUsageMetadataFactory
         $component = $this->publishedComponentOf($component);
         $componentPositions = $this->componentPositionRepository->findByComponent($component);
         $pageDataUses = $this->findPageDataUses($component);
+        $relationUses = $this->componentRelations->findUsesOf($component);
 
         return new ComponentUsageMetadata(
             \count($componentPositions),
             \count($pageDataUses),
-            $this->locator->locate($componentPositions, $pageDataUses),
+            \count($relationUses),
+            $this->locator->locate($componentPositions, $pageDataUses, $relationUses),
         );
     }
 

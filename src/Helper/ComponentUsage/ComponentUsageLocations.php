@@ -14,8 +14,8 @@ namespace Silverback\ApiComponentsBundle\Helper\ComponentUsage;
 /**
  * @phpstan-type RenderedOn array{iri: string, title: ?string, routePath: ?string}
  * @phpstan-type LayoutUse array{iri: string, reference: string}
- * @phpstan-type Location array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, property: ?string, layout: ?LayoutUse, renderedOn: list<RenderedOn>}
- * @phpstan-type PresentedLocation array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, property: ?string, layout: ?LayoutUse, renderedOn: list<RenderedOn>, renderedOnCount: int}
+ * @phpstan-type Location array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, component: ?string, property: ?string, layout: ?LayoutUse, renderedOn: list<RenderedOn>}
+ * @phpstan-type PresentedLocation array{componentPosition: ?string, pageDataProperty: ?string, pageData: ?string, component: ?string, property: ?string, layout: ?LayoutUse, renderedOn: list<RenderedOn>, renderedOnCount: int}
  *
  * @author Daniel West <daniel@silverback.is>
  */
@@ -110,7 +110,7 @@ final class ComponentUsageLocations
 
     private static function identifier(array $location): string
     {
-        return implode(' ', [$location['pageData'], $location['property'], $location['componentPosition']]);
+        return implode(' ', [$location['pageData'], $location['component'], $location['property'], $location['componentPosition']]);
     }
 
     private static function compareTitles(string $a, string $b): int

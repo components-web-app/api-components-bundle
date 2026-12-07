@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Factory\ComponentUsageMetadataFactory;
 use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 
 class OrphanedResourceHelperTest extends OrphanedResourceDatabaseTestCase
@@ -33,7 +34,8 @@ class OrphanedResourceHelperTest extends OrphanedResourceDatabaseTestCase
         $usageMetadataFactory = $this->createStub(ComponentUsageMetadataFactory::class);
         $usageMetadataFactory->method('create')->willReturnCallback(fn (ComponentInterface $component) => new ComponentUsageMetadata(
             \count($this->entityManager->getRepository(ComponentPosition::class)->findBy(['component' => $component])),
-            0
+            0,
+            \count($this->componentRelations->findUsesOf($component)),
         ));
         $pageDataProvider = $this->createStub(PageDataProvider::class);
         $pageDataProvider->method('findPageDataComponentMetadata')->willReturn([]);
@@ -117,6 +119,33 @@ class OrphanedResourceHelperTest extends OrphanedResourceDatabaseTestCase
         $this->entityManager->clear();
 
         self::assertNotNull($this->entityManager->getRepository(ComponentGroup::class)->findOneBy(['reference' => 'shared']));
+    }
+
+    public function test_a_cascade_keeps_a_component_that_another_component_holds(): void
+    {
+        $group = $this->group('orphan');
+        $held = new DummyComponent();
+        $this->position($group, $held);
+        $this->persist(new DummyComponentWithRelations())->photo = $held;
+        $group = $this->reload($group);
+
+        $this->helper->handleRemovedComponentGroup($group);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        self::assertCount(1, $this->entityManager->getRepository(DummyComponent::class)->findAll());
+    }
+
+    public function test_a_cascade_keeps_a_component_whose_only_counted_use_is_the_relation_holding_it(): void
+    {
+        $usageMetadataFactory = $this->createStub(ComponentUsageMetadataFactory::class);
+        $usageMetadataFactory->method('create')->willReturn(new ComponentUsageMetadata(0, 0, 1));
+        $helper = new OrphanedResourceHelper($this->createStub(PageDataMetadataFactoryInterface::class), $usageMetadataFactory, $this->registry, $this->publishableAttributeReader, $this->createStub(PageDataProvider::class));
+        $position = $this->reload($this->position($this->group('orphan'), new DummyComponent()));
+
+        $helper->handleRemovedComponentPosition($position);
+
+        self::assertSame([], $this->entityManager->getUnitOfWork()->getScheduledEntityDeletions());
     }
 
     private function assertNoOrphans(): void

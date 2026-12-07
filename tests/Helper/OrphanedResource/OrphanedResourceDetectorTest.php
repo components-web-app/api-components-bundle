@@ -14,6 +14,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithInheritedRelations;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
@@ -23,6 +25,116 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\Restricted
 
 class OrphanedResourceDetectorTest extends OrphanedResourceDatabaseTestCase
 {
+    private const int DECLARED_RELATIONS = 6;
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function relations(): iterable
+    {
+        yield 'a to-one relation' => ['photo'];
+        yield 'a many-to-many relation' => ['photos'];
+        yield 'a one-to-many relation' => ['sides'];
+    }
+
+    #[DataProvider('relations')]
+    public function test_a_component_held_by_a_placed_component_is_live_with_everything_it_holds_in_turn(string $relation): void
+    {
+        $placed = new DummyComponentWithRelations();
+        $this->position($this->pageGroup(), $placed);
+        $this->chainOfRelations($placed, $relation, 3);
+
+        self::assertSame([], $this->detect()->components);
+    }
+
+    #[DataProvider('relations')]
+    public function test_a_component_held_only_by_an_orphaned_component_is_reported_with_it(string $relation): void
+    {
+        $orphan = $this->persist(new DummyComponentWithRelations());
+        $held = $this->chainOfRelations($orphan, $relation, 3);
+
+        self::assertSame($this->sorted($orphan, ...$held), $this->detect()->components);
+    }
+
+    public function test_components_that_only_hold_each_other_are_reported(): void
+    {
+        $first = $this->persist(new DummyComponentWithRelations());
+        $second = $this->persist(new DummyComponentWithRelations());
+        $first->photos->add($second);
+        $second->photos->add($first);
+
+        self::assertSame($this->sorted($first, $second), $this->detect()->components);
+    }
+
+    public function test_a_component_held_by_page_data_keeps_what_its_inherited_relations_hold(): void
+    {
+        $holder = $this->persist(new DummyComponentWithInheritedRelations());
+        $holder->photo = $this->persist(new DummyComponent());
+        $holder->garnish = $this->persist(new DummyComponent());
+        $pageData = new PageDataWithParentTypedComponent();
+        $pageData->page = $this->page();
+        $pageData->component = $holder;
+        $this->persist($pageData);
+
+        self::assertSame([], $this->detect()->components);
+    }
+
+    public function test_a_group_owned_by_a_held_component_is_live_and_one_owned_by_a_component_an_orphan_holds_is_not(): void
+    {
+        $placed = new DummyComponentWithRelations();
+        $this->position($this->pageGroup(), $placed);
+        $placed->photo = $this->persist(new DummyComponent());
+        $placed->photo->addComponentGroup($live = $this->group('live'));
+        $this->position($live, new DummyComponent());
+        $orphan = $this->persist(new DummyComponentWithRelations());
+        $orphan->photo = $this->persist(new DummyComponent());
+        $orphan->photo->addComponentGroup($dead = $this->group('dead'));
+
+        $report = $this->detect();
+
+        self::assertSame([$this->iri($dead)], $report->componentGroups);
+        self::assertSame($this->sorted($orphan, $orphan->photo), $report->components);
+    }
+
+    public function test_a_component_held_by_the_draft_of_a_live_component_is_live_and_by_the_draft_of_an_orphan_is_not(): void
+    {
+        $live = new DummyComponentWithRelations();
+        $this->position($this->pageGroup(), $live);
+        $liveDraft = $this->persist((new DummyComponentWithRelations())->setPublishedResource($live));
+        $liveDraft->photo = $this->persist(new DummyComponent());
+        $orphan = $this->persist(new DummyComponentWithRelations());
+        $orphanDraft = $this->persist((new DummyComponentWithRelations())->setPublishedResource($orphan));
+        $orphanDraft->photo = $this->persist(new DummyComponent());
+
+        self::assertSame($this->sorted($orphan, $orphanDraft->photo), $this->detect()->components);
+    }
+
+    public function test_a_published_component_whose_draft_a_live_component_holds_is_live(): void
+    {
+        $published = $this->persist(new DummyPublishableComponent());
+        $draft = $this->persist((new DummyPublishableComponent())->setPublishedResource($published));
+        $holder = new DummyComponentWithRelations();
+        $this->position($this->pageGroup(), $holder);
+        $holder->photos->add($draft);
+
+        self::assertSame([], $this->detect()->components);
+    }
+
+    /**
+     * @return list<DummyComponentWithRelations>
+     */
+    private function chainOfRelations(DummyComponentWithRelations $holder, string $relation, int $length): array
+    {
+        $chain = [];
+        for ($i = 0; $i < $length; ++$i) {
+            $held = $this->persist(new DummyComponentWithRelations());
+            $holder->hold($relation, $held);
+            $chain[] = $holder = $held;
+        }
+
+        return $chain;
+    }
+
     public function test_a_group_with_no_page_layout_or_component_owner_is_reported(): void
     {
         $orphan = $this->group('orphan');
@@ -349,7 +461,7 @@ class OrphanedResourceDetectorTest extends OrphanedResourceDatabaseTestCase
         self::assertSame([], $report->components);
     }
 
-    public function test_the_report_takes_three_queries_however_many_orphans_there_are(): void
+    public function test_the_report_takes_three_queries_and_one_per_declared_relation_however_many_orphans_there_are(): void
     {
         for ($i = 0; $i < 5; ++$i) {
             $published = $this->persist(new DummyPublishableComponent());
@@ -361,7 +473,7 @@ class OrphanedResourceDetectorTest extends OrphanedResourceDatabaseTestCase
         $report = $this->detect();
 
         self::assertCount(10, $report->components);
-        self::assertCount(3, $this->queryLogger->queries);
+        self::assertCount(3 + self::DECLARED_RELATIONS, $this->queryLogger->queries);
     }
 
     /**
@@ -375,7 +487,7 @@ class OrphanedResourceDetectorTest extends OrphanedResourceDatabaseTestCase
     }
 
     #[DataProvider('nestingDepths')]
-    public function test_the_report_takes_three_queries_however_deep_the_orphaned_chain_is(int $depth): void
+    public function test_the_report_takes_three_queries_and_one_per_declared_relation_however_deep_the_orphaned_chain_is(int $depth): void
     {
         $group = $this->group('orphan');
         for ($level = 0; $level < $depth; ++$level) {
@@ -391,7 +503,7 @@ class OrphanedResourceDetectorTest extends OrphanedResourceDatabaseTestCase
         self::assertCount($depth + 1, $report->componentGroups);
         self::assertCount($depth, $report->componentPositions);
         self::assertCount($depth, $report->components);
-        self::assertCount(3, $this->queryLogger->queries);
+        self::assertCount(3 + self::DECLARED_RELATIONS, $this->queryLogger->queries);
     }
 
     public function test_the_orphans_are_keyed_by_iri_with_their_class_and_identifier_in_report_order(): void

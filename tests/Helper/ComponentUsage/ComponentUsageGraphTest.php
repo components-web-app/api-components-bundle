@@ -90,6 +90,31 @@ class ComponentUsageGraphTest extends TestCase
         self::assertSame(['g1', 'g2'], $graph->walkUpFrom('g1', ['hero'])['groups']);
     }
 
+    public function test_the_walk_climbs_from_a_component_to_the_components_whose_relations_hold_it(): void
+    {
+        $graph = new ComponentUsageGraph(
+            ['g1' => ['a'], 'g2' => ['d']],
+            ['b' => 'c'],
+            ['a' => self::held('g4'), 'c' => self::held('g2'), 'd' => self::held('g3')],
+            ['a' => ['b', 'b'], 'd' => ['a']],
+        );
+
+        self::assertSame(['groups' => ['g1', 'g4', 'g2', 'g3'], 'components' => ['a', 'b', 'c', 'd'], 'pageDataProperties' => []], $graph->walkUpFrom('g1'));
+    }
+
+    public function test_the_walk_from_a_relation_starts_at_its_holder_and_never_climbs_back_through_the_held_component(): void
+    {
+        $graph = new ComponentUsageGraph(
+            ['g1' => ['image']],
+            [],
+            ['dish' => [['group' => 'g2', 'pageDataProperty' => null], ['group' => 'g3', 'pageDataProperty' => 'hero']], 'image' => self::held('g4')],
+            ['dish' => ['image', 'menu'], 'image' => ['dish']],
+        );
+
+        self::assertSame(['groups' => ['g2', 'g3'], 'components' => ['dish', 'menu'], 'pageDataProperties' => ['hero']], $graph->walkUpFromRelation('dish', 'image'));
+        self::assertSame(['groups' => ['g2'], 'components' => ['dish', 'menu'], 'pageDataProperties' => ['hero']], $graph->walkUpFromRelation('dish', 'image', ['hero']));
+    }
+
     /**
      * @return list<array{group: string, pageDataProperty: null}>
      */

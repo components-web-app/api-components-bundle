@@ -48,6 +48,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(ManagerRegistry::class),
             new Reference('silverback.api_components.attribute_reader.publishable'),
             new Reference(IriConverterInterface::class),
+            new Reference('silverback.api_components.helper.component_relations'),
         ]);
     $services->alias(OrphanedResourceDetector::class, 'silverback.api_components.orphaned_resource.detector');
 

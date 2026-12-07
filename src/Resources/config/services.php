@@ -161,6 +161,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIri
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
 use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
@@ -2336,8 +2337,20 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference('doctrine'),
                 new Reference('silverback.api_components.helper.component_usage_locator'),
+                new Reference('silverback.api_components.helper.component_relations'),
             ]
         );
+
+    $services
+        ->set('silverback.api_components.helper.component_relations')
+        ->class(ComponentRelations::class)
+        ->args(
+            [
+                new Reference('doctrine'),
+                new Reference(PublishableAttributeReader::class),
+            ]
+        );
+    $services->alias(ComponentRelations::class, 'silverback.api_components.helper.component_relations');
 
     $services
         ->set('silverback.api_components.helper.component_usage_locator')
@@ -2345,7 +2358,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference('doctrine'),
-                new Reference(PublishableAttributeReader::class),
+                new Reference('silverback.api_components.helper.component_relations'),
                 new Reference('api_platform.iri_converter'),
             ]
         );

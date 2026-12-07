@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Helper\OrphanedResource;
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceDeletion;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
@@ -87,6 +88,7 @@ class OrphanedResourceDeleter
                 $deleted[$kind][] = $this->iriConverter->getIriFromResource($resource);
             }
         }
+        $this->clearRelationsBetweenDeletedComponents($entityManager);
         $entityManager->flush();
 
         return new OrphanedResourceDeletion(array_map(static function (array $kindIris): array {
@@ -109,6 +111,46 @@ class OrphanedResourceDeleter
         }
         if ($resource instanceof AbstractComponent) {
             $this->orphanedResourceHelper->handleRemovedOrphanedComponent($resource);
+        }
+    }
+
+    private function clearRelationsBetweenDeletedComponents(EntityManagerInterface $entityManager): void
+    {
+        $unitOfWork = $entityManager->getUnitOfWork();
+        $relations = [];
+        foreach ($unitOfWork->getScheduledEntityDeletions() as $component) {
+            if (!$component instanceof AbstractComponent) {
+                continue;
+            }
+            $entityManager->initializeObject($component);
+            $metadata = $entityManager->getClassMetadata($component::class);
+            foreach ($metadata->getAssociationMappings() as $field => $mapping) {
+                if (!$mapping instanceof ToOneOwningSideMapping || null !== $mapping->joinColumns[0]->onDelete || false === $mapping->joinColumns[0]->nullable) {
+                    continue;
+                }
+                $held = $metadata->getFieldValue($component, $field);
+                if (!$held instanceof AbstractComponent || !$unitOfWork->isScheduledForDelete($held)) {
+                    continue;
+                }
+                $relations[] = [$component, $field, $held];
+                if (null !== $mapping->inversedBy) {
+                    $this->initializeInverse($entityManager, $held, $mapping->inversedBy);
+                }
+            }
+        }
+
+        foreach ($relations as [$component, $field, $held]) {
+            $entityManager->getClassMetadata($component::class)->setFieldValue($component, $field, null);
+            $unitOfWork->scheduleExtraUpdate($component, [$field => [$held, null]]);
+        }
+    }
+
+    private function initializeInverse(EntityManagerInterface $entityManager, AbstractComponent $held, string $inverseField): void
+    {
+        $entityManager->initializeObject($held);
+        $inverse = $entityManager->getClassMetadata($held::class)->getFieldValue($held, $inverseField);
+        if (\is_object($inverse)) {
+            $entityManager->initializeObject($inverse);
         }
     }
 

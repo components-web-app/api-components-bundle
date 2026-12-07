@@ -31,6 +31,8 @@ class ComponentUsageMetadata
         #[Groups(['AbstractComponent:cwa_resource:read'])]
         private readonly int $pageDataCount,
         #[Groups(['AbstractComponent:cwa_resource:read'])]
+        private readonly int $componentCount = 0,
+        #[Groups(['AbstractComponent:cwa_resource:read'])]
         #[Context(normalizationContext: ['api_sub_level' => true])]
         private readonly ?array $locations = null,
     ) {
@@ -46,10 +48,15 @@ class ComponentUsageMetadata
         return $this->pageDataCount;
     }
 
+    public function getComponentCount(): int
+    {
+        return $this->componentCount;
+    }
+
     #[Groups(['AbstractComponent:cwa_resource:read'])]
     public function getTotal(): int
     {
-        return $this->positionCount + $this->pageDataCount;
+        return $this->positionCount + $this->pageDataCount + $this->componentCount;
     }
 
     /**

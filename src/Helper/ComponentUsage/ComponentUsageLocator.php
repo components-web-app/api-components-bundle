@@ -15,9 +15,9 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
@@ -31,6 +31,9 @@ use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
  * @phpstan-import-type RenderedOn from ComponentUsageLocations
  * @phpstan-import-type LayoutUse from ComponentUsageLocations
  * @phpstan-import-type Walk from ComponentUsageGraph
+ * @phpstan-import-type RelationUse from ComponentRelations
+ *
+ * @phpstan-type Start array{walkUp: \Closure(list<string>): Walk, componentPosition: ?string, pageDataProperty: ?string, component: ?string, property: ?string}
  *
  * @author Daniel West <daniel@silverback.is>
  */
@@ -40,7 +43,7 @@ final class ComponentUsageLocator
 
     public function __construct(
         ManagerRegistry $registry,
-        private readonly PublishableAttributeReader $publishableAttributeReader,
+        private readonly ComponentRelations $componentRelations,
         private readonly IriConverterInterface $iriConverter,
     ) {
         $this->initRegistry($registry);
@@ -49,26 +52,27 @@ final class ComponentUsageLocator
     /**
      * @param list<ComponentPosition>                                   $positions
      * @param list<array{pageData: AbstractPageData, property: string}> $pageDataUses
+     * @param list<RelationUse>                                         $relationUses
      *
      * @return list<PresentedLocation>
      */
-    public function locate(array $positions, array $pageDataUses): array
+    public function locate(array $positions, array $pageDataUses, array $relationUses = []): array
     {
         $entityManager = $this->getEntityManager(ComponentPosition::class);
 
-        $graph = [] === $positions ? new ComponentUsageGraph() : $this->loadGraph($entityManager);
+        $starts = $this->starts([] === $positions && [] === $relationUses ? new ComponentUsageGraph() : $this->loadGraph($entityManager), $positions, $relationUses);
         $walks = [];
         $groups = [];
         $components = [];
         $properties = [];
-        foreach ($positions as $position) {
-            $walk = $graph->walkUpFrom($position->componentGroup->getId()->toString());
+        foreach ($starts as $start) {
+            $walk = $start['walkUp']([]);
             $walks[] = $walk;
             array_push($groups, ...$walk['groups']);
             array_push($components, ...$walk['components']);
             array_push($properties, ...$walk['pageDataProperties']);
-            if (null !== $position->pageDataProperty) {
-                $properties[] = $position->pageDataProperty;
+            if (null !== $start['pageDataProperty']) {
+                $properties[] = $start['pageDataProperty'];
             }
         }
 
@@ -103,8 +107,8 @@ final class ComponentUsageLocator
         $overrides = [] === $properties ? [] : $this->findOverriddenProperties($entityManager, $candidates);
 
         $locations = [];
-        foreach ($positions as $index => $position) {
-            $walksFor = $this->walksForPageData($graph, $position, $walks[$index]);
+        foreach ($starts as $index => $start) {
+            $walksFor = $this->walksForPageData($start, $walks[$index]);
             $renderedOn = [];
             $layouts = [];
             foreach ($walks[$index]['groups'] as $group) {
@@ -128,10 +132,11 @@ final class ComponentUsageLocator
             usort($layouts, static fn (array $a, array $b): int => strcmp($a['reference'], $b['reference']) ?: strcmp($a['iri'], $b['iri']));
 
             $locations[] = [
-                'componentPosition' => $this->iriConverter->getIriFromResource($position),
-                'pageDataProperty' => $position->pageDataProperty,
+                'componentPosition' => $start['componentPosition'],
+                'pageDataProperty' => $start['pageDataProperty'],
                 'pageData' => null,
-                'property' => null,
+                'component' => $start['component'],
+                'property' => $start['property'],
                 'layout' => $layouts[0] ?? null,
                 'renderedOn' => $renderedOn,
             ];
@@ -142,6 +147,7 @@ final class ComponentUsageLocator
                 'componentPosition' => null,
                 'pageDataProperty' => null,
                 'pageData' => $this->iriConverter->getIriFromResource($use['pageData']),
+                'component' => null,
                 'property' => $use['property'],
                 'layout' => null,
                 'renderedOn' => [$pageDataDetails[$use['pageData']->getId()->toString()]['renderedOn']],
@@ -152,21 +158,53 @@ final class ComponentUsageLocator
     }
 
     /**
-     * @param Walk $walk
+     * @param list<ComponentPosition> $positions
+     * @param list<RelationUse>       $relationUses
+     *
+     * @return list<Start>
+     */
+    private function starts(ComponentUsageGraph $graph, array $positions, array $relationUses): array
+    {
+        $starts = [];
+        foreach ($positions as $position) {
+            $group = $position->componentGroup->getId()->toString();
+            $starts[] = [
+                'walkUp' => static fn (array $overridden): array => $graph->walkUpFrom($group, $overridden),
+                'componentPosition' => $this->iriConverter->getIriFromResource($position),
+                'pageDataProperty' => $position->pageDataProperty,
+                'component' => null,
+                'property' => null,
+            ];
+        }
+        foreach ($relationUses as $use) {
+            $starts[] = [
+                'walkUp' => static fn (array $overridden): array => $graph->walkUpFromRelation($use['holder']->toString(), $use['held'], $overridden),
+                'componentPosition' => null,
+                'pageDataProperty' => null,
+                'component' => $this->iri($use['class'], $use['holder']),
+                'property' => $use['property'],
+            ];
+        }
+
+        return $starts;
+    }
+
+    /**
+     * @param Start $start
+     * @param Walk  $walk
      *
      * @return \Closure(list<string>): Walk
      */
-    private function walksForPageData(ComponentUsageGraph $graph, ComponentPosition $position, array $walk): \Closure
+    private function walksForPageData(array $start, array $walk): \Closure
     {
         $memo = ['' => $walk];
-        $group = $position->componentGroup->getId()->toString();
 
-        return static function (array $overridden) use (&$memo, $graph, $position, $group): array {
-            if (\in_array($position->pageDataProperty, $overridden, true)) {
+        return static function (array $overridden) use (&$memo, $start): array {
+            if (\in_array($start['pageDataProperty'], $overridden, true)) {
                 return ['groups' => [], 'components' => [], 'pageDataProperties' => []];
             }
 
-            return $memo[implode(' ', $overridden)] ??= $graph->walkUpFrom($group, $overridden);
+            return $memo[implode(' ', $overridden)] ??= $start['walkUp']($overridden);
         };
     }
 
@@ -212,7 +250,10 @@ final class ComponentUsageLocator
         $holdsAnOwner = [\sprintf('IDENTITY(p.component) IN (SELECT o.id FROM %s o WHERE o.componentGroups IS NOT EMPTY)', AbstractComponent::class)];
 
         $publishedAliases = [];
-        foreach ($this->publishableComponentAssociations($entityManager) as $class => $field) {
+        foreach ($this->componentRelations->holderSubqueries() as $subquery) {
+            $holdsAnOwner[] = \sprintf('IDENTITY(p.component) IN (%s)', $subquery);
+        }
+        foreach ($this->componentRelations->publishedAssociations() as $class => $field) {
             $alias = 'published' . \count($publishedAliases);
             $publishedAliases[] = $alias;
             $ownerQuery->addSelect(\sprintf('(SELECT IDENTITY(o%1$s.%2$s) FROM %3$s o%1$s WHERE o%1$s.id = c.id) AS %1$s', $alias, $field, $class));
@@ -237,32 +278,21 @@ final class ComponentUsageLocator
             ->from(ComponentPosition::class, 'p')
             ->where(implode(' OR ', $holdsAnOwner))
             ->getQuery()
+            ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
             ->getResult();
         foreach ($positionRows as $row) {
             $holdersByComponent[$row['component']][] = ['group' => $row['grp'], 'pageDataProperty' => $row['pageDataProperty']];
         }
 
-        return new ComponentUsageGraph($ownersByGroup, $publishedByComponent, $holdersByComponent);
-    }
-
-    /**
-     * @return array<class-string, string>
-     */
-    private function publishableComponentAssociations(EntityManagerInterface $entityManager): array
-    {
-        $associations = [];
-        foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
-            $class = $metadata->getName();
-            if ($metadata->isMappedSuperclass || !is_a($class, AbstractComponent::class, true) || !$this->publishableAttributeReader->isConfigured($class)) {
-                continue;
-            }
-            $field = $this->publishableAttributeReader->getConfiguration($class)->associationName;
-            if ($metadata->hasAssociation($field) && !$metadata->isInheritedAssociation($field)) {
-                $associations[$class] = $field;
+        $relationHoldersByComponent = [];
+        foreach ($this->componentRelations->findAll() as $relation) {
+            $relationHoldersByComponent[$relation['held']][] = $relation['holder'];
+            if (null !== $relation['publishedHolder']) {
+                $publishedByComponent[$relation['holder']] = $relation['publishedHolder'];
             }
         }
 
-        return $associations;
+        return new ComponentUsageGraph($ownersByGroup, $publishedByComponent, $holdersByComponent, $relationHoldersByComponent);
     }
 
     /**
