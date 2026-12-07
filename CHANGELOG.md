@@ -15,6 +15,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The bundle no longer requires `nelmio/cors-bundle`, `lcobucci/clock` or `ramsey/collection`, which it never used: an application that uses one must require it itself, and a CWA template project must run `composer require nelmio/cors-bundle` with this update, or Flex removes its CORS configuration ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - An application's email keeps its own From; the bundle used to replace it with `MAILER_EMAIL` on every email sent ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `UploadableUrlGeneratorInterface::TAG` is `silverback.api_components.uploadable.url_generator` (it was misspelt `silveback…`); a service tagged with the old string must be updated ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- `GET /_/routes/{id}/children` and `GET /_/routes/{id}/redirects` are now `GET /_/route_children/{id}` and `GET /_/route_redirects/{id}`, with the same access and bodies, except that the redirects response's `@id` is the route's own `/_/routes/…` IRI with no `/redirects` suffix ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- `/password/reset/request/{username}`, `/resend-verify-email/{username}` and `/resend-verify-new-email/{username}` are `POST` only, with no body, and a `GET` is a 405; an application whose `access_control` requires a login for `POST` must add a `PUBLIC_ACCESS` rule for them before it ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
 
 ### Added
 - `GET {component}/usage` counts the components whose own Doctrine associations hold the component as `componentCount`, included in `total`, with one location each whose new `component` field is the holder's IRI ([#631](https://github.com/components-web-app/api-components-bundle/pull/631))
@@ -37,6 +39,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- A route whose path ends in `/children` or `/redirects`, or contains `/resource_manifest/`, is read, used as a redirect target and listed in its manifest like any other ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- The IRI of a route whose stored path holds a percent-encoded sequence (`/a%20b`) resolves: that `%` is written `%25` in its `@id`, topics and cache tags, every other path's IRI is unchanged, and a component position's `path` header is URL-decoded before the route lookup ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
 
 ### Tooling
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))

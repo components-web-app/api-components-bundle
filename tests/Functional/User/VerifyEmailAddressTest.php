@@ -67,7 +67,7 @@ final class VerifyEmailAddressTest extends FunctionalTestCase
         $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', 'user@example.com');
         self::unverifyEmail($user);
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-email/my_username', null, self::REFERER);
+        self::requestJsonLd($client, 'POST', '/resend-verify-email/my_username', null, self::REFERER);
 
         self::assertResponseStatusCodeSame(200);
         self::assertEmailOfTypeSent('verify_email');
@@ -79,7 +79,7 @@ final class VerifyEmailAddressTest extends FunctionalTestCase
         $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', 'user@example.com');
         self::unverifyEmail($user);
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-email/my_username%20', null, self::REFERER);
+        self::requestJsonLd($client, 'POST', '/resend-verify-email/my_username%20', null, self::REFERER);
 
         self::assertResponseStatusCodeSame(200);
         self::assertEmailOfTypeSent('verify_email');
@@ -91,7 +91,7 @@ final class VerifyEmailAddressTest extends FunctionalTestCase
         $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER');
         self::unverifyEmail($user);
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-email/no_user', null, self::REFERER);
+        self::requestJsonLd($client, 'POST', '/resend-verify-email/no_user', null, self::REFERER);
 
         self::assertResponseStatusCodeSame(404);
         self::assertNoEmailSent();

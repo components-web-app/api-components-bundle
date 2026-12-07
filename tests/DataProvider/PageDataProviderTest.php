@@ -46,6 +46,14 @@ class PageDataProviderTest extends TestCase
         $this->assertResolvedWithTags(['/existing' => '/existing', '/_/routes//path' => '/_/routes//path']);
     }
 
+    public function test_a_percent_encoded_path_resolves_the_route_it_decodes_to(): void
+    {
+        $this->request->headers->set('path', '/p%61th');
+        $pageData = new PageData();
+
+        self::assertSame($pageData, $this->provider((new Route())->setPath('/path')->setPageData($pageData), null, ['read_route'])->getPageData());
+    }
+
     public function test_a_readable_route_with_no_page_data_is_resolved(): void
     {
         $route = (new Route())->setPath('/path')->setPage(new Page());

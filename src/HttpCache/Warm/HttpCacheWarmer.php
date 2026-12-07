@@ -72,7 +72,8 @@ final class HttpCacheWarmer
 
         foreach ($paths as $path) {
             $routeIri = $this->iriConverter->getIriFromResource((new Route())->setPath($path), UrlGeneratorInterface::ABS_PATH, null, ['uri_variables' => ['id' => 'id']]);
-            $enqueue(['kind' => self::KIND_ROUTE, 'iri' => $routeIri, 'path' => $path, 'apiPrefix' => explode('/_/routes/', $routeIri, 2)[0]]);
+            [$apiPrefix, $requestPath] = explode('/_/routes/', $routeIri, 2);
+            $enqueue(['kind' => self::KIND_ROUTE, 'iri' => $routeIri, 'path' => $requestPath, 'apiPrefix' => $apiPrefix]);
         }
 
         $requests = [];

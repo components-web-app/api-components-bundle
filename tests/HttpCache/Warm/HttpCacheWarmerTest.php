@@ -521,6 +521,25 @@ class HttpCacheWarmerTest extends TestCase
         ], $this->requests);
     }
 
+    public function test_a_route_whose_iri_encodes_its_path_is_requested_with_that_encoding_in_its_manifest_url_and_path_header(): void
+    {
+        $requests = [];
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+            $requests[] = [$url, $options['normalized_headers']['path'][0]];
+
+            return new MockResponse('{}');
+        });
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturn('/_api/_/routes//a%2520b');
+
+        (new HttpCacheWarmer($client, $iriConverter, $this->clock))->warm(['/a%20b'], 'http://localhost', 1, null, 30.0, null);
+
+        self::assertSame([
+            ['http://localhost/_api/_/routes//a%2520b', 'path: /a%2520b'],
+            ['http://localhost/_api/_/resource_manifest//a%2520b', 'path: /a%2520b'],
+        ], $requests);
+    }
+
     /**
      * @param list<string> $paths
      */

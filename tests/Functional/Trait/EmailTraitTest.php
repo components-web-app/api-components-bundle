@@ -28,7 +28,7 @@ final class EmailTraitTest extends FunctionalTestCase
         self::createUser(['ROLE_USER'], 'my_username', 'test.user@example.com');
         self::rebootKernel();
 
-        $client->request('GET', '/password/reset/request/my_username', ['headers' => self::HEADERS]);
+        $client->request('POST', '/password/reset/request/my_username', ['headers' => self::HEADERS]);
 
         self::assertResponseStatusCodeSame(200);
         $email = self::assertOneTemplatedEmailSentTo('test.user@example.com');
@@ -43,7 +43,7 @@ final class EmailTraitTest extends FunctionalTestCase
         self::rebootKernel();
         self::setEmailLinkDefaultOrigin('https://default.example.com');
 
-        $client->request('GET', '/password/reset/request/my_username', ['headers' => ['accept' => 'application/ld+json']]);
+        $client->request('POST', '/password/reset/request/my_username', ['headers' => ['accept' => 'application/ld+json']]);
 
         self::assertResponseStatusCodeSame(200);
         self::assertStringStartsWith('https://default.example.com/', self::sentEmailLink());
@@ -53,7 +53,7 @@ final class EmailTraitTest extends FunctionalTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/password/reset/request/nobody', ['headers' => self::HEADERS]);
+        $client->request('POST', '/password/reset/request/nobody', ['headers' => self::HEADERS]);
 
         self::assertResponseStatusCodeSame(404);
         self::assertNoEmailSent();
@@ -78,7 +78,7 @@ final class EmailTraitTest extends FunctionalTestCase
         $client = static::createClient();
         self::createUser(['ROLE_USER'], 'my_username', 'test.user@example.com');
         self::rebootKernel();
-        $client->request('GET', '/password/reset/request/my_username', ['headers' => self::HEADERS]);
+        $client->request('POST', '/password/reset/request/my_username', ['headers' => self::HEADERS]);
 
         $this->expectException(AssertionFailedError::class);
 
@@ -90,7 +90,7 @@ final class EmailTraitTest extends FunctionalTestCase
         $client = static::createClient();
         self::createUser(['ROLE_USER'], 'my_username', 'test.user@example.com');
         self::rebootKernel();
-        $client->request('GET', '/password/reset/request/my_username', ['headers' => self::HEADERS]);
+        $client->request('POST', '/password/reset/request/my_username', ['headers' => self::HEADERS]);
 
         $this->expectException(AssertionFailedError::class);
 

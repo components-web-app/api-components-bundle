@@ -68,7 +68,7 @@ final class EmailWordingTest extends FunctionalTestCase
         $client = static::createClient();
         self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER');
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, ['referer' => 'http://www.website.com']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, ['referer' => 'http://www.website.com']);
 
         self::assertResponseStatusCodeSame(200);
         $html = (string) self::assertOneTemplatedEmailSentTo('test.user@example.com')->getHtmlBody();

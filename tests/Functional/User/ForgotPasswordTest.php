@@ -26,7 +26,7 @@ final class ForgotPasswordTest extends FunctionalTestCase
         $client = static::createClient();
         self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER');
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, self::referer());
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, self::referer());
 
         self::assertResponseStatusCodeSame(200);
         self::assertEmailOfTypeSent('password_reset', 'test.user@example.com');
@@ -37,7 +37,7 @@ final class ForgotPasswordTest extends FunctionalTestCase
         $client = static::createClient();
         self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER');
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username%20', null, self::referer());
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username%20', null, self::referer());
 
         self::assertResponseStatusCodeSame(200);
         self::assertEmailOfTypeSent('password_reset', 'test.user@example.com');
@@ -47,7 +47,7 @@ final class ForgotPasswordTest extends FunctionalTestCase
     {
         $client = static::createClient();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/no_user', null, self::referer());
+        self::requestJsonLd($client, 'POST', '/password/reset/request/no_user', null, self::referer());
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -57,7 +57,7 @@ final class ForgotPasswordTest extends FunctionalTestCase
         $client = static::createClient();
         self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER');
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username?password_redirect=/another-path/{{ username }}/{{ token }}', null, self::referer());
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username?password_redirect=/another-path/{{ username }}/{{ token }}', null, self::referer());
 
         self::assertResponseStatusCodeSame(200);
         self::assertEmailOfTypeSent('custom_password_reset', 'test.user@example.com');

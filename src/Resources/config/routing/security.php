@@ -26,7 +26,7 @@ return static function (RoutingConfigurator $routes): void {
 
     $routes
         ->add('api_components_password_reset_request', '/password/reset/request/{username}')
-        ->methods(['GET'])
+        ->methods(['POST'])
         ->controller(PasswordRequestAction::class);
 
     $routes
@@ -41,11 +41,11 @@ return static function (RoutingConfigurator $routes): void {
 
     $routes
         ->add('api_components_resend_email_verification', '/resend-verify-email/{username}')
-        ->methods(['GET'])
+        ->methods(['POST'])
         ->controller(ResendVerifyEmailAddressAction::class);
 
     $routes
         ->add('api_components_resend_new_email_verification', '/resend-verify-new-email/{username}')
-        ->methods(['GET'])
+        ->methods(['POST'])
         ->controller(ResendVerifyNewEmailAddressAction::class);
 };
