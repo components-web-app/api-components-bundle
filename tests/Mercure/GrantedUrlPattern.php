@@ -15,13 +15,17 @@ final readonly class GrantedUrlPattern
 {
     private const string TOKENS = '/\\\\(?<escaped>.)|(?<name>:[A-Za-z]\w*)|\((?<group>(?:[^()]|\(\?:[^()]*\))+)\)|\{(?<optional>[^{}]*)\}\?|(?<unsupported>[*+?(){}])|(?<literal>.)/s';
 
+    private const string ROUTE_PATH_DRAFTS = '/_/routes//*\\?draft=1';
+
     private string $location;
     private ?string $query;
 
     public function __construct(string $pattern)
     {
         $parts = explode('\\?', $pattern, 2);
-        $this->location = self::toRegularExpression($parts[0]);
+        $this->location = str_ends_with($pattern, self::ROUTE_PATH_DRAFTS)
+            ? self::toRegularExpression(substr($parts[0], 0, -1), '.*')
+            : self::toRegularExpression($parts[0]);
         $this->query = isset($parts[1]) ? self::toRegularExpression($parts[1]) : null;
     }
 
@@ -37,7 +41,7 @@ final readonly class GrantedUrlPattern
         return null === $this->query || 1 === preg_match($this->query, $query);
     }
 
-    private static function toRegularExpression(string $pattern): string
+    private static function toRegularExpression(string $pattern, string $ending = ''): string
     {
         $expression = preg_replace_callback(self::TOKENS, static fn (array $token): string => match (true) {
             null !== $token['escaped'] => preg_quote($token['escaped'], '~'),
@@ -48,6 +52,6 @@ final readonly class GrantedUrlPattern
             default => preg_quote($token['literal'], '~'),
         }, $pattern, flags: \PREG_UNMATCHED_AS_NULL);
 
-        return '~\A' . $expression . '\z~';
+        return '~\A' . $expression . $ending . '\z~';
     }
 }

@@ -35,12 +35,30 @@ final class GrantedUrlPatternTest extends TestCase
         yield 'an empty query' => ['https://a.com/pages/:id\\?', 'https://a.com/pages/1', true];
         yield 'a query the pattern excludes' => ['https://a.com/pages/:id\\?', 'https://a.com/pages/1?draft=1', false];
         yield 'any query when the pattern names none' => ['https://a.com/pages/:id', 'https://a.com/pages/1?draft=1', true];
+        $routePaths = 'https://a.com/_api/_/routes//*\\?draft=1';
+        yield 'the home route path' => [$routePaths, 'https://a.com/_api/_/routes//?draft=1', true];
+        yield 'a nested route path' => [$routePaths, 'https://a.com/_api/_/routes//blog/article?draft=1', true];
+        yield 'a route path with no query' => [$routePaths, 'https://a.com/_api/_/routes//blog', false];
+        yield 'a route path with another query' => [$routePaths, 'https://a.com/_api/_/routes//blog?draft=10', false];
+        yield 'a route that is not a path' => [$routePaths, 'https://a.com/_api/_/routes/1?draft=1', false];
     }
 
-    public function test_a_wildcard_is_refused_rather_than_read_as_a_literal(): void
+    #[DataProvider('wildcards')]
+    public function test_a_wildcard_other_than_the_route_path_drafts_is_refused_rather_than_read_as_a_literal(string $pattern): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new GrantedUrlPattern('https://a.com/*');
+        new GrantedUrlPattern($pattern);
+    }
+
+    public static function wildcards(): iterable
+    {
+        yield 'a whole host' => ['https://a.com/*'];
+        yield 'another resource' => ['https://a.com/_api/_/pages//*\\?draft=1'];
+        yield 'every route id' => ['https://a.com/_api/_/routes/*\\?draft=1'];
+        yield 'route paths, live' => ['https://a.com/_api/_/routes//*\\?'];
+        yield 'route paths, live and draft' => ['https://a.com/_api/_/routes//*\\?{draft=1}?'];
+        yield 'route paths, any query' => ['https://a.com/_api/_/routes//*'];
+        yield 'a second wildcard before the route paths' => ['https://a.com/*/_/routes//*\\?draft=1'];
     }
 }
