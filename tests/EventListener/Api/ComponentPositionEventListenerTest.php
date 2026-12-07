@@ -11,6 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\EventListener\Api;
 
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Operation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
@@ -28,6 +31,27 @@ class ComponentPositionEventListenerTest extends TestCase
         $response = $this->respond(self::dynamicPosition(), Request::METHOD_GET, ['Accept']);
 
         self::assertSame(['Accept', 'path'], $response->getVary());
+    }
+
+    public function test_a_get_of_the_position_collection_varies_on_the_path_header(): void
+    {
+        $response = $this->respond([self::staticPosition()], Request::METHOD_GET, ['Accept'], ComponentPosition::class, new GetCollection());
+
+        self::assertSame(['Accept', 'path'], $response->getVary());
+    }
+
+    public function test_a_get_of_another_collection_does_not_vary_on_the_path_header(): void
+    {
+        $response = $this->respond([], Request::METHOD_GET, ['Accept'], DummyComponent::class, new GetCollection());
+
+        self::assertSame(['Accept'], $response->getVary());
+    }
+
+    public function test_a_get_of_a_static_position_by_its_item_operation_does_not_vary_on_the_path_header(): void
+    {
+        $response = $this->respond(self::staticPosition(), Request::METHOD_GET, ['Accept'], ComponentPosition::class, new Get());
+
+        self::assertSame(['Accept'], $response->getVary());
     }
 
     /**
@@ -69,10 +93,10 @@ class ComponentPositionEventListenerTest extends TestCase
     /**
      * @param list<string> $vary
      */
-    private function respond(mixed $data, string $method, array $vary): Response
+    private function respond(mixed $data, string $method, array $vary, ?string $resourceClass = null, ?Operation $operation = null): Response
     {
         $request = Request::create('/_/component_positions/1', $method);
-        $request->attributes->set('data', $data);
+        $request->attributes->add(['data' => $data, '_api_resource_class' => $resourceClass, '_api_operation' => $operation]);
         $response = new Response();
         $response->setVary($vary);
         $event = new ResponseEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST, $response);

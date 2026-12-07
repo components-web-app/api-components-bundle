@@ -67,7 +67,7 @@ class PageDataProvider
 
         $route = $this->routeRepository->findOneByIdOrPath($path);
         if ($route && $this->security->isGranted(RouteVoter::READ_ROUTE, $route)) {
-            $this->tagResponseWithRoute($route);
+            $this->tagResponseWith($route);
 
             return $route->getPageData();
         }
@@ -79,9 +79,7 @@ class PageDataProvider
             return null;
         }
 
-        if ($route = $pageData->getRoute()) {
-            $this->tagResponseWithRoute($route);
-        }
+        $this->tagResponseWith($pageData->getRoute() ?? $pageData);
 
         return $pageData;
     }
@@ -97,10 +95,10 @@ class PageDataProvider
         return $object instanceof AbstractPageData && $this->security->isGranted(AbstractRoutableVoter::READ_ROUTABLE, $object) ? $object : null;
     }
 
-    private function tagResponseWithRoute(Route $route): void
+    private function tagResponseWith(Route|AbstractPageData $resource): void
     {
         $request = $this->requestStack->getCurrentRequest();
-        $iri = $this->iriConverter->getIriFromResource($route);
+        $iri = $this->iriConverter->getIriFromResource($resource);
         $request?->attributes->set('_resources', $request->attributes->get('_resources', []) + [$iri => $iri]);
     }
 

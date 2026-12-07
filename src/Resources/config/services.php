@@ -2570,6 +2570,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(CwaCollectorData::class),
             new Reference('silverback.api_components.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
+            new Reference('silverback.api_components.http_cache.public_content_purger'),
         ])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush])

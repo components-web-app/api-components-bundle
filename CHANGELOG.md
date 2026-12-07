@@ -37,6 +37,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- A write that changes which pages are public (a route's `liveAt`, a page's route, parent or `isReachableWithoutRoute`, a deleted page) also purges the cached routes, pages, page data, manifests, collections and components it affects below the written page ([#635](https://github.com/components-web-app/api-components-bundle/pull/635))
+- A component removed from a position, a page data property or a page's groups, by a write or a `/move`, has its own cached response purged, with those of the components inside it ([#635](https://github.com/components-web-app/api-components-bundle/pull/635))
+- The component position collection sends `Vary: path`, as its dynamic items depend on that header ([#635](https://github.com/components-web-app/api-components-bundle/pull/635))
 
 ### Tooling
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))

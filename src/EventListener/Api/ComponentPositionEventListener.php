@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\EventListener\Api;
 
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -23,8 +24,15 @@ final class ComponentPositionEventListener
     public function onPostRespond(ResponseEvent $event): void
     {
         $request = $event->getRequest();
+        if (!$request->isMethod(Request::METHOD_GET)) {
+            return;
+        }
+
         $data = $request->attributes->get('data');
-        if (!$data instanceof ComponentPosition || !$request->isMethod(Request::METHOD_GET) || !$data->getPageDataProperty()) {
+        $isDynamicPosition = $data instanceof ComponentPosition && $data->getPageDataProperty();
+        $isPositionCollection = ComponentPosition::class === $request->attributes->get('_api_resource_class')
+            && $request->attributes->get('_api_operation') instanceof CollectionOperationInterface;
+        if (!$isDynamicPosition && !$isPositionCollection) {
             return;
         }
 

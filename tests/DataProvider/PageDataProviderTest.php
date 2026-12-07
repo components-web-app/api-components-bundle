@@ -63,12 +63,12 @@ class PageDataProviderTest extends TestCase
         $this->assertResolvedWithTags(['/existing' => '/existing', '/_/routes//routed' => '/_/routes//routed']);
     }
 
-    public function test_readable_page_data_with_no_route_adds_no_tag(): void
+    public function test_readable_page_data_with_no_route_tags_the_response_with_itself(): void
     {
         $pageData = new PageData();
 
         self::assertSame($pageData, $this->provider(null, $pageData, ['read_routable'])->getPageData());
-        $this->assertResolvedWithTags(['/existing' => '/existing']);
+        $this->assertResolvedWithTags(['/existing' => '/existing', '/page_data' => '/page_data']);
     }
 
     /**
@@ -113,7 +113,7 @@ class PageDataProviderTest extends TestCase
         $routeRepository->method('findOneByIdOrPath')->willReturnCallback(static fn (string $path): ?Route => '/path' === $path ? $route : null);
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getResourceFromIri')->willReturnCallback(static fn (): object => $resource ?? throw new ItemNotFoundException());
-        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route): string => '/_/routes/' . $route->getPath());
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route|PageData $resource): string => $resource instanceof Route ? '/_/routes/' . $resource->getPath() : '/page_data');
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(static fn (string $attribute): bool => \in_array($attribute, $granted, true));
 

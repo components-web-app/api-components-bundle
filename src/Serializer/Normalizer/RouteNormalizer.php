@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
 
+use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
@@ -37,6 +38,7 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         private readonly ResourceAccessCheckerInterface $resourceAccessChecker,
         private readonly string $publicationPermission,
         private readonly ?ResourceMetadataProvider $resourceMetadataProvider = null,
+        private readonly ?IriConverterInterface $iriConverter = null,
     ) {
     }
 
@@ -72,6 +74,12 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         }
         $propagateTarget = $isRedirect && ($mayReadUnpublished || $this->routeLiveResolver->isLive($finalRoute));
 
+        $isManifest = $context[CwaTagCollector::MANIFEST_CONTEXT_KEY] ?? false;
+        if ($isManifest && $isRedirect && !$propagateTarget && isset($context['resources']) && $this->iriConverter) {
+            $targetIri = $this->iriConverter->getIriFromResource($finalRoute);
+            $context['resources'][$targetIri] = $targetIri;
+        }
+
         if ($propagateTarget) {
             $reflPage = new \ReflectionProperty($object, 'page');
             $reflPageData = new \ReflectionProperty($object, 'pageData');
@@ -92,7 +100,7 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
             $reflPageData->setValue($object, $originalPageData);
         }
 
-        if ($isRedirect && \is_array($normalized) && !($context[CwaTagCollector::MANIFEST_CONTEXT_KEY] ?? false)) {
+        if ($isRedirect && \is_array($normalized) && !$isManifest) {
             $normalized['redirectPath'] = $finalRoute->getPath();
         }
 

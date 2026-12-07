@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -30,6 +31,9 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PropagateUpdatesListener;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
+use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
@@ -40,6 +44,7 @@ use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Contracts\Service\ResetInterface;
 
 class PropagateUpdatesListenerTest extends TestCase
@@ -205,6 +210,34 @@ class PropagateUpdatesListenerTest extends TestCase
         $listener = $this->listener($positionRepository, $this->createStub(EntityRepository::class), publishableAttributeReader: new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
 
         $listener->onFlush(new OnFlushEventArgs($this->entityManager([new DummyPublishableComponent()], ['publishedAt' => [null, new \DateTime()]])));
+    }
+
+    public function test_what_a_flush_takes_off_public_pages_is_purged_before_the_propagators_run_and_forgotten_by_a_reset(): void
+    {
+        $httpCachePurger = $this->createMock(HttpCachePurger::class);
+        $httpCachePurger->expects(self::once())->method('canPurgeTags')->willReturn(true);
+        $httpCachePurger->expects(self::exactly(2))->method('addTags')->with([]);
+        $registry = $this->createStub(ManagerRegistry::class);
+        $publicContentPurger = new PublicContentPurger(
+            $httpCachePurger,
+            new PublicContentReader($this->createStub(ResourceAccessCheckerInterface::class), new TokenStorage()),
+            $this->createStub(IriConverterInterface::class),
+            $this->createStub(ResourceClassResolverInterface::class),
+        );
+        $listener = new PropagateUpdatesListener(
+            $this->createStub(IriConverterInterface::class),
+            $registry,
+            [],
+            $this->createStub(ResourceClassResolverInterface::class),
+            $this->createStub(PageDataProvider::class),
+            $this->createStub(ComponentPositionRepository::class),
+            publicContentPurger: $publicContentPurger,
+        );
+
+        $listener->onFlush(new OnFlushEventArgs($this->entityManager([], [])));
+        $listener->postFlush(new PostFlushEventArgs($this->entityManager([], [])));
+        $listener->reset();
+        $listener->postFlush(new PostFlushEventArgs($this->entityManager([], [])));
     }
 
     private function listener(ComponentPositionRepository $positionRepository, EntityRepository $collectionRepository, ?ResourceChangedPropagatorInterface $propagator = null, ?FixtureLoadListener $fixtureLoad = null, ?PublishableAttributeReader $publishableAttributeReader = null, string $resourceClass = PageData::class): PropagateUpdatesListener

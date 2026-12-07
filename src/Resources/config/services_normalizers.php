@@ -223,6 +223,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.security.resource_access_checker'),
             '', // injected in dependency injection
             new Reference(ResourceMetadataProvider::class),
+            new Reference('api_platform.iri_converter'),
         ])
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -499]);
