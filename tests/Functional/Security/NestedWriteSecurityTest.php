@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyCompo
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyRelationHolder;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 
@@ -29,6 +30,7 @@ final class NestedWriteSecurityTest extends FunctionalTestCase
     use UserTrait;
 
     private const string HOLDERS = '/dummy_relation_holders';
+    private const string PUBLIC_HOLDERS = '/public_dummy_relation_holders';
 
     public static function userProperties(): iterable
     {
@@ -67,9 +69,7 @@ final class NestedWriteSecurityTest extends FunctionalTestCase
     public static function heldUserWrites(): iterable
     {
         foreach (self::userProperties() as $name => [$property]) {
-            if ('embeddableUser' !== $property) {
-                yield $name . ' with no identifier' => [$property, null];
-            }
+            yield $name . ' with no identifier' => [$property, null];
             yield $name . ' by id' => [$property, 'id'];
             yield $name . ' by @id' => [$property, '@id'];
         }
@@ -94,18 +94,85 @@ final class NestedWriteSecurityTest extends FunctionalTestCase
         self::assertSame(['ROLE_USER'], self::findUserByUsername('new_user')?->getRoles());
     }
 
-    public function test_a_patch_with_no_identifier_never_changes_the_user_an_embeddable_relation_holds(): void
+    public static function newUsers(): iterable
+    {
+        $callers = [
+            'an ordinary user' => [self::HOLDERS, true],
+            'an anonymous caller' => [self::PUBLIC_HOLDERS, false],
+        ];
+        $users = [
+            'a super admin, because only the users endpoint checks which roles the caller may give' => ['roles' => ['ROLE_SUPER_ADMIN']],
+            'a user with no roles, because only the users endpoint checks the password and that the username is unique' => [],
+        ];
+        foreach ($callers as $caller => [$url, $signedIn]) {
+            foreach ($users as $name => $user) {
+                yield "$caller sends $name" => [$url, $signedIn, 'embeddableUser', $user];
+                yield "$caller sends, in a list, $name" => [$url, $signedIn, 'embeddableUsers', $user];
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    #[DataProvider('newUsers')]
+    public function test_a_user_is_only_created_where_the_role_password_and_uniqueness_checks_run(string $url, bool $signedIn, string $property, array $user): void
+    {
+        $client = static::createClient();
+        if ($signedIn) {
+            self::loginAsUser($client);
+        }
+        $users = self::countEntities(User::class);
+        $user += ['username' => 'nested_user', 'emailAddress' => 'nested@example.com', 'plainPassword' => self::generatedSecret()];
+
+        self::requestJsonLd($client, 'POST', $url, [$property => 'embeddableUsers' === $property ? [$user] : $user]);
+
+        self::assertNestedWriteRefused();
+        self::assertNull(self::findUserByUsername('nested_user'));
+        self::assertSame($users, self::countEntities(User::class));
+        self::assertSame(0, self::countEntities(DummyRelationHolder::class));
+    }
+
+    public function test_a_patch_cannot_create_a_user_for_a_resource_that_holds_none(): void
     {
         $client = static::createClient();
         self::loginAsUser($client);
         $holder = new DummyRelationHolder();
-        $holder->embeddableUser = self::findUserByUsername('new_user');
         self::persistAndFlush($holder);
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($holder), ['embeddableUser' => ['roles' => ['ROLE_SUPER_ADMIN']]]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($holder), ['embeddableUser' => ['username' => 'nested_user', 'emailAddress' => 'nested@example.com', 'roles' => ['ROLE_SUPER_ADMIN']]]);
 
-        self::assertGreaterThanOrEqual(400, $client->getResponse()?->getStatusCode());
-        self::assertSame(['ROLE_USER'], self::findUserByUsername('new_user')?->getRoles());
+        self::assertNestedWriteRefused();
+        self::assertNull(self::findUserByUsername('nested_user'));
+    }
+
+    public function test_an_existing_user_is_still_linked_by_iri_because_a_link_writes_nothing_to_the_user(): void
+    {
+        $user = self::createUserWithRole('linked_user', self::generatedSecret(), 'ROLE_USER', 'linked@example.com');
+        $userIri = self::iriOf($user);
+        $client = static::createClient();
+
+        self::requestJsonLd($client, 'POST', self::PUBLIC_HOLDERS, ['embeddableUser' => $userIri, 'embeddableUsers' => [$userIri]]);
+
+        self::assertResponseStatusCodeSame(201);
+        $manager = self::getEntityManager();
+        $manager->clear();
+        $holders = $manager->getRepository(DummyRelationHolder::class)->findAll();
+        self::assertCount(1, $holders);
+        self::assertSame('linked_user', $holders[0]->embeddableUser?->getUsername());
+        self::assertSame(['linked_user'], $holders[0]->getEmbeddableUsers()->map(static fn (User $linked): string => $linked->getUsername())->toArray());
+        self::assertSame(['ROLE_USER'], $holders[0]->embeddableUser->getRoles());
+    }
+
+    public function test_the_users_endpoint_still_creates_a_user_because_its_own_body_is_not_nested(): void
+    {
+        $client = static::createClient();
+        self::loginAsSuperAdmin($client);
+
+        self::requestJsonLd($client, 'POST', '/users', ['@type' => 'User', 'username' => 'root_user', 'emailAddress' => 'root@example.com', 'plainPassword' => self::generatedSecret(), 'roles' => ['ROLE_ADMIN'], 'enabled' => true]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['ROLE_ADMIN'], self::findUserByUsername('root_user')?->getRoles());
     }
 
     public function test_a_user_without_the_publishable_permission_cannot_change_a_page_through_another_resource(): void

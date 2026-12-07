@@ -38,7 +38,7 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\DataUriNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\LayoutManifestNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\NestedUpdateDenormalizer;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\NestedWriteDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageDataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PersistedNormalizer;
@@ -256,11 +256,11 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(EmbeddedRouteDenormalizer::class, 'silverback.api_components.serializer.normalizer.embedded_route');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.nested_update')
-        ->class(NestedUpdateDenormalizer::class)
+        ->set('silverback.api_components.serializer.normalizer.nested_write')
+        ->class(NestedWriteDenormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -399]);
-    $services->alias(NestedUpdateDenormalizer::class, 'silverback.api_components.serializer.normalizer.nested_update');
+    $services->alias(NestedWriteDenormalizer::class, 'silverback.api_components.serializer.normalizer.nested_write');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.timestamped')

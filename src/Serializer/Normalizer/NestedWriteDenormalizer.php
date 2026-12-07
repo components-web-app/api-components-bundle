@@ -27,12 +27,11 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-final class NestedUpdateDenormalizer implements DenormalizerInterface
+final class NestedWriteDenormalizer implements DenormalizerInterface
 {
-    private const array GUARDED_CLASSES = [
+    private const array CREATE_ONLY_CLASSES = [
         AbstractComponent::class,
         AbstractPage::class,
-        AbstractUser::class,
         CollaborationState::class,
         ComponentGroup::class,
         ComponentPosition::class,
@@ -45,8 +44,7 @@ final class NestedUpdateDenormalizer implements DenormalizerInterface
     {
         return isset($context['api_denormalize'])
             && \is_array($data)
-            && self::isGuarded($type)
-            && self::isUpdate($data, $type, $format, $context);
+            && (self::isUser($type) || (self::isCreateOnly($type) && self::isUpdate($data, $type, $format, $context)));
     }
 
     public function denormalize($data, $type, $format = null, array $context = []): never
@@ -56,7 +54,9 @@ final class NestedUpdateDenormalizer implements DenormalizerInterface
 
     public static function refusal(array $data, string $type, ?string $path): NotNormalizableValueException
     {
-        return NotNormalizableValueException::createForUnexpectedDataType(\sprintf('An existing "%s" cannot be updated by a nested document. Use IRIs instead.', (new \ReflectionClass($type))->getShortName()), $data, ['string'], $path, true);
+        $message = self::isUser($type) ? 'A "%s" cannot be created or updated by a nested document. Use IRIs instead.' : 'An existing "%s" cannot be updated by a nested document. Use IRIs instead.';
+
+        return NotNormalizableValueException::createForUnexpectedDataType(\sprintf($message, (new \ReflectionClass($type))->getShortName()), $data, ['string'], $path, true);
     }
 
     public function getSupportedTypes(?string $format): array
@@ -64,10 +64,15 @@ final class NestedUpdateDenormalizer implements DenormalizerInterface
         return ['object' => false];
     }
 
-    private static function isGuarded(string $type): bool
+    private static function isUser(string $type): bool
     {
-        foreach (self::GUARDED_CLASSES as $guardedClass) {
-            if (is_a($type, $guardedClass, true)) {
+        return is_a($type, AbstractUser::class, true);
+    }
+
+    private static function isCreateOnly(string $type): bool
+    {
+        foreach (self::CREATE_ONLY_CLASSES as $createOnlyClass) {
+            if (is_a($type, $createOnlyClass, true)) {
                 return true;
             }
         }

@@ -25,11 +25,11 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\NestedUpdateDenormalizer;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\NestedWriteDenormalizer;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 
-#[CoversClass(NestedUpdateDenormalizer::class)]
-class NestedUpdateDenormalizerTest extends TestCase
+#[CoversClass(NestedWriteDenormalizer::class)]
+class NestedWriteDenormalizerTest extends TestCase
 {
     private const array NESTED = ['api_denormalize' => true];
 
@@ -43,7 +43,7 @@ class NestedUpdateDenormalizerTest extends TestCase
     #[DataProvider('guardedClasses')]
     public function test_a_nested_document_naming_an_existing_resource_is_taken(string $class): void
     {
-        self::assertTrue((new NestedUpdateDenormalizer())->supportsDenormalization(['@id' => '/existing'], $class, 'jsonld', self::NESTED));
+        self::assertTrue((new NestedWriteDenormalizer())->supportsDenormalization(['@id' => '/existing'], $class, 'jsonld', self::NESTED));
     }
 
     public static function documents(): iterable
@@ -65,18 +65,43 @@ class NestedUpdateDenormalizerTest extends TestCase
     #[DataProvider('documents')]
     public function test_only_a_nested_update_of_an_existing_resource_is_taken(bool $taken, array|string $data, string $format, array $context): void
     {
-        self::assertSame($taken, (new NestedUpdateDenormalizer())->supportsDenormalization($data, Route::class, $format, $context));
+        self::assertSame($taken, (new NestedWriteDenormalizer())->supportsDenormalization($data, Route::class, $format, $context));
+    }
+
+    public static function userDocuments(): iterable
+    {
+        foreach (['jsonld', 'json', 'multipart'] as $format) {
+            yield "a new user in $format" => [true, ['username' => 'new'], $format, self::NESTED];
+            yield "an existing user in $format" => [true, ['@id' => '/existing'], $format, self::NESTED];
+            yield "an empty document in $format" => [true, [], $format, self::NESTED];
+            yield "an IRI in $format, which writes nothing to the user" => [false, '/existing', $format, self::NESTED];
+            yield "the body of the users endpoint itself in $format" => [false, ['@id' => '/existing', 'username' => 'new'], $format, []];
+        }
+    }
+
+    #[DataProvider('userDocuments')]
+    public function test_every_nested_document_for_a_user_is_taken_because_only_the_users_endpoint_checks_one(bool $taken, array|string $data, string $format, array $context): void
+    {
+        self::assertSame($taken, (new NestedWriteDenormalizer())->supportsDenormalization($data, AbstractUser::class, $format, $context));
+    }
+
+    public function test_a_nested_user_is_refused_as_neither_created_nor_updated(): void
+    {
+        $this->expectException(NotNormalizableValueException::class);
+        $this->expectExceptionMessage('A "AbstractUser" cannot be created or updated by a nested document. Use IRIs instead.');
+
+        (new NestedWriteDenormalizer())->denormalize(['username' => 'new'], AbstractUser::class, 'jsonld', self::NESTED);
     }
 
     public function test_an_application_resource_is_left_alone(): void
     {
-        self::assertFalse((new NestedUpdateDenormalizer())->supportsDenormalization(['@id' => '/existing'], \stdClass::class, 'jsonld', self::NESTED));
+        self::assertFalse((new NestedWriteDenormalizer())->supportsDenormalization(['@id' => '/existing'], \stdClass::class, 'jsonld', self::NESTED));
     }
 
     public function test_a_nested_update_is_refused_with_its_path(): void
     {
         try {
-            (new NestedUpdateDenormalizer())->denormalize(['@id' => '/existing'], Route::class, 'jsonld', self::NESTED + ['deserialization_path' => 'route']);
+            (new NestedWriteDenormalizer())->denormalize(['@id' => '/existing'], Route::class, 'jsonld', self::NESTED + ['deserialization_path' => 'route']);
         } catch (NotNormalizableValueException $exception) {
             self::assertSame('An existing "Route" cannot be updated by a nested document. Use IRIs instead.', $exception->getMessage());
             self::assertSame(['string'], $exception->getExpectedTypes());
@@ -91,6 +116,6 @@ class NestedUpdateDenormalizerTest extends TestCase
 
     public function test_the_decision_is_never_cached(): void
     {
-        self::assertSame(['object' => false], (new NestedUpdateDenormalizer())->getSupportedTypes('jsonld'));
+        self::assertSame(['object' => false], (new NestedWriteDenormalizer())->getSupportedTypes('jsonld'));
     }
 }

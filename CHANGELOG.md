@@ -6,7 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Breaking
 - Relations follow API Platform's own rule for nested documents, and an application's `writableLink` is respected: the bundle enables them only for a component's `componentPositions` and a page's or page data's `route`, so any other relation that should accept one needs `#[ApiProperty(writableLink: true)]` ([#627](https://github.com/components-web-app/api-components-bundle/pull/627))
-- A nested document can create a user or a CWA resource where the relation accepts one, but never update an existing one: send its IRI, and update it through its own endpoint ([#627](https://github.com/components-web-app/api-components-bundle/pull/627))
+- A nested document can create a CWA resource where the relation accepts one, but never update an existing one, and never creates or updates a user: send the IRI, and write the resource through its own endpoint ([#627](https://github.com/components-web-app/api-components-bundle/pull/627))
 
 ### Fixed
 - Admins receive a route's private (`?draft=1`) Mercure update: a route's topic holds its path, which the granted `/_/routes/:id` pattern never matched, so their subscriber cookie also grants `/_/routes//*\?draft=1` ([#623](https://github.com/components-web-app/api-components-bundle/pull/623))
