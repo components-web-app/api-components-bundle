@@ -33,7 +33,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Table(name: 'abstract_component')]
 #[ORM\InheritanceType('JOINED')]
 #[ORM\DiscriminatorColumn(name: 'dtype', type: 'string', length: 255)]
-#[ApiResource]
+#[ApiResource(openapi: false)]
 #[Get]
 #[AcbAssert\ComponentUiAllowedInGroups]
 abstract class AbstractComponent implements ComponentInterface, VersionedInterface

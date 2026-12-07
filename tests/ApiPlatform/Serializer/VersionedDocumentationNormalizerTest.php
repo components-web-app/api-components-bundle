@@ -17,12 +17,12 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Composer\InstalledVersions;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiPlatform\Serializer\VersionedDocumentationNormalizer;
 use Silverback\ApiComponentsBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\OpenApi\OpenApiFactory;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\AnnouncementPageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
@@ -90,7 +90,10 @@ class VersionedDocumentationNormalizerTest extends TestCase
 
     public function test_the_version_is_extended_with_the_bundle_version(): void
     {
-        self::assertSame(['version' => OpenApiFactory::getExtendedVersion('1.2.3')], $this->normalize([], '1.2.3')['info']);
+        $package = 'components-web-app/api-components-bundle';
+        $expected = \sprintf('1.2.3 (%s@%s)', InstalledVersions::getPrettyVersion($package), InstalledVersions::getReference($package));
+
+        self::assertSame(['version' => $expected], $this->normalize([], '1.2.3')['info']);
     }
 
     public function test_the_supported_classes_are_read_once(): void

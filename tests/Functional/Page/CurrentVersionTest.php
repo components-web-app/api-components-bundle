@@ -20,21 +20,21 @@ final class CurrentVersionTest extends FunctionalTestCase
     use JsonTrait;
 
     #[DataProvider('documentationFormats')]
-    public function test_i_can_detect_the_api_version(string $format): void
+    public function test_i_can_detect_the_api_version(string $format, string $version): void
     {
         static::createClient()->request('GET', '/docs', ['headers' => ['accept' => $format, 'content-type' => $format]]);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertJsonNodeMatches('info.version', '/^1\.0\.0 \((?:dev-[a-zA-Z0-9\-]+|1\.0\.0\+no\-version\-set)@(?:[a-zA-Z0-9]+)?\)$/');
+        self::assertJsonNodeMatches('info.version', $version);
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function documentationFormats(): iterable
     {
-        yield 'JSON' => ['application/json'];
-        yield 'OpenAPI JSON' => ['application/vnd.openapi+json'];
-        yield 'JSON-LD' => ['application/ld+json'];
+        yield 'JSON' => ['application/json', '/^1\.0\.0$/'];
+        yield 'OpenAPI JSON' => ['application/vnd.openapi+json', '/^1\.0\.0$/'];
+        yield 'JSON-LD' => ['application/ld+json', '/^1\.0\.0 \((?:dev-[a-zA-Z0-9\-]+|1\.0\.0\+no\-version\-set)@(?:[a-zA-Z0-9]+)?\)$/'];
     }
 }

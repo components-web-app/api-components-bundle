@@ -15,6 +15,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The bundle no longer requires `nelmio/cors-bundle`, `lcobucci/clock` or `ramsey/collection`, which it never used: an application that uses one must require it itself, and a CWA template project must run `composer require nelmio/cors-bundle` with this update, or Flex removes its CORS configuration ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - An application's email keeps its own From; the bundle used to replace it with `MAILER_EMAIL` on every email sent ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `UploadableUrlGeneratorInterface::TAG` is `silverback.api_components.uploadable.url_generator` (it was misspelt `silveback…`); a service tagged with the old string must be updated ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- API Platform's GraphQL support is refused when the container is compiled, because the bundle's rules apply to HTTP operations only: set `api_platform.graphql.enabled: false` if `webonyx/graphql-php` is installed ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- `/usage` and `/move` take only named options from a component's `Get` (else its first item operation), such as its provider, formats, requirements and, for `/move`, its `security`; any other option on that operation no longer reaches them ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
 
 ### Added
 - `GET {component}/usage` counts the components whose own Doctrine associations hold the component as `componentCount`, included in `total`, with one location each whose new `component` field is the holder's IRI ([#631](https://github.com/components-web-app/api-components-bundle/pull/631))
@@ -37,6 +39,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- The OpenAPI document's `info.version` is the application's own version ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- `GET {component}/usage` is a `GET` whatever order a component declares its operations in ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- The OpenAPI document describes `/usage`, `/me`, file uploads and downloads and the bodies of `/_/http_cache/purge` and `/_/realtime`, lists the `/upload` collection paths, and has no empty paths for internal resources ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
 
 ### Tooling
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))

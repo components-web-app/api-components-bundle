@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpClient\ScopingHttpClient;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
@@ -30,6 +31,26 @@ class ApiPlatformCompilerPassTest extends TestCase
     private const string FLUSHER_ID = 'silverback.api_components.http_cache.flusher';
     private const string BUNDLE_PURGER_ID = 'silverback.api_components.http_cache.purger';
     private const string BUFFERED_PURGER_ID = 'api_platform.http_cache.purger.buffered';
+
+    public function test_graphql_is_refused_when_the_container_is_compiled(): void
+    {
+        $container = $this->createContainer();
+        $container->setParameter('api_platform.graphql.enabled', true);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Set "api_platform.graphql.enabled" to false');
+        (new ApiPlatformCompilerPass())->process($container);
+    }
+
+    public function test_a_container_with_graphql_disabled_compiles(): void
+    {
+        $container = $this->createContainer();
+        $container->setParameter('api_platform.graphql.enabled', false);
+
+        (new ApiPlatformCompilerPass())->process($container);
+
+        self::assertSame([], $container->getDefinition(self::FLUSHER_ID)->getArgument('$invalidationClients'));
+    }
 
     public function test_the_flusher_receives_each_invalidation_url_with_its_client(): void
     {

@@ -11,6 +11,11 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\EventListener\Jwt;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\Operations;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTExpiredEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTInvalidEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
@@ -19,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTClearTokenListener;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -69,7 +75,25 @@ class JWTClearTokenListenerTest extends TestCase
     public function test_a_failed_request_to_another_operation_clears_nothing(): void
     {
         $request = $this->makeMeRequest(['api_components' => 'jwt', self::MERCURE_COOKIE => 'token']);
-        $request->attributes->set('_api_operation_name', '_api_other');
+        $request->attributes->set('_api_operation_name', 'user_get');
+        $response = new Response('', Response::HTTP_UNAUTHORIZED);
+        $this->buildListener()->onKernelResponse($this->makeResponseEvent($request, $response));
+
+        self::assertSame([], $this->cookieNames($response));
+    }
+
+    public function test_a_failed_request_to_a_plain_symfony_route_clears_nothing(): void
+    {
+        $response = new Response('', Response::HTTP_UNAUTHORIZED);
+        $this->buildListener()->onKernelResponse($this->makeResponseEvent(new Request(cookies: ['api_components' => 'jwt', self::MERCURE_COOKIE => 'token']), $response));
+
+        self::assertSame([], $this->cookieNames($response));
+    }
+
+    public function test_the_operation_api_platform_already_resolved_decides_whether_a_failed_request_was_to_me(): void
+    {
+        $request = $this->makeMeRequest(['api_components' => 'jwt']);
+        $request->attributes->set('_api_operation', new Get());
         $response = new Response('', Response::HTTP_UNAUTHORIZED);
         $this->buildListener()->onKernelResponse($this->makeResponseEvent($request, $response));
 
@@ -146,7 +170,15 @@ class JWTClearTokenListenerTest extends TestCase
         $mercure = $this->createStub(MercureAuthorization::class);
         $mercure->method('getClearAuthorizationCookie')->willReturn($mercureCookie ? Cookie::create(self::MERCURE_COOKIE, null, 1, '/.well-known/mercure') : null);
 
-        return new JWTClearTokenListener(new JWTCookieProvider('api_components'), $mercure, $collectorData);
+        $metadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $metadataFactory->method('create')->willReturn(new ResourceMetadataCollection(User::class, [
+            (new ApiResource())->withOperations(new Operations([
+                'user_get' => new Get(name: 'user_get'),
+                'user_me' => new Get(name: 'user_me', extraProperties: ['silverback_me' => true]),
+            ])),
+        ]));
+
+        return new JWTClearTokenListener(new JWTCookieProvider('api_components'), $mercure, $metadataFactory, $collectorData);
     }
 
     /**
@@ -155,7 +187,8 @@ class JWTClearTokenListenerTest extends TestCase
     private function makeMeRequest(array $cookies): Request
     {
         $request = new Request(cookies: $cookies);
-        $request->attributes->set('_api_operation_name', '_api_me');
+        $request->attributes->set('_api_resource_class', User::class);
+        $request->attributes->set('_api_operation_name', 'user_me');
 
         return $request;
     }

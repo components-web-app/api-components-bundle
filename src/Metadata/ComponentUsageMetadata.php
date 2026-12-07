@@ -22,17 +22,19 @@ use Symfony\Component\Serializer\Attribute\Groups;
  */
 class ComponentUsageMetadata
 {
+    public const string READ_GROUP = 'AbstractComponent:cwa_resource:read';
+
     /**
      * @param list<PresentedLocation>|null $locations
      */
     public function __construct(
-        #[Groups(['AbstractComponent:cwa_resource:read'])]
+        #[Groups([self::READ_GROUP])]
         private readonly int $positionCount,
-        #[Groups(['AbstractComponent:cwa_resource:read'])]
+        #[Groups([self::READ_GROUP])]
         private readonly int $pageDataCount,
-        #[Groups(['AbstractComponent:cwa_resource:read'])]
+        #[Groups([self::READ_GROUP])]
         private readonly int $componentCount = 0,
-        #[Groups(['AbstractComponent:cwa_resource:read'])]
+        #[Groups([self::READ_GROUP])]
         #[Context(normalizationContext: ['api_sub_level' => true])]
         private readonly ?array $locations = null,
     ) {
@@ -53,7 +55,7 @@ class ComponentUsageMetadata
         return $this->componentCount;
     }
 
-    #[Groups(['AbstractComponent:cwa_resource:read'])]
+    #[Groups([self::READ_GROUP])]
     public function getTotal(): int
     {
         return $this->positionCount + $this->pageDataCount + $this->componentCount;

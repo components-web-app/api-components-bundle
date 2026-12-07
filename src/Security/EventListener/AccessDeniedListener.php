@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Security\EventListener;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Response\JWTAuthenticationFailureResponse;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\EventListener\Api\ApiEventListenerTrait;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -30,8 +31,7 @@ class AccessDeniedListener
         $request = $event->getRequest();
         $attributes = $this->getAttributes($request);
         if (
-            !($operation = $attributes['operation'] ?? null)
-            || '_api_me' !== $operation->getName()
+            !UserResourceMetadataCollectionFactory::isMeOperation($attributes['operation'] ?? null)
             || !($response = $event->getResponse()) instanceof JWTAuthenticationFailureResponse) {
             return;
         }

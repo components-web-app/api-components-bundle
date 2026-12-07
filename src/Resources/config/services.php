@@ -1342,6 +1342,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             '',
             new Reference(MercureAuthorization::class),
+            new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             new Reference(CwaCollectorData::class),
         ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_INVALID, 'method' => 'onJwtInvalid'])

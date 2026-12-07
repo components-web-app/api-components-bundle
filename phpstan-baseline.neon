@@ -3,7 +3,7 @@ parameters:
 		-
 			message: '#^Attribute class JetBrains\\PhpStorm\\Pure does not exist\.$#'
 			identifier: attribute.notFound
-			count: 4
+			count: 1
 			path: src/ApiPlatform/Metadata/Resource/UploadableResourceMetadataCollectionFactory.php
 
 		-
