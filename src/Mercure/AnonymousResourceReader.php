@@ -27,24 +27,21 @@ final class AnonymousResourceReader
 
     private const array DENIED_STATUSES = [Response::HTTP_UNAUTHORIZED, Response::HTTP_FORBIDDEN, Response::HTTP_NOT_FOUND];
 
-    private const array CALLER_SERVER_KEYS = [
-        'HTTP_COOKIE',
-        'HTTP_AUTHORIZATION',
-        'REDIRECT_HTTP_AUTHORIZATION',
-        'PHP_AUTH_USER',
-        'PHP_AUTH_PW',
-        'PHP_AUTH_DIGEST',
-        'AUTH_TYPE',
-        'CONTENT_TYPE',
-        'CONTENT_LENGTH',
-        'HTTP_CONTENT_TYPE',
-        'HTTP_CONTENT_LENGTH',
-        'HTTP_IF_NONE_MATCH',
-        'HTTP_IF_MATCH',
-        'HTTP_IF_MODIFIED_SINCE',
-        'HTTP_IF_UNMODIFIED_SINCE',
-        'HTTP_X_HTTP_METHOD_OVERRIDE',
-        'HTTP_X_CWA_CLIENT_ID',
+    private const array DEPLOYMENT_SERVER_KEYS = [
+        'HTTP_HOST',
+        'SERVER_NAME',
+        'SERVER_PORT',
+        'HTTPS',
+        'SCRIPT_FILENAME',
+        'SCRIPT_NAME',
+        'PHP_SELF',
+        'ORIG_SCRIPT_NAME',
+        'REMOTE_ADDR',
+        'HTTP_FORWARDED',
+        'HTTP_X_FORWARDED_HOST',
+        'HTTP_X_FORWARDED_PROTO',
+        'HTTP_X_FORWARDED_PORT',
+        'HTTP_X_FORWARDED_PREFIX',
     ];
 
     /**
@@ -94,13 +91,11 @@ final class AnonymousResourceReader
 
     private function createRequest(string $path, string $accept): Request
     {
-        $server = $this->requestStack->getMainRequest()?->server->all() ?? [];
-        foreach (self::CALLER_SERVER_KEYS as $key) {
-            unset($server[$key]);
-        }
+        $server = array_intersect_key($this->requestStack->getMainRequest()?->server->all() ?? [], array_flip(self::DEPLOYMENT_SERVER_KEYS));
         $server['HTTP_ACCEPT'] = $accept;
 
         $request = Request::create($path, Request::METHOD_GET, [], [], [], $server);
+        $request->headers->remove('Accept-Language');
         $request->attributes->set(self::REQUEST_ATTRIBUTE, true);
 
         return $request;
