@@ -15,6 +15,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The bundle no longer requires `nelmio/cors-bundle`, `lcobucci/clock` or `ramsey/collection`, which it never used: an application that uses one must require it itself, and a CWA template project must run `composer require nelmio/cors-bundle` with this update, or Flex removes its CORS configuration ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - An application's email keeps its own From; the bundle used to replace it with `MAILER_EMAIL` on every email sent ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `UploadableUrlGeneratorInterface::TAG` is `silverback.api_components.uploadable.url_generator` (it was misspelt `silveback…`); a service tagged with the old string must be updated ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- 77 wiring classes (commands, listeners, normalizers, state providers and processors, metadata factories, constraint validators) are `final` and 29 more are `@internal`: decorate the service instead of extending or mocking its class. `ComponentGroup` is no longer `@internal` ([#638](https://github.com/components-web-app/api-components-bundle/pull/638))
 
 ### Added
 - `GET {component}/usage` counts the components whose own Doctrine associations hold the component as `componentCount`, included in `total`, with one location each whose new `component` field is the holder's IRI ([#631](https://github.com/components-web-app/api-components-bundle/pull/631))
