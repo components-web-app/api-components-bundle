@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
@@ -50,6 +51,8 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
 
 class MercureAuthorizationTest extends TestCase
 {
+    private const array SITE = ['layouts' => '_', 'pages' => '_', 'links' => 'component', 'html_contents' => 'component', 'secrets' => 'component'];
+
     public function test_a_resource_with_no_operation_is_left_out_of_the_subscribe_topics(): void
     {
         $authorization = $this->createAuthorization(
@@ -83,8 +86,7 @@ class MercureAuthorizationTest extends TestCase
 
         self::assertSame(
             [
-                'http://example.com/_api/component/dummy_publishable_components/:id\\?',
-                'http://example.com/_api/component/dummy_publishable_components/:id\\?draft=1',
+                'http://example.com/_api/component/dummy_publishable_components/:id\\?{draft=1}?',
             ],
             $authorization->getSubscribeTopics(),
         );
@@ -98,7 +100,7 @@ class MercureAuthorizationTest extends TestCase
             true,
         );
 
-        self::assertSame(['http://example.com/layouts/:id\\?', 'http://example.com/layouts/:id\\?draft=1'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/layouts/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
     }
 
     public function test_a_caller_who_is_not_an_admin_is_not_granted_the_admin_topic(): void
@@ -149,8 +151,7 @@ class MercureAuthorizationTest extends TestCase
                 'type' => 'https://mercure.rocks/authorization-detail',
                 'actions' => ['subscribe'],
                 'topics' => [
-                    ['match' => 'http://example.com/component/dummy_publishable_components/:id\\?', 'match_type' => 'urlpattern'],
-                    ['match' => 'http://example.com/component/dummy_publishable_components/:id\\?draft=1', 'match_type' => 'urlpattern'],
+                    ['match' => 'http://example.com/component/dummy_publishable_components/:id\\?{draft=1}?', 'match_type' => 'urlpattern'],
                 ],
             ]],
             $payload['authorization_details'],
@@ -174,6 +175,102 @@ class MercureAuthorizationTest extends TestCase
         $authorization = $this->createAuthorization($operations, $routes, true, hubHost: $host, authorizationChecker: $checker, requestHost: $host, requestContext: new RequestContext(host: $host, scheme: 'https'));
 
         self::assertLessThan(4096, \strlen((string) $authorization->getAuthorizationCookie()));
+    }
+
+    public static function callers(): iterable
+    {
+        yield 'a user: every resource they may read, live only' => [
+            [],
+            false,
+            ['https://example.com/_api/(_/(?:layouts|pages)|component/(?:links|html_contents))/:id\\?'],
+        ];
+        yield 'a CMS admin: every resource, live and draft, then the realtime topic' => [
+            ['layouts', 'pages', 'links', 'html_contents', 'secrets'],
+            true,
+            ['https://example.com/_api/(_/(?:layouts|pages)|component/(?:links|html_contents|secrets))/:id\\?{draft=1}?', 'https://example.com/_api/_/realtime\\?'],
+        ];
+        yield 'a caller granted the drafts of some classes' => [
+            ['layouts', 'links'],
+            false,
+            ['https://example.com/_api/(_/(?:layouts)|component/(?:links))/:id\\?{draft=1}?', 'https://example.com/_api/(_/(?:pages)|component/(?:html_contents))/:id\\?'],
+        ];
+        yield 'a class hidden by secure_subscriptions, though its drafts are granted' => [
+            ['layouts', 'pages', 'links', 'html_contents', 'secrets'],
+            false,
+            ['https://example.com/_api/(_/(?:layouts|pages)|component/(?:links|html_contents))/:id\\?{draft=1}?'],
+        ];
+    }
+
+    /**
+     * @param list<string> $draftClasses
+     * @param list<string> $expected
+     */
+    #[DataProvider('callers')]
+    public function test_the_merged_patterns_grant_each_resource_only_what_the_caller_may_receive(array $draftClasses, bool $admin, array $expected): void
+    {
+        $topics = $this->createAuthorizationForSite($draftClasses, $admin)->getSubscribeTopics();
+
+        self::assertSame($expected, $topics);
+        $patterns = array_map(static fn (string $pattern): GrantedUrlPattern => new GrantedUrlPattern($pattern), $topics);
+        $granted = static fn (string $topic): bool => array_any($patterns, static fn (GrantedUrlPattern $pattern): bool => $pattern->matches($topic));
+
+        foreach (self::SITE as $name => $prefix) {
+            $topic = \sprintf('https://example.com/_api/%s/%s/1', $prefix, $name);
+            $readable = $admin || 'secrets' !== $name;
+            self::assertSame($readable, $granted($topic), $topic);
+            self::assertSame($readable && \in_array($name, $draftClasses, true), $granted($topic . '?draft=1'), $topic);
+            self::assertFalse($granted($topic . '?draft=10'), $topic);
+            self::assertFalse($granted($topic . '/2'), $topic);
+            self::assertFalse($granted(str_replace('/_api/', '/', $topic)), $topic);
+            self::assertFalse($granted(str_replace('/' . $name, '/' . $name . '_other', $topic)), $topic);
+            self::assertFalse($granted(str_replace('/' . $prefix . '/', '/page_data/', $topic)), $topic);
+        }
+        self::assertSame($admin, $granted('https://example.com/_api/_/realtime'));
+    }
+
+    public function test_an_unusual_path_keeps_its_own_pattern_with_the_same_queries(): void
+    {
+        $authorization = $this->createAuthorization(
+            [
+                'layouts' => [new Get(class: 'layouts', name: 'layouts', mercure: true)],
+                'lines' => [new Get(class: 'lines', name: 'lines', mercure: true)],
+                'pages' => [new Get(class: 'pages', name: 'pages', mercure: true)],
+            ],
+            ['layouts' => '/_/layouts/{id}', 'lines' => '/orders/{order}/lines/{id}', 'pages' => '/_/pages/{id}'],
+            true,
+        );
+
+        self::assertSame(['http://example.com/_/(layouts|pages)/:id\\?{draft=1}?', 'http://example.com/orders/:order/lines/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
+    }
+
+    public function test_a_cookie_of_4096_bytes_is_not_logged(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method(self::anything());
+
+        $cookie = $this->createAuthorization([], [], tokenFactory: $this->tokenFactoryForACookieOf(4096), logger: $logger)->getAuthorizationCookie();
+
+        self::assertSame(4096, \strlen($cookie->getName() . $cookie->getValue()));
+    }
+
+    public function test_a_cookie_over_4096_bytes_is_logged_as_an_error_and_still_returned(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with(
+            'The Mercure subscriber cookie is {size} bytes, over the {limit} bytes browsers accept: they drop it, so the user gets no private real-time updates. Enable Mercure on fewer API resources.',
+            ['size' => 4097, 'limit' => 4096],
+        );
+
+        $cookie = $this->createAuthorization([], [], tokenFactory: $this->tokenFactoryForACookieOf(4097), logger: $logger)->getAuthorizationCookie();
+
+        self::assertSame(4097, \strlen($cookie->getName() . $cookie->getValue()));
+    }
+
+    public function test_a_cookie_over_4096_bytes_is_returned_with_no_logger(): void
+    {
+        $cookie = $this->createAuthorization([], [], tokenFactory: $this->tokenFactoryForACookieOf(4097))->getAuthorizationCookie();
+
+        self::assertSame(4097, \strlen($cookie->getName() . $cookie->getValue()));
     }
 
     public function test_the_realtime_topic_is_the_absolute_url_of_the_realtime_operations_route(): void
@@ -415,6 +512,33 @@ class MercureAuthorizationTest extends TestCase
         return $logger;
     }
 
+    private function tokenFactoryForACookieOf(int $bytes): TokenFactoryInterface
+    {
+        $tokenFactory = $this->createStub(TokenFactoryInterface::class);
+        $tokenFactory->method('create')->willReturn(str_repeat('a', $bytes - \strlen('__Secure-mercure_access_token')));
+
+        return $tokenFactory;
+    }
+
+    /**
+     * @param list<string> $draftClasses
+     */
+    private function createAuthorizationForSite(array $draftClasses, bool $admin): MercureAuthorization
+    {
+        $operations = [RealtimeEvent::class => [self::realtimeOperation()]];
+        $routes = [RealtimeEvent::OPERATION_NAME => '/_api/_/realtime.{_format}'];
+        foreach (self::SITE as $name => $prefix) {
+            $operations[$name] = [new Get(class: $name, security: 'secrets' === $name ? "is_granted('ROLE_ADMIN')" : null, name: $name, mercure: true)];
+            $routes[$name] = \sprintf('/_api/%s/%s/{id}.{_format}', $prefix, $name);
+        }
+        $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
+        $publishableStatusChecker->method('isGranted')->willReturnCallback(static fn (string $class): bool => \in_array($class, $draftClasses, true));
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn($admin);
+
+        return $this->createAuthorization($operations, $routes, publishableStatusChecker: $publishableStatusChecker, authorizationChecker: $authorizationChecker, requestContext: new RequestContext(host: 'example.com', scheme: 'https'), secureSubscriptions: true);
+    }
+
     private static function realtimeOperation(): Post
     {
         return new Post(uriTemplate: '/realtime', class: RealtimeEvent::class, name: RealtimeEvent::OPERATION_NAME, routePrefix: '/_', security: RealtimeEvent::SECURITY);
@@ -439,6 +563,7 @@ class MercureAuthorizationTest extends TestCase
         ?TokenFactoryInterface $tokenFactory = null,
         ?LoggerInterface $logger = null,
         ?RequestContext $requestContext = null,
+        bool $secureSubscriptions = false,
     ): MercureAuthorization {
         if (null === $resourceNames) {
             $resourceNames = $this->createStub(ResourceNameCollectionFactoryInterface::class);
@@ -485,7 +610,7 @@ class MercureAuthorizationTest extends TestCase
             $cookieLifetime,
             $cookieSameSite,
             null,
-            false,
+            $secureSubscriptions,
             $realtimeEnabled ?? true,
             $logger,
         );

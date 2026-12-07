@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Tests\Mercure\GrantedUrlPattern;
 use Symfony\Component\BrowserKit\Cookie as BrowserCookie;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -89,18 +90,27 @@ trait CookieTrait
         return json_decode(base64_decode(strtr($parts[1], '-_', '+/'), true), true, 512, \JSON_THROW_ON_ERROR);
     }
 
-    protected static function assertMercureCookieGrantsTopicMatching(string $pattern): void
+    protected static function mercureCookieGrantsTopic(string $topic): bool
     {
-        $topics = static::mercureCookieTopics();
-
-        self::assertNotEmpty(preg_grep($pattern, $topics), \sprintf('The mercure cookie grants no topic matching "%s". Topics: %s', $pattern, implode(', ', $topics)));
+        return array_any(static::mercureCookieTopics(), static fn (string $pattern): bool => new GrantedUrlPattern($pattern)->matches($topic));
     }
 
-    protected static function assertMercureCookieGrantsNoTopicMatching(string $pattern): void
+    protected static function mercureCookieGrantsDrafts(): bool
     {
-        $topics = static::mercureCookieTopics();
+        return array_any(static::mercureCookieTopics(), static fn (string $pattern): bool => new GrantedUrlPattern($pattern)->allowsQuery('draft=1'));
+    }
 
-        self::assertEmpty(preg_grep($pattern, $topics), \sprintf('The mercure cookie grants topics matching "%s". Topics: %s', $pattern, implode(', ', $topics)));
+    protected static function assertMercureCookieGrantsTopic(string $topic): void
+    {
+        self::assertTrue(static::mercureCookieGrantsTopic($topic), \sprintf('The mercure cookie does not grant the topic "%s". Patterns: %s', $topic, implode(', ', static::mercureCookieTopics())));
+    }
+
+    protected static function assertMercureCookieDoesNotGrantTopic(string $topic): void
+    {
+        $patterns = static::mercureCookieTopics();
+
+        self::assertNotEmpty($patterns, 'The mercure cookie grants nothing at all.');
+        self::assertFalse(static::mercureCookieGrantsTopic($topic), \sprintf('The mercure cookie grants the topic "%s". Patterns: %s', $topic, implode(', ', $patterns)));
     }
 
     protected static function assertMercureCookieCleared(): void

@@ -35,7 +35,8 @@ class MercureAuthorization
     private const string SYMFONY_FORMAT_SUFFIX = '.{_format}';
     private const string URI_TEMPLATE_FORMAT_SUFFIX = '{._format}';
     private const string EMPTY_QUERY = '\\?';
-    private const string DRAFT_QUERY = '\\?draft=1';
+    private const string OPTIONAL_DRAFT_QUERY = '\\?{draft=1}?';
+    private const int BROWSER_COOKIE_LIMIT = 4096;
 
     public function __construct(
         private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory,
@@ -58,17 +59,36 @@ class MercureAuthorization
 
     public function getAuthorizationCookie(): ?Cookie
     {
-        return $this->createWithinHubDomain(function (): Cookie {
+        $cookie = $this->createWithinHubDomain(function (): Cookie {
             $subscribeTopics = $this->getSubscribeTopics();
             $expiresAt = new \DateTimeImmutable(\sprintf('+%d seconds', $this->cookieLifetime));
 
             return $this->mercureAuthorization->createCookie($this->requestStack->getCurrentRequest(), ['urlpattern' => $subscribeTopics], null, ['exp' => $expiresAt], $this->hubName);
         });
+
+        if (null !== $cookie) {
+            $this->logOversizedCookie($cookie);
+        }
+
+        return $cookie;
     }
 
     public function getClearAuthorizationCookie(): ?Cookie
     {
         return $this->createWithinHubDomain(fn (): Cookie => $this->mercureAuthorization->createClearCookie($this->requestStack->getCurrentRequest(), $this->hubName));
+    }
+
+    private function logOversizedCookie(Cookie $cookie): void
+    {
+        $size = \strlen($cookie->getName() . $cookie->getValue());
+        if ($size <= self::BROWSER_COOKIE_LIMIT) {
+            return;
+        }
+
+        $this->logger?->error('The Mercure subscriber cookie is {size} bytes, over the {limit} bytes browsers accept: they drop it, so the user gets no private real-time updates. Enable Mercure on fewer API resources.', [
+            'size' => $size,
+            'limit' => self::BROWSER_COOKIE_LIMIT,
+        ]);
     }
 
     /**
@@ -96,16 +116,32 @@ class MercureAuthorization
         return $cookie->withSameSite($this->cookieSameSite);
     }
 
+    /**
+     * @return list<string>
+     */
     public function getSubscribeTopics(): array
     {
-        $subscribeIris = [];
+        $draftPaths = [];
+        $livePaths = [];
         foreach ($this->resourceNameCollectionFactory->create() as $resourceClass) {
-            if ($resourceIris = $this->getSubscribeIrisForResource($resourceClass)) {
-                $subscribeIris[] = $resourceIris;
+            $operation = $this->getMercureResourceOperation($resourceClass);
+            if (!$operation || ($this->secureSubscriptions && !$this->isOperationAccessible($operation))) {
+                continue;
+            }
+
+            $path = $this->getOperationUrlPattern($operation);
+            if ($this->publishableStatusChecker->isGranted($operation->getClass())) {
+                $draftPaths[] = $path;
+            } else {
+                $livePaths[] = $path;
             }
         }
 
-        $topics = array_merge([], ...$subscribeIris);
+        $origin = $this->buildAbsoluteUrl();
+        $topics = [
+            ...SubscribeUrlPatterns::create($origin, $draftPaths, self::OPTIONAL_DRAFT_QUERY),
+            ...SubscribeUrlPatterns::create($origin, $livePaths, self::EMPTY_QUERY),
+        ];
 
         if ($this->realtimeEnabled && $this->isRealtimeGranted()) {
             $topics[] = $this->getRealtimeTopic() . self::EMPTY_QUERY;
@@ -132,27 +168,6 @@ class MercureAuthorization
         } catch (AuthenticationCredentialsNotFoundException) {
             return false;
         }
-    }
-
-    private function getSubscribeIrisForResource(string $resourceClass): ?array
-    {
-        $operation = $this->getMercureResourceOperation($resourceClass);
-        if (!$operation) {
-            return null;
-        }
-
-        if ($this->secureSubscriptions && !$this->isOperationAccessible($operation)) {
-            return null;
-        }
-
-        $urlPattern = $this->buildAbsoluteUrl() . $this->getOperationUrlPattern($operation);
-        $subscribeIris = [$urlPattern . self::EMPTY_QUERY];
-
-        if ($this->publishableStatusChecker->isGranted($operation->getClass())) {
-            $subscribeIris[] = $urlPattern . self::DRAFT_QUERY;
-        }
-
-        return $subscribeIris;
     }
 
     private function getOperationUrlPattern(HttpOperation $operation): string
