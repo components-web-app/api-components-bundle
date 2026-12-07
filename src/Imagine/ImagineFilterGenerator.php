@@ -39,6 +39,9 @@ final class ImagineFilterGenerator
     ) {
         $this->megabytesPerMegapixel = self::MEGABYTES_PER_MEGAPIXEL[$driverService] ?? self::DEFAULT_MEGABYTES_PER_MEGAPIXEL;
         $this->ceiling = null === $memoryLimitCeiling ? null : PhpMemoryLimit::parse($memoryLimitCeiling);
+        if (null === $this->ceiling && !\in_array($memoryLimitCeiling, [null, ''], true)) {
+            $logger?->error(\sprintf('The imagine memory_limit "%s" is not a positive size in PHP shorthand such as "512M", so imagine filters are generated under the current memory limit.', $memoryLimitCeiling));
+        }
     }
 
     public function estimateBytes(int $width, int $height): int

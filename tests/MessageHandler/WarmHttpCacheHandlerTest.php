@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
@@ -143,6 +144,34 @@ class WarmHttpCacheHandlerTest extends TestCase
         self::assertCount(1, $this->logs->getRecords());
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidOptionsFromTheEnvironment(): iterable
+    {
+        yield 'base url' => [['baseUrl' => 'cache.test'], 'base_url'];
+        yield 'maximum time' => [['maxTime' => 0.0], 'max_time'];
+        yield 'concurrency' => [['concurrency' => 0], 'concurrency'];
+        yield 'timeout' => [['timeout' => 0.0], 'timeout'];
+        yield 'limit' => [['limit' => 0], 'limit'];
+        yield 'requests per connection' => [['requestsPerConnection' => 0], 'requests_per_connection'];
+        yield 'several' => [['limit' => 0, 'baseUrl' => ''], 'base_url, limit'];
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('invalidOptionsFromTheEnvironment')]
+    public function test_an_invalid_option_from_the_environment_requests_nothing_and_is_logged_by_name(array $options, string $names): void
+    {
+        $this->persistRoute('/');
+
+        self::assertNull(($this->handler(...$options))(new WarmHttpCacheMessage('gzip')));
+        self::assertSame([], $this->requests);
+        self::assertCount(1, $this->logs->getRecords());
+        self::assertTrue($this->logs->hasRecord('The HTTP cache was not warmed after the flush: http_cache.warm_after_flush has an invalid value for ' . $names, Level::Error));
+    }
+
     public function test_with_no_public_route_nothing_is_requested(): void
     {
         $this->persistRoute('/draft', null);
@@ -152,7 +181,7 @@ class WarmHttpCacheHandlerTest extends TestCase
         self::assertTrue($this->logs->hasRecordThatContains('There is no public route to warm after the HTTP cache flush', Level::Info));
     }
 
-    private function handler(?int $limit = null, float $maxTime = 60.0, float $timeout = 30.0, float $secondsPerRequest = 0.0, string $brotliUncompress = 'brotli_uncompress', ?int $requestsPerConnection = null): WarmHttpCacheHandler
+    private function handler(?int $limit = null, float $maxTime = 60.0, float $timeout = 30.0, float $secondsPerRequest = 0.0, string $brotliUncompress = 'brotli_uncompress', ?int $requestsPerConnection = null, string $baseUrl = 'http://cache.test', int $concurrency = 1): WarmHttpCacheHandler
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturn(false);
@@ -172,8 +201,8 @@ class WarmHttpCacheHandlerTest extends TestCase
         return new WarmHttpCacheHandler(
             $paths,
             new HttpCacheWarmer($client, $iriConverter, $this->clock, $brotliUncompress),
-            'http://cache.test',
-            1,
+            $baseUrl,
+            $concurrency,
             $maxTime,
             $timeout,
             $limit,

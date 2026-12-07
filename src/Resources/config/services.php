@@ -35,6 +35,7 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Property\ComponentProper
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Property\ImagineFiltersPropertyMetadataFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutingPrefixResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
@@ -2233,6 +2234,13 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(ContentWriteSecurityResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.content_write_security_factory');
+
+    $services
+        ->set('silverback.api_components.api_platform.metadata.resource.enabled_components_factory')
+        ->class(EnabledComponentsResourceNameCollectionFactory::class)
+        ->decorate('api_platform.metadata.resource.name_collection_factory', null, -5)
+        ->args([new Reference('silverback.api_components.api_platform.metadata.resource.enabled_components_factory.inner')]);
+    $services->alias(EnabledComponentsResourceNameCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.enabled_components_factory');
 
     $services
         ->set(VerifyEmailAddressAction::class)

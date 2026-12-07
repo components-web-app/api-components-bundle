@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DoctrineOrmC
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\SerializerCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ValidatorCompilerPass;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -40,6 +41,7 @@ class SilverbackApiComponentsBundle extends Bundle
         $container->addCompilerPass(new FlysystemCompilerPass());
         $container->addCompilerPass(new RealtimeHubCompilerPass());
         $container->addCompilerPass(new AdminRoleHierarchyCompilerPass());
+        $container->addCompilerPass(new RefreshTokenStorageCompilerPass());
 
         if (class_exists(DoctrineOrmMappingsPass::class)) {
             $container->addCompilerPass(new DoctrineOrmCompilerPass());

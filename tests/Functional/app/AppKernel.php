@@ -27,7 +27,7 @@ class AppKernel extends Kernel
 
     private const CONFIG_EXTS = '.{php,xml,yaml,yml}';
 
-    public function __construct(string $environment, bool $debug, private readonly string $routePrefix = '', private readonly bool $profilerCollect = true, private readonly bool $realtimeEnabled = true)
+    public function __construct(string $environment, bool $debug, private readonly string $routePrefix = '', private readonly bool $profilerCollect = true, private readonly bool $realtimeEnabled = true, private readonly array $bundleConfig = [])
     {
         parent::__construct($environment, $debug);
 
@@ -46,7 +46,7 @@ class AppKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix();
+        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix();
     }
 
     public static function useSymfonyListeners(): ?bool
@@ -82,7 +82,12 @@ class AppKernel extends Kernel
 
     protected function getContainerClass(): string
     {
-        return parent::getContainerClass() . $this->getRoutePrefixSuffix() . $this->getRealtimeSuffix();
+        return parent::getContainerClass() . $this->getRoutePrefixSuffix() . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix();
+    }
+
+    private function getBundleConfigSuffix(): string
+    {
+        return [] === $this->bundleConfig ? '' : '_config_' . hash('xxh32', serialize($this->bundleConfig));
     }
 
     private function getRealtimeSuffix(): string
@@ -136,6 +141,10 @@ class AppKernel extends Kernel
 
         if (!$this->realtimeEnabled) {
             $container->extension('silverback_api_components', ['realtime' => ['enabled' => false]]);
+        }
+
+        if ([] !== $this->bundleConfig) {
+            $container->extension('silverback_api_components', $this->bundleConfig);
         }
 
         if (null !== $useSymfonyListeners = self::useSymfonyListeners()) {

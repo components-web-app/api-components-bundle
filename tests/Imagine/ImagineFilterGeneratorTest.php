@@ -382,6 +382,33 @@ class ImagineFilterGeneratorTest extends TestCase
         self::assertSame($stored, $generator->isStored(self::PATH, 'thumbnail'));
     }
 
+    public function test_a_memory_limit_from_the_environment_that_is_not_a_size_is_logged(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with('The imagine memory_limit "lots" is not a positive size in PHP shorthand such as "512M", so imagine filters are generated under the current memory limit.');
+
+        $this->buildGeneratorWithCeiling($this->createStub(FilterService::class), 'lots', logger: $logger);
+    }
+
+    #[DataProvider('usableOrNoMemoryLimits')]
+    public function test_a_usable_or_empty_memory_limit_logs_nothing(?string $limit): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('error');
+
+        $this->buildGeneratorWithCeiling($this->createStub(FilterService::class), $limit, logger: $logger);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function usableOrNoMemoryLimits(): iterable
+    {
+        yield 'a size' => ['512M'];
+        yield 'none' => [null];
+        yield 'an empty environment variable' => [''];
+    }
+
     /**
      * @return iterable<string, array{string, int}>
      */
