@@ -1,0 +1,65 @@
+name: Mutation tests
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ALLOW_SUPERUSER: '1'
+  INFECTION_VERSION: '0.35.4'
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  infection:
+    name: Infection (Symfony 7.4) (PHP 8.5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        env:
+            GD_CONFIGURE_OPTS: --enable-gd=shared,/usr --with-external-gd --with-jpeg --with-freetype
+            GD_LIBS: libjpeg-dev libpng-dev
+            GD_PATH: ext/gd
+        with:
+          php-version: '8.5'
+          tools: pecl, composer
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd
+          coverage: pcov
+          ini-values: memory_limit=-1
+      - name: Get composer cache directory
+        id: composercache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - name: Cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composercache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          restore-keys: ${{ runner.os }}-composer-
+      - name: Update project dependencies
+        run: |
+          composer config extra.symfony.require 7.4
+          composer update --no-progress --ansi
+      - name: Download Infection
+        run: |
+          wget https://github.com/infection/infection/releases/download/$INFECTION_VERSION/infection.phar
+          wget https://github.com/infection/infection/releases/download/$INFECTION_VERSION/infection.phar.asc
+          gpg --import .github/infection-signing-key.asc
+          gpg --with-fingerprint --verify infection.phar.asc infection.phar
+          chmod +x infection.phar
+      - name: Run Infection Mutation Tests
+        env:
+          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
+        run: ./infection.phar --min-covered-msi=80 --threads=30 --only-covering-test-cases
+      - name: Upload Infection Mutation Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: infection-logs-php8.5
+          path: build/logs/infection*

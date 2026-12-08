@@ -94,7 +94,7 @@ jobs:
             experimental: false
             coverage: true
       fail-fast: false
-    timeout-minutes: ${{ matrix.coverage && 70 || 20 }}
+    timeout-minutes: ${{ matrix.coverage && 40 || 20 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -164,18 +164,13 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
       - name: Download Infection
-        if: matrix.coverage
+        if: matrix.coverage && github.event_name == 'pull_request'
         run: |
           wget https://github.com/infection/infection/releases/download/$INFECTION_VERSION/infection.phar
           wget https://github.com/infection/infection/releases/download/$INFECTION_VERSION/infection.phar.asc
           gpg --import .github/infection-signing-key.asc
           gpg --with-fingerprint --verify infection.phar.asc infection.phar
           chmod +x infection.phar
-      - name: Run Infection Mutation Tests
-        if: matrix.coverage && github.event_name != 'pull_request'
-        env:
-          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
-        run: ./infection.phar --min-covered-msi=80 --threads=30 --only-covering-test-cases
       - name: Run Infection Mutation Tests on changed lines
         if: matrix.coverage && github.event_name == 'pull_request'
         env:
@@ -187,7 +182,7 @@ jobs:
           git diff --stat "origin/$BASE_REF...HEAD" -- src
           ./infection.phar --min-covered-msi=80 --threads=30 --only-covering-test-cases --git-diff-lines --git-diff-base="origin/$BASE_REF" --ignore-msi-with-no-mutations
       - name: Upload Infection Mutation Logs
-        if: always() && matrix.coverage
+        if: always() && matrix.coverage && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: infection-logs-php${{ matrix.php }}
