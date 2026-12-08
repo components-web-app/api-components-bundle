@@ -65,6 +65,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositio
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ResourceVersionConflictStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RoutableMoveStateProcessor;
@@ -192,6 +193,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
@@ -2131,6 +2133,30 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(UserPasswordStateProcessor::class, 'silverback.api_components.api_platform.state_processor.user_password');
+
+    $services
+        ->set('silverback.api_components.helper.user.active_super_admins')
+        ->class(ActiveSuperAdmins::class)
+        ->args(
+            [
+                new Reference('silverback.repository.user'),
+                new Reference(RoleHierarchyInterface::class),
+            ]
+        );
+    $services->alias(ActiveSuperAdmins::class, 'silverback.api_components.helper.user.active_super_admins');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_processor.last_super_admin')
+        ->class(LastSuperAdminStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 17)
+        ->args(
+            [
+                new Reference('silverback.api_components.api_platform.state_processor.last_super_admin.inner'),
+                new Reference(ManagerRegistry::class),
+                new Reference('silverback.api_components.helper.user.active_super_admins'),
+            ]
+        );
+    $services->alias(LastSuperAdminStateProcessor::class, 'silverback.api_components.api_platform.state_processor.last_super_admin');
 
     $services
         ->set('silverback.api_components.factory.user')
