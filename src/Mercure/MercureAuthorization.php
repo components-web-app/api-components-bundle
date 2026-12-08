@@ -139,7 +139,7 @@ class MercureAuthorization
             $path = $this->getOperationUrlPattern($operation);
             if ($this->isPrivateUpdatesGranted($operation)) {
                 $draftPaths[] = $path;
-            } elseif ($this->isLiveTopicGranted($operation)) {
+            } elseif ($this->isExtraPropertySecurityGranted($operation, self::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY)) {
                 $livePaths[] = $path;
             }
         }
@@ -212,17 +212,6 @@ class MercureAuthorization
         }
 
         return $this->isExtraPropertySecurityGranted($operation, self::PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY);
-    }
-
-    private function isLiveTopicGranted(HttpOperation $operation): bool
-    {
-        if (isset($operation->getExtraProperties()[self::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY])) {
-            return $this->isExtraPropertySecurityGranted($operation, self::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY);
-        }
-
-        $mercure = $operation->getMercure();
-
-        return $this->isCmsResource((string) $operation->getClass()) && (\is_string($mercure) || (\is_array($mercure) && ($mercure['private'] ?? false)));
     }
 
     private function isExtraPropertySecurityGranted(HttpOperation $operation, string $extraProperty): bool
