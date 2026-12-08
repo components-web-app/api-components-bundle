@@ -27,7 +27,7 @@ final class AnonymousResourceReader
 
     private const array DENIED_STATUSES = [Response::HTTP_UNAUTHORIZED, Response::HTTP_FORBIDDEN, Response::HTTP_NOT_FOUND];
 
-    private const array DEPLOYMENT_SERVER_KEYS = [
+    public const array DEPLOYMENT_SERVER_KEYS = [
         'HTTP_HOST',
         'SERVER_NAME',
         'SERVER_PORT',

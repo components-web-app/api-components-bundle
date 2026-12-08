@@ -152,6 +152,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'refresh token user provider' => [['refresh_token', 'database_user_provider'], 'users_%env(CWA_CONFIG_TEST)%', 'refresh_token.database_user_provider'];
         yield 'form component' => [['enabled_components', 'form'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.form'];
         yield 'collection component' => [['enabled_components', 'collection'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.collection'];
+        yield 'MCP tools' => [['mcp', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
     }
 

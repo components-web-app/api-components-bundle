@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+- Experimental MCP tools, off by default (`silverback_api_components.mcp.enabled`), that let a CMS admin's assistant read the site, create hidden pages and edit component drafts with that admin's permissions ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
+
 ## [2.0.0-alpha.52](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.51...2.0.0-alpha.52) - 2026-12-08
 
 ### Fixed

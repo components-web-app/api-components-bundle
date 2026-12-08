@@ -556,6 +556,11 @@ class ConfigurationTest extends TestCase
         self::assertSame(['accept_any_identifier' => ['App\\Entity\\Foo']], $this->process($config)['uuid_uri_variables']);
     }
 
+    public function test_the_mcp_tools_are_off_by_default(): void
+    {
+        self::assertSame(['enabled' => false], $this->process(self::minimalConfig())['mcp']);
+    }
+
     public function test_the_realtime_channel_is_enabled_by_default(): void
     {
         self::assertSame(['enabled' => true], $this->process(self::minimalConfig())['realtime']);

@@ -79,6 +79,7 @@ class Configuration implements ConfigurationInterface
 
         $this->addMercureNode($rootNode);
         $this->addRealtimeNode($rootNode);
+        $this->addMcpNode($rootNode);
         $this->addRouteSecurityNode($rootNode);
         $this->addRoutableSecurityNode($rootNode);
         $this->addRefreshTokenNode($rootNode);
@@ -103,6 +104,7 @@ class Configuration implements ConfigurationInterface
         $rootNode->ignoreExtraKeys();
         $this->addWebsiteNameNode($rootNode);
         $this->addRealtimeNode($rootNode);
+        $this->addMcpNode($rootNode);
 
         return $treeBuilder;
     }
@@ -450,6 +452,21 @@ class Configuration implements ConfigurationInterface
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('realtime.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    private function addMcpNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('mcp')
+                    ->info('Experimental. MCP tools that let an admin\'s assistant read the site and prepare content as drafts, with that admin\'s permissions. Needs symfony/mcp-bundle, mcp/sdk and symfony/object-mapper. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.')
+                    ->canBeEnabled()
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                        ->then(static fn (): never => throw new InvalidConfigurationException('mcp.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
                     ->end()
                 ->end()
             ->end();

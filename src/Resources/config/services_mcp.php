@@ -1,0 +1,126 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use ApiPlatform\Metadata\IriConverterInterface;
+use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\AccessControlledKernel;
+use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
+use Silverback\ApiComponentsBundle\Mcp\ContentApi;
+use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
+use Silverback\ApiComponentsBundle\Mcp\ContentTools;
+use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
+use Silverback\ApiComponentsBundle\Mcp\LoggedToolHandler;
+use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
+use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
+
+return static function (ContainerConfigurator $configurator) {
+    $services = $configurator->services();
+
+    $services
+        ->set('silverback.api_components.mcp.access_controlled_kernel', AccessControlledKernel::class)
+        ->autoconfigure(false)
+        ->args([
+            service('http_kernel'),
+            service('security.access_listener'),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.sub_request_kernel', SubRequestKernel::class)
+        ->autoconfigure(false)
+        ->args([
+            service('silverback.api_components.mcp.access_controlled_kernel'),
+            service('debug.stopwatch')->nullOnInvalid(),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.content_api', ContentApi::class)
+        ->autoconfigure(false)
+        ->args([
+            service('silverback.api_components.mcp.sub_request_kernel'),
+            service('request_stack'),
+            service('doctrine'),
+            param('api_platform.exception_to_status'),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.content_iri_resolver', ContentIriResolver::class)
+        ->autoconfigure(false)
+        ->args([
+            service(ApiResourceRouteFinder::class),
+            service(IriConverterInterface::class),
+            service('api_platform.metadata.resource.name_collection_factory'),
+            service('api_platform.metadata.resource.metadata_collection_factory'),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.component_fields', ComponentFields::class)
+        ->autoconfigure(false)
+        ->args([
+            service('doctrine'),
+            service(PublishableAttributeReader::class),
+            service(UploadableAttributeReader::class),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.publishable_components', PublishableComponents::class)
+        ->autoconfigure(false)
+        ->args([service(PublishableStatusChecker::class)]);
+
+    $services
+        ->set('silverback.api_components.mcp.hidden_content_checker', HiddenContentChecker::class)
+        ->autoconfigure(false)
+        ->args([
+            service('doctrine'),
+            service(ComponentPlacements::class),
+            service(ComponentRelations::class),
+            service('silverback.api_components.mcp.publishable_components'),
+        ]);
+
+    $services
+        ->set(McpCompilerPass::TOOLS_ID, ContentTools::class)
+        ->autoconfigure(false)
+        ->args([
+            service('silverback.api_components.mcp.content_api'),
+            service('silverback.api_components.mcp.content_iri_resolver'),
+            service('silverback.api_components.mcp.component_fields'),
+            service('silverback.api_components.mcp.publishable_components'),
+            service('silverback.api_components.mcp.hidden_content_checker'),
+        ])
+        ->tag('mcp.tool');
+
+    $services
+        ->set(ToolStateProcessor::class)
+        ->autoconfigure(false)
+        ->args([
+            service(McpCompilerPass::TOOLS_ID),
+            service('request_stack'),
+        ])
+        ->tag('api_platform.state_processor');
+
+    $services
+        ->set('silverback.api_components.mcp.logged_tool_handler', LoggedToolHandler::class)
+        ->decorate(McpCompilerPass::HANDLER_ID)
+        ->autoconfigure(false)
+        ->args([
+            service('.inner'),
+            service('security.token_storage'),
+            service('logger')->nullOnInvalid(),
+        ]);
+};

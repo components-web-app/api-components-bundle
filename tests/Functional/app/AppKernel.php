@@ -42,6 +42,28 @@ class AppKernel extends Kernel
                 yield new $class();
             }
         }
+        if ($this->isMcpEnabled()) {
+            self::treatObjectMapperAsARuntimeRequirement();
+            yield new Symfony\AI\McpBundle\McpBundle();
+        }
+    }
+
+    private static function treatObjectMapperAsARuntimeRequirement(): void
+    {
+        Composer\InstalledVersions::getAllRawData();
+        $property = new ReflectionProperty(Composer\InstalledVersions::class, 'installedByVendor');
+        $installed = $property->getValue();
+        foreach ($installed as $vendorDir => $data) {
+            if (isset($data['versions']['symfony/object-mapper'])) {
+                $installed[$vendorDir]['versions']['symfony/object-mapper']['dev_requirement'] = false;
+            }
+        }
+        $property->setValue(null, $installed);
+    }
+
+    private function isMcpEnabled(): bool
+    {
+        return $this->bundleConfig['mcp']['enabled'] ?? false;
     }
 
     public function getCacheDir(): string
@@ -129,6 +151,10 @@ class AppKernel extends Kernel
     {
         $routes->import($this->getProjectDir() . '/../../../src/Resources/config/routing/*' . self::CONFIG_EXTS)->prefix($this->routePrefix);
 
+        if ($this->isMcpEnabled()) {
+            $routes->import('.', 'mcp')->prefix($this->routePrefix);
+        }
+
         $configDir = $this->getProjectDir() . '/config';
         if (is_dir($configDir . '/routes/')) {
             $routes->import($configDir . '/routes/*' . self::CONFIG_EXTS)->prefix($this->routePrefix);
@@ -161,6 +187,10 @@ class AppKernel extends Kernel
 
         if ([] !== $this->bundleConfig) {
             $container->extension('silverback_api_components', $this->bundleConfig);
+        }
+
+        if ($this->isMcpEnabled()) {
+            $container->extension('mcp', ['servers' => ['cwa' => ['http' => ['allowed_hosts' => ['example.com']]]]]);
         }
 
         if (!$this->httpCacheInvalidation) {

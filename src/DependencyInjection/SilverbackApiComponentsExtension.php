@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
+use Composer\InstalledVersions;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
@@ -19,6 +20,7 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourc
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
@@ -109,6 +111,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $config = $this->processConfiguration($configuration, $configs);
 
         $this->loadServiceConfig($container);
+        if ($config['mcp']['enabled']) {
+            (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
+        }
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -435,6 +440,23 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->prependFrameworkConfiguration($container);
         $this->prependSecurityConfiguration($container);
         $this->prependMercureConfiguration($container);
+        if ($config['mcp']['enabled']) {
+            $this->prependMcpConfiguration($container);
+        }
+    }
+
+    private function prependMcpConfiguration(ContainerBuilder $container): void
+    {
+        McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'));
+
+        $container->prependExtensionConfig('mcp', [
+            'servers' => [
+                'cwa' => [
+                    'http' => ['path' => '/mcp'],
+                    'registry' => ['tools' => [McpCompilerPass::TOOLS_ID]],
+                ],
+            ],
+        ]);
     }
 
     private function prependMercureConfiguration(ContainerBuilder $container): void
@@ -490,6 +512,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         ];
         if ($config['realtime']['enabled']) {
             $mappingPaths[] = $srcBase . '/Realtime/ApiResource';
+        }
+        if ($config['mcp']['enabled']) {
+            $mappingPaths[] = $srcBase . '/Mcp/ApiResource';
         }
 
         $websiteName = $config['website_name'];
