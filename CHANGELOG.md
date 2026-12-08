@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Fixed
+- The container compiles with API Platform's HTTP cache invalidation switched off, which failed since 2.0.0-alpha.50 ([#654](https://github.com/components-web-app/api-components-bundle/pull/654))
+
 ### Tooling
 - The full mutation run is nightly on `main`, or started by hand, instead of on every push; a pull request still checks its changed lines ([#653](https://github.com/components-web-app/api-components-bundle/pull/653))
 

@@ -27,7 +27,7 @@ class AppKernel extends Kernel
 
     private const CONFIG_EXTS = '.{php,xml,yaml,yml}';
 
-    public function __construct(string $environment, bool $debug, private readonly string $routePrefix = '', private readonly bool $profilerCollect = true, private readonly bool $realtimeEnabled = true, private readonly array $bundleConfig = [])
+    public function __construct(string $environment, bool $debug, private readonly string $routePrefix = '', private readonly bool $profilerCollect = true, private readonly bool $realtimeEnabled = true, private readonly array $bundleConfig = [], private readonly bool $httpCacheInvalidation = true)
     {
         parent::__construct($environment, $debug);
 
@@ -46,7 +46,7 @@ class AppKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . self::databaseSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix();
+        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . self::databaseSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix();
     }
 
     public static function useSymfonyListeners(): ?bool
@@ -92,7 +92,12 @@ class AppKernel extends Kernel
 
     protected function getContainerClass(): string
     {
-        return parent::getContainerClass() . $this->getRoutePrefixSuffix() . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix();
+        return parent::getContainerClass() . $this->getRoutePrefixSuffix() . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix();
+    }
+
+    private function getHttpCacheInvalidationSuffix(): string
+    {
+        return $this->httpCacheInvalidation ? '' : '_no_cache_invalidation';
     }
 
     private function getBundleConfigSuffix(): string
@@ -156,6 +161,10 @@ class AppKernel extends Kernel
 
         if ([] !== $this->bundleConfig) {
             $container->extension('silverback_api_components', $this->bundleConfig);
+        }
+
+        if (!$this->httpCacheInvalidation) {
+            $container->extension('api_platform', ['http_cache' => ['invalidation' => ['enabled' => false]]]);
         }
 
         if (null !== $useSymfonyListeners = self::useSymfonyListeners()) {
