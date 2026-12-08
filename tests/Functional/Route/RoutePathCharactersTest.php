@@ -32,7 +32,7 @@ final class RoutePathCharactersTest extends FunctionalTestCase
     use ResourceTrait;
     use SiteTrait;
 
-    private const string MESSAGE = 'A path cannot contain whitespace, "?" or "#".';
+    private const string MESSAGE = 'A path cannot contain whitespace, "?", "#" or "%".';
     private const string PAGES = '/_/pages';
     private const string PAGE_DATAS = '/page_data/page_datas';
 
@@ -47,6 +47,8 @@ final class RoutePathCharactersTest extends FunctionalTestCase
         yield 'a no-break space' => ["/about\u{00A0}us"];
         yield 'a question mark' => ['/about?us'];
         yield 'a hash' => ['/about#us'];
+        yield 'a percent sign' => ['/100%real'];
+        yield 'a percent-encoded character' => ['/a%20b'];
     }
 
     #[DataProvider('forbiddenPaths')]

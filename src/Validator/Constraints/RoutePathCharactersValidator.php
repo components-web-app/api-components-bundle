@@ -24,7 +24,7 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
  */
 final class RoutePathCharactersValidator extends ConstraintValidator
 {
-    private const string FORBIDDEN_CHARACTERS = '/[\s?#]/u';
+    private const string FORBIDDEN_CHARACTERS = '/[\s?#%]/u';
 
     public function __construct(private readonly ?ManagerRegistry $registry = null)
     {

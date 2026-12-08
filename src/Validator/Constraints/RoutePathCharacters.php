@@ -25,5 +25,5 @@ class RoutePathCharacters extends Constraint
         self::FORBIDDEN_CHARACTER_ERROR => 'FORBIDDEN_CHARACTER_ERROR',
     ];
 
-    public string $message = 'A path cannot contain whitespace, "?" or "#".';
+    public string $message = 'A path cannot contain whitespace, "?", "#" or "%".';
 }
