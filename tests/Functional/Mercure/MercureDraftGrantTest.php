@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
@@ -86,6 +87,25 @@ final class MercureDraftGrantTest extends FunctionalTestCase
     /**
      * @return iterable<string, array{?string, bool}>
      */
+    public static function editors(): iterable
+    {
+        yield 'anonymous' => [null, false];
+        yield 'a user' => ['ROLE_USER', false];
+        yield 'a user admin' => ['ROLE_USER_ADMIN', false];
+        yield 'a CMS admin' => ['ROLE_CMS_ADMIN', true];
+    }
+
+    #[DataProvider('editors')]
+    public function test_both_topics_of_content_published_privately_are_granted_to_editors_alone(?string $role, bool $granted): void
+    {
+        foreach (['', '?draft=1'] as $query) {
+            self::assertSame($granted, \in_array('layout', self::grantedTopics($role, [], $query, Layout::class, ['private' => true]), true));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{?string, bool}>
+     */
     public static function userAdmins(): iterable
     {
         yield 'anonymous' => [null, false];
@@ -115,11 +135,13 @@ final class MercureDraftGrantTest extends FunctionalTestCase
     }
 
     /**
-     * @param array<string, mixed> $userExtraProperties
+     * @param array<string, mixed>      $extraProperties
+     * @param class-string              $mercureClass
+     * @param bool|array<string, mixed> $mercure
      *
      * @return list<string>
      */
-    private static function grantedTopics(?string $role, array $userExtraProperties, string $query): array
+    private static function grantedTopics(?string $role, array $extraProperties, string $query, string $mercureClass = User::class, bool|array $mercure = true): array
     {
         static::bootKernel();
         $container = static::getContainer();
@@ -130,7 +152,7 @@ final class MercureDraftGrantTest extends FunctionalTestCase
 
         $authorization = new MercureAuthorization(
             $container->get('api_platform.metadata.resource.name_collection_factory'),
-            self::metadataWithMercureOnUsers($container->get('api_platform.metadata.resource.metadata_collection_factory'), $userExtraProperties),
+            self::metadataWithMercureOn($mercureClass, $mercure, $container->get('api_platform.metadata.resource.metadata_collection_factory'), $extraProperties),
             $container->get(PublishableStatusChecker::class),
             new RequestContext(host: 'example.com'),
             $container->get(Authorization::class),
@@ -150,22 +172,26 @@ final class MercureDraftGrantTest extends FunctionalTestCase
     }
 
     /**
-     * @param array<string, mixed> $extraProperties
+     * @param class-string              $mercureClass
+     * @param bool|array<string, mixed> $mercure
+     * @param array<string, mixed>      $extraProperties
      */
-    private static function metadataWithMercureOnUsers(ResourceMetadataCollectionFactoryInterface $decorated, array $extraProperties): ResourceMetadataCollectionFactoryInterface
+    private static function metadataWithMercureOn(string $mercureClass, bool|array $mercure, ResourceMetadataCollectionFactoryInterface $decorated, array $extraProperties): ResourceMetadataCollectionFactoryInterface
     {
-        return new class($decorated, $extraProperties) implements ResourceMetadataCollectionFactoryInterface {
+        return new class($mercureClass, $mercure, $decorated, $extraProperties) implements ResourceMetadataCollectionFactoryInterface {
             /**
-             * @param array<string, mixed> $extraProperties
+             * @param class-string              $mercureClass
+             * @param bool|array<string, mixed> $mercure
+             * @param array<string, mixed>      $extraProperties
              */
-            public function __construct(private readonly ResourceMetadataCollectionFactoryInterface $decorated, private readonly array $extraProperties)
+            public function __construct(private readonly string $mercureClass, private readonly bool|array $mercure, private readonly ResourceMetadataCollectionFactoryInterface $decorated, private readonly array $extraProperties)
             {
             }
 
             public function create(string $resourceClass): ResourceMetadataCollection
             {
                 $collection = $this->decorated->create($resourceClass);
-                if (User::class !== $resourceClass) {
+                if ($this->mercureClass !== $resourceClass) {
                     return $collection;
                 }
 
@@ -173,7 +199,7 @@ final class MercureDraftGrantTest extends FunctionalTestCase
                 foreach ($collection as $resource) {
                     $operations = clone $resource->getOperations();
                     foreach ($operations as $name => $operation) {
-                        $operations->add($name, $operation->withMercure(true)->withExtraProperties([...$operation->getExtraProperties(), ...$this->extraProperties]));
+                        $operations->add($name, $operation->withMercure($this->mercure)->withExtraProperties([...$operation->getExtraProperties(), ...$this->extraProperties]));
                     }
                     $resources[] = $resource->withOperations($operations);
                 }

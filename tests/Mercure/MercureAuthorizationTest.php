@@ -62,6 +62,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
 
 class MercureAuthorizationTest extends TestCase
 {
+    private const string LIVE_TOPIC_SECURITY = "is_granted('ROLE_USER')";
     private const array SITE = ['layouts' => '_', 'pages' => '_', 'links' => 'component', 'html_contents' => 'component', 'secrets' => 'component'];
     private const array SITE_CLASSES = ['layouts' => Layout::class, 'pages' => Page::class, 'links' => DummyPublishableComponent::class, 'html_contents' => Collection::class, 'secrets' => Form::class];
 
@@ -70,22 +71,24 @@ class MercureAuthorizationTest extends TestCase
         $authorization = $this->createAuthorization(
             [
                 Page::class => [],
-                Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: ['private' => true])],
+                Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: true)],
             ],
             ['layout_get' => '/layouts/{id}'],
+            true,
         );
 
-        self::assertSame(['http://example.com/layouts/:id\\?'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/layouts/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
     }
 
     public function test_the_subscribe_topic_includes_the_prefix_the_application_imports_api_platform_routes_under(): void
     {
         $authorization = $this->createAuthorization(
-            [Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, name: 'layout_get', routePrefix: '/_', mercure: ['private' => true])]],
+            [Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, name: 'layout_get', routePrefix: '/_', mercure: true)]],
             ['layout_get' => '/_api/_/layouts/{id}.{_format}'],
+            true,
         );
 
-        self::assertSame(['http://example.com/_api/_/layouts/:id\\?'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/_api/_/layouts/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
     }
 
     public function test_the_draft_topic_of_a_publishable_resource_includes_the_application_route_prefix(): void
@@ -128,21 +131,23 @@ class MercureAuthorizationTest extends TestCase
     public function test_the_subscribe_topic_is_built_from_the_operation_when_its_route_is_not_registered(): void
     {
         $authorization = $this->createAuthorization(
-            [Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, name: 'layout_get', routePrefix: '/_', mercure: ['private' => true])]],
+            [Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, name: 'layout_get', routePrefix: '/_', mercure: true)]],
             ['another_route' => '/_api/_/layouts/{id}.{_format}'],
+            true,
         );
 
-        self::assertSame(['http://example.com/_/layouts/:id\\?'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/_/layouts/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
     }
 
     public function test_the_subscribe_topic_is_built_from_the_operation_when_it_has_no_route_name(): void
     {
         $authorization = $this->createAuthorization(
-            [Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, routePrefix: '/_', mercure: ['private' => true])]],
+            [Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, routePrefix: '/_', mercure: true)]],
             ['layout_get' => '/_api/_/layouts/{id}.{_format}'],
+            true,
         );
 
-        self::assertSame(['http://example.com/_/layouts/:id\\?'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/_/layouts/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
     }
 
     public function test_the_cookie_grants_the_subscribe_topics_as_url_patterns(): void
@@ -194,7 +199,7 @@ class MercureAuthorizationTest extends TestCase
 
     public static function callers(): iterable
     {
-        yield 'a user: every resource they may read, live only' => [
+        yield 'a user granted the live topic each class names: every resource they may read, live only' => [
             [],
             false,
             ['https://example.com/_api/(_/(?:layouts|pages)|component/(?:links|html_contents))/:id\\?'],
@@ -332,13 +337,14 @@ class MercureAuthorizationTest extends TestCase
     /**
      * @return iterable<string, array{class-string, bool|string|array<string, mixed>, bool}>
      */
-    public static function liveTopicsOfCallersWhoAreNotAdmins(): iterable
+    public static function classesNamingNoLiveTopicSecurity(): iterable
     {
-        yield 'content published publicly' => [Form::class, true, false];
-        yield 'content with options that are not private' => [Form::class, ['private' => false, 'hub' => 'default'], false];
-        yield 'content with other options' => [Form::class, ['hub' => 'default'], false];
-        yield 'content published privately' => [Form::class, ['private' => true], true];
-        yield 'content whose options are an expression, which may be private' => [Form::class, "object.isSecret ? {'private': true} : true", true];
+        foreach (['a component' => Form::class, 'a page' => Page::class, 'page data' => PageDataWithComponent::class, 'a site config parameter' => SiteConfigParameter::class, 'a publishable class' => DummyPublishableWithValidation::class] as $description => $class) {
+            yield $description . ' published publicly' => [$class, true, true];
+            yield $description . ' with options that are not private' => [$class, ['private' => false, 'hub' => 'default'], true];
+            yield $description . ' published privately' => [$class, ['private' => true], true];
+            yield $description . ' whose options are an expression' => [$class, "object.isSecret ? {'private': true} : true", true];
+        }
         yield 'an application class published publicly' => [DummyTimestamped::class, true, false];
         yield 'an application class published privately' => [DummyTimestamped::class, ['private' => true], false];
     }
@@ -347,12 +353,16 @@ class MercureAuthorizationTest extends TestCase
      * @param class-string                     $resourceClass
      * @param bool|string|array<string, mixed> $mercure
      */
-    #[DataProvider('liveTopicsOfCallersWhoAreNotAdmins')]
-    public function test_a_caller_who_is_not_an_admin_is_granted_the_live_topic_only_of_content_published_privately(string $resourceClass, bool|string|array $mercure, bool $granted): void
+    #[DataProvider('classesNamingNoLiveTopicSecurity')]
+    public function test_the_live_topic_of_a_class_naming_no_security_is_granted_only_with_its_drafts(string $resourceClass, bool|string|array $mercure, bool $followsThePublishablePermission): void
     {
-        $authorization = $this->createAuthorization([$resourceClass => [new Get(class: $resourceClass, name: 'get', mercure: $mercure)]], ['get' => '/things/{id}'], realtimeEnabled: false);
+        foreach ([true, false] as $permission) {
+            $patterns = $this->createAuthorization([$resourceClass => [new Get(class: $resourceClass, name: 'get', mercure: $mercure)]], ['get' => '/things/{id}'], $permission, realtimeEnabled: false)->getSubscribeTopics();
 
-        self::assertSame($granted ? ['http://example.com/things/:id\\?'] : [], $authorization->getSubscribeTopics());
+            foreach (['http://example.com/things/1', 'http://example.com/things/1?draft=1'] as $topic) {
+                self::assertSame($permission && $followsThePublishablePermission, self::isGranted($patterns, $topic), $topic);
+            }
+        }
     }
 
     /**
@@ -445,14 +455,15 @@ class MercureAuthorizationTest extends TestCase
         $checker->expects(self::once())->method('isGranted')->with(new Expression(RealtimeEvent::SECURITY))->willReturn(true);
         $authorization = $this->createAuthorization(
             [
-                Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: ['private' => true])],
+                Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: true)],
                 RealtimeEvent::class => [self::realtimeOperation()],
             ],
             ['layout_get' => '/layouts/{id}', RealtimeEvent::OPERATION_NAME => '/_/realtime.{_format}'],
+            true,
             authorizationChecker: $checker,
         );
 
-        self::assertSame(['http://example.com/layouts/:id\\?', 'http://example.com/_/realtime\\?'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/layouts/:id\\?{draft=1}?', 'http://example.com/_/realtime\\?'], $authorization->getSubscribeTopics());
     }
 
     public function test_a_caller_not_granted_the_realtime_operations_security_is_not_granted_the_realtime_topic(): void
@@ -499,10 +510,10 @@ class MercureAuthorizationTest extends TestCase
     {
         $checker = $this->createMock(AuthorizationCheckerInterface::class);
         $checker->expects(self::never())->method('isGranted');
-        $metadata = [Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: ['private' => true])]];
-        $authorization = $this->createAuthorization($metadata, ['layout_get' => '/layouts/{id}'], authorizationChecker: $checker, realtimeEnabled: false);
+        $metadata = [Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: true)]];
+        $authorization = $this->createAuthorization($metadata, ['layout_get' => '/layouts/{id}'], true, authorizationChecker: $checker, realtimeEnabled: false);
 
-        self::assertSame(['http://example.com/layouts/:id\\?'], $authorization->getSubscribeTopics());
+        self::assertSame(['http://example.com/layouts/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
     }
 
     public function test_the_cookie_grants_the_realtime_topic_as_a_url_pattern_with_no_query(): void
@@ -831,13 +842,13 @@ class MercureAuthorizationTest extends TestCase
         $operations = [RealtimeEvent::class => [self::realtimeOperation()]];
         $routes = [RealtimeEvent::OPERATION_NAME => '/_api/_/realtime.{_format}'];
         foreach (self::SITE as $name => $prefix) {
-            $operations[$name] = [new Get(class: self::SITE_CLASSES[$name], security: 'secrets' === $name ? "is_granted('ROLE_ADMIN')" : null, name: $name, mercure: ['private' => true])];
+            $operations[$name] = [new Get(class: self::SITE_CLASSES[$name], security: 'secrets' === $name ? "is_granted('ROLE_ADMIN')" : null, name: $name, mercure: ['private' => true], extraProperties: [MercureAuthorization::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY => self::LIVE_TOPIC_SECURITY])];
             $routes[$name] = \sprintf('/_api/%s/%s/{id}.{_format}', $prefix, $name);
         }
         $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
         $publishableStatusChecker->method('isGranted')->willReturnCallback(static fn (string $class): bool => \in_array(array_search($class, self::SITE_CLASSES, true), $draftClasses, true));
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
-        $authorizationChecker->method('isGranted')->willReturn($admin);
+        $authorizationChecker->method('isGranted')->willReturnCallback(static fn (Expression $expression): bool => $admin || self::LIVE_TOPIC_SECURITY === (string) $expression);
 
         return $this->createAuthorization($operations, $routes, publishableStatusChecker: $publishableStatusChecker, authorizationChecker: $authorizationChecker, requestContext: new RequestContext(host: 'example.com', scheme: 'https'), secureSubscriptions: true);
     }

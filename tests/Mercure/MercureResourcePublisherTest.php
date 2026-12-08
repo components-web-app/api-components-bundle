@@ -587,16 +587,21 @@ class MercureResourcePublisherTest extends TestCase
         ], $this->publishedShape());
     }
 
-    public function test_a_resource_configured_as_private_publishes_its_public_update_privately(): void
+    public function test_a_resource_configured_as_private_publishes_its_live_update_and_its_delete_privately_on_the_live_topic(): void
     {
         $publisher = $this->buildPublisher($this->recordingHub(), resourceMetadata: new ResourceMetadataCollection(Layout::class, [
             new ApiResource(operations: [new Get(mercure: ['private' => true])]),
         ]));
         $publisher->add($this->layout('first'), 'updated');
+        $publisher->add($this->layout('second'), 'deleted');
 
         $publisher->propagate();
 
-        self::assertSame([true, true], array_map(static fn (Update $update): bool => $update->isPrivate(), $this->updates));
+        self::assertSame([
+            ['https://example.com/_/layouts/first', '{"@id":"/_/layouts/first","public":true}', true],
+            ['https://example.com/_/layouts/first?draft=1', '{"@id":"/_/layouts/first","admin":true}', true],
+            ['https://example.com/_/layouts/second', '{"@id":"\\/_\\/layouts\\/second"}', true],
+        ], $this->publishedShape());
     }
 
     public function test_a_draft_is_published_only_privately_on_its_draft_topic(): void

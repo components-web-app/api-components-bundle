@@ -10,9 +10,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - `UserRepositoryInterface` has two new methods, `findEnabledAccountStates()` and `lockAccountStates()`, for an application with its own user repository ([#646](https://github.com/components-web-app/api-components-bundle/pull/646))
 - A changed username cannot be another user's email address, and a changed email address cannot be another user's username (a 422 on the field); stored values stay valid until they are changed ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
 - `UserRepositoryInterface` has two new methods, `isUsernameOfAnotherUser()` and `isEmailAddressOfAnotherUser()`, for an application with its own user repository ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
-
-### Fixed
-- A user is looked up by username first, then by email address ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
+- The Mercure subscriber cookie grants the live topic of CWA content by the same rule as every other class, whatever its `mercure` option: to callers granted its drafts, or to those the class names in the `MercureAuthorization::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY` extra property. Public updates need no grant and are unaffected ([#649](https://github.com/components-web-app/api-components-bundle/pull/649))
 
 ### Changed
 - Siblings in `GET /_/route_children/{id}` and `redirectedFrom` on a route are ordered by path ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
@@ -21,6 +19,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - A query string that is not valid UTF-8 or holds a NUL byte is a 400 on every database, instead of a 500 on PostgreSQL ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
 - Emptying a to-many association with Doctrine's `clear()` purges the components it held from the HTTP cache ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
 - A page behind `route_security` that routeless page data makes readable as its template is listed in `GET /_/pages` ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
+- A user is looked up by username first, then by email address ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
 
 ## [2.0.0-alpha.50](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.49...2.0.0-alpha.50) - 2026-12-08
 
