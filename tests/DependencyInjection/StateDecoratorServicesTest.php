@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositio
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ResourceVersionConflictStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RoutableMoveStateProcessor;
@@ -77,6 +78,12 @@ class StateDecoratorServicesTest extends TestCase
             UserPasswordStateProcessor::class,
             'api_platform.state_processor.locator',
             16,
+        ];
+        yield 'last super admin check after the password hash and before any other write, so its lock is held only around the write and the emails follow the commit' => [
+            'silverback.api_components.api_platform.state_processor.last_super_admin',
+            LastSuperAdminStateProcessor::class,
+            'api_platform.state_processor.locator',
+            17,
         ];
         yield 'route redirects innermost, straight after the persist' => [
             'silverback.api_components.api_platform.state_processor.route_redirect',

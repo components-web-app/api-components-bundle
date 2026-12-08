@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
+use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
@@ -65,6 +66,7 @@ final class EnvironmentConfigurationTest extends TestCase
 
         yield 'secure subscriptions' => [['mercure', 'secure_subscriptions'], $bool, '1', true, MercureAuthorization::class, '$secureSubscriptions'];
         yield 'deny unverified login' => [['user', 'email_verification', 'deny_unverified_login'], $bool, '1', true, UserChecker::class, '$denyUnverifiedLogin'];
+        yield 'deny unverified login for the last super admin check' => [['user', 'email_verification', 'deny_unverified_login'], $bool, '1', true, ActiveSuperAdmins::class, '$denyUnverifiedLogin'];
         yield 'password reset throttle' => [['user', 'password_reset', 'repeat_ttl_seconds'], $int, '60', 60, UserDataProcessor::class, '$passwordResetRepeatTtl'];
         yield 'new email throttle' => [['user', 'new_email_confirmation', 'repeat_ttl_seconds'], $int, '60', 60, UserDataProcessor::class, '$newEmailConfirmationRepeatTtl'];
         yield 'email verification throttle' => [['user', 'email_verification', 'repeat_ttl_seconds'], $int, '60', 60, UserDataProcessor::class, '$emailVerificationRepeatTtl'];
