@@ -155,6 +155,7 @@ API Platform routes are prefixed by `RoutingPrefixResourceMetadataCollectionFact
 | `POST /_/orphaned_files/scan`, `GET /_/orphaned_files`, `POST /_/orphaned_files/delete` | Orphaned, unknown, missing and invalid stored files (`ROLE_CMS_ADMIN`). See **Orphaned file report**. |
 | `GET`/`POST /_/collaboration_states`, `GET`/`PATCH`/`DELETE /_/collaboration_states/{id}` | Persisted Yjs state per component or page data and field (`ROLE_CMS_ADMIN`, `private, no-store`, never on Mercure); `?component=<iri>&field=…` or `?pageData=<iri>&field=…`. See **Collaboration state** (#563). |
 | `POST /_/realtime` | Admin real-time channel: `{clientId, event, iri?, data?}` published privately on one site-wide topic. `ROLE_CMS_ADMIN`, 202 (also when the hub fails), nothing stored; 404 when `realtime.enabled` is off. See **Real-time channel** (#559). |
+| `GET /_/version` | The installed bundle's `{version, reference}` (`reference` is the commit or `null`), `ROLE_CMS_ADMIN`, `private, no-store`. No public document, header or health check names it; `info.version` is the application's own. The module's settings page reads it. |
 | `GET /_/health` | Uncached readiness check, 200 or 503 (#312). |
 | `GET /_/health/live` | Uncached liveness check, always 200, no database (#374). |
 | `GET /me` | The current user. |

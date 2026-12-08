@@ -17,7 +17,6 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
-use Composer\InstalledVersions;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiPlatform\Serializer\VersionedDocumentationNormalizer;
@@ -88,12 +87,9 @@ class VersionedDocumentationNormalizerTest extends TestCase
         self::assertSame(['@id' => '/docs'], $this->normalize(['@id' => '/docs'], ''));
     }
 
-    public function test_the_version_is_extended_with_the_bundle_version(): void
+    public function test_the_version_is_the_applications_own(): void
     {
-        $package = 'components-web-app/api-components-bundle';
-        $expected = \sprintf('1.2.3 (%s@%s)', InstalledVersions::getPrettyVersion($package), InstalledVersions::getReference($package));
-
-        self::assertSame(['version' => $expected], $this->normalize([], '1.2.3')['info']);
+        self::assertSame(['version' => '1.2.3'], $this->normalize([], '1.2.3')['info']);
     }
 
     public function test_the_supported_classes_are_read_once(): void

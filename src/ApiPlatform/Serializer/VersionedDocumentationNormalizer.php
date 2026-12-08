@@ -15,7 +15,6 @@ use ApiPlatform\Documentation\Documentation;
 use ApiPlatform\Hydra\Serializer\DocumentationNormalizer;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
-use Composer\InstalledVersions;
 use Silverback\ApiComponentsBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
@@ -48,7 +47,7 @@ class VersionedDocumentationNormalizer implements NormalizerInterface
     {
         $doc = $this->decorated->normalize($object, $format, $context);
         if ('' !== $object->getVersion()) {
-            $doc['info'] = ['version' => self::getExtendedVersion($object->getVersion())];
+            $doc['info'] = ['version' => $object->getVersion()];
         }
 
         $scKey = isset($doc['supportedClass']) ? 'supportedClass' : (isset($doc['hydra:supportedClass']) ? 'hydra:supportedClass' : null);
@@ -63,13 +62,6 @@ class VersionedDocumentationNormalizer implements NormalizerInterface
         }
 
         return $doc;
-    }
-
-    private static function getExtendedVersion(string $version): string
-    {
-        $package = 'components-web-app/api-components-bundle';
-
-        return \sprintf('%s (%s@%s)', $version, InstalledVersions::getPrettyVersion($package), InstalledVersions::getReference($package));
     }
 
     /**

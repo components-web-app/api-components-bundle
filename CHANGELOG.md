@@ -16,6 +16,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - An application's email keeps its own From; the bundle used to replace it with `MAILER_EMAIL` on every email sent ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `UploadableUrlGeneratorInterface::TAG` is `silverback.api_components.uploadable.url_generator` (it was misspelt `silveback…`); a service tagged with the old string must be updated ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - API Platform's GraphQL support is refused when the container is compiled, because the bundle's rules apply to HTTP operations only: set `api_platform.graphql.enabled: false` if `webonyx/graphql-php` is installed ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
+- `info.version` in the Hydra and OpenAPI documents is the application's own version. The installed bundle's is at the new `GET /_/version` (`ROLE_CMS_ADMIN`, `private, no-store`): `version`, and `reference` (the commit, or `null`) ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
 - `/usage` and `/move` take only named options from a component's `Get` (else its first item operation), such as its provider, formats, requirements and, for `/move`, its `security`; any other option on that operation no longer reaches them ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
 
 ### Added
@@ -39,7 +40,6 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
-- The OpenAPI document's `info.version` is the application's own version ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
 - `GET {component}/usage` is a `GET` whatever order a component declares its operations in ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
 - The OpenAPI document describes `/usage`, `/me`, file uploads and downloads and the bodies of `/_/http_cache/purge` and `/_/realtime`, lists the `/upload` collection paths, and has no empty paths for internal resources ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
 
