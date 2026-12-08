@@ -31,6 +31,7 @@ use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
@@ -218,7 +219,7 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         }, ['container', 'contained']];
         yield 'a position given another component' => [static function (self $test, array $site): void {
             $site['position']->component = $site['other'];
-        }, ['container', 'contained']];
+        }, ['container', 'contained', 'other']];
         yield 'a position moved to another group' => [static function (self $test, array $site): void {
             $site['position']->componentGroup = $site['otherGroup'];
         }, ['container', 'contained']];
@@ -240,6 +241,47 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         yield 'a cleared page data property' => [static function (self $test, array $site): void {
             $site['pageData']->component = null;
         }, ['held']];
+        yield 'a page data property given a component' => [static function (self $test, array $site): void {
+            $site['pageData']->component = $site['container'];
+        }, ['held', 'container', 'contained']];
+        yield 'a component placed somewhere else too' => [static function (self $test, array $site): void {
+            $test->position($site['otherGroup'], $site['container']);
+        }, ['container', 'contained']];
+        yield 'a new component placed' => [static function (self $test, array $site): void {
+            $test->position($site['otherGroup'], new DummyComponent());
+        }, []];
+        yield 'new page data holding a component' => [static function (self $test, array $site): void {
+            $pageData = new PageDataWithComponent();
+            $pageData->page = $site['page'];
+            $pageData->component = $site['container'];
+            $test->persist($pageData);
+        }, ['container', 'contained']];
+        yield 'a group put on a page' => [static function (self $test, array $site): void {
+            $site['otherPage']->addComponentGroup($site['group']);
+        }, ['container', 'contained']];
+        yield 'a group shared with a new draft' => [static function (self $test, array $site): void {
+            $test->persist(new DummyPublishableComponent())->addComponentGroup($site['group']);
+        }, []];
+        yield 'an association emptied' => [static function (self $test, array $site): void {
+            $site['dish']->photo = null;
+        }, ['dish', 'container', 'contained', 'inDishPhotos']];
+        yield 'an association given a component' => [static function (self $test, array $site): void {
+            $site['dish']->photo = $site['other'];
+        }, ['dish', 'container', 'contained', 'inDishPhotos', 'other']];
+        yield 'a component taken out of a to-many association' => [static function (self $test, array $site): void {
+            $site['dish']->photos->removeElement($site['inDishPhotos']);
+        }, ['inDishPhotos']];
+        yield 'a deleted component with associations' => [static function (self $test, array $site): void {
+            $test->entityManager->remove($site['dish']);
+        }, ['container', 'contained', 'inDishPhotos']];
+        yield 'a new component whose association holds a component' => [static function (self $test, array $site): void {
+            $dish = new DummyComponentWithRelations();
+            $dish->photos->add($site['container']);
+            $test->persist($dish);
+        }, ['container', 'contained']];
+        yield 'another field of a component with associations' => [static function (self $test, array $site): void {
+            $site['dish']->uiComponent = 'Other';
+        }, []];
         yield 'deleted page data' => [static function (self $test, array $site): void {
             $test->entityManager->remove($site['pageData']);
         }, ['held', 'heldPublishable']];
@@ -261,11 +303,16 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
             'container' => $container,
             'contained' => $this->placeIn($container),
             'other' => $this->placeOn($this->page()),
+            'otherPage' => $this->page(),
+            'dish' => $this->persist(new DummyComponentWithRelations()),
+            'inDishPhotos' => $this->persist(new DummyComponent()),
             'otherGroup' => $this->group('other'),
             'pageData' => $pageData,
             'held' => $pageData->component,
             'heldPublishable' => $pageData->publishableComponent,
         ];
+        $site['dish']->photo = $container;
+        $site['dish']->photos->add($site['inDishPhotos']);
         $this->entityManager->flush();
         $this->entityManager->refresh($site['group']);
         $site['position'] = $site['group']->componentPositions->first();
@@ -275,6 +322,27 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         });
 
         self::assertEqualsCanonicalizing(array_map(fn (string $name): string => $this->iri($site[$name]), $expected), $purged);
+    }
+
+    public function test_hiding_a_page_purges_what_the_associations_of_its_components_and_their_drafts_hold(): void
+    {
+        $page = $this->routedPage('/page');
+        $group = $this->group('group');
+        $page->addComponentGroup($group);
+        $dish = new DummyComponentWithRelations();
+        $this->position($group, $dish);
+        $dish->photo = $this->persist(new DummyComponent());
+        $inside = $this->placeIn($dish->photo);
+        $draft = $this->persist((new DummyComponentWithRelations())->setPublishedResource($dish));
+        $draft->photo = $this->persist(new DummyComponent());
+
+        $purged = $this->purgedBy(static function () use ($page): void {
+            $page->getRoute()->setLiveAt(null);
+        });
+
+        self::assertContains($this->iri($dish->photo), $purged);
+        self::assertContains($this->iri($inside), $purged);
+        self::assertContains($this->iri($draft->photo), $purged);
     }
 
     public function test_a_component_inside_itself_is_purged_once(): void
@@ -410,6 +478,7 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
             new PublicContentReader($accessChecker, $this->tokenStorage, $routeSecurity ?? [['route' => '/*', 'security' => 'public'], ['route' => '/members*', 'security' => 'members']], $chunkSize),
             $iriConverter,
             $resourceClassResolver,
+            $this->componentRelations,
         );
     }
 

@@ -17,6 +17,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
@@ -47,6 +48,7 @@ class ComponentVoter extends Voter
         private readonly PublishableStatusChecker $publishableStatusChecker,
         ManagerRegistry $registry,
         private readonly RouteReachabilityResolver $reachabilityResolver,
+        private readonly ComponentPlacements $componentPlacements,
         private readonly ?ResourceAccessCheckerInterface $resourceAccessChecker = null,
         private readonly ?string $securityStr = null,
     ) {
@@ -70,14 +72,14 @@ class ComponentVoter extends Voter
 
         $subject = $this->getPublishedSubject($subject);
 
-        $pages = $this->getComponentPages($subject);
+        ['pages' => $pages, 'pageData' => $pageData] = $this->componentPlacements->find($subject);
 
         $routeVoteResult = $this->voteByRoute($pages);
         if ($routeVoteResult) {
             return true;
         }
 
-        $pageDataResult = $this->voteByPageData($subject, $request);
+        $pageDataResult = $this->voteByPageData($pageData, $request);
         if ($pageDataResult) {
             return true;
         }
@@ -118,20 +120,18 @@ class ComponentVoter extends Voter
         return \count($pageDataByPagesComponentUsedIn) ? false : null;
     }
 
-    private function voteByPageData($subject, Request $request): ?bool
+    /**
+     * @param list<AbstractPageData> $pageData
+     */
+    private function voteByPageData(array $pageData, Request $request): ?bool
     {
-        $pageData = $this->pageDataProvider->findPageDataComponentMetadata($subject);
-        $pageDataCount = 0;
-        foreach ($pageData as $pageDatum) {
-            foreach ($pageDatum->getPageDataResources() as $pageDataResource) {
-                ++$pageDataCount;
-                if ($this->isPageDataReachableResource($pageDataResource, $request)) {
-                    return true;
-                }
+        foreach ($pageData as $pageDataResource) {
+            if ($this->isPageDataReachableResource($pageDataResource, $request)) {
+                return true;
             }
         }
 
-        return $pageDataCount ? false : null;
+        return [] === $pageData ? null : false;
     }
 
     private function voteByRoute($pages): ?bool
@@ -204,33 +204,5 @@ class ComponentVoter extends Voter
             }
             throw $e;
         }
-    }
-
-    /**
-     * @return list<object>
-     */
-    private function getComponentPages(AbstractComponent $component): array
-    {
-        $pages = [];
-        $visitedGroups = new \SplObjectStorage();
-        $queue = [$component];
-
-        while ($queue) {
-            foreach (array_shift($queue)->getComponentPositions() as $componentPosition) {
-                $componentGroup = $componentPosition->componentGroup;
-                if ($visitedGroups->offsetExists($componentGroup)) {
-                    continue;
-                }
-                $visitedGroups->offsetSet($componentGroup);
-
-                foreach ($componentGroup->layouts as $layout) {
-                    array_push($pages, ...$layout->pages);
-                }
-                array_push($pages, ...$componentGroup->pages);
-                array_push($queue, ...$componentGroup->components);
-            }
-        }
-
-        return $pages;
     }
 }

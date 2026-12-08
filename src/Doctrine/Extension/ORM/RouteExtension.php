@@ -20,13 +20,14 @@ use Doctrine\ORM\QueryBuilder;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
-use Silverback\ApiComponentsBundle\Utility\RouteSecurityPattern;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
 final class RouteExtension implements QueryCollectionExtensionInterface
 {
+    use RouteSecurityTrait;
+
     private ?array $config;
     private ResourceAccessCheckerInterface $resourceAccessChecker;
 
@@ -48,26 +49,10 @@ final class RouteExtension implements QueryCollectionExtensionInterface
             $this->routeAncestorGateResolver->andWhereNotGated($queryBuilder, $queryNameGenerator, $alias);
         }
 
-        $patterns = [];
-        foreach ($this->config ?? [] as $routeConfig) {
-            if (!$this->resourceAccessChecker->isGranted($resourceClass, $routeConfig['security'])) {
-                $patterns[] = $routeConfig['route'];
-            }
+        $patterns = $this->getDeniedPatterns();
+        if ($patterns) {
+            $this->andWhereRouteNotIn($queryBuilder, $queryNameGenerator, $alias, $this->fetchRouteIdsMatching($queryBuilder->getEntityManager(), $patterns));
         }
-        if (!$patterns) {
-            return;
-        }
-
-        $manager = $queryBuilder->getEntityManager();
-        $restrictedRouteIds = $this->fetchRouteIdsMatching($manager, $patterns);
-        if (!$restrictedRouteIds) {
-            return;
-        }
-
-        $parameter = $queryNameGenerator->generateParameterName('cwa_restricted_route_ids');
-        $queryBuilder
-            ->andWhere($queryBuilder->expr()->notIn(\sprintf('%s.%s', $alias, $manager->getClassMetadata(Route::class)->getSingleIdentifierFieldName()), ':' . $parameter))
-            ->setParameter($parameter, $restrictedRouteIds);
     }
 
     /**
@@ -79,17 +64,9 @@ final class RouteExtension implements QueryCollectionExtensionInterface
     {
         $metadata = $manager->getClassMetadata(Route::class);
         $connection = $manager->getConnection();
-        $platform = $connection->getDatabasePlatform();
-        $path = $metadata->getColumnName('path');
+        [$condition, $parameters] = $this->matchAnyPattern($connection->getDatabasePlatform(), $metadata->getColumnName('path'), $patterns);
 
-        $conditions = [];
-        $parameters = [];
-        foreach ($patterns as $index => $pattern) {
-            $conditions[] = RouteSecurityPattern::sqlCondition($platform, $path, ':pattern_' . $index);
-            $parameters['pattern_' . $index] = RouteSecurityPattern::sqlParameter($platform, $pattern);
-        }
-
-        $sql = \sprintf('SELECT %s FROM %s WHERE %s', $metadata->getSingleIdentifierColumnName(), $metadata->getTableName(), implode(' OR ', $conditions));
+        $sql = \sprintf('SELECT %s FROM %s WHERE %s', $metadata->getSingleIdentifierColumnName(), $metadata->getTableName(), $condition);
 
         return array_map(static fn ($id): string => (string) $id, $connection->executeQuery($sql, $parameters)->fetchFirstColumn());
     }

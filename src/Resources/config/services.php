@@ -163,6 +163,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIri
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
@@ -2356,6 +2357,18 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ComponentRelations::class, 'silverback.api_components.helper.component_relations');
 
     $services
+        ->set('silverback.api_components.helper.component_placements')
+        ->class(ComponentPlacements::class)
+        ->args(
+            [
+                new Reference('doctrine'),
+                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference(PageDataProvider::class),
+            ]
+        );
+    $services->alias(ComponentPlacements::class, 'silverback.api_components.helper.component_placements');
+
+    $services
         ->set('silverback.api_components.helper.component_usage_locator')
         ->class(ComponentUsageLocator::class)
         ->args(
@@ -2509,6 +2522,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(PublishableStatusChecker::class),
             new Reference('doctrine'),
             new Reference(RouteReachabilityResolver::class),
+            new Reference('silverback.api_components.helper.component_placements'),
             new Reference('api_platform.security.resource_access_checker'),
         ])
         ->tag('security.voter');

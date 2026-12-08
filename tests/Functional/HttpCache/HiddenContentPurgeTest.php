@@ -320,12 +320,54 @@ final class HiddenContentPurgeTest extends FunctionalTestCase
     public function test_a_component_is_purged_when_the_live_page_data_property_holding_it_is(\Closure $write): void
     {
         $site = self::createContainerOnADraftPageAnd('live page data');
-        $cached = self::cacheAnonymously([$site['container']]);
+        $urls = [$site['container'], $site['contained']];
+        $cached = self::cacheAnonymously($urls);
 
         $purged = self::writeAsAdmin(...$write($site));
 
         self::assertAllPurged($cached, $purged);
-        self::assertNoneReadableAnonymously([$site['container']]);
+        self::assertNoneReadableAnonymously($urls);
+    }
+
+    public function test_a_container_in_no_page_and_what_it_contains_are_purged_when_draft_page_data_takes_the_container(): void
+    {
+        $container = new DummyComponent();
+        $contained = new DummyComponent();
+        $pageData = self::newPageData('Draft', null);
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $contained, $pageData): void {
+            $cwa->component($container)->group('nested')->add($contained);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('template', 'Primary', 'main', isTemplate: true);
+            $cwa->pageData($pageData, 'template', route: '/draft')->liveAt(null);
+        });
+        $urls = [self::iriOf($container), self::iriOf($contained)];
+        $pageDataIri = self::iriOf($pageData);
+        $cached = self::cacheAnonymously($urls);
+
+        $purged = self::writeAsAdmin('PATCH', $pageDataIri, ['component' => $urls[0]]);
+
+        self::assertAllPurged($cached, $purged);
+        self::assertNoneReadableAnonymously($urls);
+    }
+
+    public function test_renaming_page_data_with_an_open_child_behind_route_security_purges_the_components_it_holds(): void
+    {
+        $component = new DummyComponent();
+        $pageData = self::newPageData('Section', $component);
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($pageData): void {
+            $cwa->layout('main', 'Primary');
+            $cwa->page('template', 'Primary', 'main', isTemplate: true);
+            $cwa->pageData($pageData, 'template', route: '/section')->nested(static function (CwaFixtureBuilder $cwa): void {
+                $cwa->page('child', 'Primary', 'main', route: '/section/child')->title('Child');
+            });
+        });
+        $urls = [self::iriOf($pageData), self::iriOf($component)];
+        $cached = self::cacheAnonymously([...$urls, '/page_data/page_data_with_components']);
+
+        $purged = self::writeAsAdmin('PATCH', '/_/routes//section', ['path' => '/user-area/section']);
+
+        self::assertAllPurged($cached, $purged);
+        self::assertNoneReadableAnonymously($urls);
     }
 
     /**

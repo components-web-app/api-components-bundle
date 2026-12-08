@@ -171,6 +171,37 @@ class ComponentRelationsTest extends OrphanedResourceDatabaseTestCase
         self::assertArrayNotHasKey(DummyComponentWithInheritedRelations::class, $all);
     }
 
+    public function test_holders_and_held_components_are_found_for_several_components_with_a_draft_counting_as_its_published_component(): void
+    {
+        $image = $this->persist(new DummyComponent());
+        $published = $this->persist(new DummyPublishableComponent());
+        $draft = $this->persist((new DummyPublishableComponent())->setPublishedResource($published));
+        $dish = $this->persist(new DummyComponentWithRelations());
+        $dish->photos->add($draft);
+        $special = $this->persist(new DummyComponentWithInheritedRelations());
+        $this->draftOf($special)->photo = $image;
+        $this->entityManager->flush();
+
+        self::assertEqualsCanonicalizing(
+            [$this->id($dish) => DummyComponentWithRelations::class, $this->id($special) => DummyComponentWithInheritedRelations::class],
+            $this->componentRelations->findHolders([$this->id($image) => DummyComponent::class, $this->id($published) => DummyPublishableComponent::class]),
+        );
+        self::assertEqualsCanonicalizing(
+            [$this->id($published) => DummyPublishableComponent::class, $this->id($image) => DummyComponent::class],
+            $this->componentRelations->findHeld([$this->id($dish) => DummyComponentWithRelations::class, $this->id($special) => DummyComponentWithInheritedRelations::class]),
+        );
+        $this->queryLogger->queries = [];
+        self::assertSame([], $this->componentRelations->findHeld([$this->id($image) => DummyComponent::class]));
+        self::assertSame([], $this->componentRelations->findHolders([]));
+        self::assertSame([], $this->queryLogger->queries);
+    }
+
+    public function test_the_relation_fields_of_a_component_leave_out_its_draft_associations(): void
+    {
+        self::assertSame([], $this->componentRelations->fieldsOf(new DummyPublishableComponent()));
+        self::assertEqualsCanonicalizing(['photo', 'photos', 'main', 'sides', 'garnish'], $this->componentRelations->fieldsOf(new DummyComponentWithInheritedRelations()));
+    }
+
     public function test_the_holder_subqueries_select_every_holder_and_the_published_component_of_a_draft_holder(): void
     {
         $link = $this->persist(new DummyComponentWithRelated());

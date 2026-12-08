@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\DataProvider;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
@@ -110,6 +111,41 @@ class PageDataProvider
                 yield $metadata;
             }
         }
+    }
+
+    /**
+     * @param array<string, class-string> $components
+     *
+     * @return list<array{pageData: AbstractPageData, components: list<string>}>
+     */
+    public function findPageDataHolding(array $components): array
+    {
+        $locations = [];
+        foreach (array_unique($components) as $componentClass) {
+            foreach ($this->getPageDataLocations($componentClass) as $pageDataClass => $properties) {
+                $locations[$pageDataClass] = array_unique([...$locations[$pageDataClass] ?? [], ...array_values($properties->toArray())]);
+            }
+        }
+
+        $holding = [];
+        foreach ($locations as $pageDataClass => $properties) {
+            $em = $this->managerRegistry->getManagerForClass($pageDataClass);
+            if (!$em instanceof EntityManager) {
+                continue;
+            }
+            $qb = $em->createQueryBuilder()
+                ->select('pd AS pageData')
+                ->from($pageDataClass, 'pd')
+                ->setParameter('components', array_keys($components), ArrayParameterType::STRING);
+            foreach ($properties as $property) {
+                $qb->addSelect(\sprintf('IDENTITY(pd.%1$s) AS held_%1$s', $property))->orWhere(\sprintf('pd.%s IN (:components)', $property));
+            }
+            foreach ($qb->getQuery()->getResult() as $row) {
+                $holding[] = ['pageData' => $row['pageData'], 'components' => array_values(array_filter(\array_slice($row, 1)))];
+            }
+        }
+
+        return $holding;
     }
 
     public function findPageDataResourcesByPages(iterable $pages): array

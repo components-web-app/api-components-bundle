@@ -280,6 +280,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$permission', $config['publishable']['permission']);
 
         $definition = $container->findDefinition(RoutableExtension::class);
+        $definition->setArgument('$config', $config['route_security']);
         $definition->setArgument('$securityStr', $config['routable_security']);
 
         $definition = $container->findDefinition(RoutableVoter::class);

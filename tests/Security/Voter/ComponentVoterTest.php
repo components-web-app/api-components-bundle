@@ -13,28 +13,25 @@ namespace Silverback\ApiComponentsBundle\Tests\Security\Voter;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
-use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -44,12 +41,12 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
-class ComponentVoterTest extends TestCase
+class ComponentVoterTest extends OrphanedResourceDatabaseTestCase
 {
     public function test_a_component_on_a_routed_page_is_granted_whichever_other_pages_it_is_also_on(): void
     {
-        $routedPage = $this->page(new Route());
-        $routelessPage = $this->page(null);
+        $routedPage = $this->pageWith(new Route());
+        $routelessPage = $this->pageWith(null);
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($this->component([$routedPage], [$routelessPage]), $routedPage));
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($this->component([$routelessPage], [$routedPage]), $routedPage));
@@ -57,14 +54,14 @@ class ComponentVoterTest extends TestCase
 
     public function test_a_component_only_on_routeless_pages_is_denied(): void
     {
-        $routedPage = $this->page(new Route());
+        $routedPage = $this->pageWith(new Route());
 
-        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($this->component([$this->page(null)], [$this->page(null)]), $routedPage));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($this->component([$this->pageWith(null)], [$this->pageWith(null)]), $routedPage));
     }
 
     public function test_a_component_in_a_cycle_held_in_the_database_reaches_the_page_above_it(): void
     {
-        $routedPage = $this->page(new Route());
+        $routedPage = $this->pageWith(new Route());
         $container = $this->component([$routedPage]);
         $child = new DummyComponent();
         $this->place($this->groupOwnedBy($container), $child);
@@ -80,27 +77,27 @@ class ComponentVoterTest extends TestCase
         $this->place($this->groupOwnedBy($container), $child);
         $this->place($this->groupOwnedBy($child), $container);
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($child, $this->page(new Route())));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($child, $this->pageWith(new Route())));
     }
 
     public function test_a_cycle_held_in_the_database_on_routeless_pages_only_is_denied(): void
     {
-        $container = $this->component([$this->page(null)]);
+        $container = $this->component([$this->pageWith(null)]);
         $child = new DummyComponent();
         $this->place($this->groupOwnedBy($container), $child);
         $this->place($this->groupOwnedBy($child), $container);
 
-        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($child, $this->page(new Route())));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($child, $this->pageWith(new Route())));
     }
 
     public function test_a_component_in_a_layout_used_by_a_routed_page_is_granted(): void
     {
-        $routedPage = $this->page(new Route());
-        $layout = new Layout();
-        $layout->pages = new ArrayCollection([$routedPage]);
-        $group = new ComponentGroup();
-        $group->layouts = new ArrayCollection([$layout]);
-        $component = $this->component([$this->page(null)]);
+        $routedPage = $this->pageWith(new Route());
+        $layout = $this->layout();
+        $routedPage->layout = $layout;
+        $group = $this->group('layout');
+        $layout->addComponentGroup($group);
+        $component = $this->component([$this->pageWith(null)]);
         $this->place($group, $component);
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($component, $routedPage));
@@ -108,11 +105,9 @@ class ComponentVoterTest extends TestCase
 
     public function test_a_group_reached_twice_does_not_stop_the_walk(): void
     {
-        $routedPage = $this->page(new Route());
-        $routelessGroup = new ComponentGroup();
-        $routelessGroup->pages = new ArrayCollection([$this->page(null)]);
-        $routedGroup = new ComponentGroup();
-        $routedGroup->pages = new ArrayCollection([$routedPage]);
+        $routedPage = $this->pageWith(new Route());
+        $routelessGroup = $this->groupOnPages([$this->pageWith(null)]);
+        $routedGroup = $this->groupOnPages([$routedPage]);
         $component = new DummyComponent();
         $this->place($routelessGroup, $component);
         $this->place($routelessGroup, $component);
@@ -133,19 +128,19 @@ class ComponentVoterTest extends TestCase
     {
         $voter = $this->voter($this->pageDataProvider(), requestStack: new RequestStack());
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->component([$this->page(null)]), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->component([$this->pageWith(null)]), [ComponentVoter::READ_COMPONENT]));
     }
 
     public function test_a_component_on_a_routeless_template_used_by_reachable_page_data_is_granted(): void
     {
         $voter = $this->voter($this->pageDataProvider(pageDataUsingItsPages: [new PageData()]), subRequestKernel: $this->reachableKernel());
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->component([$this->page(null)]), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->component([$this->pageWith(null)]), [ComponentVoter::READ_COMPONENT]));
     }
 
     public function test_a_component_on_a_routeless_template_used_only_by_unreachable_page_data_falls_through_to_the_routable_security(): void
     {
-        $component = $this->component([$this->page(null)]);
+        $component = $this->component([$this->pageWith(null)]);
         $provider = $this->pageDataProvider(pageDataUsingItsPages: [new PageData()]);
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter($provider, subRequestKernel: $this->unreachableKernel())->vote(new NullToken(), $component, [ComponentVoter::READ_COMPONENT]));
@@ -155,41 +150,41 @@ class ComponentVoterTest extends TestCase
     public function test_a_component_in_no_page_is_never_looked_up_by_page_template(): void
     {
         $pageDataProvider = $this->createMock(PageDataProvider::class);
-        $pageDataProvider->method('findPageDataComponentMetadata')->willReturn([]);
+        $pageDataProvider->method('findPageDataHolding')->willReturn([]);
         $pageDataProvider->expects(self::never())->method('findPageDataResourcesByPages');
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter($pageDataProvider)->vote(new NullToken(), new DummyComponent(), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter($pageDataProvider)->vote(new NullToken(), $this->stored(new DummyComponent()), [ComponentVoter::READ_COMPONENT]));
     }
 
     public function test_a_component_held_by_reachable_page_data_is_granted(): void
     {
         $voter = $this->voter($this->pageDataProvider([new PageData()]), subRequestKernel: $this->reachableKernel());
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), new DummyComponent(), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->stored(new DummyComponent()), [ComponentVoter::READ_COMPONENT]));
     }
 
     public function test_a_component_held_only_by_unreachable_page_data_falls_through_to_the_routable_security(): void
     {
         $provider = $this->pageDataProvider([new PageData()]);
 
-        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter($provider, subRequestKernel: $this->unreachableKernel())->vote(new NullToken(), new DummyComponent(), [ComponentVoter::READ_COMPONENT]));
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter($provider, subRequestKernel: $this->unreachableKernel(), granted: true)->vote(new NullToken(), new DummyComponent(), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter($provider, subRequestKernel: $this->unreachableKernel())->vote(new NullToken(), $this->stored(new DummyComponent()), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter($provider, subRequestKernel: $this->unreachableKernel(), granted: true)->vote(new NullToken(), $this->stored(new DummyComponent()), [ComponentVoter::READ_COMPONENT]));
     }
 
     public function test_a_component_only_on_routeless_pages_is_granted_when_no_routable_security_is_configured(): void
     {
         $voter = $this->voter($this->pageDataProvider(), securityStr: null);
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->component([$this->page(null)]), [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote(new NullToken(), $this->component([$this->pageWith(null)]), [ComponentVoter::READ_COMPONENT]));
     }
 
     public function test_a_draft_is_judged_by_the_pages_of_its_published_component(): void
     {
-        $routedPage = $this->page(new Route());
+        $routedPage = $this->pageWith(new Route());
         $published = new DummyPublishableComponent();
         $this->placeOnPages($published, [$routedPage]);
         $draft = new DummyPublishableComponent();
-        $this->placeOnPages($draft, [$this->page(null)]);
+        $this->placeOnPages($draft, [$this->pageWith(null)]);
 
         $voter = $this->voter($this->pageDataProvider(), $routedPage, registry: $this->registryReturning($published), isActivePublishedAt: false);
 
@@ -198,11 +193,11 @@ class ComponentVoterTest extends TestCase
 
     public function test_an_active_publishable_component_is_judged_by_its_own_pages(): void
     {
-        $routedPage = $this->page(new Route());
+        $routedPage = $this->pageWith(new Route());
         $published = new DummyPublishableComponent();
         $this->placeOnPages($published, [$routedPage]);
         $component = new DummyPublishableComponent();
-        $this->placeOnPages($component, [$this->page(null)]);
+        $this->placeOnPages($component, [$this->pageWith(null)]);
 
         $voter = $this->voter($this->pageDataProvider(), $routedPage, registry: $this->registryReturning($published));
 
@@ -211,7 +206,7 @@ class ComponentVoterTest extends TestCase
 
     public function test_an_inactive_publishable_component_with_no_published_version_is_judged_by_its_own_pages(): void
     {
-        $routedPage = $this->page(new Route());
+        $routedPage = $this->pageWith(new Route());
         $component = new DummyPublishableComponent();
         $this->placeOnPages($component, [$routedPage]);
 
@@ -225,33 +220,40 @@ class ComponentVoterTest extends TestCase
      */
     private function placeOnPages(AbstractComponent $component, array $pages): void
     {
-        $group = new ComponentGroup();
-        $group->pages = new ArrayCollection($pages);
-        $position = new ComponentPosition();
-        $position->componentGroup = $group;
-        $component->addComponentPosition($position);
+        $this->place($this->groupOnPages($pages), $component);
     }
 
-    private function groupOwnedBy(DummyComponent $owner): ComponentGroup
+    /**
+     * @param list<Page> $pages
+     */
+    private function groupOnPages(array $pages): ComponentGroup
     {
-        $group = new ComponentGroup();
-        $group->addComponent($owner);
+        $group = $this->group('group-' . bin2hex(random_bytes(4)));
+        foreach ($pages as $page) {
+            $page->addComponentGroup($group);
+        }
 
         return $group;
     }
 
-    private function place(ComponentGroup $group, DummyComponent $component): void
+    private function groupOwnedBy(DummyComponent $owner): ComponentGroup
     {
-        $position = new ComponentPosition();
-        $position->componentGroup = $group;
-        $group->addComponentPosition($position);
-        $component->addComponentPosition($position);
+        $group = $this->group('group-' . bin2hex(random_bytes(4)));
+        $this->persist($owner)->addComponentGroup($group);
+
+        return $group;
+    }
+
+    private function place(ComponentGroup $group, AbstractComponent $component): void
+    {
+        $this->position($group, $component);
+        $this->entityManager->flush();
     }
 
     private function vote(AbstractComponent $component, Page $routedPage): int
     {
         $pageDataProvider = $this->createStub(PageDataProvider::class);
-        $pageDataProvider->method('findPageDataComponentMetadata')->willReturn([]);
+        $pageDataProvider->method('findPageDataHolding')->willReturn([]);
         $pageDataProvider->method('findPageDataResourcesByPages')->willReturn([]);
 
         return $this->voter($pageDataProvider, $routedPage)->vote(new NullToken(), $component, [ComponentVoter::READ_COMPONENT]);
@@ -289,6 +291,7 @@ class ComponentVoterTest extends TestCase
             $publishableStatusChecker,
             $registry ?? $this->createStub(ManagerRegistry::class),
             new RouteReachabilityResolver($this->createStub(ManagerRegistry::class), $security),
+            new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider),
             $accessChecker,
             $securityStr,
         );
@@ -317,7 +320,7 @@ class ComponentVoterTest extends TestCase
     private function pageDataProvider(array $pageDataHoldingTheComponent = [], array $pageDataUsingItsPages = []): PageDataProvider
     {
         $pageDataProvider = $this->createStub(PageDataProvider::class);
-        $pageDataProvider->method('findPageDataComponentMetadata')->willReturn($pageDataHoldingTheComponent ? [new PageDataComponentMetadata($pageDataHoldingTheComponent, new ArrayCollection(['component']))] : []);
+        $pageDataProvider->method('findPageDataHolding')->willReturn(array_map(static fn (PageData $pageData): array => ['pageData' => $pageData, 'components' => []], $pageDataHoldingTheComponent));
         $pageDataProvider->method('findPageDataResourcesByPages')->willReturn($pageDataUsingItsPages);
 
         return $pageDataProvider;
@@ -342,23 +345,35 @@ class ComponentVoterTest extends TestCase
     {
         $component = new DummyComponent();
         foreach ($pagesPerGroup as $pages) {
-            $group = new ComponentGroup();
-            $group->pages = new ArrayCollection($pages);
-            $position = new ComponentPosition();
-            $position->componentGroup = $group;
-            $component->addComponentPosition($position);
+            $this->placeOnPages($component, $pages);
         }
 
         return $component;
     }
 
-    private function page(?Route $route): Page
+    private function pageWith(?Route $route): Page
     {
-        $page = new Page();
+        $page = $this->page();
         if ($route) {
-            $page->setRoute($route);
+            $path = '/' . $page->reference;
+            $page->setRoute($this->persist($route->setPath($path)->setName($path)));
         }
 
-        return $page;
+        return $this->stored($page);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param T $entity
+     *
+     * @return T
+     */
+    private function stored(object $entity): object
+    {
+        $this->persist($entity);
+        $this->entityManager->flush();
+
+        return $entity;
     }
 }

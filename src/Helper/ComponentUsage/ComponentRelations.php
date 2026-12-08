@@ -32,6 +32,8 @@ final class ComponentRelations
 {
     use ClassMetadataTrait;
 
+    private const int CHUNK_SIZE = 500;
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly PublishableAttributeReader $publishableAttributeReader,
@@ -82,15 +84,10 @@ final class ComponentRelations
             if (!is_a($componentClass, $relation['target'], true)) {
                 continue;
             }
-            $classes = $this->deepestClassesFirst($relation['class']);
-            $type = 'CASE';
-            foreach ($classes as $index => $class) {
-                $type .= \sprintf(' WHEN h INSTANCE OF %s THEN %d', $class, $index);
-            }
             $queryBuilder = $this->createQueryBuilder($relation)
-                ->addSelect($type . ' ELSE 0 END AS type')
                 ->where('t.id IN (:ids)')
                 ->setParameter('ids', $ids, ArrayParameterType::STRING);
+            $classes = $this->selectClass($queryBuilder, 'h', $relation['class']);
             $holderAliases = $this->selectPublished($queryBuilder, 'h', $relation['class']);
             foreach ($this->getRows($queryBuilder) as $row) {
                 $holder = $this->publishedId($row, $holderAliases) ?? (string) $row['holder'];
@@ -101,6 +98,53 @@ final class ComponentRelations
         }
 
         return array_values($uses);
+    }
+
+    /**
+     * @param array<string, class-string> $components
+     *
+     * @return array<string, class-string>
+     */
+    public function findHolders(array $components): array
+    {
+        return $this->follow($components, 'target', 't', 'class', 'h');
+    }
+
+    /**
+     * @param array<string, class-string> $components
+     *
+     * @return array<string, class-string>
+     */
+    public function findHeld(array $components): array
+    {
+        return $this->follow($components, 'class', 'h', 'target', 't');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function fieldsOf(AbstractComponent $component): array
+    {
+        $relations = array_filter($this->relations(), static fn (array $relation): bool => $component instanceof $relation['class']);
+
+        return array_column($relations, 'field');
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<class-string>
+     */
+    public function selectClass(QueryBuilder $queryBuilder, string $componentAlias, string $class): array
+    {
+        $classes = $this->deepestClassesFirst($class);
+        $type = 'CASE';
+        foreach ($classes as $index => $componentClass) {
+            $type .= \sprintf(' WHEN %s INSTANCE OF %s THEN %d', $componentAlias, $componentClass, $index);
+        }
+        $queryBuilder->addSelect($type . ' ELSE 0 END AS type');
+
+        return $classes;
     }
 
     /**
@@ -142,6 +186,65 @@ final class ComponentRelations
         }
 
         return $associations;
+    }
+
+    /**
+     * @param array<string, class-string> $components
+     * @param 'class'|'target'            $fromSide
+     * @param 'class'|'target'            $toSide
+     *
+     * @return array<string, class-string>
+     */
+    private function follow(array $components, string $fromSide, string $fromAlias, string $toSide, string $toAlias): array
+    {
+        $withDrafts = null;
+        $found = [];
+        foreach ($this->relations() as $relation) {
+            $isOnThisSide = static fn (string $class): bool => is_a($class, $relation[$fromSide], true);
+            if (!array_any($components, $isOnThisSide)) {
+                continue;
+            }
+            $withDrafts ??= $components + $this->findDrafts($components);
+            $queryBuilder = $this->createQueryBuilder($relation)
+                ->select($toAlias . '.id AS id')
+                ->where($fromAlias . '.id IN (:ids)');
+            $classes = $this->selectClass($queryBuilder, $toAlias, $relation[$toSide]);
+            $publishedAliases = $this->selectPublished($queryBuilder, $toAlias, $relation[$toSide]);
+            foreach (array_chunk(array_keys(array_filter($withDrafts, $isOnThisSide)), self::CHUNK_SIZE) as $ids) {
+                foreach ($this->getRows($queryBuilder->setParameter('ids', $ids, ArrayParameterType::STRING)) as $row) {
+                    $found[$this->publishedId($row, $publishedAliases) ?? (string) $row['id']] = $classes[$row['type']];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param array<string, class-string> $components
+     *
+     * @return array<string, class-string>
+     */
+    private function findDrafts(array $components): array
+    {
+        $drafts = [];
+        foreach ($this->publishedAssociations() as $class => $field) {
+            $published = array_filter($components, static fn (string $componentClass): bool => is_a($componentClass, $class, true));
+            if ([] === $published) {
+                continue;
+            }
+            $queryBuilder = $this->getEntityManager(AbstractComponent::class)->createQueryBuilder()
+                ->select('d.id AS id', \sprintf('IDENTITY(d.%s) AS published', $field))
+                ->from($class, 'd')
+                ->where(\sprintf('d.%s IN (:ids)', $field));
+            foreach (array_chunk(array_keys($published), self::CHUNK_SIZE) as $ids) {
+                foreach ($this->getRows($queryBuilder->setParameter('ids', $ids, ArrayParameterType::STRING)) as $row) {
+                    $drafts[(string) $row['id']] = $published[(string) $row['published']];
+                }
+            }
+        }
+
+        return $drafts;
     }
 
     /**
@@ -195,7 +298,7 @@ final class ComponentRelations
      *
      * @return list<string>
      */
-    private function selectPublished(QueryBuilder $queryBuilder, string $componentAlias, string $class): array
+    public function selectPublished(QueryBuilder $queryBuilder, string $componentAlias, string $class): array
     {
         $aliases = [];
         foreach ($this->publishedAssociations($class) as $publishableClass => $field) {
@@ -211,7 +314,7 @@ final class ComponentRelations
      * @param array<string, mixed> $row
      * @param list<string>         $aliases
      */
-    private function publishedId(array $row, array $aliases): ?string
+    public function publishedId(array $row, array $aliases): ?string
     {
         $published = null;
         foreach ($aliases as $alias) {

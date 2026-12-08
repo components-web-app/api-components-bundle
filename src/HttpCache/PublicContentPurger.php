@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
@@ -29,6 +30,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -44,18 +46,19 @@ final class PublicContentPurger implements ResetInterface
     /**
      * @var array<string, true>
      */
-    private array $removedComponents = [];
+    private array $changedComponents = [];
 
     /**
      * @var array<string, true>
      */
-    private array $removedGroups = [];
+    private array $changedGroups = [];
 
     public function __construct(
         private readonly HttpCachePurger $httpCachePurger,
         private readonly PublicContentReader $reader,
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
+        private readonly ComponentRelations $componentRelations,
     ) {
     }
 
@@ -68,6 +71,10 @@ final class PublicContentPurger implements ResetInterface
         $unitOfWork = $entityManager->getUnitOfWork();
         $mayChangePages = false;
 
+        foreach ($unitOfWork->getScheduledEntityInsertions() as $entity) {
+            $this->collectFromInserted($entity, $entityManager);
+        }
+
         foreach ($unitOfWork->getScheduledEntityDeletions() as $entity) {
             $mayChangePages = $mayChangePages || $entity instanceof AbstractPage || $this->isRouteOfAPage($entity);
             $this->collectFromDeleted($entity, $entityManager);
@@ -76,10 +83,10 @@ final class PublicContentPurger implements ResetInterface
         foreach ($unitOfWork->getScheduledEntityUpdates() as $entity) {
             $changeSet = $unitOfWork->getEntityChangeSet($entity);
             $mayChangePages = $mayChangePages || $this->mayChangePages($entity, $changeSet);
-            $this->collectFromUpdated($entity, $changeSet);
+            $this->collectFromUpdated($entity, $changeSet, $entityManager);
         }
 
-        $this->collectRemovedGroups($unitOfWork);
+        $this->collectFromCollections($unitOfWork);
 
         if ($mayChangePages) {
             $this->before = $this->reader->read($entityManager);
@@ -89,8 +96,8 @@ final class PublicContentPurger implements ResetInterface
     public function afterFlush(EntityManagerInterface $entityManager): void
     {
         $before = $this->before;
-        $componentIds = array_keys($this->removedComponents);
-        $components = $this->reader->findComponentsPlacedIn($entityManager, ComponentGroup::class, array_keys($this->removedGroups));
+        $componentIds = array_keys($this->changedComponents);
+        $components = $this->reader->findComponentsPlacedIn($entityManager, ComponentGroup::class, array_keys($this->changedGroups));
         $this->reset();
 
         if (null !== $before) {
@@ -114,8 +121,8 @@ final class PublicContentPurger implements ResetInterface
     public function reset(): void
     {
         $this->before = null;
-        $this->removedComponents = [];
-        $this->removedGroups = [];
+        $this->changedComponents = [];
+        $this->changedGroups = [];
     }
 
     /**
@@ -143,17 +150,38 @@ final class PublicContentPurger implements ResetInterface
     private function collectFromDeleted(object $entity, EntityManagerInterface $entityManager): void
     {
         if ($entity instanceof Page || $entity instanceof Layout) {
-            $this->collectGroups($entity->getComponentGroups());
+            $this->collectAll($entity->getComponentGroups());
         } elseif ($entity instanceof ComponentGroup) {
             foreach ($entity->componentPositions as $position) {
                 $this->collectComponent($position->component);
             }
         } elseif ($entity instanceof ComponentPosition) {
             $this->collectComponent($entity->component);
-        } elseif ($entity instanceof AbstractPageData) {
-            $metadata = $entityManager->getClassMetadata($entity::class);
-            foreach ($metadata->getAssociationNames() as $field) {
-                $this->collectComponent($metadata->getFieldValue($entity, $field));
+        } else {
+            $this->collectHeld($entity, $entityManager);
+        }
+    }
+
+    private function collectFromInserted(object $entity, EntityManagerInterface $entityManager): void
+    {
+        if ($entity instanceof ComponentPosition) {
+            $this->collectStored($entity->component, $entityManager);
+        } else {
+            $this->collectHeld($entity, $entityManager);
+        }
+    }
+
+    private function collectHeld(object $entity, EntityManagerInterface $entityManager): void
+    {
+        $fields = match (true) {
+            $entity instanceof AbstractPageData => $entityManager->getClassMetadata($entity::class)->getAssociationNames(),
+            $entity instanceof AbstractComponent => $this->componentRelations->fieldsOf($entity),
+            default => [],
+        };
+        foreach ($fields as $field) {
+            $value = $entityManager->getClassMetadata($entity::class)->getFieldValue($entity, $field);
+            foreach ($value instanceof Collection && $entity instanceof AbstractComponent ? $value : [$value] as $component) {
+                $this->collectStored($component, $entityManager);
             }
         }
     }
@@ -161,44 +189,64 @@ final class PublicContentPurger implements ResetInterface
     /**
      * @param array<string, mixed> $changeSet
      */
-    private function collectFromUpdated(object $entity, array $changeSet): void
+    private function collectFromUpdated(object $entity, array $changeSet, EntityManagerInterface $entityManager): void
     {
         if ($entity instanceof ComponentPosition && isset($changeSet['component'])) {
-            $this->collectComponent($changeSet['component'][0]);
+            $this->collectStored($changeSet['component'][0], $entityManager);
+            $this->collectStored($changeSet['component'][1], $entityManager);
         } elseif ($entity instanceof ComponentPosition && isset($changeSet['componentGroup'])) {
             $this->collectComponent($entity->component);
-        } elseif ($entity instanceof AbstractPageData) {
-            foreach ($changeSet as $change) {
-                $this->collectComponent(\is_array($change) ? $change[0] : null);
+        } elseif ($entity instanceof AbstractPageData || $entity instanceof AbstractComponent) {
+            $changes = $entity instanceof AbstractComponent ? array_intersect_key($changeSet, array_flip($this->componentRelations->fieldsOf($entity))) : $changeSet;
+            foreach ($changes as $change) {
+                foreach (\is_array($change) ? $change : [] as $component) {
+                    $this->collectStored($component, $entityManager);
+                }
+            }
+            if ($entity instanceof AbstractComponent && [] !== $changes) {
+                $this->collectComponent($entity);
             }
         }
     }
 
-    private function collectRemovedGroups(UnitOfWork $unitOfWork): void
+    private function collectFromCollections(UnitOfWork $unitOfWork): void
     {
         foreach ($unitOfWork->getScheduledCollectionUpdates() as $collection) {
-            $this->collectGroups($collection->getDeleteDiff());
+            $this->collectAll($collection->getDeleteDiff());
+            $owner = $collection->getOwner();
+            if (null !== $owner && !($owner instanceof AbstractComponent && $unitOfWork->isScheduledForInsert($owner))) {
+                $this->collectAll(array_filter($collection->getInsertDiff(), static fn (object $item): bool => !$unitOfWork->isScheduledForInsert($item)));
+            }
         }
         foreach ($unitOfWork->getScheduledCollectionDeletions() as $collection) {
-            $this->collectGroups($collection->getSnapshot());
+            $this->collectAll($collection->getSnapshot());
         }
     }
 
     private function collectComponent(mixed $component): void
     {
         if ($component instanceof AbstractComponent) {
-            $this->removedComponents[(string) $component->getId()] = true;
+            $this->changedComponents[(string) $component->getId()] = true;
+        }
+    }
+
+    private function collectStored(mixed $component, EntityManagerInterface $entityManager): void
+    {
+        if ($component instanceof AbstractComponent && !$entityManager->getUnitOfWork()->isScheduledForInsert($component)) {
+            $this->collectComponent($component);
         }
     }
 
     /**
-     * @param iterable<object> $groups
+     * @param iterable<object> $items
      */
-    private function collectGroups(iterable $groups): void
+    private function collectAll(iterable $items): void
     {
-        foreach ($groups as $group) {
-            if ($group instanceof ComponentGroup) {
-                $this->removedGroups[(string) $group->getId()] = true;
+        foreach ($items as $item) {
+            if ($item instanceof ComponentGroup) {
+                $this->changedGroups[(string) $item->getId()] = true;
+            } else {
+                $this->collectComponent($item);
             }
         }
     }
@@ -237,7 +285,7 @@ final class PublicContentPurger implements ResetInterface
         $found = [];
         while ([] !== $components) {
             $found += $components;
-            $components = array_diff_key($this->reader->findComponentsPlacedIn($entityManager, AbstractComponent::class, array_keys($components)), $found);
+            $components = array_diff_key($this->reader->findComponentsPlacedIn($entityManager, AbstractComponent::class, array_keys($components)) + $this->componentRelations->findHeld($components), $found);
         }
 
         $this->httpCachePurger->addTags(array_values(array_filter(array_map($this->itemIri(...), $found, array_keys($found)))));
