@@ -6,6 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Breaking
 - A new or changed route path cannot contain `%` (a 422 on `path`, like whitespace, `?` and `#`); a stored path stays valid until it is changed ([#644](https://github.com/components-web-app/api-components-bundle/pull/644))
+- The Mercure subscriber cookie grants the live topic of CWA content by the same rule as every other class, whatever its `mercure` option: to callers granted its drafts, or to those the class names in the `MercureAuthorization::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY` extra property. Public updates need no grant and are unaffected ([#649](https://github.com/components-web-app/api-components-bundle/pull/649))
 
 ## [2.0.0-alpha.50](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.49...2.0.0-alpha.50) - 2026-12-08
 
