@@ -63,6 +63,17 @@ final class SecurityTest extends FunctionalTestCase
         self::assertMercureCookieAndTokenExpireIn(604800);
     }
 
+    public function test_a_username_with_an_upper_case_accented_letter_signs_in(): void
+    {
+        $client = static::createClient();
+        $password = self::generatedSecret();
+        self::createUserWithRole('Émile', $password, 'ROLE_USER');
+
+        self::login($client, 'Émile', $password);
+
+        self::assertResponseStatusCodeSame(204);
+    }
+
     #[DataProvider('identifiersWithSurroundingSpace')]
     public function test_a_login_identifier_with_surrounding_space_still_signs_in(string $identifier): void
     {

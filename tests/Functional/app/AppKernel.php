@@ -70,7 +70,7 @@ class AppKernel extends Kernel
 
     private static function usesDatabaseUrl(): bool
     {
-        return !\in_array(getenv('FUNCTIONAL_DATABASE_URL'), [false, ''], true);
+        return !in_array(getenv('FUNCTIONAL_DATABASE_URL'), [false, ''], true);
     }
 
     private static function databaseSuffix(): string

@@ -37,8 +37,12 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The username changed email no longer says the email address changed, and the verification, account enabled, welcome and password reset emails no longer assume the recipient asked for a change, registered or forgot their password ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create` reports an empty username or password and asks again instead of failing with a TypeError ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `league/flysystem` is a requirement, not a development one, because the bundle's services use it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- Changing a component's `uiComponent` or `uiClassNames` is no longer a 500 on PostgreSQL ([#641](https://github.com/components-web-app/api-components-bundle/pull/641))
+- A user whose username has an upper-case accented letter (`Émile`) can sign in and is found by username on PostgreSQL and MySQL ([#641](https://github.com/components-web-app/api-components-bundle/pull/641))
+- A `maxComponents` or collection `perPage` larger than an integer column holds is a 422 instead of a database error, and so is a `GET /_/pages?isTemplate=` value that is not a boolean (it was a 500 on PostgreSQL and matched nothing elsewhere) ([#641](https://github.com/components-web-app/api-components-bundle/pull/641))
 
 ### Tooling
+- CI runs the functional suite on PostgreSQL 16, and `FUNCTIONAL_DATABASE_URL` runs it on another database locally ([#641](https://github.com/components-web-app/api-components-bundle/pull/641))
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - The test and mutation testing instructions moved from the README to `CONTRIBUTING.md`, the README links the live documentation and has a quick start, and the unused `infection.json5.dist` is gone ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 

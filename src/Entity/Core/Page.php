@@ -42,7 +42,7 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
     parameters: [
         'search' => new QueryParameter(filter: new FreeTextQueryFilter(new OrFilter(new PartialSearchFilter())), properties: ['title', 'reference', 'uiComponent']),
         'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['createdAt', 'reference']),
-        'isTemplate' => new QueryParameter(filter: new ExactFilter(), castToNativeType: true, castFn: [BooleanQueryValue::class, 'cast']),
+        'isTemplate' => new QueryParameter(filter: new ExactFilter(), constraints: [new Assert\All([new Assert\Choice(choices: ['0', '1'])])], castToArray: true, castToNativeType: true, castFn: [BooleanQueryValue::class, 'cast']),
     ],
 )]
 class Page extends AbstractPage
