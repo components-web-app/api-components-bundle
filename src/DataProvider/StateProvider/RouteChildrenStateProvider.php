@@ -89,6 +89,7 @@ final class RouteChildrenStateProvider implements ProviderInterface
             $node->children = $this->buildChildNodesForPage($child, $em, $visited);
             $nodes[] = $node;
         }
+        usort($nodes, static fn (RouteChildrenNode $a, RouteChildrenNode $b): int => strcmp($a->path, $b->path));
 
         return $nodes;
     }

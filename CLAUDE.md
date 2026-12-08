@@ -147,8 +147,8 @@ API Platform routes are prefixed by `RoutingPrefixResourceMetadataCollectionFact
 | `GET /_/routes/{path}` | Resolve a path to a Route. A gated route is 404 for the public (#224). |
 | `GET /_/routes` | Route collection; the sitemap source. Filtered on the inherited `liveAt` (#234). `?pages[]=`/`?pageData[]=` filter by the routed page or page data (#588). |
 | `PATCH /_/routes/{id}` | Optional `cascadeChildPaths: true` rewrites descendant paths and creates redirects (#256). |
-| `GET /_/route_children/{id}` | Recursive child tree, admin-only, unfiltered by publication. |
-| `GET /_/route_redirects/{id}` | The route with its redirect chain; gated nodes pruned for non-admins. Its `@id` is the route's own `/_/routes/…` IRI. |
+| `GET /_/route_children/{id}` | Recursive child tree, admin-only, unfiltered by publication. Siblings are ordered by path, those found through an unrouted page included. |
+| `GET /_/route_redirects/{id}` | The route with its redirect chain; gated nodes pruned for non-admins. Its `@id` is the route's own `/_/routes/…` IRI. `redirectedFrom` is ordered by path at every level. |
 | `GET`/`PATCH /_/component_groups/{id}/order` | A group's order, one representation for GET, the PATCH body and the PATCH response: `{componentGroup, componentPositions: [iri, …], sortValues: {iri: int}}`. `PATCH` (`application/merge-patch+json`) writes `componentPositions` to reorder in one request (#475). |
 | `POST {component IRI}/move` | Move a component between component positions and page data component properties in one request and one flush: `{"from": {componentPosition} \| {pageData, property}, "to": {componentGroup, after?, before?} \| {pageData, property}}`; 200 with `{componentPosition, from, to}`, `componentPosition` being the moved or created position's IRI, or `null` for a property target (#526). |
 | `GET /_/resource_manifest/{id}` | Manifest by route path (`/…`) or Page/PageData UUID. |
