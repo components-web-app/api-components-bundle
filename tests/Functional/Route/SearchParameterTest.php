@@ -11,6 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Route;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -85,6 +87,58 @@ final class SearchParameterTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('totalItems', 1);
         self::assertJsonNodeSame('member[0].path', '/launch');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideFiltersADatabaseRefuses(): iterable
+    {
+        foreach (['invalid UTF-8' => '%FF', 'a NUL byte' => 'a%00b'] as $description => $value) {
+            yield 'the route search with ' . $description => ['/_/routes?search=' . $value];
+            yield 'the page search with ' . $description => ['/_/pages?search=' . $value];
+            yield 'the layout search with ' . $description => ['/_/layouts?search=' . $value];
+            yield 'the routes of a page with ' . $description => ['/_/routes?pages[]=' . $value];
+            yield 'an API Platform search filter with ' . $description => ['/dummy_resource_with_filters?reference=' . $value];
+        }
+    }
+
+    #[DataProvider('provideFiltersADatabaseRefuses')]
+    public function test_a_filter_value_a_database_refuses_is_a_400(string $url): void
+    {
+        $response = self::requestJsonLd(static::createClient(), 'GET', $url);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('The query string must be valid UTF-8 and must not contain a NUL byte.', $response->toArray(false)['detail']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideValuesADatabaseRefuses(): iterable
+    {
+        yield 'invalid UTF-8' => ['%FF'];
+        yield 'a NUL byte' => ['a%00b'];
+    }
+
+    #[DataProvider('provideValuesADatabaseRefuses')]
+    public function test_a_collection_component_given_a_filter_value_a_database_refuses_is_a_400(string $value): void
+    {
+        $collection = (new Collection())->setResourceIri('/dummy_resource_with_filters');
+        static::persistAndFlush($collection);
+        $iri = self::iriOf($collection);
+
+        self::requestJsonLd(static::createClient(), 'GET', $iri . '?reference=' . $value);
+
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    #[DataProvider('provideValuesADatabaseRefuses')]
+    public function test_a_boolean_filter_given_a_value_a_database_refuses_is_a_client_error(string $value): void
+    {
+        $response = self::requestJsonLd(static::createClient(), 'GET', '/_/pages?isTemplate=' . $value);
+
+        self::assertContains($response->getStatusCode(), [400, 422]);
     }
 
     public function test_a_filtered_collection_does_not_expose_a_draft_to_a_user_without_draft_access(): void

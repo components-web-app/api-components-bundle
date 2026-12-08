@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DenyAccessStatePro
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
@@ -65,6 +66,12 @@ class StateDecoratorServicesTest extends TestCase
             TemplatePageDataCountStateProvider::class,
             'api_platform.state_provider.read',
             -70,
+        ];
+        yield 'query string check outermost on the read, so nothing is read with a value a database refuses' => [
+            'silverback.api_components.api_platform.state_provider.query_string',
+            QueryStringStateProvider::class,
+            'api_platform.state_provider.read',
+            -80,
         ];
         yield 'user notification after the persist, outside uploadable and inside publishable' => [
             'silverback.api_components.api_platform.state_processor.user_notification',
