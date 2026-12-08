@@ -20,9 +20,12 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
+use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Symfony\Component\Security\Core\Authentication\Token\NullToken;
+use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -133,6 +136,26 @@ class RouteNormalizerTest extends TestCase
 
         self::assertNull($this->seenPage);
         self::assertNull($this->seenPageData);
+    }
+
+    public function test_a_route_redirecting_behind_route_security_is_normalized_with_the_targets_page_only_for_an_admin(): void
+    {
+        $page = new Page();
+        $route = $this->route('/old')->setRedirect($this->route('/members/new')->setPage($page));
+
+        $this->normalize($route);
+        self::assertNull($this->seenPage);
+
+        $this->normalize($route, admin: true);
+        self::assertSame($page, $this->seenPage);
+    }
+
+    public function test_a_route_behind_route_security_is_pruned_from_the_redirect_tree_for_an_anonymous_caller(): void
+    {
+        $target = $this->route('/target');
+        $this->route('/members/old')->setRedirect($target);
+
+        self::assertSame(['redirectedFrom' => []], $this->normalize($target, normalized: ['redirectedFrom' => [['path' => '/members/old']]]));
     }
 
     public function test_a_route_redirecting_to_a_gated_target_is_normalized_with_the_targets_page_and_page_data_for_an_admin(): void
@@ -271,7 +294,12 @@ class RouteNormalizerTest extends TestCase
     private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x']): array
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
-        $accessChecker->method('isGranted')->willReturn($admin);
+        $voter = new RouteVoter([['route' => '/members*', 'security' => 'member']], $accessChecker, publicationPermission: "is_granted('ROLE_ADMIN')");
+        $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression, array $variables = []): bool => match ($expression) {
+            "is_granted('read_route', object)" => VoterInterface::ACCESS_GRANTED === $voter->vote(new NullToken(), $variables['object'], [RouteVoter::READ_ROUTE]),
+            "is_granted('ROLE_ADMIN')" => $admin,
+            default => false,
+        });
         $inner = $this->createStub(NormalizerInterface::class);
         $inner->method('normalize')->willReturnCallback(function (Route $object) use ($normalized): array {
             $this->seenPage = $object->getPage();

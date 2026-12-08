@@ -44,6 +44,11 @@ class PublicContentTest extends TestCase
             ['top', 'child'],
             ['/child'],
         ];
+        yield 'page data whose own route is behind route security is hidden, though its child reaches its parent and template' => [
+            ['section' => [], 'template' => [], 'data' => ['class' => PageData::class, 'parent' => 'section', 'template' => 'template', 'routePath' => '/data', 'routeIsLive' => true, 'routeIsRestricted' => true], 'child' => ['parent' => 'data', 'routePath' => '/child', 'routeIsLive' => true]],
+            ['section', 'template', 'child'],
+            ['/child'],
+        ];
         yield 'reachable page data reaches its template, but not the template\'s parent' => [
             ['section' => [], 'template' => ['parent' => 'section'], 'data' => ['class' => PageData::class, 'template' => 'template', 'routePath' => '/data', 'routeIsLive' => true]],
             ['template', 'data'],

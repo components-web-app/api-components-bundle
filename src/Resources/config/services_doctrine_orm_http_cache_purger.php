@@ -89,6 +89,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.http_cache.public_content_reader'),
             new Reference('api_platform.iri_converter'),
             new Reference('api_platform.resource_class_resolver'),
+            new Reference('silverback.api_components.helper.component_relations'),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(PublicContentPurger::class, 'silverback.api_components.http_cache.public_content_purger');

@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
@@ -484,7 +485,7 @@ class ConfigurationTest extends TestCase
     public function test_routes_manifests_positions_and_pages_are_personalised_for_an_authenticated_caller_by_default(): void
     {
         self::assertSame(
-            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class],
+            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class],
             $this->process(self::minimalConfig())['http_cache']['personalised_resource_classes']
         );
     }
@@ -494,7 +495,7 @@ class ConfigurationTest extends TestCase
      */
     public static function additiveHttpCacheLists(): iterable
     {
-        yield 'personalised resource classes' => ['personalised_resource_classes', [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class]];
+        yield 'personalised resource classes' => ['personalised_resource_classes', [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class]];
         yield 'scheduled expiry resource classes' => ['scheduled_expiry_resource_classes', [Route::class, RoutableInterface::class, ResourceManifest::class]];
         yield 'purge rendered html classes' => ['purge_rendered_html_classes', [SiteConfigParameter::class]];
     }

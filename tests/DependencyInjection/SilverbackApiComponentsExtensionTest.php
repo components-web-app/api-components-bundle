@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsEx
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
@@ -559,7 +560,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
 
         self::assertSame(
-            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class],
+            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class],
             $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses')
         );
 
@@ -614,7 +615,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('default', $container->getParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
-        self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));
+        self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));
         self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
         self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses'));
     }

@@ -31,6 +31,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PropagateUpdatesListener;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
@@ -223,6 +224,7 @@ class PropagateUpdatesListenerTest extends TestCase
             new PublicContentReader($this->createStub(ResourceAccessCheckerInterface::class), new TokenStorage()),
             $this->createStub(IriConverterInterface::class),
             $this->createStub(ResourceClassResolverInterface::class),
+            new ComponentRelations($registry, new PublishableAttributeReader($registry)),
         );
         $listener = new PropagateUpdatesListener(
             $this->createStub(IriConverterInterface::class),

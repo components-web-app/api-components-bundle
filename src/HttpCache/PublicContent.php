@@ -11,6 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\HttpCache;
 
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
+
 /**
  * @phpstan-type PageRow array{class: class-string, parent: ?string, template: ?string, layout: ?string, routePath: ?string, routeIsLive: bool, routeIsRestricted: bool, isReachableWithoutRoute: bool}
  *
@@ -49,7 +51,9 @@ final class PublicContent
                 continue;
             }
             foreach ($this->withAncestors($id) as $reachedId) {
-                $this->addPage($reachedId);
+                if (Page::class === $rows[$reachedId]['class'] || null === $rows[$reachedId]['routePath'] || isset($this->routePaths[$reachedId])) {
+                    $this->addPage($reachedId);
+                }
                 $this->addPage($rows[$reachedId]['template']);
             }
         }

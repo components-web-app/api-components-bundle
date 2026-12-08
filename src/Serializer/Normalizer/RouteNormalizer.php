@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
+use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ManifestDepthGroupTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
@@ -72,7 +73,7 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
                 ->findResourceMetadata($object)
                 ->setEffectiveLiveAt($this->routeLiveResolver->resolveEffectiveLiveAt($object)?->format(\DateTimeInterface::ATOM));
         }
-        $propagateTarget = $isRedirect && ($mayReadUnpublished || $this->routeLiveResolver->isLive($finalRoute));
+        $propagateTarget = $isRedirect && ($mayReadUnpublished || $this->mayRead($finalRoute));
 
         $isManifest = $context[CwaTagCollector::MANIFEST_CONTEXT_KEY] ?? false;
         if ($isManifest && $isRedirect && !$propagateTarget && isset($context['resources']) && $this->iriConverter) {
@@ -105,10 +106,10 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         }
 
         if (!$mayReadUnpublished && \is_array($normalized) && \array_key_exists('redirectedFrom', $normalized)) {
-            $nonLivePaths = [];
+            $unreadablePaths = [];
             $visited = [];
-            $this->collectNonLivePaths($object, $nonLivePaths, $visited);
-            $normalized = $this->pruneRedirectedFrom($normalized, $nonLivePaths);
+            $this->collectUnreadablePaths($object, $unreadablePaths, $visited);
+            $normalized = $this->pruneRedirectedFrom($normalized, $unreadablePaths);
         }
 
         return $normalized;
@@ -129,11 +130,16 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         return $this->resourceAccessChecker->isGranted(Route::class, $this->publicationPermission);
     }
 
+    private function mayRead(Route $route): bool
+    {
+        return $this->resourceAccessChecker->isGranted(Route::class, \sprintf("is_granted('%s', object)", RouteVoter::READ_ROUTE), ['object' => $route]);
+    }
+
     /**
      * @param array<string, true> $paths
      * @param array<string, true> $visited
      */
-    private function collectNonLivePaths(Route $route, array &$paths, array &$visited): void
+    private function collectUnreadablePaths(Route $route, array &$paths, array &$visited): void
     {
         foreach ($route->getRedirectedFrom() as $redirectedFrom) {
             $id = $redirectedFrom->getId()?->toString();
@@ -143,17 +149,17 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
                 }
                 $visited[$id] = true;
             }
-            if (!$this->routeLiveResolver->isLive($redirectedFrom)) {
+            if (!$this->mayRead($redirectedFrom)) {
                 $paths[$redirectedFrom->getPath()] = true;
             }
-            $this->collectNonLivePaths($redirectedFrom, $paths, $visited);
+            $this->collectUnreadablePaths($redirectedFrom, $paths, $visited);
         }
     }
 
     /**
-     * @param array<string, true> $nonLivePaths
+     * @param array<string, true> $unreadablePaths
      */
-    private function pruneRedirectedFrom(array $node, array $nonLivePaths): array
+    private function pruneRedirectedFrom(array $node, array $unreadablePaths): array
     {
         if (!isset($node['redirectedFrom']) || !\is_array($node['redirectedFrom'])) {
             return $node;
@@ -165,10 +171,10 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
                 $kept[] = $child;
                 continue;
             }
-            if (isset($child['path']) && isset($nonLivePaths[$child['path']])) {
+            if (isset($child['path']) && isset($unreadablePaths[$child['path']])) {
                 continue;
             }
-            $kept[] = $this->pruneRedirectedFrom($child, $nonLivePaths);
+            $kept[] = $this->pruneRedirectedFrom($child, $unreadablePaths);
         }
         $node['redirectedFrom'] = $kept;
 
