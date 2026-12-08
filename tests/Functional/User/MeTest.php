@@ -29,7 +29,7 @@ final class MeTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertJsonMatchesSchemaFile('user.schema.json');
         self::assertJsonNodeSame('@id', $userIri);
-        self::assertSubscribeTopicsGrantOnlyLiveComponentGroups();
+        self::assertSubscribeTopicsGrantOnlyTheLiveTopicNamedForUsers();
         self::assertResponseHeaderSame('cache-control', 'max-age=0, private');
     }
 
@@ -45,7 +45,7 @@ final class MeTest extends FunctionalTestCase
         self::assertJsonNodeSame('@id', $userIri);
         self::assertJsonNodeSame('@type', 'User');
         self::assertJsonNodeSame('@context', '/contexts/User');
-        self::assertSubscribeTopicsGrantOnlyLiveComponentGroups();
+        self::assertSubscribeTopicsGrantOnlyTheLiveTopicNamedForUsers();
         self::assertResponseHeaderSame('cache-control', 'max-age=0, private');
     }
 
@@ -87,12 +87,14 @@ final class MeTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
-    private static function assertSubscribeTopicsGrantOnlyLiveComponentGroups(): void
+    private static function assertSubscribeTopicsGrantOnlyTheLiveTopicNamedForUsers(): void
     {
         $topics = self::jsonNode('_metadata.mercureSubscribeTopics');
         $granted = static fn (string $topic): bool => array_any($topics, static fn (string $pattern): bool => new GrantedUrlPattern($pattern)->matches($topic));
 
-        self::assertTrue($granted('http://example.com/_/component_groups/1'));
+        self::assertTrue($granted('http://example.com/dummy_uploadables/1'));
+        self::assertFalse($granted('http://example.com/dummy_uploadables/1?draft=1'));
+        self::assertFalse($granted('http://example.com/_/component_groups/1'));
         self::assertFalse($granted('http://example.com/_/component_groups/1?draft=1'));
     }
 }

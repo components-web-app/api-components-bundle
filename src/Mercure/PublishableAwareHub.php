@@ -76,9 +76,10 @@ class PublishableAwareHub implements RemoteHubInterface
             return $this->decorated->publish($update);
         }
 
-        $this->collectorData?->recordMercurePrivateUpgrade($update->getTopics(), $resourceClass);
+        $topics = DraftTopic::with($update->getTopics());
+        $this->collectorData?->recordMercurePrivateUpgrade($topics, $resourceClass);
 
-        return $this->decorated->publish(new Update(topics: $update->getTopics(), data: $update->getData(), private: true, id: $update->getId(), type: $update->getType(), retry: $update->getRetry()));
+        return $this->decorated->publish(new Update(topics: $topics, data: $update->getData(), private: true, id: $update->getId(), type: $update->getType(), retry: $update->getRetry()));
     }
 
     private function findHiddenPublishableClass(string $iri): ?string
@@ -86,7 +87,7 @@ class PublishableAwareHub implements RemoteHubInterface
         $attributeReader = $this->publishableStatusChecker->getAttributeReader();
 
         try {
-            $resource = $this->iriConverter->getResourceFromIri($iri);
+            $resource = $this->iriConverter->getResourceFromIri($iri, ['filters' => ['published' => true]]);
         } catch (InvalidArgumentException) {
             $resourceClass = $this->findResourceClass($iri);
 

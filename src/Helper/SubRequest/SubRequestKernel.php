@@ -20,6 +20,8 @@ final class SubRequestKernel
 {
     public const string STOPWATCH_EVENT = 'cwa.sub_request';
 
+    private const string FORWARDED_PREFIX_HEADER = 'X-Forwarded-Prefix';
+
     public function __construct(
         private readonly HttpKernelInterface $httpKernel,
         private readonly ?Stopwatch $stopwatch = null,
@@ -28,12 +30,30 @@ final class SubRequestKernel
 
     public function handle(Request $request): Response
     {
+        $this->removeForwardedPrefix($request);
         $this->stopwatch?->start(self::STOPWATCH_EVENT, 'section');
 
         try {
             return $this->httpKernel->handle($request, HttpKernelInterface::SUB_REQUEST, false);
         } finally {
             $this->restoreCallerSection($request);
+        }
+    }
+
+    private function removeForwardedPrefix(Request $request): void
+    {
+        if (!$request->headers->has(self::FORWARDED_PREFIX_HEADER)) {
+            return;
+        }
+
+        $direct = $request->duplicate();
+        $direct->headers->remove(self::FORWARDED_PREFIX_HEADER);
+        $baseUrl = $request->duplicate()->getBaseUrl();
+        $prefix = substr($baseUrl, 0, \strlen($baseUrl) - \strlen($direct->getBaseUrl()));
+        $uri = (string) $request->server->get('REQUEST_URI');
+
+        if ('' !== $prefix && str_starts_with($uri, $prefix . '/')) {
+            $request->server->set('REQUEST_URI', substr($uri, \strlen($prefix)));
         }
     }
 

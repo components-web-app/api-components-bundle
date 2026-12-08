@@ -36,6 +36,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
 class MercureAuthorization
 {
     public const string PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY = 'mercure_private_updates_security';
+    public const string LIVE_TOPIC_SECURITY_EXTRA_PROPERTY = 'mercure_live_topic_security';
 
     private const string SYMFONY_FORMAT_SUFFIX = '.{_format}';
     private const string URI_TEMPLATE_FORMAT_SUFFIX = '{._format}';
@@ -138,7 +139,7 @@ class MercureAuthorization
             $path = $this->getOperationUrlPattern($operation);
             if ($this->isPrivateUpdatesGranted($operation)) {
                 $draftPaths[] = $path;
-            } else {
+            } elseif ($this->isLiveTopicGranted($operation)) {
                 $livePaths[] = $path;
             }
         }
@@ -210,7 +211,23 @@ class MercureAuthorization
             return $this->publishableStatusChecker->isGranted($resourceClass);
         }
 
-        $security = $operation->getExtraProperties()[self::PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY] ?? null;
+        return $this->isExtraPropertySecurityGranted($operation, self::PRIVATE_UPDATES_SECURITY_EXTRA_PROPERTY);
+    }
+
+    private function isLiveTopicGranted(HttpOperation $operation): bool
+    {
+        if (isset($operation->getExtraProperties()[self::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY])) {
+            return $this->isExtraPropertySecurityGranted($operation, self::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY);
+        }
+
+        $mercure = $operation->getMercure();
+
+        return $this->isCmsResource((string) $operation->getClass()) && (\is_string($mercure) || (\is_array($mercure) && ($mercure['private'] ?? false)));
+    }
+
+    private function isExtraPropertySecurityGranted(HttpOperation $operation, string $extraProperty): bool
+    {
+        $security = $operation->getExtraProperties()[$extraProperty] ?? null;
         if (!\is_string($security) || preg_match('/\b(?:object|subject)\b/', $security)) {
             return false;
         }

@@ -135,7 +135,7 @@ final class SecurityTest extends FunctionalTestCase
         self::login($client, 'user', $password);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsTopic('http://example.com/_/component_groups/1');
+        self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/component_groups/1');
         self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/component_groups/1?draft=1');
     }
 

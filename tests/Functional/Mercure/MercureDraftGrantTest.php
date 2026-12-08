@@ -36,6 +36,7 @@ final class MercureDraftGrantTest extends FunctionalTestCase
         'user' => '/users/1',
         'application resource' => '/dummy_timestampeds/1',
         'application resource naming ROLE_ADMIN' => '/dummy_secured_mercure_resources/1',
+        'application resource whose live topic names ROLE_USER' => '/dummy_uploadables/1',
     ];
 
     /**
@@ -58,6 +59,28 @@ final class MercureDraftGrantTest extends FunctionalTestCase
     public function test_the_draft_topic_is_granted_for_content_and_for_a_resource_that_names_its_own_security(?string $role, array $expected): void
     {
         self::assertSame($expected, self::grantedDrafts($role, []));
+    }
+
+    /**
+     * @return iterable<string, array{?string, list<string>}>
+     */
+    public static function callersOfLiveTopics(): iterable
+    {
+        yield 'anonymous' => [null, []];
+        yield 'a user' => ['ROLE_USER', ['application resource whose live topic names ROLE_USER']];
+        yield 'a CMS admin' => ['ROLE_CMS_ADMIN', ['component', 'layout', 'site config', 'application resource whose live topic names ROLE_USER']];
+        yield 'a user admin' => ['ROLE_USER_ADMIN', ['application resource whose live topic names ROLE_USER']];
+        yield 'an admin' => ['ROLE_ADMIN', ['component', 'layout', 'site config', 'application resource naming ROLE_ADMIN', 'application resource whose live topic names ROLE_USER']];
+        yield 'a super admin' => ['ROLE_SUPER_ADMIN', ['component', 'layout', 'site config', 'application resource naming ROLE_ADMIN', 'application resource whose live topic names ROLE_USER']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('callersOfLiveTopics')]
+    public function test_the_live_topic_is_granted_with_the_draft_topic_or_for_a_resource_that_names_its_security(?string $role, array $expected): void
+    {
+        self::assertSame($expected, self::grantedTopics($role, [], ''));
     }
 
     /**
@@ -88,6 +111,16 @@ final class MercureDraftGrantTest extends FunctionalTestCase
      */
     private static function grantedDrafts(?string $role, array $userExtraProperties): array
     {
+        return self::grantedTopics($role, $userExtraProperties, '?draft=1');
+    }
+
+    /**
+     * @param array<string, mixed> $userExtraProperties
+     *
+     * @return list<string>
+     */
+    private static function grantedTopics(?string $role, array $userExtraProperties, string $query): array
+    {
         static::bootKernel();
         $container = static::getContainer();
         if (null !== $role) {
@@ -112,7 +145,7 @@ final class MercureDraftGrantTest extends FunctionalTestCase
 
         return array_keys(array_filter(
             self::PATHS,
-            static fn (string $path): bool => array_any($patterns, static fn (GrantedUrlPattern $pattern): bool => $pattern->matches('http://example.com' . $path . '?draft=1')),
+            static fn (string $path): bool => array_any($patterns, static fn (GrantedUrlPattern $pattern): bool => $pattern->matches('http://example.com' . $path . $query)),
         ));
     }
 
