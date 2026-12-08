@@ -14,6 +14,14 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Fixed
 - A user is looked up by username first, then by email address ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
 
+### Changed
+- Siblings in `GET /_/route_children/{id}` and `redirectedFrom` on a route are ordered by path ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
+
+### Fixed
+- A query string that is not valid UTF-8 or holds a NUL byte is a 400 on every database, instead of a 500 on PostgreSQL ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
+- Emptying a to-many association with Doctrine's `clear()` purges the components it held from the HTTP cache ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
+- A page behind `route_security` that routeless page data makes readable as its template is listed in `GET /_/pages` ([#647](https://github.com/components-web-app/api-components-bundle/pull/647))
+
 ## [2.0.0-alpha.50](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.49...2.0.0-alpha.50) - 2026-12-08
 
 ### Breaking

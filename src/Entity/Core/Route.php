@@ -79,7 +79,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Put(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
 #[Patch(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
 #[Get(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
-#[Get(uriTemplate: '/route_redirects/{id}{._format}', name: Route::REDIRECTS_OPERATION_NAME, requirements: Route::API_REQUIREMENTS, order: ['createdAt' => 'DESC'], normalizationContext: ['groups' => ['Route:redirect:read']], security: Route::API_SECURITY)]
+#[Get(uriTemplate: '/route_redirects/{id}{._format}', name: Route::REDIRECTS_OPERATION_NAME, requirements: Route::API_REQUIREMENTS, normalizationContext: ['groups' => ['Route:redirect:read']], security: Route::API_SECURITY)]
 #[Get(uriTemplate: '/route_children/{id}{._format}', requirements: Route::API_REQUIREMENTS, provider: RouteChildrenStateProvider::class, security: "is_granted('ROLE_CMS_ADMIN')")]
 #[Silverback\Timestamped]
 class Route
@@ -114,6 +114,7 @@ class Route
     private ?Route $redirect = null;
 
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'redirect', cascade: ['remove'])]
+    #[ORM\OrderBy(['path' => 'ASC'])]
     #[Groups(['Route:redirect:read'])]
     private Collection $redirectedFrom;
 

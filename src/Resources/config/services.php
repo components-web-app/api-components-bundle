@@ -85,6 +85,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvide
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PageDataMetadataStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceManifestStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteChildrenStateProvider;
@@ -746,6 +747,13 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(TemplatePageDataCountStateProvider::class, 'silverback.api_components.api_platform.state_provider.template_page_data_count');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_provider.query_string')
+        ->class(QueryStringStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -80)
+        ->args([new Reference('silverback.api_components.api_platform.state_provider.query_string.inner')]);
+    $services->alias(QueryStringStateProvider::class, 'silverback.api_components.api_platform.state_provider.query_string');
 
     $services
         ->set('silverback.api_components.command.prefix_page_ui_components')

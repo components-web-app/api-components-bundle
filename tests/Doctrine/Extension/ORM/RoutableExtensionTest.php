@@ -96,6 +96,20 @@ class RoutableExtensionTest extends TestCase
         self::assertSame(['/data'], $this->listed(PageData::class, []));
     }
 
+    public function test_a_restricted_template_of_routeless_page_data_is_listed_when_its_item_is_readable(): void
+    {
+        $readable = $this->page('/members/readable');
+        $this->pageData(null, template: $readable);
+        $this->pageData(null, template: $this->page('/members/unreadable'));
+        $ofRoutedPageData = $this->page('/members/of-routed-page-data');
+        $this->pageData('/members/data', template: $ofRoutedPageData);
+        $this->page('/open');
+        $this->entityManager->flush();
+
+        self::assertSame(['/members/readable', '/open'], $this->listed(Page::class, [], readablePages: [$readable, $ofRoutedPageData]));
+        self::assertSame(['/open'], $this->listed(Page::class, []));
+    }
+
     public function test_pages_that_are_each_others_parent_do_not_stop_the_list(): void
     {
         $one = $this->page('/one');
@@ -128,7 +142,7 @@ class RoutableExtensionTest extends TestCase
         return $this->persistPage($page, $path, $parent, $live);
     }
 
-    private function pageData(string $path, ?AbstractPage $parent = null, ?Page $template = null): PageData
+    private function pageData(?string $path, ?AbstractPage $parent = null, ?Page $template = null): PageData
     {
         $pageData = new PageData();
         $pageData->page = $template ?? $this->page(null);
@@ -161,13 +175,14 @@ class RoutableExtensionTest extends TestCase
     /**
      * @param class-string<AbstractPage> $class
      * @param list<string>               $grantedExpressions
+     * @param list<Page>                 $readablePages
      *
      * @return list<?string>
      */
-    private function listed(string $class, array $grantedExpressions, ?array $config = self::CONFIG, ?string $securityStr = self::ADMIN): array
+    private function listed(string $class, array $grantedExpressions, ?array $config = self::CONFIG, ?string $securityStr = self::ADMIN, array $readablePages = []): array
     {
         $queryBuilder = $this->entityManager->createQueryBuilder()->select('o')->from($class, 'o');
-        $this->extension($grantedExpressions, $config, $securityStr)->applyToCollection($queryBuilder, new QueryNameGenerator(), $class);
+        $this->extension($grantedExpressions, $config, $securityStr, $readablePages)->applyToCollection($queryBuilder, new QueryNameGenerator(), $class);
         $paths = array_map(static fn (AbstractPage $page): ?string => $page->getRoute()?->getPath(), $queryBuilder->getQuery()->getResult());
         sort($paths);
 
@@ -176,11 +191,12 @@ class RoutableExtensionTest extends TestCase
 
     /**
      * @param list<string> $grantedExpressions
+     * @param list<Page>   $readablePages
      */
-    private function extension(array $grantedExpressions, ?array $config, ?string $securityStr): RoutableExtension
+    private function extension(array $grantedExpressions, ?array $config, ?string $securityStr, array $readablePages = []): RoutableExtension
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
-        $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression): bool => \in_array($expression, $grantedExpressions, true));
+        $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression, array $variables = []): bool => "is_granted('read_routable', object)" === $expression ? \in_array($variables['object'], $readablePages, true) : \in_array($expression, $grantedExpressions, true));
 
         return new RoutableExtension($securityStr, $accessChecker, new RouteAncestorGateResolver($this->registry), $config);
     }

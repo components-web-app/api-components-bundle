@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
+use Doctrine\ORM\PersistentCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
@@ -33,6 +34,7 @@ use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyRelationHolder;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
@@ -232,6 +234,20 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         yield 'every group of a page replaced' => [static function (self $test, array $site): void {
             $site['page']->setComponentGroups([]);
         }, ['container', 'contained']];
+        yield 'the groups of a page cleared' => [static function (self $test, array $site): void {
+            $site['page']->getComponentGroups()->clear();
+        }, ['container', 'contained']];
+        yield 'the groups of a page cleared before they were loaded' => [static function (self $test, array $site): void {
+            $test->entityManager->clear();
+            $groups = $test->entityManager->find(Page::class, $site['page']->getId())->getComponentGroups();
+            \assert($groups instanceof PersistentCollection);
+            self::assertFalse($groups->isInitialized());
+            $groups->clear();
+        }, ['container', 'contained']];
+        yield 'a group taken off one page and the groups of another cleared' => [static function (self $test, array $site): void {
+            $site['page']->removeComponentGroup($site['group']);
+            $site['pageOfOther']->getComponentGroups()->clear();
+        }, ['container', 'contained', 'other']];
         yield 'a deleted group' => [static function (self $test, array $site): void {
             $test->entityManager->remove($site['group']);
         }, ['container', 'contained']];
@@ -271,6 +287,13 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         yield 'a component taken out of a to-many association' => [static function (self $test, array $site): void {
             $site['dish']->photos->removeElement($site['inDishPhotos']);
         }, ['inDishPhotos']];
+        yield 'a to-many association cleared' => [static function (self $test, array $site): void {
+            $site['dish']->photos->clear();
+        }, ['inDishPhotos']];
+        yield 'an association given a component and a to-many association cleared' => [static function (self $test, array $site): void {
+            $site['dish']->photo = $site['other'];
+            $site['dish']->photos->clear();
+        }, ['dish', 'container', 'contained', 'inDishPhotos', 'other']];
         yield 'a deleted component with associations' => [static function (self $test, array $site): void {
             $test->entityManager->remove($site['dish']);
         }, ['container', 'contained', 'inDishPhotos']];
@@ -297,12 +320,14 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         $page = $this->page();
         $container = $this->placeOn($page);
         $pageData = $this->pageData();
+        $pageOfOther = $this->page();
         $site = [
             'page' => $page,
             'group' => $page->getComponentGroups()->first(),
             'container' => $container,
             'contained' => $this->placeIn($container),
-            'other' => $this->placeOn($this->page()),
+            'other' => $this->placeOn($pageOfOther),
+            'pageOfOther' => $pageOfOther,
             'otherPage' => $this->page(),
             'dish' => $this->persist(new DummyComponentWithRelations()),
             'inDishPhotos' => $this->persist(new DummyComponent()),
@@ -322,6 +347,22 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         });
 
         self::assertEqualsCanonicalizing(array_map(fn (string $name): string => $this->iri($site[$name]), $expected), $purged);
+    }
+
+    public function test_nothing_is_read_for_a_cleared_association_that_holds_no_content(): void
+    {
+        $holder = $this->persist(new DummyRelationHolder());
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+        $holder = $this->entityManager->find(DummyRelationHolder::class, $holder->getId());
+        $users = $this->entityManager->getClassMetadata(DummyRelationHolder::class)->getFieldValue($holder, 'embeddableUsers');
+        \assert($users instanceof PersistentCollection);
+
+        self::assertSame([], $this->purgedBy(static function () use ($users): void {
+            $users->clear();
+        }));
+        self::assertNotSame([], $this->queryLogger->queries);
+        self::assertSame([], array_values(array_filter($this->queryLogger->queries, static fn (string $query): bool => str_starts_with($query, 'SELECT'))));
     }
 
     public function test_hiding_a_page_purges_what_the_associations_of_its_components_and_their_drafts_hold(): void

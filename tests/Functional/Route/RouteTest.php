@@ -12,11 +12,14 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Route;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CwaFixtureTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ManifestTrait;
 
@@ -25,6 +28,7 @@ final class RouteTest extends FunctionalTestCase
     use ApiRequestTrait;
     use AuthenticationTrait;
     use CacheTagsTrait;
+    use CwaFixtureTrait;
     use JsonTrait;
     use ManifestTrait;
     use RouteSiteTrait;
@@ -266,6 +270,52 @@ final class RouteTest extends FunctionalTestCase
         self::assertJsonNodeSame('children[0].route', '/_/routes//conference/2027/programme');
         self::assertJsonNodeSame('children[0].path', '/conference/2027/programme');
         self::assertJsonNodeCount('children[0].children', 0);
+    }
+
+    public function test_a_routes_children_are_ordered_by_path_among_those_found_through_unrouted_pages(): void
+    {
+        self::buildSite(static function (CwaFixtureBuilder $cwa): void {
+            $cwa->layout('main', 'Primary');
+            $cwa->page('template', 'Primary', 'main', isTemplate: true)->title('Template');
+            $cwa->page('parent', 'Primary', 'main', route: '/parent')->title('Parent')->nested(static function (CwaFixtureBuilder $cwa): void {
+                $cwa->page('d', 'Primary', 'main', route: '/parent/d')->title('D');
+                $cwa->page('unrouted', 'Primary', 'main')->title('Unrouted')->withoutRoute()->nested(static function (CwaFixtureBuilder $cwa): void {
+                    $cwa->page('e', 'Primary', 'main', route: '/parent/e')->title('E');
+                    $cwa->page('a', 'Primary', 'main', route: '/parent/a')->title('A');
+                });
+                $cwa->page('b', 'Primary', 'main', route: '/parent/b')->title('B')->nested(static function (CwaFixtureBuilder $cwa): void {
+                    $cwa->page('b2', 'Primary', 'main', route: '/parent/b/2')->title('B 2');
+                    $cwa->page('b1', 'Primary', 'main', route: '/parent/b/1')->title('B 1');
+                });
+                $cwa->pageData(new PageData(), 'template', route: '/parent/c');
+            });
+        });
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+
+        $children = self::requestJsonLd($client, 'GET', '/_/route_children//parent')->toArray()['children'];
+
+        self::assertSame(['/parent/a', '/parent/b', '/parent/c', '/parent/d', '/parent/e'], array_column($children, 'path'));
+        self::assertSame(['/parent/b/1', '/parent/b/2'], array_column($children[1]['children'], 'path'));
+    }
+
+    public function test_the_redirects_of_a_route_are_ordered_by_path_at_every_level(): void
+    {
+        self::buildSite(static function (CwaFixtureBuilder $cwa): void {
+            $cwa->layout('main', 'Primary');
+            $cwa->page('page', 'Primary', 'main', route: '/page', routeName: 'page')->title('Page');
+            foreach (['c', 'a', 'b'] as $name) {
+                $cwa->redirect('/' . $name, to: 'page', name: $name);
+            }
+            foreach (['a3', 'a1', 'a2'] as $name) {
+                $cwa->redirect('/' . $name, to: 'a');
+            }
+        });
+
+        $redirects = self::requestJsonLd(static::createClient(), 'GET', '/_/route_redirects//page')->toArray()['redirectedFrom'];
+
+        self::assertSame(['/a', '/b', '/c'], array_column($redirects, 'path'));
+        self::assertSame(['/a1', '/a2', '/a3'], array_column($redirects[0]['redirectedFrom'], 'path'));
     }
 
     public function test_patch_with_cascade_child_paths_updates_routed_descendants_of_a_child_page_that_has_no_route(): void

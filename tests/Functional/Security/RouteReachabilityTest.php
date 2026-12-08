@@ -237,6 +237,18 @@ final class RouteReachabilityTest extends FunctionalTestCase
             });
             $cwa->page('template', 'Primary', 'main', route: '/user-area/template', isTemplate: true)->title('Template of open page data');
             $cwa->page('other-template', 'Primary', 'main', route: '/user-area/other', isTemplate: true)->title('Template of restricted page data');
+            $cwa->page('flagged-template', 'Primary', 'main', route: '/user-area/flagged', isTemplate: true)->title('Template of flagged page data');
+            $cwa->page('held-back-template', 'Primary', 'main', route: '/user-area/held-back', isTemplate: true)->title('Template of held back page data');
+            $cwa->page('routeless-template', 'Primary', 'main', route: '/user-area/routeless', isTemplate: true)->title('Template of routeless page data');
+            $cwa->page('flagged-below-template', 'Primary', 'main', route: '/user-area/flagged-below', isTemplate: true)->title('Template of page data above a flagged page');
+            $cwa->pageData(self::newFlaggedPageData('Flagged'), 'flagged-template')->withoutRoute();
+            $cwa->pageData(self::newPageData('Routeless', null), 'routeless-template')->withoutRoute();
+            $cwa->page('restricted', 'Primary', 'main', route: '/user-area/restricted')->title('Restricted page')->nested(static function (CwaFixtureBuilder $cwa): void {
+                $cwa->pageData(self::newFlaggedPageData('Held back'), 'held-back-template')->withoutRoute();
+            });
+            $cwa->pageData(self::newPageData('Above a flagged page', null), 'flagged-below-template')->withoutRoute()->nested(static function (CwaFixtureBuilder $cwa): void {
+                $cwa->page('flagged-page', 'Primary', 'main')->title('Flagged page')->withoutRoute()->reachableWithoutRoute();
+            });
             $cwa->pageData(self::newPageData('Open', null), 'template', route: '/open');
             $cwa->pageData(self::newPageData('Restricted', null), 'other-template', route: '/user-area/data');
             $cwa->pageData(self::newPageData('Restricted parent', null), 'template', route: '/user-area/parent')->nested(static function (CwaFixtureBuilder $cwa): void {
@@ -258,7 +270,7 @@ final class RouteReachabilityTest extends FunctionalTestCase
         $listed = [...self::titles(self::requestJsonLd($client, 'GET', '/_/pages')->toArray()), ...self::titles(self::requestJsonLd($client, 'GET', '/page_data/page_data_with_components')->toArray())];
         sort($listed);
 
-        self::assertSame(['Child', 'Data child', 'Open', 'Open child', 'Template of open page data'], $readable);
+        self::assertSame(['Child', 'Data child', 'Open', 'Open child', 'Template of flagged page data', 'Template of open page data', 'Template of page data above a flagged page'], $readable);
         self::assertSame($readable, $listed);
     }
 
@@ -298,6 +310,14 @@ final class RouteReachabilityTest extends FunctionalTestCase
         $holder->setPublishedAt(new \DateTime('-1 day'));
 
         return $holder;
+    }
+
+    private static function newFlaggedPageData(string $title): PageDataWithComponent
+    {
+        $pageData = self::newPageData($title, null);
+        $pageData->isReachableWithoutRoute = true;
+
+        return $pageData;
     }
 
     private static function newPageData(string $title, ?AbstractComponent $component): PageDataWithComponent
