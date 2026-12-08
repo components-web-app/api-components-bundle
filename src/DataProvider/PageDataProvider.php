@@ -65,7 +65,7 @@ class PageDataProvider
             return null;
         }
 
-        $route = $this->routeRepository->findOneByIdOrPath($path);
+        $route = $this->routeRepository->findOneByIdOrPath(rawurldecode($path));
         if ($route && $this->security->isGranted(RouteVoter::READ_ROUTE, $route)) {
             $this->tagResponseWithRoute($route);
 

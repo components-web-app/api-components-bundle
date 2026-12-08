@@ -33,7 +33,7 @@ class IriConverter implements IriConverterInterface
         return $this->decorated->getResourceFromIri($iri, $context, $operation);
     }
 
-    private function getUserGetOperation(?Operation $operation = null): Operation
+    private function getItemGetOperation(?Operation $operation = null): Operation
     {
         $resourceIterator = $this->resourceMetadataCollectionFactory->create($operation->getClass())->getIterator();
         while ($resourceIterator->valid()) {
@@ -58,8 +58,8 @@ class IriConverter implements IriConverterInterface
 
     public function getIriFromResource($resource, int $referenceType = UrlGeneratorInterface::ABS_PATH, ?Operation $operation = null, array $context = []): ?string
     {
-        if ('_api_me' === $operation?->getName()) {
-            $checkOperation = $this->getUserGetOperation($operation);
+        if (\in_array($operation?->getName(), ['_api_me', Route::REDIRECTS_OPERATION_NAME], true)) {
+            $checkOperation = $this->getItemGetOperation($operation);
             $operation = $checkOperation;
             $context['operation'] = $checkOperation;
         }
@@ -70,6 +70,7 @@ class IriConverter implements IriConverterInterface
             return $originalIri;
         }
 
+        $path = preg_replace('/%(?=[0-9a-f]{2})/i', '%25', $path);
         $id = $resource->getId();
         if (!$id) {
             $parts = explode('/', $originalIri);

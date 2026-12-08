@@ -41,10 +41,6 @@ class ResourceManifestNormalizer implements NormalizerInterface, NormalizerAware
         $this->treeLoader->load($object->entity);
         $normalized = $this->normalizer->normalize($object->entity, $format, $context);
 
-        if (isset($normalized['@id']) && str_contains($normalized['@id'], '/resource_manifest/')) {
-            $normalized['@id'] = str_replace('/resource_manifest/', '/routes/', $normalized['@id']);
-        }
-
         return ['resource_iris' => $this->buildDepthGroups($normalized)];
     }
 

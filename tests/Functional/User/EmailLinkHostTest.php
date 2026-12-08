@@ -51,7 +51,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $client = static::createClient();
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, ['origin' => 'https://app.website.com:8443']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, ['origin' => 'https://app.website.com:8443']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('https://app.website.com:8443/reset-password/my_username/');
@@ -62,7 +62,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $client = static::createClient();
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, ['origin' => 'http://www.website.com']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, ['origin' => 'http://www.website.com']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('http://www.website.com/reset-password/my_username/');
@@ -74,7 +74,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $client = static::createClient();
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username?password_redirect=' . $redirect, null, ['referer' => 'http://www.website.com']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username?password_redirect=' . $redirect, null, ['referer' => 'http://www.website.com']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('http://www.website.com/reset-password/my_username/');
@@ -97,7 +97,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $client = static::createClient();
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username?password_redirect=/another-path/{{ username }}/{{ token }}', null, ['referer' => 'http://www.website.com']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username?password_redirect=/another-path/{{ username }}/{{ token }}', null, ['referer' => 'http://www.website.com']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('http://www.website.com/another-path/my_username/');
@@ -110,7 +110,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $user = self::createMyUsername();
         self::unverifyEmail($user, $token);
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-email/my_username', null, ['origin' => 'https://evil.example']);
+        self::requestJsonLd($client, 'POST', '/resend-verify-email/my_username', null, ['origin' => 'https://evil.example']);
 
         self::assertResponseStatusCodeSame(400);
         self::assertNoEmailSent();
@@ -124,7 +124,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $user = self::createMyUsername('user@example.com');
         self::giveNewEmailAddress($user, 'new@example.com', $token, '-1 day');
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-new-email/my_username', null, ['origin' => 'https://evil.example']);
+        self::requestJsonLd($client, 'POST', '/resend-verify-new-email/my_username', null, ['origin' => 'https://evil.example']);
 
         self::assertResponseStatusCodeSame(400);
         self::assertNoEmailSent();
@@ -157,7 +157,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         self::setEmailLinkDefaultOrigin('https://default.website.com');
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username');
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username');
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('https://default.website.com/reset-password/my_username/');
@@ -169,7 +169,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         self::setEmailLinkDefaultOrigin('https://default.website.com');
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, ['origin' => 'https://evil.example']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, ['origin' => 'https://evil.example']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('https://default.website.com/reset-password/my_username/');
@@ -181,7 +181,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         self::setEmailLinkDefaultOrigin('https://default.website.com');
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, ['origin' => 'http://www.website.com']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, ['origin' => 'http://www.website.com']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSentEmailLinkStartsWith('http://www.website.com/reset-password/my_username/');
@@ -192,7 +192,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $client = static::createClient();
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username');
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username');
 
         self::assertResponseStatusCodeSame(400);
         self::assertNoEmailSent();
@@ -219,7 +219,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $user = self::createMyUsername();
         self::givePasswordResetToken($user, $token, '-2 days');
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, ['origin' => 'https://evil.example']);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, ['origin' => 'https://evil.example']);
 
         self::assertResponseStatusCodeSame(400);
         self::assertNoEmailSent();
@@ -268,7 +268,7 @@ final class EmailLinkHostTest extends FunctionalTestCase
         $client = static::createClient();
         self::createMyUsername();
 
-        self::requestJsonLd($client, 'GET', '/password/reset/request/my_username', null, $headers);
+        self::requestJsonLd($client, 'POST', '/password/reset/request/my_username', null, $headers);
 
         self::assertResponseStatusCodeSame(400);
         self::assertNoEmailSent();

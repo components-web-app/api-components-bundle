@@ -65,7 +65,7 @@ final class CacheControlTraitTest extends FunctionalTestCase
         $manager->flush();
         self::rebootKernel();
 
-        $client->request('GET', '/password/reset/request/my_username', ['headers' => ['accept' => 'application/ld+json', 'referer' => 'http://www.website.com']]);
+        $client->request('POST', '/password/reset/request/my_username', ['headers' => ['accept' => 'application/ld+json', 'referer' => 'http://www.website.com']]);
 
         self::assertResponseStatusCodeSame(429);
         self::assertResponseHeaderIsSecondsBetween('Retry-After', 82700, 82800);

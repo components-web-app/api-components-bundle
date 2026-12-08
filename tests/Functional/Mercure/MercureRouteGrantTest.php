@@ -54,6 +54,8 @@ final class MercureRouteGrantTest extends FunctionalTestCase
             yield 'the home page ' . $description => [$routePrefix, '/'];
             yield 'a top level route ' . $description => [$routePrefix, '/blog'];
             yield 'a nested route ' . $description => [$routePrefix, '/blog/article'];
+            yield 'a route ending in /children ' . $description => [$routePrefix, '/blog/children'];
+            yield 'a route ending in /redirects ' . $description => [$routePrefix, '/blog/redirects'];
         }
     }
 

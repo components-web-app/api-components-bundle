@@ -78,9 +78,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Delete(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
 #[Put(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
 #[Patch(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
-#[Get(requirements: ['id' => "(?!.+\/(?:redirects|children)$).+"], security: Route::API_SECURITY)]
-#[Get(uriTemplate: '/routes/{id}/redirects{._format}', defaults: ['_api_item_operation_name' => 'route_redirects'], requirements: Route::API_REQUIREMENTS, order: ['createdAt' => 'DESC'], normalizationContext: ['groups' => ['Route:redirect:read']], security: Route::API_SECURITY)]
-#[Get(uriTemplate: '/routes/{id}/children{._format}', requirements: Route::API_REQUIREMENTS, provider: RouteChildrenStateProvider::class, security: "is_granted('ROLE_CMS_ADMIN')")]
+#[Get(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
+#[Get(uriTemplate: '/route_redirects/{id}{._format}', name: Route::REDIRECTS_OPERATION_NAME, requirements: Route::API_REQUIREMENTS, order: ['createdAt' => 'DESC'], normalizationContext: ['groups' => ['Route:redirect:read']], security: Route::API_SECURITY)]
+#[Get(uriTemplate: '/route_children/{id}{._format}', requirements: Route::API_REQUIREMENTS, provider: RouteChildrenStateProvider::class, security: "is_granted('ROLE_CMS_ADMIN')")]
 #[Silverback\Timestamped]
 class Route
 {
@@ -88,6 +88,7 @@ class Route
     use TimestampedTrait;
 
     public const int MAX_ROUTABLE_FILTER_VALUES = 100;
+    public const string REDIRECTS_OPERATION_NAME = '_api_route_redirects';
     public const string EMBEDDED_WRITE_GROUP = 'Route:embedded:write';
 
     private const array API_REQUIREMENTS = ['id' => '(.+)'];

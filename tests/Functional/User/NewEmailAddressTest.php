@@ -208,7 +208,7 @@ final class NewEmailAddressTest extends FunctionalTestCase
         $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', 'user@example.com');
         self::giveNewEmailAddress($user, 'new@example.com', self::generatedSecret(), '-1 day');
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-new-email/my_username', null, self::REFERER);
+        self::requestJsonLd($client, 'POST', '/resend-verify-new-email/my_username', null, self::REFERER);
 
         self::assertResponseStatusCodeSame(200);
         self::assertEmailOfTypeSent('change_email_confirmation', 'new@example.com');
@@ -218,7 +218,7 @@ final class NewEmailAddressTest extends FunctionalTestCase
     {
         $client = static::createClient();
 
-        self::requestJsonLd($client, 'GET', '/resend-verify-new-email/no_user', null, self::REFERER);
+        self::requestJsonLd($client, 'POST', '/resend-verify-new-email/no_user', null, self::REFERER);
 
         self::assertResponseStatusCodeSame(404);
         self::assertNoEmailSent();

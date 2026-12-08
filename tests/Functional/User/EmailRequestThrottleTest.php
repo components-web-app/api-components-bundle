@@ -166,6 +166,46 @@ final class EmailRequestThrottleTest extends FunctionalTestCase
         yield 'new email address confirmation' => ['/resend-verify-new-email/no_user'];
     }
 
+    #[DataProvider('emailRequests')]
+    public function test_an_anonymous_post_with_no_body_and_no_content_type_sends_the_email(string $path, string $emailType, string $recipient): void
+    {
+        $client = static::createClient();
+        $user = self::createMyUsername();
+        self::unverifyEmail($user, self::generatedSecret());
+        self::giveNewEmailAddress($user, 'new@example.com', self::generatedSecret(), '-1 day');
+
+        $client->request('POST', $path, ['headers' => ['origin' => 'http://www.website.com', 'content-type' => '']]);
+
+        self::assertFalse($client->getKernelBrowser()->getRequest()->headers->has('content-type'));
+        self::assertResponseStatusCodeSame(200);
+        self::assertEmailOfTypeSent($emailType, $recipient);
+    }
+
+    #[DataProvider('emailRequests')]
+    public function test_a_get_is_not_allowed_and_sends_nothing(string $path, string $emailType, string $recipient): void
+    {
+        $client = static::createClient();
+        $user = self::createMyUsername();
+        self::unverifyEmail($user, self::generatedSecret());
+        self::giveNewEmailAddress($user, 'new@example.com', self::generatedSecret(), '-1 day');
+
+        self::requestJsonLd($client, 'GET', $path, null, ['referer' => 'http://www.website.com']);
+
+        self::assertResponseStatusCodeSame(405);
+        self::assertResponseHeaderSame('allow', 'POST');
+        self::assertNoEmailSent();
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function emailRequests(): iterable
+    {
+        yield 'password reset' => ['/password/reset/request/my_username', 'password_reset', 'user@example.com'];
+        yield 'email verification' => ['/resend-verify-email/my_username', 'verify_email', 'user@example.com'];
+        yield 'new email address confirmation' => ['/resend-verify-new-email/my_username', 'change_email_confirmation', 'new@example.com'];
+    }
+
     private static function createMyUsername(string $emailAddress = 'user@example.com'): User
     {
         return self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', $emailAddress);
@@ -173,7 +213,7 @@ final class EmailRequestThrottleTest extends FunctionalTestCase
 
     private static function requestEmail(Client $client, string $path): void
     {
-        self::requestJsonLd($client, 'GET', $path, null, ['referer' => 'http://www.website.com']);
+        self::requestJsonLd($client, 'POST', $path, null, ['referer' => 'http://www.website.com']);
     }
 
     private static function assertCacheControlContainsPrivate(): void

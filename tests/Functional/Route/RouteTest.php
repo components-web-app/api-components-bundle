@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Route;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -230,7 +231,7 @@ final class RouteTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $site = self::createPageDataNestedWithinRoute('/conference/programme', '/conference');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['parentRoute']) . '/children');
+        self::requestJsonLd($client, 'GET', self::routeChildrenUrl($site['parentRoute']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('children', 1);
@@ -245,7 +246,7 @@ final class RouteTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $site = self::createPageDataNestedWithinRoute('/conference/programme', '/conference');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['route']) . '/children');
+        self::requestJsonLd($client, 'GET', self::routeChildrenUrl($site['route']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('children', 0);
@@ -257,7 +258,7 @@ final class RouteTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $site = self::createPageDataNestedWithinAnUnroutedPageWithinRoute('/conference/2027/programme', '/conference');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['grandparentRoute']) . '/children');
+        self::requestJsonLd($client, 'GET', self::routeChildrenUrl($site['grandparentRoute']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('children', 1);
@@ -347,7 +348,7 @@ final class RouteTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $route = self::createRoutedPageAndUnroutedPageWhichAreEachOthersParent('/cycle');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($route) . '/children');
+        self::requestJsonLd($client, 'GET', self::routeChildrenUrl($route));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('children', 0);
@@ -383,7 +384,7 @@ final class RouteTest extends FunctionalTestCase
         $client = static::createClient();
         $site = self::createPageDataNestedWithinRoute('/conference/programme', '/conference');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['parentRoute']) . '/children');
+        self::requestJsonLd($client, 'GET', self::routeChildrenUrl($site['parentRoute']));
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -394,10 +395,10 @@ final class RouteTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $site = self::createRouteRedirectingThroughAMiddleRouteTo('/redirect1', '/final-page');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['final']) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['final']));
 
         self::assertResponseStatusCodeSame(200);
-        self::assertJsonNodeExists('@id');
+        self::assertJsonNodeSame('@id', '/_/routes//final-page');
         self::assertJsonNodeSame('path', '/final-page');
         self::assertJsonNodeExists('redirectedFrom[0]');
         self::assertJsonNodeExists('redirectedFrom[0].redirectedFrom');
@@ -585,5 +586,197 @@ final class RouteTest extends FunctionalTestCase
         foreach ($iris as $iri) {
             self::assertCacheTagPurged($iri);
         }
+    }
+
+    #[DataProvider('childrenAndRedirectsIds')]
+    public function test_the_children_and_the_redirects_of_a_route_are_found_by_its_path_or_its_uuid(string $routePrefix, string $path, bool $byUuid): void
+    {
+        static::bootKernel(['routePrefix' => $routePrefix]);
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $site = self::createPageDataNestedWithinRoute('/nested/child', $path);
+        $id = $byUuid ? $site['parentRoute']->getId()->toString() : $path;
+
+        self::requestJsonLd($client, 'GET', $routePrefix . '/_/route_children/' . $id);
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('children[0].route', $routePrefix . '/_/routes//nested/child');
+
+        self::requestJsonLd($client, 'GET', $routePrefix . '/_/route_redirects/' . $id);
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('@id', $routePrefix . '/_/routes/' . $path);
+        self::assertJsonNodeSame('@type', 'Route');
+        self::assertJsonNodeCount('redirectedFrom', 0);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function childrenAndRedirectsIds(): iterable
+    {
+        foreach (['' => 'with no import prefix', '/_api' => 'under /_api'] as $routePrefix => $description) {
+            yield 'the home page ' . $description => [$routePrefix, '/', false];
+            yield 'a path ' . $description => [$routePrefix, '/contact', false];
+            yield 'a uuid ' . $description => [$routePrefix, '/contact', true];
+            yield 'a path ending in /redirects ' . $description => [$routePrefix, '/services/redirects', false];
+            yield 'a path ending in /children ' . $description => [$routePrefix, '/services/children', false];
+        }
+    }
+
+    public function test_the_redirects_response_is_tagged_with_the_iris_of_its_routes_and_not_with_its_own_url(): void
+    {
+        $client = static::createClient();
+        $site = self::createRouteRedirectingThroughAMiddleRouteTo('/redirect1', '/final-page');
+
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['final']));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertEqualsCanonicalizing([
+            '/_/routes//final-page',
+            '/_/routes//redirect1',
+            self::iriOf($site['middle']),
+            self::iriOf($site['page']),
+        ], self::responseCacheTags());
+    }
+
+    #[DataProvider('pathsNamedLikeAnEndpoint')]
+    public function test_a_live_route_whose_path_is_named_like_an_endpoint_is_read_anonymously_with_its_manifest(string $routePrefix, string $path): void
+    {
+        static::bootKernel(['routePrefix' => $routePrefix]);
+        $client = static::createClient();
+        $iri = self::iriOf(self::createRouteWithPage($path));
+        self::assertSame($routePrefix . '/_/routes/' . $path, $iri);
+
+        self::requestJsonLd($client, 'GET', $iri);
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('@id', $iri);
+        self::assertJsonNodeSame('path', $path);
+        self::assertResponseHasCacheTag($iri);
+
+        self::requestJsonLd($client, 'GET', $routePrefix . '/_/resource_manifest/' . $path);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($iri, self::manifestRootIriAtDepth(0));
+        self::assertEveryManifestIriResolves();
+    }
+
+    #[DataProvider('pathsNamedLikeAnEndpoint')]
+    public function test_a_draft_route_whose_path_is_named_like_an_endpoint_is_not_found_anonymously_and_read_by_an_admin(string $routePrefix, string $path): void
+    {
+        static::bootKernel(['routePrefix' => $routePrefix]);
+        $client = static::createClient();
+        $route = self::createRouteWithPage($path);
+        self::setRouteLiveAt($path, null);
+
+        foreach ([self::iriOf($route), self::routeRedirectsUrl($route), $routePrefix . '/_/resource_manifest/' . $path] as $url) {
+            self::requestJsonLd($client, 'GET', $url);
+            self::assertResponseStatusCodeSame(404, $url);
+        }
+
+        self::loginAsAdmin($client);
+        self::requestJsonLd($client, 'GET', self::iriOf($route));
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('path', $path);
+    }
+
+    #[DataProvider('pathsNamedLikeAnEndpoint')]
+    public function test_a_route_whose_path_is_named_like_an_endpoint_can_be_a_redirect_and_the_target_of_one(string $routePrefix, string $path): void
+    {
+        static::bootKernel(['routePrefix' => $routePrefix]);
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $targetIri = self::iriOf(self::createRouteWithPage('/target'));
+
+        self::requestJsonLd($client, 'POST', $routePrefix . '/_/routes', ['path' => $path, 'name' => 'endpoint-like', 'redirect' => $targetIri]);
+        self::assertResponseStatusCodeSame(201);
+        $redirectIri = self::jsonNode('@id');
+        self::assertSame($routePrefix . '/_/routes/' . $path, $redirectIri);
+
+        self::requestJsonLd($client, 'POST', $routePrefix . '/_/routes', ['path' => '/from', 'name' => 'from', 'redirect' => $redirectIri]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertRouteRedirectsTo('/from', $path);
+
+        $client->getKernelBrowser()->getCookieJar()->clear();
+        foreach ([$redirectIri, $routePrefix . '/_/routes//from'] as $iri) {
+            self::requestJsonLd($client, 'GET', $iri);
+            self::assertResponseStatusCodeSame(200);
+            self::assertJsonNodeSame('redirectPath', '/target');
+        }
+    }
+
+    #[DataProvider('pathsNamedLikeAnEndpoint')]
+    public function test_a_route_whose_path_is_named_like_an_endpoint_is_patched_and_deleted_by_its_iri(string $routePrefix, string $path): void
+    {
+        static::bootKernel(['routePrefix' => $routePrefix]);
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $iri = self::iriOf(self::createRouteWithPage($path));
+
+        self::requestJsonLd($client, 'PATCH', $iri, ['name' => 'renamed']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('@id', $iri);
+        self::assertCacheTagPurged($iri);
+        self::assertRouteNamed($path, 'renamed');
+
+        self::requestJsonLd($client, 'DELETE', $iri);
+        self::assertResponseStatusCodeSame(204);
+        self::assertCacheTagPurged($iri);
+        self::assertRouteCount(0);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function pathsNamedLikeAnEndpoint(): iterable
+    {
+        foreach (['' => 'with no import prefix', '/_api' => 'under /_api'] as $routePrefix => $description) {
+            foreach (['/services/children', '/services/redirects', '/children', '/redirects', '/route_children/x', '/route_redirects/x', '/services/resource_manifest/x'] as $path) {
+                yield $path . ' ' . $description => [$routePrefix, $path];
+            }
+        }
+    }
+
+    #[DataProvider('pathsWithPercentSigns')]
+    public function test_the_iri_of_a_route_whose_path_holds_a_percent_sign_resolves_to_that_route(string $path, string $iri): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        self::assertSame($iri, self::iriOf(self::createRouteWithPage($path)));
+
+        self::requestJsonLd($client, 'GET', $iri);
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('@id', $iri);
+        self::assertJsonNodeSame('path', $path);
+
+        self::requestJsonLd($client, 'POST', '/_/routes', ['path' => '/from', 'name' => 'from', 'redirect' => $iri]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertRouteRedirectsTo('/from', $path);
+
+        self::requestJsonLd($client, 'PATCH', $iri, ['name' => 'renamed']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertCacheTagPurged($iri);
+    }
+
+    #[DataProvider('pathsWithPercentSigns')]
+    public function test_a_dynamic_position_resolves_with_the_path_taken_from_the_iri_of_a_route_whose_path_holds_a_percent_sign(string $path, string $iri): void
+    {
+        $client = static::createClient();
+        $site = self::createPageDataPropertyPositionWithAnAllowedComponentTypeInARestrictedGroup($path);
+
+        self::requestJsonLd($client, 'GET', self::iriOf($site['position']), null, ['path' => substr($iri, \strlen('/_/routes/'))]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('component', self::iriOf($site['component']));
+        self::assertResponseHasCacheTag($iri);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function pathsWithPercentSigns(): iterable
+    {
+        yield 'an encoded space' => ['/a%20b', '/_/routes//a%2520b'];
+        yield 'an encoded slash in lower case' => ['/a%2fb', '/_/routes//a%252fb'];
+        yield 'an encoded percent sign' => ['/a%25b', '/_/routes//a%2525b'];
+        yield 'a percent sign that encodes nothing' => ['/50%-off', '/_/routes//50%-off'];
+        yield 'a percent sign before an encoded space' => ['/50%%20off', '/_/routes//50%%2520off'];
     }
 }
