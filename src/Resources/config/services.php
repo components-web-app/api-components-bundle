@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use ApiPlatform\Symfony\EventListener\EventPriorities;
+use ApiPlatform\Symfony\Security\State\AccessCheckerProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events as DoctrineEvents;
 use Doctrine\Persistence\ManagerRegistry;
@@ -265,6 +266,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -415,7 +417,10 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference(ApiResourceRouteFinder::class),
-                new Reference('api_platform.state_provider'),
+                new Definition(AccessCheckerProvider::class, [
+                    new Reference('api_platform.state_provider'),
+                    new Reference('api_platform.security.resource_access_checker'),
+                ]),
                 new Reference(RequestStack::class),
                 new Reference(SerializerContextBuilderInterface::class),
                 new Reference(NormalizerInterface::class),
