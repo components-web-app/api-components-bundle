@@ -164,7 +164,7 @@ final class ActiveSuperAdminsTest extends TestCase
         $other->getConnection()->rollBack();
 
         $other->getConnection()->beginTransaction();
-        self::assertCount(2, $other->getRepository(User::class)->findAll());
+        self::assertSame(2, (int) $other->createQuery(\sprintf('SELECT COUNT(u.id) FROM %s u', User::class))->getSingleScalarResult());
         $this->entityManager->remove($second);
         $this->entityManager->flush();
         $connection->commit();
