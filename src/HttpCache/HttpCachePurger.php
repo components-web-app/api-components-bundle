@@ -97,9 +97,7 @@ class HttpCachePurger implements ResourceChangedPropagatorInterface
 
     private function collectIri($iri): void
     {
-        if (!\in_array($iri, $this->tags, true)) {
-            $this->tags[$iri] = $iri;
-        }
+        $this->tags[$iri] = $iri;
     }
 
     private function collectManifestKeys(object $entity): void
@@ -125,6 +123,16 @@ class HttpCachePurger implements ResourceChangedPropagatorInterface
 
                 return;
             }
+        }
+    }
+
+    /**
+     * @param list<string> $tags
+     */
+    public function addTags(array $tags): void
+    {
+        foreach ($tags as $tag) {
+            $this->collectIri($tag);
         }
     }
 

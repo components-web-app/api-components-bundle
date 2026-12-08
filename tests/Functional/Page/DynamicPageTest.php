@@ -314,6 +314,22 @@ final class DynamicPageTest extends FunctionalTestCase
         self::assertCacheTagPurged(self::iriOf($otherPosition), $collector);
     }
 
+    public function test_the_position_collection_varies_on_the_path_header_its_items_are_resolved_with(): void
+    {
+        $client = static::createClient();
+        $created = self::createPageDataWithRoute('/page-data');
+        self::createRouteWithPage('/no-page-data');
+
+        $resolved = self::requestJsonLd($client, 'GET', '/_/component_positions', headers: ['path' => '/page-data'])->toArray()['member'];
+        $varied = self::getClient()->getResponse()->getVary();
+        $unresolved = self::requestJsonLd($client, 'GET', '/_/component_positions', headers: ['path' => '/no-page-data'])->toArray()['member'];
+
+        self::assertSame([self::iriOf($created['position'])], array_column($resolved, '@id'));
+        self::assertArrayHasKey('component', $resolved[0]);
+        self::assertArrayNotHasKey('component', $unresolved[0]);
+        self::assertContains('path', $varied);
+    }
+
     public function test_a_static_position_names_its_component_as_the_static_component_and_does_not_vary_on_the_path_header(): void
     {
         $client = static::createClient();

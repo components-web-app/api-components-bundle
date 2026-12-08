@@ -28,7 +28,7 @@ final class UserEnabledEmailFactory extends AbstractUserEmailFactory
         }
         $this->initUser($user);
 
-        $context['login_url'] = $this->getConfiguredUrl('/login');
+        $context['login_url'] = $this->getConfiguredUrl($this->defaultRedirectPath ?? '/login');
 
         return $this->createEmailMessage($context);
     }

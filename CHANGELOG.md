@@ -22,6 +22,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - `GET {component}/usage` counts the components whose own Doctrine associations hold the component as `componentCount`, included in `total`, with one location each whose new `component` field is the holder's IRI ([#631](https://github.com/components-web-app/api-components-bundle/pull/631))
 - `emails.from`, the sender of every email sent with no From of its own, the application's included; it defaults to `MAILER_EMAIL`, and a From in `framework.mailer.headers` wins over it ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
 - `user:create --cms-admin` and `--user-admin` create a `ROLE_CMS_ADMIN` or `ROLE_USER_ADMIN` user ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))
+- `user.emails.user_enabled.default_redirect_path`, the login page the account enabled email links to, `/login` by default ([#637](https://github.com/components-web-app/api-components-bundle/pull/637))
 
 ### Fixed
 - Admins receive a route's private (`?draft=1`) Mercure update: a route's topic holds its path, which the granted `/_/routes/:id` pattern never matched, so their subscriber cookie also grants `/_/routes//*\?draft=1` ([#623](https://github.com/components-web-app/api-components-bundle/pull/623))
@@ -43,6 +44,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - An application object whose typed `$id` is not set yet can be serialized ([#636](https://github.com/components-web-app/api-components-bundle/pull/636))
 - A route whose path ends in `/children` or `/redirects`, or contains `/resource_manifest/`, is read, used as a redirect target and listed in its manifest like any other ([#635](https://github.com/components-web-app/api-components-bundle/pull/635))
 - The IRI of a route whose stored path holds a percent-encoded sequence (`/a%20b`) resolves: that `%` is written `%25` in its `@id`, topics and cache tags, every other path's IRI is unchanged, and a component position's `path` header is URL-decoded before the route lookup ([#635](https://github.com/components-web-app/api-components-bundle/pull/635))
+- A write that changes which pages are public (a route's `liveAt`, a page's route, parent or `isReachableWithoutRoute`, a deleted page) also purges the cached routes, pages, page data, manifests, collections and components it affects below the written page ([#637](https://github.com/components-web-app/api-components-bundle/pull/637))
+- A component removed from a position, a page data property or a page's groups, by a write or a `/move`, has its own cached response purged, with those of the components inside it ([#637](https://github.com/components-web-app/api-components-bundle/pull/637))
+- The component position collection sends `Vary: path`, as its dynamic items depend on that header ([#637](https://github.com/components-web-app/api-components-bundle/pull/637))
 
 ### Tooling
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))

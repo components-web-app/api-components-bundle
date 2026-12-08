@@ -46,6 +46,7 @@ use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
@@ -644,6 +645,17 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertFalse($this->argument($container, ChangeEmailNoticeEmailFactory::class, '$enabled'));
         self::assertSame('Changing', $this->argument($container, ChangeEmailNoticeEmailFactory::class, '$subject'));
+    }
+
+    public function test_the_login_path_of_the_account_enabled_email_is_login_unless_configured(): void
+    {
+        $config = self::minimalConfig();
+        [$container] = $this->load($config);
+        self::assertSame('/login', $this->argument($container, UserEnabledEmailFactory::class, '$defaultRedirectPath'));
+
+        $config['user']['emails'] = ['user_enabled' => ['default_redirect_path' => '/members/sign-in']];
+        [$container] = $this->load($config);
+        self::assertSame('/members/sign-in', $this->argument($container, UserEnabledEmailFactory::class, '$defaultRedirectPath'));
     }
 
     public function test_a_disabled_welcome_email_is_wired_as_disabled(): void

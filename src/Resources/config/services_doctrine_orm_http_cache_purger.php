@@ -24,6 +24,8 @@ use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\HttpCache\ManifestKeyResolver;
+use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
+use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
@@ -67,6 +69,29 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('silverback_api_components.resource_changed_propagator')
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(HttpCachePurger::class, 'silverback.api_components.http_cache.purger');
+
+    $services
+        ->set('silverback.api_components.http_cache.public_content_reader')
+        ->class(PublicContentReader::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference('api_platform.security.resource_access_checker'),
+            new Reference('security.token_storage'),
+        ]);
+    $services->alias(PublicContentReader::class, 'silverback.api_components.http_cache.public_content_reader');
+
+    $services
+        ->set('silverback.api_components.http_cache.public_content_purger')
+        ->class(PublicContentPurger::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference('silverback.api_components.http_cache.purger'),
+            new Reference('silverback.api_components.http_cache.public_content_reader'),
+            new Reference('api_platform.iri_converter'),
+            new Reference('api_platform.resource_class_resolver'),
+        ])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(PublicContentPurger::class, 'silverback.api_components.http_cache.public_content_purger');
 
     $services
         ->set('silverback.api_components.command.purge_rendered_html')

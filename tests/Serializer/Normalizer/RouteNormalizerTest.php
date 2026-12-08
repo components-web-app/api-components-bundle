@@ -11,7 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
 
+use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
@@ -44,6 +46,42 @@ class RouteNormalizerTest extends TestCase
         $route = $this->route('/old')->setRedirect($this->route('/new'));
 
         self::assertArrayNotHasKey('redirectPath', $this->normalize($route, context: [CwaTagCollector::MANIFEST_CONTEXT_KEY => true]));
+    }
+
+    /**
+     * @return iterable<string, array{?\DateTimeImmutable, bool, array<string, mixed>, array<string, string>}>
+     */
+    public static function provideManifestTagsOfARedirect(): iterable
+    {
+        $manifest = [CwaTagCollector::MANIFEST_CONTEXT_KEY => true];
+        $future = new \DateTimeImmutable(self::FUTURE);
+        yield 'a hidden target in a manifest' => [$future, false, $manifest, ['/iri/new' => '/iri/new']];
+        yield 'a live target in a manifest' => [new \DateTimeImmutable('-1 day'), false, $manifest, []];
+        yield 'a hidden target in an admin\'s manifest' => [$future, true, $manifest, []];
+        yield 'a hidden target in the route itself' => [$future, false, [], []];
+    }
+
+    /**
+     * @param array<string, mixed>  $context
+     * @param array<string, string> $tags
+     */
+    #[DataProvider('provideManifestTagsOfARedirect')]
+    public function test_the_response_tags_a_redirect_adds_for(\DateTimeImmutable $liveAt, bool $admin, array $context, array $tags): void
+    {
+        $resources = new \ArrayObject();
+
+        $this->normalize($this->route('/old')->setRedirect($this->route('/new', $liveAt)), $admin, $context + ['resources' => $resources]);
+
+        self::assertSame($tags, $resources->getArrayCopy());
+    }
+
+    public function test_a_hidden_route_that_does_not_redirect_adds_no_response_tag_to_a_manifest(): void
+    {
+        $resources = new \ArrayObject();
+
+        $this->normalize($this->route('/old', new \DateTimeImmutable(self::FUTURE)), context: [CwaTagCollector::MANIFEST_CONTEXT_KEY => true, 'resources' => $resources]);
+
+        self::assertSame([], $resources->getArrayCopy());
     }
 
     public function test_a_route_which_does_not_redirect_carries_no_redirect_path(): void
@@ -242,7 +280,9 @@ class RouteNormalizerTest extends TestCase
             return $normalized;
         });
 
-        $normalizer = new RouteNormalizer(new RouteLiveResolver(), $accessChecker, "is_granted('ROLE_ADMIN')", $metadataProvider ?? new ResourceMetadataProvider());
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route): string => '/iri' . $route->getPath());
+        $normalizer = new RouteNormalizer(new RouteLiveResolver(), $accessChecker, "is_granted('ROLE_ADMIN')", $metadataProvider ?? new ResourceMetadataProvider(), $iriConverter);
         $normalizer->setNormalizer($inner);
 
         return $normalizer->normalize($route, 'jsonld', $context);

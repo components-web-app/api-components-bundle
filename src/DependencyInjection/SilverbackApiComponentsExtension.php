@@ -270,6 +270,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$config', $config['route_security']);
         $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
 
+        $container->getDefinition('silverback.api_components.http_cache.public_content_reader')->setArgument('$routeSecurity', $config['route_security']);
+
         $definition = $container->findDefinition(RouteNormalizer::class);
         $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
 
@@ -363,6 +365,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             if (WelcomeEmailFactory::class === $class) {
                 $definition->setArgument('$defaultRedirectPath', $config['user']['email_verification']['email']['default_redirect_path']);
                 $definition->setArgument('$redirectPathQueryKey', $config['user']['email_verification']['email']['redirect_path_query']);
+            }
+            if (UserEnabledEmailFactory::class === $class) {
+                $definition->setArgument('$defaultRedirectPath', $config['user']['emails'][$key]['default_redirect_path']);
             }
         }
 
