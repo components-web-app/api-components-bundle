@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.52](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.51...2.0.0-alpha.52) - 2026-12-08
+
 ### Fixed
 - The container compiles with API Platform's HTTP cache invalidation switched off, which failed since 2.0.0-alpha.50 ([#654](https://github.com/components-web-app/api-components-bundle/pull/654))
 
