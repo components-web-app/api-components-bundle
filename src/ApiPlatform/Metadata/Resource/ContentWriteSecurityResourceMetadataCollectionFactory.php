@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource;
 
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
@@ -71,10 +72,12 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
                 continue;
             }
             foreach ($operations as $key => $operation) {
-                if (!\in_array($operation->getMethod(), self::WRITE_METHODS, true) || false === ($operation->getExtraProperties()[self::OPT_OUT_EXTRA_PROPERTY] ?? true)) {
+                $listsComponents = self::listsComponents($resourceClass, $operation);
+                if ((!$listsComponents && !\in_array($operation->getMethod(), self::WRITE_METHODS, true)) || false === ($operation->getExtraProperties()[self::OPT_OUT_EXTRA_PROPERTY] ?? true)) {
                     continue;
                 }
-                $operations->add($key, $operation->withSecurity(self::security($permission, $operation->getSecurity())));
+                $secured = $operation->withSecurity(self::security($permission, $operation->getSecurity()));
+                $operations->add($key, $listsComponents ? $secured->withCacheHeaders(['public' => false, 'no_store' => true]) : $secured);
             }
             $resourceMetadataCollection[$i] = $resource->withOperations($operations);
         }
@@ -91,6 +94,13 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
         }
 
         return false;
+    }
+
+    private static function listsComponents(string $resourceClass, HttpOperation $operation): bool
+    {
+        return $operation instanceof CollectionOperationInterface
+            && HttpOperation::METHOD_GET === $operation->getMethod()
+            && is_a($resourceClass, AbstractComponent::class, true);
     }
 
     private function permission(string $resourceClass): string
