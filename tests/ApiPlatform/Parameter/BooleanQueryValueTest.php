@@ -27,7 +27,7 @@ class BooleanQueryValueTest extends TestCase
         yield '0' => ['0', '0'];
         yield 'a boolean true' => [true, '1'];
         yield 'a boolean false' => [false, '0'];
-        yield 'an unrecognised string is left for the filter to match nothing' => ['maybe', 'maybe'];
+        yield 'an unrecognised string is left for validation to refuse' => ['maybe', 'maybe'];
         yield 'a nested query value is left unchanged' => [['true'], ['true']];
         yield 'a value that is neither a string nor a boolean is left unchanged' => [1, 1];
     }
