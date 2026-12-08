@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle;
 
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AccessTokenRefreshCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AdminRoleHierarchyCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
@@ -42,6 +43,7 @@ class SilverbackApiComponentsBundle extends Bundle
         $container->addCompilerPass(new FlysystemCompilerPass());
         $container->addCompilerPass(new RealtimeHubCompilerPass());
         $container->addCompilerPass(new PublishableAwareHubCompilerPass());
+        $container->addCompilerPass(new AccessTokenRefreshCompilerPass(), PassConfig::TYPE_BEFORE_REMOVING);
         $container->addCompilerPass(new AdminRoleHierarchyCompilerPass());
         $container->addCompilerPass(new RefreshTokenStorageCompilerPass());
 

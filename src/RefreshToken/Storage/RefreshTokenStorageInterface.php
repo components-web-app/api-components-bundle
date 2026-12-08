@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\RefreshToken\Storage;
 
-use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -19,15 +18,13 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 interface RefreshTokenStorageInterface
 {
-    public function findOneByUser(UserInterface $user): ?RefreshToken;
+    public function create(UserInterface $user, string $sessionId): void;
 
-    public function create(UserInterface $user): RefreshToken;
+    public function extend(UserInterface $user, string $sessionId): bool;
 
-    public function createAndExpire(UserInterface $user, RefreshToken $refreshToken): RefreshToken;
+    public function expire(UserInterface $user, string $sessionId): void;
 
-    public function createAndExpireAll(UserInterface $user): RefreshToken;
+    public function expireAll(UserInterface $user): void;
 
-    public function expireAll(?UserInterface $user): void;
-
-    public function expireToken(RefreshToken $refreshToken): void;
+    public function expireAllUsers(): void;
 }

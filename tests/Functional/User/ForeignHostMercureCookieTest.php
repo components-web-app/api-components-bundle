@@ -46,7 +46,7 @@ final class ForeignHostMercureCookieTest extends FunctionalTestCase
         self::requestJsonLd($client, 'GET', self::FOREIGN_HOST . '/me');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertRefreshTokenExpired($user);
+        self::assertRefreshTokenExpired($user, false);
         self::assertResponseCookieAttributes('api_components', '/', 'lax');
         self::assertResponseHasNoCookie(self::mercureCookieName());
         self::assertForeignHostWarningLogged();

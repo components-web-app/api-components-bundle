@@ -135,6 +135,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition = $container->getDefinition('silverback.command.refresh_tokens_expire');
         $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
 
+        $definition = $container->getDefinition('silverback.api_components.doctrine.event_listener.user_session_expiry');
+        $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
+
         if (class_exists(LogoutEvent::class)) {
             $definition = $container->getDefinition('silverback.security.logout_listener');
             $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));

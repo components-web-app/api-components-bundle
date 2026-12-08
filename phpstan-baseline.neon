@@ -301,12 +301,6 @@ parameters:
 			path: src/Model/Uploadable/MediaObject.php
 
 		-
-			message: '#^Method Doctrine\\ORM\\EntityManager\:\:flush\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: src/RefreshToken/Storage/DoctrineRefreshTokenStorage.php
-
-		-
 			message: '#^Instanceof between bool\|float\|int\|string and DateTimeInterface will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1

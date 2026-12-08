@@ -77,7 +77,7 @@ final class RefreshTokensExpireCommand extends Command
             $this->storage->expireAll($user);
             $output->writeln(\sprintf('RefreshTokens for user <comment>%s</comment> successfully expired.', $username));
         } else {
-            $this->storage->expireAll(null);
+            $this->storage->expireAllUsers();
             $output->writeln('RefreshTokens for all users successfully expired.');
         }
 

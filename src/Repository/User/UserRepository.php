@@ -15,6 +15,9 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
+use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -24,7 +27,7 @@ use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
  * @method AbstractUser[]    findAll()
  * @method AbstractUser[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class UserRepository extends ServiceEntityRepository implements UserRepositoryInterface
+class UserRepository extends ServiceEntityRepository implements UserRepositoryInterface, PasswordUpgraderInterface
 {
     private int $passwordRequestTimeout;
     private int $newEmailConfirmTimeout;
@@ -93,6 +96,22 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
             ->setParameter('username', trim($identifier))
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
+    {
+        $class = $this->getClassName();
+        if (!$user instanceof AbstractUser || !$user instanceof $class) {
+            throw new UnsupportedUserException(\sprintf('Instances of "%s" are not supported.', get_debug_type($user)));
+        }
+
+        $this->getEntityManager()->createQueryBuilder()
+            ->update($class, 'u')
+            ->set('u.password', ':newPassword')->setParameter('newPassword', $newHashedPassword)
+            ->where('u.id = :id')->setParameter('id', $user->getId(), $this->getClassMetadata()->getTypeOfField('id'))
+            ->andWhere('u.password = :password')->setParameter('password', $user->getPassword())
+            ->getQuery()
+            ->execute();
     }
 
     public function findExistingUserByNewEmail(AbstractUser $user): ?AbstractUser

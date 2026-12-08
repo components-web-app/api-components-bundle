@@ -33,4 +33,7 @@ abstract class AbstractRefreshToken extends RefreshToken
     #[ORM\Version]
     #[ORM\Column(type: 'integer')]
     protected ?int $version = null;
+
+    #[ORM\Column(name: 'session_id', length: 32, unique: true, nullable: true)]
+    protected ?string $sessionId = null;
 }

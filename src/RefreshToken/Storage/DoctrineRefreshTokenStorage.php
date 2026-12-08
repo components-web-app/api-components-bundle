@@ -13,9 +13,9 @@ namespace Silverback\ApiComponentsBundle\RefreshToken\Storage;
 
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityNotFoundException;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -43,81 +43,67 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $this->className = $options['class'];
     }
 
-    public function findOneByUser(UserInterface $user): ?RefreshToken
-    {
-        $em = $this->getEntityManager();
-        $repository = $em->getRepository($this->className);
-        if (!$repository instanceof RefreshTokenRepository) {
-            throw new \InvalidArgumentException('RefreshToken entity repository must be instance of ' . RefreshTokenRepository::class);
-        }
-
-        return $repository->findOneByUser($user);
-    }
-
-    public function create(UserInterface $user, bool $flush = true): RefreshToken
+    public function create(UserInterface $user, string $sessionId): void
     {
         $className = $this->className;
         /** @var RefreshToken $refreshToken */
         $refreshToken = new $className();
         $refreshToken->setCreatedAt(new \DateTimeImmutable());
-        $refreshToken->setExpiresAt(new \DateTimeImmutable("$this->ttl seconds"));
+        $refreshToken->setExpiresAt($this->newExpiry());
         $refreshToken->setUser($user);
+        $refreshToken->setSessionId($sessionId);
 
         $em = $this->getEntityManager();
         $em->persist($refreshToken);
-
-        if ($flush) {
-            $em->flush($refreshToken);
-        }
-
-        return $refreshToken;
-    }
-
-    // in 1 transaction so concurrent requests will not find no valid request token
-    public function createAndExpire(UserInterface $user, RefreshToken $refreshToken): RefreshToken
-    {
-        $em = $this->getEntityManager();
-        $newToken = $this->create($user, false);
-        $this->expireToken($refreshToken, false);
         $em->flush();
-
-        return $newToken;
     }
 
-    public function createAndExpireAll(UserInterface $user): RefreshToken
+    public function extend(UserInterface $user, string $sessionId): bool
     {
-        $em = $this->getEntityManager();
-        $newToken = $this->create($user, false);
-        $this->expireAll($user, false);
-        $em->flush();
-
-        return $newToken;
+        return 1 === $this->updateLiveSession($user, $sessionId, $this->newExpiry());
     }
 
-    public function expireAll(?UserInterface $user, bool $flush = true): void
+    public function expire(UserInterface $user, string $sessionId): void
     {
-        $em = $this->getEntityManager();
-        $repository = $em->getRepository($this->className);
-        $refreshTokens = $user ? $repository->findBy(['user' => $user]) : $repository->findAll();
-
-        foreach ($refreshTokens as $refreshToken) {
-            /* @var RefreshToken $refreshToken */
-            $this->expireToken($refreshToken, false);
-        }
-        if ($flush) {
-            $em->flush();
-        }
+        $this->updateLiveSession($user, $sessionId, self::ended());
     }
 
-    public function expireToken(RefreshToken $refreshToken, bool $flush = true): void
+    public function expireAll(UserInterface $user): void
     {
-        $em = $this->getEntityManager();
-        if (!$refreshToken->isExpired()) {
-            $refreshToken->setExpiresAt(new \DateTimeImmutable());
-        }
-        if ($flush) {
-            $em->flush();
-        }
+        $this->updateLiveTokens(self::ended())->andWhere('rt.user = :user')->setParameter('user', $user)->getQuery()->execute();
+    }
+
+    public function expireAllUsers(): void
+    {
+        $this->updateLiveTokens(self::ended())->getQuery()->execute();
+    }
+
+    private function updateLiveSession(UserInterface $user, string $sessionId, \DateTimeImmutable $expiresAt): int
+    {
+        return $this->updateLiveTokens($expiresAt)
+            ->andWhere('rt.user = :user')->setParameter('user', $user)
+            ->andWhere('rt.sessionId = :sessionId')->setParameter('sessionId', $sessionId)
+            ->getQuery()
+            ->execute();
+    }
+
+    private function updateLiveTokens(\DateTimeImmutable $expiresAt): QueryBuilder
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->update($this->className, 'rt')
+            ->set('rt.expiresAt', ':expiresAt')->setParameter('expiresAt', $expiresAt)
+            ->set('rt.version', 'rt.version + 1')
+            ->where('rt.expiresAt > :now')->setParameter('now', new \DateTimeImmutable());
+    }
+
+    private function newExpiry(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable("$this->ttl seconds");
+    }
+
+    private static function ended(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('-1 day');
     }
 
     private function getEntityManager(): EntityManager

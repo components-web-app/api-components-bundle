@@ -90,6 +90,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteStateProvider
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UserStateProvider;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AccessTokenRefreshCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\PublishableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
@@ -116,6 +117,7 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\SqlLiteForeignKeyEnabl
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableFileDeletionListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\UserSessionExpiryListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\EntityPersistFormListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\User\ChangePasswordListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\User\NewEmailAddressListener;
@@ -215,6 +217,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -1235,6 +1238,14 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(DraftComponentReferenceListener::class, 'silverback.api_components.doctrine.event_listener.draft_component_reference');
 
     $services
+        ->set('silverback.api_components.doctrine.event_listener.user_session_expiry')
+        ->class(UserSessionExpiryListener::class)
+        ->args([''])
+        ->autoconfigure(false)
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postUpdate]);
+    $services->alias(UserSessionExpiryListener::class, 'silverback.api_components.doctrine.event_listener.user_session_expiry');
+
+    $services
         ->set('silverback.api_components.mercure.authorization')
         ->class(MercureAuthorization::class)
         ->args(
@@ -1306,6 +1317,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(PublishableLoader::class, 'silverback.api_components.serializer.mapping_loader.publishable');
 
     $services
+        ->set(AccessTokenRefreshCompilerPass::CHECKER_ID)
+        ->class(AccessTokenRefreshChecker::class)
+        ->autowire(false)
+        ->autoconfigure(false);
+    $services->alias(AccessTokenRefreshChecker::class, AccessTokenRefreshCompilerPass::CHECKER_ID);
+
+    $services
         ->set('silverback.security.jwt_manager')
         ->class(JWTManager::class)
         ->decorate('lexik_jwt_authentication.jwt_manager')
@@ -1315,6 +1333,9 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('event_dispatcher'),
                 '',
                 '',
+                new Reference(AccessTokenRefreshCompilerPass::CHECKER_ID),
+                new Reference('silverback.api_components.security.user_checker'),
+                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->autoconfigure(false);
@@ -1333,6 +1354,7 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('kernel.event_listener', ['event' => Events::AUTHENTICATION_SUCCESS, 'method' => 'onJWTAuthenticationSuccess'])
         ->tag('kernel.event_listener', ['event' => Events::JWT_CREATED, 'method' => 'onJWTCreated'])
+        ->tag('kernel.event_listener', ['event' => Events::JWT_AUTHENTICATED, 'method' => 'onJWTAuthenticated'])
         ->tag('kernel.event_listener', ['event' => JWTRefreshedEvent::class, 'method' => 'onJWTRefreshed'])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.reset', ['method' => 'reset']);

@@ -181,10 +181,10 @@ final class SecurityTest extends FunctionalTestCase
         self::requestJsonLd($client, 'GET', '/me');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertRefreshTokenExpired($user);
+        self::assertRefreshTokenExpired($user, false);
         self::assertResponseCookieAttributes('api_components', '/', 'lax');
         self::assertResponseCookieAttributes(self::mercureCookieName(), '/.well-known/mercure', 'strict');
-        self::assertRefreshTokenCount(2);
+        self::assertRefreshTokenCount(1);
     }
 
     public function test_a_user_with_an_expired_refresh_token_and_an_expired_access_token_gets_a_401(): void
@@ -216,11 +216,10 @@ final class SecurityTest extends FunctionalTestCase
     }
 
     #[DataProvider('logoutMethods')]
-    public function test_a_user_with_a_valid_refresh_token_who_logs_out_has_all_their_refresh_tokens_expired(string $method): void
+    public function test_a_user_with_a_valid_refresh_token_who_logs_out_has_it_expired(string $method): void
     {
         $client = static::createClient();
         $user = self::loginAsUser($client);
-        self::createRefreshToken($user);
 
         self::requestJsonLd($client, $method, '/logout');
 
@@ -231,10 +230,65 @@ final class SecurityTest extends FunctionalTestCase
         self::assertMercureCookieCleared();
     }
 
-    public function test_i_can_logout_even_if_i_have_no_refresh_token(): void
+    #[DataProvider('logoutMethods')]
+    public function test_a_logout_with_an_expired_access_token_ends_the_session_it_would_have_refreshed(string $method): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        self::createRefreshToken($user);
+        self::setExpiredJwtCookie($client, $user);
+
+        self::requestJsonLd($client, $method, '/logout');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJwtCookieCleared();
+        self::assertMercureCookieCleared();
+        self::assertRefreshTokenCount(1);
+        self::assertAllRefreshTokensExpired($user);
+
+        self::requestJsonLd($client, 'GET', '/me');
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    #[DataProvider('logoutMethods')]
+    public function test_an_anonymous_logout_clears_the_cookies_and_expires_nobodys_refresh_token(string $method): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        $admin = self::createUser(['ROLE_ADMIN'], 'admin', 'admin@example.com');
+        self::createRefreshToken($user);
+        self::createRefreshToken($admin);
+
+        $response = self::requestJsonLd($client, $method, '/logout');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('', $response->getContent());
+        self::assertJwtCookieCleared();
+        self::assertMercureCookieCleared();
+        self::assertRefreshTokenExpired($user, false);
+        self::assertRefreshTokenExpired($admin, false);
+    }
+
+    public function test_a_logout_expires_no_other_users_refresh_token(): void
     {
         $client = static::createClient();
         $user = self::loginAsUser($client);
+        $other = self::createUser(['ROLE_USER'], 'other_user', 'other@example.com');
+        self::createRefreshToken($other);
+
+        self::requestJsonLd($client, 'POST', '/logout');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertRefreshTokenExpired($user);
+        self::assertRefreshTokenExpired($other, false);
+    }
+
+    public function test_i_can_logout_even_if_my_refresh_token_has_expired(): void
+    {
+        $client = static::createClient();
+        $user = self::loginAsUser($client);
+        self::createRefreshToken($user, '-1 second');
 
         self::requestJsonLd($client, 'POST', '/logout');
 
@@ -264,7 +318,6 @@ final class SecurityTest extends FunctionalTestCase
     {
         $client = static::createClient();
         $user = self::loginAsAdmin($client);
-        self::createRefreshToken($user);
 
         self::requestJsonLd($client, $method, '/logout');
 
@@ -275,10 +328,10 @@ final class SecurityTest extends FunctionalTestCase
         self::assertMercureCookieCleared();
     }
 
-    public function test_an_admin_with_no_refresh_token_who_logs_out_gets_a_cleared_mercure_cookie(): void
+    public function test_an_admin_with_an_expired_refresh_token_who_logs_out_gets_a_cleared_mercure_cookie(): void
     {
         $client = static::createClient();
-        self::loginAsAdmin($client);
+        self::createRefreshToken(self::loginAsAdmin($client), '-1 second');
 
         self::requestJsonLd($client, 'POST', '/logout');
 

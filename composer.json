@@ -26,6 +26,7 @@
         "doctrine/doctrine-migrations-bundle": "^3.7 || ^4.0",
         "doctrine/orm": "^3.7",
         "imagine/imagine": "^1.5",
+        "lcobucci/jwt": "^5.0",
         "league/flysystem": "^3.36",
         "lexik/jwt-authentication-bundle": "^3.2",
         "liip/imagine-bundle": "^2.17",
