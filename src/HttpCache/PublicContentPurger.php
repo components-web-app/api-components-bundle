@@ -21,7 +21,7 @@ use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\UnitOfWork;
+use Doctrine\ORM\PersistentCollection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
@@ -86,7 +86,7 @@ final class PublicContentPurger implements ResetInterface
             $this->collectFromUpdated($entity, $changeSet, $entityManager);
         }
 
-        $this->collectFromCollections($unitOfWork);
+        $this->collectFromCollections($entityManager);
 
         if ($mayChangePages) {
             $this->before = $this->reader->read($entityManager);
@@ -209,8 +209,9 @@ final class PublicContentPurger implements ResetInterface
         }
     }
 
-    private function collectFromCollections(UnitOfWork $unitOfWork): void
+    private function collectFromCollections(EntityManagerInterface $entityManager): void
     {
+        $unitOfWork = $entityManager->getUnitOfWork();
         foreach ($unitOfWork->getScheduledCollectionUpdates() as $collection) {
             $this->collectAll($collection->getDeleteDiff());
             $owner = $collection->getOwner();
@@ -219,7 +220,35 @@ final class PublicContentPurger implements ResetInterface
             }
         }
         foreach ($unitOfWork->getScheduledCollectionDeletions() as $collection) {
-            $this->collectAll($collection->getSnapshot());
+            $this->collectStoredItems($collection, $entityManager);
+        }
+    }
+
+    /**
+     * @param PersistentCollection<array-key, object> $collection
+     */
+    private function collectStoredItems(PersistentCollection $collection, EntityManagerInterface $entityManager): void
+    {
+        $owner = $collection->getOwner();
+        $mapping = $collection->getMapping();
+        $holdsGroups = is_a($mapping->targetEntity, ComponentGroup::class, true);
+        if (null === $owner || (!$holdsGroups && !is_a($mapping->targetEntity, AbstractComponent::class, true))) {
+            return;
+        }
+
+        $ids = $entityManager->createQueryBuilder()
+            ->select('item.id')
+            ->from($entityManager->getClassMetadata($owner::class)->getName(), 'owner')
+            ->innerJoin('owner.' . $mapping->fieldName, 'item')
+            ->where('owner = :owner')
+            ->setParameter('owner', $owner)
+            ->getQuery()
+            ->getSingleColumnResult();
+        $found = array_fill_keys(array_map(strval(...), $ids), true);
+        if ($holdsGroups) {
+            $this->changedGroups += $found;
+        } else {
+            $this->changedComponents += $found;
         }
     }
 

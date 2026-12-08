@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\HttpCache;
 
+use Doctrine\Common\Collections\Collection as DoctrineCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
@@ -417,6 +418,42 @@ final class HiddenContentPurgeTest extends FunctionalTestCase
 
         self::assertAllPurged($cached, $purged);
         self::assertNoneReadableAnonymously($urls);
+    }
+
+    public function test_clearing_a_to_many_association_purges_what_removing_its_items_one_by_one_purges(): void
+    {
+        $purgedBy = static function (string $suffix, \Closure $empty): array {
+            $container = new DummyComponent();
+            $contained = new DummyComponent();
+            self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $contained, $suffix): void {
+                $cwa->layout('main', 'Primary');
+                $cwa->component($container)->group('nested')->add($contained);
+                $cwa->page('live' . $suffix, 'Primary', 'main', route: '/live' . $suffix)->title('Live')->group('main')->add($container);
+            });
+            $pageIri = self::pageIri('live' . $suffix);
+            $names = [self::iriOf($container) => 'container', self::iriOf($contained) => 'contained', $pageIri => 'page', self::manifestCacheTag($pageIri) => 'manifest'];
+            $collector = self::traceOutsideAnHttpRequest(static function () use ($suffix, $empty): void {
+                $page = static::getEntityManager()->getRepository(Page::class)->findOneBy(['reference' => 'live' . $suffix]);
+                \assert($page instanceof Page);
+                $empty($page->getComponentGroups());
+                static::getEntityManager()->flush();
+            });
+            $purged = array_map(static fn (string $tag): string => $names[$tag] ?? $tag, array_unique(self::purgedCacheTags($collector)));
+            sort($purged);
+
+            return $purged;
+        };
+
+        $oneByOne = $purgedBy('-one', static function (DoctrineCollection $groups): void {
+            foreach ($groups->toArray() as $group) {
+                $groups->removeElement($group);
+            }
+        });
+
+        self::assertSame([], array_diff(['container', 'contained', 'page', 'manifest'], $oneByOne));
+        self::assertSame($oneByOne, $purgedBy('-two', static function (DoctrineCollection $groups): void {
+            $groups->clear();
+        }));
     }
 
     /**

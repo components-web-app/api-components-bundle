@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
+use Doctrine\ORM\PersistentCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
@@ -232,6 +233,16 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         yield 'every group of a page replaced' => [static function (self $test, array $site): void {
             $site['page']->setComponentGroups([]);
         }, ['container', 'contained']];
+        yield 'the groups of a page cleared' => [static function (self $test, array $site): void {
+            $site['page']->getComponentGroups()->clear();
+        }, ['container', 'contained']];
+        yield 'the groups of a page cleared before they were loaded' => [static function (self $test, array $site): void {
+            $test->entityManager->clear();
+            $groups = $test->entityManager->find(Page::class, $site['page']->getId())->getComponentGroups();
+            \assert($groups instanceof PersistentCollection);
+            self::assertFalse($groups->isInitialized());
+            $groups->clear();
+        }, ['container', 'contained']];
         yield 'a deleted group' => [static function (self $test, array $site): void {
             $test->entityManager->remove($site['group']);
         }, ['container', 'contained']];
@@ -270,6 +281,9 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         }, ['dish', 'container', 'contained', 'inDishPhotos', 'other']];
         yield 'a component taken out of a to-many association' => [static function (self $test, array $site): void {
             $site['dish']->photos->removeElement($site['inDishPhotos']);
+        }, ['inDishPhotos']];
+        yield 'a to-many association cleared' => [static function (self $test, array $site): void {
+            $site['dish']->photos->clear();
         }, ['inDishPhotos']];
         yield 'a deleted component with associations' => [static function (self $test, array $site): void {
             $test->entityManager->remove($site['dish']);
