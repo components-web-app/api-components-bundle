@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.51](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.50...2.0.0-alpha.51) - 2026-12-08
+
 ### Breaking
 - A new or changed route path cannot contain `%` (a 422 on `path`, like whitespace, `?` and `#`); a stored path stays valid until it is changed ([#644](https://github.com/components-web-app/api-components-bundle/pull/644))
 - The API refuses to delete, disable or demote the last enabled super admin, with a 422 "This is the last super admin account." on `enabled` or `roles`, or on the resource for a `DELETE`; console commands and fixtures are exempt ([#646](https://github.com/components-web-app/api-components-bundle/pull/646))
