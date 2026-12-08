@@ -47,10 +47,8 @@ final class InMemoryUserRepository implements UserRepositoryInterface
 
     public function loadUserByIdentifier(string $identifier): ?AbstractUser
     {
-        $matches = array_values(array_filter(
-            $this->users,
-            static fn (AbstractUser $user): bool => \in_array(strtolower($identifier), [strtolower((string) $user->getUsername()), strtolower((string) $user->getEmailAddress())], true)
-        ));
+        $matches = $this->matches(static fn (AbstractUser $user): string => $user->getUsername(), $identifier)
+            ?: $this->matches(static fn (AbstractUser $user): string => (string) $user->getEmailAddress(), $identifier);
 
         if (\count($matches) > 1) {
             throw new NonUniqueResultException();
@@ -72,5 +70,25 @@ final class InMemoryUserRepository implements UserRepositoryInterface
     public function lockAccountStates(array $ids): array
     {
         return [];
+    }
+
+    public function isUsernameOfAnotherUser(string $value, AbstractUser $user): bool
+    {
+        return [] !== array_filter($this->matches(static fn (AbstractUser $other): string => $other->getUsername(), $value), static fn (AbstractUser $other): bool => $other !== $user);
+    }
+
+    public function isEmailAddressOfAnotherUser(string $value, AbstractUser $user): bool
+    {
+        return [] !== array_filter($this->matches(static fn (AbstractUser $other): string => (string) $other->getEmailAddress(), $value), static fn (AbstractUser $other): bool => $other !== $user);
+    }
+
+    /**
+     * @param \Closure(AbstractUser): string $field
+     *
+     * @return list<AbstractUser>
+     */
+    private function matches(\Closure $field, string $value): array
+    {
+        return array_values(array_filter($this->users, static fn (AbstractUser $user): bool => strtolower($field($user)) === strtolower($value)));
     }
 }

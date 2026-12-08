@@ -94,12 +94,13 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
 
     public function loadUserByIdentifier(string $identifier): ?AbstractUser
     {
-        return $this->createQueryBuilder('u')
+        $user = $this->createQueryBuilder('u')
             ->andWhere('LOWER(u.username) = LOWER(:username)')
-            ->orWhere('LOWER(u.emailAddress) = LOWER(:username)')
             ->setParameter('username', trim($identifier))
             ->getQuery()
             ->getOneOrNullResult();
+
+        return $user ?? $this->findOneByEmail($identifier);
     }
 
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
@@ -158,5 +159,30 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
         return $this->getEntityManager()->createQueryBuilder()
             ->select('u.id', 'u.roles', 'u.enabled', 'u.emailAddressVerified')
             ->from($this->getClassMetadata()->rootEntityName, 'u');
+    }
+
+    public function isUsernameOfAnotherUser(string $value, AbstractUser $user): bool
+    {
+        return $this->isValueOfAnotherUser('username', $value, $user);
+    }
+
+    public function isEmailAddressOfAnotherUser(string $value, AbstractUser $user): bool
+    {
+        return $this->isValueOfAnotherUser('emailAddress', $value, $user);
+    }
+
+    private function isValueOfAnotherUser(string $field, string $value, AbstractUser $user): bool
+    {
+        $queryBuilder = $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->andWhere(\sprintf('LOWER(u.%s) = LOWER(:value)', $field))
+            ->setParameter('value', trim($value));
+        if (null !== $user->getId()) {
+            $queryBuilder
+                ->andWhere('u.id <> :id')
+                ->setParameter('id', $user->getId(), $this->getClassMetadata()->getTypeOfField('id'));
+        }
+
+        return $queryBuilder->getQuery()->getSingleScalarResult() > 0;
     }
 }

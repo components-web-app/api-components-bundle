@@ -258,6 +258,7 @@ use Silverback\ApiComponentsBundle\Validator\Constraints\RequiresUploadedFileVal
 use Silverback\ApiComponentsBundle\Validator\Constraints\ResourceIriValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\RoutePathCharactersValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\RoutePathStartValidator;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UniqueUserIdentifiersValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UserPasswordValidator;
 use Silverback\ApiComponentsBundle\Validator\MappingLoader\TimestampedLoader as TimestampedValidatorMappingLoader;
@@ -987,6 +988,18 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('validator.constraint_validator');
     $services->alias(AssignableRolesValidator::class, 'silverback.api_components.validator.assignable_roles');
+
+    $services
+        ->set('silverback.api_components.validator.unique_user_identifiers')
+        ->class(UniqueUserIdentifiersValidator::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+                new Reference('silverback.repository.user'),
+            ]
+        )
+        ->tag('validator.constraint_validator');
+    $services->alias(UniqueUserIdentifiersValidator::class, 'silverback.api_components.validator.unique_user_identifiers');
 
     $services
         ->set('silverback.api_components.data_provider.page_data')

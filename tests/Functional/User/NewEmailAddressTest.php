@@ -254,6 +254,36 @@ final class NewEmailAddressTest extends FunctionalTestCase
         self::assertNoEmailSent();
     }
 
+    public function test_email_verification_is_reset_if_the_address_is_now_another_users_username(): void
+    {
+        $client = static::createClient();
+        $token = self::generatedSecret();
+        self::createUserWithRole('New@email.com', self::generatedSecret(), 'ROLE_USER', 'other@email.com');
+        $user = self::createUserWithRole('another_user', self::generatedSecret(), 'ROLE_USER');
+        self::giveNewEmailAddress($user, 'new@email.com', $token);
+
+        self::requestJsonLd($client, 'GET', '/confirm-email/another_user/new@email.com/' . $token);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertEmailAddressConfirmed('test.user@example.com', 'another_user');
+        self::assertNoEmailSent();
+    }
+
+    public function test_i_get_an_invalid_response_if_i_try_to_change_my_email_address_to_another_users_username(): void
+    {
+        $client = static::createClient();
+        self::loginAsUser($client);
+        $formIri = self::createForm(NewEmailAddressType::class);
+        self::createUserWithRole('taken@example.com', self::generatedSecret(), 'ROLE_USER');
+
+        self::submitNewEmailAddress($client, $formIri . '/submit', 'taken@example.com', self::REFERER, 'password');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('formView.children[0].vars.errors', ['Someone else is already registered with that email address.']);
+        self::assertNoEmailSent();
+        self::assertNoNewEmailAddress('new_user');
+    }
+
     public function test_a_change_request_without_the_current_password_is_refused_and_changes_nothing(): void
     {
         $client = static::createClient();

@@ -97,11 +97,18 @@ class RefreshTokensExpireCommandTest extends TestCase
         $tester->execute(['--field' => 'id']);
     }
 
-    public function test_a_username_that_is_also_another_users_email_address_is_reported_as_ambiguous(): void
+    public function test_a_username_that_is_also_another_users_email_address_finds_the_user_with_the_username(): void
+    {
+        $user = new User('alice@example.com', 'first@example.com');
+
+        $this->assertTokensExpiredFor($user, [new User('bob', 'alice@example.com'), $user], ['username' => 'alice@example.com']);
+    }
+
+    public function test_a_username_that_matches_several_users_is_reported_as_ambiguous(): void
     {
         $storage = $this->createMock(RefreshTokenStorageInterface::class);
         $storage->expects(self::never())->method('expireAll');
-        $users = [new User('alice@example.com', 'first@example.com'), new User('bob', 'alice@example.com')];
+        $users = [new User('alice@example.com', 'first@example.com'), new User('Alice@example.com', 'second@example.com')];
         $tester = new CommandTester(new RefreshTokensExpireCommand($storage, new InMemoryUserRepository($users)));
 
         $this->expectException(RuntimeException::class);

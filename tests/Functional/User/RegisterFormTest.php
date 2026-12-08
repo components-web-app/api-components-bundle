@@ -75,6 +75,7 @@ final class RegisterFormTest extends FunctionalTestCase
     public static function duplicateRegistrations(): iterable
     {
         yield 'a duplicate username' => ['new_user', 'different@email.com', 'formView.children[0].vars.errors[0]', 'Sorry, that user already exists in the database.'];
+        yield 'a username that is another users email address' => ['User@example.com', 'different@email.com', 'formView.children[0].vars.errors[0]', 'Sorry, that user already exists in the database.'];
         yield 'a duplicate email address' => ['different_user', 'user@example.com', 'formView.children[1].vars.errors[0]', 'Sorry, that email address already exists in the database.'];
     }
 

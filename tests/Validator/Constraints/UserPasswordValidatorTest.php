@@ -113,7 +113,7 @@ class UserPasswordValidatorTest extends ConstraintValidatorTestCase
         $tokenUser = new User('bob', 'bob@example.com', password: 'secret');
         $this->userRepository = new InMemoryUserRepository([
             new User('bob', 'bob@example.com', password: 'secret'),
-            new User('carol', 'bob', password: 'carols-password'),
+            new User('Bob', 'carol@example.com', password: 'carols-password'),
         ]);
         $this->validator = $this->createValidator();
         $this->validator->initialize($this->context);

@@ -59,10 +59,22 @@ class StoredUserFormTypeTest extends TestCase
      * @param class-string<AbstractType> $formType
      */
     #[DataProvider('formTypes')]
-    public function test_a_username_matching_more_than_one_user_has_no_stored_user(string $formType): void
+    public function test_the_stored_user_is_the_one_with_the_username_when_it_is_also_another_users_email_address(string $formType): void
     {
         $storedUser = new User('bob', 'bob@example.com');
         $other = new User('alice', 'bob');
+
+        self::assertSame($storedUser, $this->resolveEmptyData($formType, new User('bob', 'bob@example.com'), new InMemoryUserRepository([$other, $storedUser])));
+    }
+
+    /**
+     * @param class-string<AbstractType> $formType
+     */
+    #[DataProvider('formTypes')]
+    public function test_a_username_matching_more_than_one_user_has_no_stored_user(string $formType): void
+    {
+        $storedUser = new User('bob', 'bob@example.com');
+        $other = new User('Bob', 'other@example.com');
 
         self::assertNull($this->resolveEmptyData($formType, new User('bob', 'bob@example.com'), new InMemoryUserRepository([$storedUser, $other])));
     }

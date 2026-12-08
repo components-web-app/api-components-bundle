@@ -52,10 +52,21 @@ class EmailAddressManagerTest extends TestCase
         }
     }
 
-    public function test_a_username_matching_more_than_one_user_is_not_found(): void
+    public function test_the_user_with_the_username_is_verified_when_it_is_also_another_users_email_address(): void
     {
         $user = $this->createUnverifiedUser('bob', 'bob@example.com');
         $other = $this->createUnverifiedUser('alice', 'bob');
+
+        $this->createManager([$other, $user])->verifyEmailAddress('bob', 'token');
+
+        self::assertTrue($user->isEmailAddressVerified());
+        self::assertFalse($other->isEmailAddressVerified());
+    }
+
+    public function test_a_username_matching_more_than_one_user_is_not_found(): void
+    {
+        $user = $this->createUnverifiedUser('bob', 'bob@example.com');
+        $other = $this->createUnverifiedUser('Bob', 'other@example.com');
 
         $this->expectUserNotFound();
         try {

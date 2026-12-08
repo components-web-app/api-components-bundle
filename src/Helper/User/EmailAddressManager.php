@@ -62,8 +62,7 @@ class EmailAddressManager
             throw new InvalidArgumentException('Invalid token');
         }
 
-        $existingUser = $this->userRepository->findExistingUserByNewEmail($user);
-        if ($existingUser) {
+        if ($this->userRepository->findExistingUserByNewEmail($user) || $this->userRepository->isUsernameOfAnotherUser($email, $user)) {
             $user
                 ->setNewEmailAddress(null)
                 ->setNewEmailConfirmationToken(null);

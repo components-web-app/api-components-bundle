@@ -37,6 +37,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[AcbAssert\NewEmailAddress(groups: ['User:emailAddress', 'Default'])]
 #[AcbAssert\NewEmailAddressRequiresPassword(groups: ['User:emailAddress', 'Default'])]
 #[AcbAssert\AssignableRoles]
+#[AcbAssert\UniqueUserIdentifiers(groups: ['User:emailAddress', 'Default'])]
 abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticatedUserInterface, JWTUserInterface
 {
     use IdTrait;

@@ -45,4 +45,8 @@ interface UserRepositoryInterface extends UserLoaderInterface
      * @return list<array{id: mixed, roles: array<string>, enabled: bool, emailAddressVerified: bool}>
      */
     public function lockAccountStates(array $ids): array;
+
+    public function isUsernameOfAnotherUser(string $value, AbstractUser $user): bool;
+
+    public function isEmailAddressOfAnotherUser(string $value, AbstractUser $user): bool;
 }

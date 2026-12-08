@@ -68,12 +68,23 @@ final class RefreshTokensExpireTest extends FunctionalTestCase
         self::assertRefreshTokenExpired($user, false);
     }
 
-    public function test_a_username_that_is_also_another_users_email_address_is_reported_as_ambiguous(): void
+    public function test_a_username_that_is_also_another_users_email_address_finds_the_user_with_the_username(): void
+    {
+        $other = self::createUserWithRefreshToken();
+        $user = self::createUserWithRole('user@example.com', self::generatedSecret(), 'ROLE_USER', 'other@example.com');
+        self::createRefreshToken($user);
+
+        self::assertNull(self::expireRefreshTokens('user@example.com'));
+        self::assertRefreshTokenExpired($user);
+        self::assertRefreshTokenExpired($other, false);
+    }
+
+    public function test_a_username_that_matches_several_users_is_reported_as_ambiguous(): void
     {
         $user = self::createUserWithRefreshToken();
-        self::createUserWithRole('user@example.com', self::generatedSecret(), 'ROLE_USER', 'other@example.com');
+        self::createUserWithRole('new_user', self::generatedSecret(), 'ROLE_USER', 'other@example.com');
 
-        self::assertCommandFailedWith('cannot be identified. No refresh-tokens were expired.', self::expireRefreshTokens('user@example.com'));
+        self::assertCommandFailedWith('cannot be identified. No refresh-tokens were expired.', self::expireRefreshTokens('new_user'));
         self::assertRefreshTokenExpired($user, false);
     }
 
