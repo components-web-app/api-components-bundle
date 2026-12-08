@@ -24,7 +24,7 @@ use Symfony\Component\DependencyInjection\Reference;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ImagineCompilerPass implements CompilerPassInterface
+final class ImagineCompilerPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {

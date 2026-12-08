@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Factory\Uploadable;
 
 use League\Flysystem\Filesystem;
 
-class TemporaryUrlGenerator implements UploadableUrlGeneratorInterface
+final class TemporaryUrlGenerator implements UploadableUrlGeneratorInterface
 {
     public function __construct(private readonly array $config = [], private readonly string $expires = '+3 days')
     {

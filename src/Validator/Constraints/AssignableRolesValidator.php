@@ -20,7 +20,7 @@ use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
-class AssignableRolesValidator extends ConstraintValidator
+final class AssignableRolesValidator extends ConstraintValidator
 {
     public function __construct(
         private readonly ManagerRegistry $registry,

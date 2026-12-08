@@ -14,6 +14,6 @@ namespace Silverback\ApiComponentsBundle\Metadata\Factory;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class PageDataPropertyMetadataFactory
+final class PageDataPropertyMetadataFactory
 {
 }

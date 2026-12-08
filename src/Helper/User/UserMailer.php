@@ -29,6 +29,8 @@ use Symfony\Component\Mime\RawMessage;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class UserMailer
 {

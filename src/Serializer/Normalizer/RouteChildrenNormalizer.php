@@ -18,7 +18,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RouteChildrenNormalizer implements NormalizerInterface
+final class RouteChildrenNormalizer implements NormalizerInterface
 {
     public function normalize($object, $format = null, array $context = []): array
     {

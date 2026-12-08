@@ -19,6 +19,8 @@ use Symfony\Component\Mime\MimeTypes;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class FlysystemDataLoader implements LoaderInterface
 {

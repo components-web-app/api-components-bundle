@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class VerifyEmailAddressAction
+final class VerifyEmailAddressAction
 {
     private EmailAddressManager $emailAddressManager;
 

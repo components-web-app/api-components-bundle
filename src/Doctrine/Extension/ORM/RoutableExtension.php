@@ -23,7 +23,7 @@ use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RoutableExtension implements QueryCollectionExtensionInterface
+final class RoutableExtension implements QueryCollectionExtensionInterface
 {
     private ?string $securityStr;
     private ResourceAccessCheckerInterface $resourceAccessChecker;

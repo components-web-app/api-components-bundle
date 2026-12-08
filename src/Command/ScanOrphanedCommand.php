@@ -21,7 +21,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: self::NAME, aliases: [self::LEGACY_NAME])]
-class ScanOrphanedCommand extends Command
+final class ScanOrphanedCommand extends Command
 {
     public const string NAME = 'silverback:api-components:scan-orphaned';
     public const string LEGACY_NAME = 'silverback:api-components:clean-orphaned';

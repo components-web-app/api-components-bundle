@@ -24,7 +24,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: self::NAME, description: 'Turns the site\'s maintenance mode on or off, then purges the rendered HTML and site config from the HTTP cache; status prints on or off')]
-class MaintenanceCommand extends Command
+final class MaintenanceCommand extends Command
 {
     public const string NAME = 'silverback:api-components:maintenance';
 

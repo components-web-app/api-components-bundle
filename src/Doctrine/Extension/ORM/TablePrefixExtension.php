@@ -19,7 +19,7 @@ use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class TablePrefixExtension
+final class TablePrefixExtension
 {
     private ?string $prefix;
 

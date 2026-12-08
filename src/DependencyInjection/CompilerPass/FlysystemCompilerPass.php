@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Reference;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class FlysystemCompilerPass implements CompilerPassInterface
+final class FlysystemCompilerPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {

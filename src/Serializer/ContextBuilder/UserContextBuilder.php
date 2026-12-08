@@ -17,7 +17,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
-class UserContextBuilder implements SerializerContextBuilderInterface
+final class UserContextBuilder implements SerializerContextBuilderInterface
 {
     private SerializerContextBuilderInterface $decorated;
     private AuthorizationCheckerInterface $authorizationChecker;

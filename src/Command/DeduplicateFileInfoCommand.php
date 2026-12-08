@@ -18,7 +18,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'silverback:api-components:deduplicate-file-info', description: 'Prepares the imagine file info table for its unique index: gives originals an empty filter and removes duplicate rows')]
-class DeduplicateFileInfoCommand extends Command
+final class DeduplicateFileInfoCommand extends Command
 {
     public function __construct(private readonly FileInfoDeduplicator $fileInfoDeduplicator)
     {

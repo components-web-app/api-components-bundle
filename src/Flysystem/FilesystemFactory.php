@@ -18,6 +18,8 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class FilesystemFactory
 {

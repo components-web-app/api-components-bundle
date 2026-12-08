@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ComponentPropertyMetadataFactory implements PropertyMetadataFactoryInterface
+final class ComponentPropertyMetadataFactory implements PropertyMetadataFactoryInterface
 {
     private PropertyMetadataFactoryInterface $decorated;
 

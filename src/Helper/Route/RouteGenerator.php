@@ -29,7 +29,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RouteGenerator implements RouteGeneratorInterface
+final class RouteGenerator implements RouteGeneratorInterface
 {
     public const TITLE_REQUIRED_MESSAGE = 'A title is needed to generate a route.';
 

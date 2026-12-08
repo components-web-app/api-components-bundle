@@ -15,6 +15,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class PageDataComponentMetadata
 {

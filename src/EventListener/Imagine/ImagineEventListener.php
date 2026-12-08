@@ -16,7 +16,7 @@ use Silverback\ApiComponentsBundle\Event\ImagineRemoveEvent;
 use Silverback\ApiComponentsBundle\Event\ImagineStoreEvent;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 
-class ImagineEventListener
+final class ImagineEventListener
 {
     private FileInfoCacheManager $fileInfoCacheManager;
 

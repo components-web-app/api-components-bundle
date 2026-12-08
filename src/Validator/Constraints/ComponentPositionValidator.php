@@ -32,7 +32,7 @@ use Symfony\Component\Validator\ConstraintValidator;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ComponentPositionValidator extends ConstraintValidator
+final class ComponentPositionValidator extends ConstraintValidator
 {
     public function __construct(
         private readonly IriConverterInterface $iriConverter,

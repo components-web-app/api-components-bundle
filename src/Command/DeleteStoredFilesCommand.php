@@ -25,7 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
     name: 'silverback:api-components:delete-stored-files',
     description: 'Delete every stored file under a location of a filesystem',
 )]
-class DeleteStoredFilesCommand extends Command
+final class DeleteStoredFilesCommand extends Command
 {
     public function __construct(private readonly FilesystemProvider $filesystemProvider)
     {

@@ -21,7 +21,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RoutingPrefixResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
+final class RoutingPrefixResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
     private ResourceMetadataCollectionFactoryInterface $decorated;
 

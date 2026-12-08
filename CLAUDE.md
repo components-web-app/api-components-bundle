@@ -361,6 +361,17 @@ Resources are fetched and cached **individually**. Never embed related data outs
 - `scheduled_expiry_resource_classes` caps `s-maxage` only at a route's `liveAt`. A time-based change of another kind (a sale ending) sets `Expires`, which the bundle caps `s-maxage` at for anonymous responses.
 - A Doctrine write to any API resource purges its IRI, CWA content or not (`HttpCache\ExtensionResourceCacheTest`); anything else purges with `HttpCachePurger::purgeTags()`.
 
+### Supported extension points
+
+Anything not listed here is unsupported: wiring is `final`, and what must stay non-final (the tests mock it, or PHPStan needs a signature change) is `@internal`. **A new class is `final` unless it joins this list.** A bundle service is replaced by decorating its id, never by extending its class.
+
+- **Extend:** `AbstractComponent`, `AbstractPageData`, `AbstractUser`, `AbstractRefreshToken`, `AbstractCwaScaffold`, `Form\AbstractType`, `Form\Type\User\*`, `EntityPersistFormListener`, `AbstractUserEmailFactory`, `UserRepository`.
+- **Implement or decorate:** the bundle's interfaces, such as `FormTypeInterface`, `RouteGeneratorInterface`, `UploadableUrlGeneratorInterface`, `ImagineFiltersInterface`, `UserRepositoryInterface`, `RefreshTokenStorageInterface`, `ResourceChangedPropagatorInterface`, `CallerScopedStateInterface`.
+- **Use:** every entity (not `AbstractPage`), repository and `Entity\Utility` trait (not `UiTrait`), `Annotation\*`, `Validator\Constraints\*` attributes, `Event\*`, `Exception\*`, `Message\*` (routing), `ApiResource\*` and `Model\*` classes, public constants and enums (voter attributes, `AdminRoles`, the metadata factories' opt-out properties), the fixture builders and `HtmlContentPlaceholder`.
+- **Services to inject:** `UserFactory`, `FilesystemProvider`, `UploadableFileManager`, `MediaObjectFactory`, `TimestampedDataPersister`, `PublishableStatusChecker`, `HttpCachePurger`, `RefererUrlResolver`, `TokenGenerator`. **Classes named in config:** `UserChecker`, `FlysystemCacheResolver`, `Imagine\FilterManager`, `EmailRecipientList`.
+
+Left open because a site references them, but not extension points: `MessageEventListener`, `UserNormalizer`, the two `NewEmailAddress*` validators, `RouteName`. `LazyServicesTest` pins that every `final` service still compiles as a lazy one. Not marked yet: `src/Security`, `src/RefreshToken`, `src/EventListener/Jwt`, `src/Mercure` and the classes other branches were editing (listed in the PR).
+
 ### Forms
 
 - `/submit` has PATCH and POST only. **POST is a full submit** (`clearMissing = true`) and can succeed (#276). **PATCH is partial and validate-only**, never firing `FormSuccessEvent` (#251), because the module's live validation PATCHes every field.

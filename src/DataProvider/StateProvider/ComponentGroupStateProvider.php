@@ -21,7 +21,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ComponentGroupStateProvider implements ProviderInterface
+final class ComponentGroupStateProvider implements ProviderInterface
 {
     public function __construct(
         private ComponentGroupRepository $componentGroupRepository,

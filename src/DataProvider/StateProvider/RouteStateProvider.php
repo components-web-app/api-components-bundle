@@ -25,7 +25,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RouteStateProvider implements ProviderInterface
+final class RouteStateProvider implements ProviderInterface
 {
     private RouteRepository $routeRepository;
     private ProviderInterface $defaultProvider;

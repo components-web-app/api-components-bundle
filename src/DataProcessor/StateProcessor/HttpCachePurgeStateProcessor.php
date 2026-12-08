@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /**
  * @implements ProcessorInterface<mixed, null>
  */
-class HttpCachePurgeStateProcessor implements ProcessorInterface
+final class HttpCachePurgeStateProcessor implements ProcessorInterface
 {
     public function __construct(
         private readonly HttpCacheFlusher $httpCacheFlusher,

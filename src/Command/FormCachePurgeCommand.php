@@ -23,7 +23,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @author Daniel West <daniel@silverback.is>
  */
 #[AsCommand(name: 'silverback:api-components:form-cache-purge', description: 'Purges the varnish cache for forms. Sets the `modified` timestamp to the file last modified date')]
-class FormCachePurgeCommand extends Command
+final class FormCachePurgeCommand extends Command
 {
     private FormCachePurger $formCachePurger;
     private EventDispatcherInterface $dispatcher;

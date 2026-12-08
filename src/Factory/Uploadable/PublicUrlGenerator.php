@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Factory\Uploadable;
 
 use League\Flysystem\Filesystem;
 
-class PublicUrlGenerator implements UploadableUrlGeneratorInterface
+final class PublicUrlGenerator implements UploadableUrlGeneratorInterface
 {
     public function __construct(private readonly array $config = [])
     {

@@ -26,6 +26,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessor;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class ComponentUsageMetadataFactory
 {
