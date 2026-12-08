@@ -6,6 +6,11 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Breaking
 - A new or changed route path cannot contain `%` (a 422 on `path`, like whitespace, `?` and `#`); a stored path stays valid until it is changed ([#644](https://github.com/components-web-app/api-components-bundle/pull/644))
+- A changed username cannot be another user's email address, and a changed email address cannot be another user's username (a 422 on the field); stored values stay valid until they are changed ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
+- `UserRepositoryInterface` has two new methods, `isUsernameOfAnotherUser()` and `isEmailAddressOfAnotherUser()`, for an application with its own user repository ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
+
+### Fixed
+- A user is looked up by username first, then by email address ([#648](https://github.com/components-web-app/api-components-bundle/pull/648))
 
 ## [2.0.0-alpha.50](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.49...2.0.0-alpha.50) - 2026-12-08
 
