@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
+use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 
 /**
@@ -32,6 +33,8 @@ use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 final class RoutableExtension implements QueryCollectionExtensionInterface
 {
     use RouteSecurityTrait;
+
+    private const string READ_PAGE = "is_granted('" . AbstractRoutableVoter::READ_ROUTABLE . "', object)";
 
     private ?string $securityStr;
     private ResourceAccessCheckerInterface $resourceAccessChecker;
@@ -64,7 +67,30 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
         $gatedRouteIds = $this->routeAncestorGateResolver->getGatedRouteIds();
         $patterns = $this->getDeniedPatterns();
         $restrictedRouteIds = $patterns ? $this->fetchRestrictedRouteIds($queryBuilder->getEntityManager(), $patterns, $gatedRouteIds) : [];
+        if ([] !== $restrictedRouteIds && is_a($resourceClass, Page::class, true)) {
+            $restrictedRouteIds = array_diff($restrictedRouteIds, $this->findReadableTemplateRouteIds($queryBuilder->getEntityManager(), $restrictedRouteIds));
+        }
         $this->andWhereRouteNotIn($queryBuilder, $queryNameGenerator, $routeAlias, [...$gatedRouteIds, ...$restrictedRouteIds]);
+    }
+
+    /**
+     * @param non-empty-list<string> $restrictedRouteIds
+     *
+     * @return list<string>
+     */
+    private function findReadableTemplateRouteIds(EntityManagerInterface $manager, array $restrictedRouteIds): array
+    {
+        $templates = $manager->createQueryBuilder()
+            ->select('template')
+            ->from(Page::class, 'template')
+            ->where('template.route IN (:routes)')
+            ->andWhere(\sprintf('EXISTS (SELECT pageData.id FROM %s pageData WHERE pageData.page = template AND pageData.route IS NULL)', AbstractPageData::class))
+            ->setParameter('routes', $restrictedRouteIds)
+            ->getQuery()
+            ->getResult();
+        $readable = array_filter($templates, fn (Page $template): bool => $this->resourceAccessChecker->isGranted(Page::class, self::READ_PAGE, ['object' => $template]));
+
+        return array_values(array_map(static fn (Page $template): string => (string) $template->getRoute()?->getId(), $readable));
     }
 
     /**
