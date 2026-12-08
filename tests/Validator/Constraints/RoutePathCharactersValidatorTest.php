@@ -58,6 +58,8 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
         yield 'a trailing space' => ['/about '];
         yield 'a question mark' => ['/about?us'];
         yield 'a hash' => ['/about#us'];
+        yield 'a percent sign' => ['/100%real'];
+        yield 'a percent-encoded character' => ['/a%20b'];
     }
 
     public static function allowedPaths(): iterable
@@ -65,7 +67,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
         yield 'a plain path' => ['/about-us'];
         yield 'several segments' => ['/conference/2027/day-one'];
         yield 'the root' => ['/'];
-        yield 'punctuation a URL path may hold' => ['/a_b.c~d!e$f&g\'h(i)j*k+l,m;n=o:p@q%20r'];
+        yield 'punctuation a URL path may hold' => ['/a_b.c~d!e$f&g\'h(i)j*k+l,m;n=o:p@q'];
         yield 'letters outside ASCII' => ['/über/日本'];
         yield 'an empty path' => [''];
     }
@@ -75,7 +77,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
     {
         $this->validator->validate($path, new RoutePathCharacters());
 
-        $this->buildViolation('A path cannot contain whitespace, "?" or "#".')
+        $this->buildViolation('A path cannot contain whitespace, "?", "#" or "%".')
             ->setInvalidValue($path)
             ->setCode(RoutePathCharacters::FORBIDDEN_CHARACTER_ERROR)
             ->assertRaised();
@@ -119,7 +121,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
 
         $this->validator->validate('/about us', new RoutePathCharacters());
 
-        $this->buildViolation('A path cannot contain whitespace, "?" or "#".')
+        $this->buildViolation('A path cannot contain whitespace, "?", "#" or "%".')
             ->setInvalidValue('/about us')
             ->setCode(RoutePathCharacters::FORBIDDEN_CHARACTER_ERROR)
             ->assertRaised();
@@ -131,7 +133,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
 
         $this->validator->validate('/about us', new RoutePathCharacters());
 
-        $this->buildViolation('A path cannot contain whitespace, "?" or "#".')
+        $this->buildViolation('A path cannot contain whitespace, "?", "#" or "%".')
             ->setInvalidValue('/about us')
             ->setCode(RoutePathCharacters::FORBIDDEN_CHARACTER_ERROR)
             ->assertRaised();
@@ -144,7 +146,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
 
         $this->validator->validate('/about us', new RoutePathCharacters());
 
-        $this->buildViolation('A path cannot contain whitespace, "?" or "#".')
+        $this->buildViolation('A path cannot contain whitespace, "?", "#" or "%".')
             ->setInvalidValue('/about us')
             ->setCode(RoutePathCharacters::FORBIDDEN_CHARACTER_ERROR)
             ->assertRaised();
@@ -158,7 +160,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
 
         $this->validator->validate('/about us', new RoutePathCharacters());
 
-        $this->buildViolation('A path cannot contain whitespace, "?" or "#".')
+        $this->buildViolation('A path cannot contain whitespace, "?", "#" or "%".')
             ->setInvalidValue('/about us')
             ->setCode(RoutePathCharacters::FORBIDDEN_CHARACTER_ERROR)
             ->assertRaised();
@@ -173,7 +175,7 @@ class RoutePathCharactersValidatorTest extends ConstraintValidatorTestCase
 
         $validator->validate('/about us', new RoutePathCharacters());
 
-        $this->buildViolation('A path cannot contain whitespace, "?" or "#".')
+        $this->buildViolation('A path cannot contain whitespace, "?", "#" or "%".')
             ->setInvalidValue('/about us')
             ->setCode(RoutePathCharacters::FORBIDDEN_CHARACTER_ERROR)
             ->assertRaised();
