@@ -63,4 +63,14 @@ final class InMemoryUserRepository implements UserRepositoryInterface
     {
         return null;
     }
+
+    public function findEnabledAccountStates(): iterable
+    {
+        return [];
+    }
+
+    public function lockAccountStates(array $ids): array
+    {
+        return [];
+    }
 }

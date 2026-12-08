@@ -11,12 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\User;
 
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Query;
-use Doctrine\ORM\QueryBuilder;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
@@ -26,6 +23,7 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 final readonly class ActiveSuperAdmins
 {
     public function __construct(
+        private UserRepositoryInterface $userRepository,
         private RoleHierarchyInterface $roleHierarchy,
         private bool $denyUnverifiedLogin = false,
     ) {
@@ -46,31 +44,11 @@ final readonly class ActiveSuperAdmins
         return [] !== $original && $this->isActive($original);
     }
 
-    public function lockAndCheckIsLast(AbstractUser $user, EntityManagerInterface $entityManager): bool
+    public function lockAndCheckIsLast(AbstractUser $user): bool
     {
-        $candidates = $this->activeIds($this->createQueryBuilder($user, $entityManager)
-            ->where('u.enabled = :enabled')
-            ->setParameter('enabled', true)
-            ->getQuery()
-            ->toIterable([], Query::HYDRATE_ARRAY));
+        $candidates = $this->activeIds($this->userRepository->findEnabledAccountStates());
 
-        $locked = $this->createQueryBuilder($user, $entityManager)
-            ->where('u.id IN (:ids)')
-            ->setParameter('ids', $candidates, ArrayParameterType::STRING)
-            ->orderBy('u.id')
-            ->getQuery()
-            ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
-            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-            ->getArrayResult();
-
-        return [(string) $user->getId()] === $this->activeIds($locked);
-    }
-
-    private function createQueryBuilder(AbstractUser $user, EntityManagerInterface $entityManager): QueryBuilder
-    {
-        return $entityManager->createQueryBuilder()
-            ->select('u.id', 'u.roles', 'u.enabled', 'u.emailAddressVerified')
-            ->from($entityManager->getClassMetadata($user::class)->rootEntityName, 'u');
+        return [(string) $user->getId()] === $this->activeIds($this->userRepository->lockAccountStates($candidates));
     }
 
     /**

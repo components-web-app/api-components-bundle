@@ -2139,6 +2139,7 @@ return static function (ContainerConfigurator $configurator) {
         ->class(ActiveSuperAdmins::class)
         ->args(
             [
+                new Reference('silverback.repository.user'),
                 new Reference(RoleHierarchyInterface::class),
             ]
         );

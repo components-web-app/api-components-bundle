@@ -12,6 +12,10 @@
 namespace Silverback\ApiComponentsBundle\Repository\User;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\Query;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
@@ -126,5 +130,33 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
             ->setParameter('user', $user, $this->getClassMetadata()->getTypeOfField('id'));
 
         return $queryBuilder->getQuery()->getOneOrNullResult();
+    }
+
+    public function findEnabledAccountStates(): iterable
+    {
+        return $this->createAccountStateQueryBuilder()
+            ->where('u.enabled = :enabled')
+            ->setParameter('enabled', true)
+            ->getQuery()
+            ->toIterable([], Query::HYDRATE_ARRAY);
+    }
+
+    public function lockAccountStates(array $ids): array
+    {
+        return $this->createAccountStateQueryBuilder()
+            ->where('u.id IN (:ids)')
+            ->setParameter('ids', $ids, ArrayParameterType::STRING)
+            ->orderBy('u.id')
+            ->getQuery()
+            ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+    }
+
+    private function createAccountStateQueryBuilder(): QueryBuilder
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('u.id', 'u.roles', 'u.enabled', 'u.emailAddressVerified')
+            ->from($this->getClassMetadata()->rootEntityName, 'u');
     }
 }

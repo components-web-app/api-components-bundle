@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
@@ -131,7 +132,7 @@ final class LastSuperAdminStateProcessorTest extends TestCase
 
             return 'written';
         });
-        $activeSuperAdmins = new ActiveSuperAdmins(new RoleHierarchy(AdminRoles::HIERARCHY));
+        $activeSuperAdmins = new ActiveSuperAdmins(new UserRepository($this->registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY));
 
         return (new LastSuperAdminStateProcessor($inner, $this->registry, $activeSuperAdmins))->process($data, $operation, ['id' => 1], ['key' => 'value']);
     }

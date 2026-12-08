@@ -59,8 +59,8 @@ final readonly class LastSuperAdminStateProcessor implements ProcessorInterface
             return $write();
         }
 
-        return $entityManager->getConnection()->transactional(function () use ($data, $entityManager, $violations, $write): mixed {
-            if ($this->activeSuperAdmins->lockAndCheckIsLast($data, $entityManager)) {
+        return $entityManager->getConnection()->transactional(function () use ($data, $violations, $write): mixed {
+            if ($this->activeSuperAdmins->lockAndCheckIsLast($data)) {
                 throw new ValidationException($violations);
             }
 

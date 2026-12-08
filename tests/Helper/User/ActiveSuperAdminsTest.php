@@ -19,12 +19,14 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -65,7 +67,9 @@ final class ActiveSuperAdminsTest extends TestCase
     #[DataProvider('roles')]
     public function test_a_super_admin_reaches_the_super_admin_role(array $roles, bool $expected): void
     {
-        self::assertSame($expected, self::activeSuperAdmins()->isSuperAdmin($roles));
+        $this->setUpPublishableDatabase();
+
+        self::assertSame($expected, $this->activeSuperAdmins()->isSuperAdmin($roles));
     }
 
     public function test_a_user_is_judged_as_it_was_loaded_whatever_the_write_changes(): void
@@ -76,9 +80,9 @@ final class ActiveSuperAdminsTest extends TestCase
         $superAdmin->setEnabled(false)->setRoles([]);
         $admin->setRoles(['ROLE_SUPER_ADMIN']);
 
-        self::assertTrue(self::activeSuperAdmins()->includedWhenLoaded($superAdmin, $this->entityManager));
-        self::assertFalse(self::activeSuperAdmins()->includedWhenLoaded($admin, $this->entityManager));
-        self::assertFalse(self::activeSuperAdmins()->includedWhenLoaded(new User('new', 'new@example.com', true, ['ROLE_SUPER_ADMIN']), $this->entityManager));
+        self::assertTrue($this->activeSuperAdmins()->includedWhenLoaded($superAdmin, $this->entityManager));
+        self::assertFalse($this->activeSuperAdmins()->includedWhenLoaded($admin, $this->entityManager));
+        self::assertFalse($this->activeSuperAdmins()->includedWhenLoaded(new User('new', 'new@example.com', true, ['ROLE_SUPER_ADMIN']), $this->entityManager));
     }
 
     /**
@@ -104,7 +108,7 @@ final class ActiveSuperAdminsTest extends TestCase
         $superAdmin = $this->persistUser('super');
         $this->persistUser('other', $roles, $enabled, $verified);
 
-        self::assertSame($expected, $this->isLastInTransaction($superAdmin, self::activeSuperAdmins($denyUnverifiedLogin)));
+        self::assertSame($expected, $this->isLastInTransaction($superAdmin, $this->activeSuperAdmins($denyUnverifiedLogin)));
     }
 
     public function test_a_user_who_is_no_longer_an_active_super_admin_is_not_the_last(): void
@@ -114,7 +118,7 @@ final class ActiveSuperAdminsTest extends TestCase
         $this->persistUser('super');
         $this->entityManager->createQuery(\sprintf('UPDATE %s u SET u.enabled = false WHERE u.username = :username', User::class))->execute(['username' => 'demoted']);
 
-        self::assertFalse($this->isLastInTransaction($demoted, self::activeSuperAdmins()));
+        self::assertFalse($this->isLastInTransaction($demoted, $this->activeSuperAdmins()));
     }
 
     public function test_every_class_of_a_joined_user_hierarchy_counts(): void
@@ -130,9 +134,9 @@ final class ActiveSuperAdminsTest extends TestCase
         $schemaTool->createSchema($metadata);
         $staff = $this->persistUser('staff', class: JoinedStaffUser::class);
 
-        self::assertTrue($this->isLastInTransaction($staff, self::activeSuperAdmins()));
+        self::assertTrue($this->isLastInTransaction($staff, $this->activeSuperAdmins(class: JoinedStaffUser::class)));
         $this->persistUser('user', class: JoinedUser::class);
-        self::assertFalse($this->isLastInTransaction($staff, self::activeSuperAdmins()));
+        self::assertFalse($this->isLastInTransaction($staff, $this->activeSuperAdmins(class: JoinedStaffUser::class)));
     }
 
     public function test_a_second_transaction_waits_for_the_first_then_sees_what_it_committed(): void
@@ -148,15 +152,16 @@ final class ActiveSuperAdminsTest extends TestCase
         $second = $this->persistUser('second');
         $other = $this->otherEntityManager($parameters);
         $other->getConnection()->executeStatement($platform instanceof PostgreSQLPlatform ? "SET lock_timeout = '1s'" : 'SET SESSION innodb_lock_wait_timeout = 1');
-        $activeSuperAdmins = self::activeSuperAdmins();
+        $activeSuperAdmins = $this->activeSuperAdmins();
+        $otherActiveSuperAdmins = $this->activeSuperAdmins(entityManager: $other);
 
         $connection->beginTransaction();
-        self::assertFalse($activeSuperAdmins->lockAndCheckIsLast($second, $this->entityManager));
+        self::assertFalse($activeSuperAdmins->lockAndCheckIsLast($second));
 
         $other->getConnection()->beginTransaction();
         $waited = false;
         try {
-            $activeSuperAdmins->lockAndCheckIsLast($first, $other);
+            $otherActiveSuperAdmins->lockAndCheckIsLast($first);
         } catch (DriverException) {
             $waited = true;
         }
@@ -169,7 +174,7 @@ final class ActiveSuperAdminsTest extends TestCase
         $this->entityManager->flush();
         $connection->commit();
 
-        self::assertTrue($activeSuperAdmins->lockAndCheckIsLast($first, $other));
+        self::assertTrue($otherActiveSuperAdmins->lockAndCheckIsLast($first));
         $other->getConnection()->rollBack();
     }
 
@@ -181,13 +186,14 @@ final class ActiveSuperAdminsTest extends TestCase
         $first = $this->persistUser('first');
         $second = $this->persistUser('second');
         $other = $this->otherEntityManager($parameters);
-        $activeSuperAdmins = self::activeSuperAdmins();
+        $activeSuperAdmins = $this->activeSuperAdmins();
+        $otherActiveSuperAdmins = $this->activeSuperAdmins(entityManager: $other);
         $delete = \sprintf('DELETE FROM %s u WHERE u.username = :username', User::class);
 
         $this->entityManager->getConnection()->beginTransaction();
         $other->getConnection()->beginTransaction();
-        self::assertFalse($activeSuperAdmins->lockAndCheckIsLast($second, $this->entityManager));
-        self::assertFalse($activeSuperAdmins->lockAndCheckIsLast($first, $other));
+        self::assertFalse($activeSuperAdmins->lockAndCheckIsLast($second));
+        self::assertFalse($otherActiveSuperAdmins->lockAndCheckIsLast($first));
         $this->entityManager->createQuery($delete)->execute(['username' => 'second']);
 
         $message = null;
@@ -203,14 +209,20 @@ final class ActiveSuperAdminsTest extends TestCase
         self::assertSame(['first'], $other->createQuery(\sprintf('SELECT u.username FROM %s u', User::class))->getSingleColumnResult());
     }
 
-    private static function activeSuperAdmins(bool $denyUnverifiedLogin = true): ActiveSuperAdmins
+    /**
+     * @param class-string<AbstractUser> $class
+     */
+    private function activeSuperAdmins(bool $denyUnverifiedLogin = true, ?EntityManager $entityManager = null, string $class = User::class): ActiveSuperAdmins
     {
-        return new ActiveSuperAdmins(new RoleHierarchy([...AdminRoles::HIERARCHY, 'ROLE_OWNER' => ['ROLE_SUPER_ADMIN']]), $denyUnverifiedLogin);
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn($entityManager ?? $this->entityManager);
+
+        return new ActiveSuperAdmins(new UserRepository($registry, $class, 3600, 3600), new RoleHierarchy([...AdminRoles::HIERARCHY, 'ROLE_OWNER' => ['ROLE_SUPER_ADMIN']]), $denyUnverifiedLogin);
     }
 
     private function isLastInTransaction(AbstractUser $user, ActiveSuperAdmins $activeSuperAdmins): bool
     {
-        return $this->entityManager->getConnection()->transactional(fn (): bool => $activeSuperAdmins->lockAndCheckIsLast($user, $this->entityManager));
+        return $this->entityManager->getConnection()->transactional(static fn (): bool => $activeSuperAdmins->lockAndCheckIsLast($user));
     }
 
     /**
