@@ -46,7 +46,7 @@ class AppKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix();
+        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . self::databaseSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix();
     }
 
     public static function useSymfonyListeners(): ?bool
@@ -66,6 +66,16 @@ class AppKernel extends Kernel
             true => '_listeners',
             false => '_controller',
         };
+    }
+
+    private static function usesDatabaseUrl(): bool
+    {
+        return !\in_array(getenv('FUNCTIONAL_DATABASE_URL'), [false, ''], true);
+    }
+
+    private static function databaseSuffix(): string
+    {
+        return self::usesDatabaseUrl() ? '_database_url' : '';
     }
 
     private static function processSuffix(): string
@@ -128,6 +138,7 @@ class AppKernel extends Kernel
     {
         $confDir = $this->getProjectDir() . '/config';
         $container->import($confDir . '/packages/*' . self::CONFIG_EXTS);
+        $container->import($confDir . '/database/' . (self::usesDatabaseUrl() ? 'url' : 'sqlite') . '.yaml');
         if (is_dir($confDir . '/packages/' . $this->environment)) {
             $container->import($confDir . '/packages/' . $this->environment . '/**/*' . self::CONFIG_EXTS);
         }
