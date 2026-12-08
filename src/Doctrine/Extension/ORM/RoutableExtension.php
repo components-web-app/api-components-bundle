@@ -76,7 +76,7 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
     /**
      * @param non-empty-list<string> $restrictedRouteIds
      *
-     * @return list<string>
+     * @return array<string>
      */
     private function findReadableTemplateRouteIds(EntityManagerInterface $manager, array $restrictedRouteIds): array
     {
@@ -90,7 +90,7 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
             ->getResult();
         $readable = array_filter($templates, fn (Page $template): bool => $this->resourceAccessChecker->isGranted(Page::class, self::READ_PAGE, ['object' => $template]));
 
-        return array_values(array_map(static fn (Page $template): string => (string) $template->getRoute()?->getId(), $readable));
+        return array_map(static fn (Page $template): string => (string) $template->getRoute()?->getId(), $readable);
     }
 
     /**
