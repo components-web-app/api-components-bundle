@@ -76,6 +76,18 @@ final class UserCreateCommandTest extends FunctionalTestCase
         self::assertSame(1, self::countUsersWithUsername('console_user'));
     }
 
+    public function test_a_username_that_is_another_users_email_address_fails_and_writes_no_user(): void
+    {
+        static::bootKernel();
+        self::createUserWithRole('other_user', self::generatedSecret(), 'ROLE_USER', 'other@example.com');
+
+        $tester = self::createUserFromTheConsole('other@example.com', 'console@example.com');
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('Sorry, that user already exists in the database.', $tester->getDisplay());
+        self::assertSame(0, self::countUsersWithUsername('other@example.com'));
+    }
+
     public function test_an_invalid_email_address_fails_and_writes_no_user(): void
     {
         $tester = self::createUserFromTheConsole('console_user', 'not-an-email');

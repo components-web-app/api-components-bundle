@@ -33,4 +33,8 @@ interface UserRepositoryInterface extends UserLoaderInterface
     public function loadUserByIdentifier(string $identifier): ?AbstractUser;
 
     public function findExistingUserByNewEmail(AbstractUser $user): ?AbstractUser;
+
+    public function isUsernameOfAnotherUser(string $value, AbstractUser $user): bool;
+
+    public function isEmailAddressOfAnotherUser(string $value, AbstractUser $user): bool;
 }

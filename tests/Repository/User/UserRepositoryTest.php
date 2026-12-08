@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Repository\User;
 
+use Doctrine\ORM\NonUniqueResultException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -46,9 +47,41 @@ final class UserRepositoryTest extends OrphanedResourceDatabaseTestCase
         self::assertNull($this->repository()->loadUserByIdentifier('my user'));
     }
 
-    private function persistUser(): User
+    public function test_a_username_match_wins_over_an_email_address_match(): void
     {
-        $user = new User('my_username', 'user@example.com');
+        $this->persistUser('other_username', 'taken@example.com');
+        $user = $this->persistUser('Taken@example.com', 'user@example.com');
+
+        self::assertSame($user, $this->repository()->loadUserByIdentifier(' taken@EXAMPLE.com '));
+    }
+
+    public function test_a_username_matching_several_users_is_still_not_unique(): void
+    {
+        $this->persistUser();
+        $this->persistUser('My_Username', 'other@example.com');
+
+        $this->expectException(NonUniqueResultException::class);
+        $this->repository()->loadUserByIdentifier('my_username');
+    }
+
+    public function test_a_value_belongs_to_another_user_whatever_its_case_and_surrounding_space(): void
+    {
+        $user = $this->persistUser('same@example.com', 'same@example.com');
+        $other = $this->persistUser('other_username', 'other@example.com');
+        $repository = $this->repository();
+
+        self::assertTrue($repository->isUsernameOfAnotherUser(' Same@example.com ', $other));
+        self::assertFalse($repository->isUsernameOfAnotherUser('same@example.com', $user));
+        self::assertFalse($repository->isUsernameOfAnotherUser('other@example.com', $user));
+        self::assertTrue($repository->isEmailAddressOfAnotherUser(' Other@example.com ', $user));
+        self::assertFalse($repository->isEmailAddressOfAnotherUser('other@example.com', $other));
+        self::assertFalse($repository->isEmailAddressOfAnotherUser('other_username', $user));
+        self::assertTrue($repository->isUsernameOfAnotherUser('same@example.com', new User()));
+    }
+
+    private function persistUser(string $username = 'my_username', string $emailAddress = 'user@example.com'): User
+    {
+        $user = new User($username, $emailAddress);
         $user
             ->setNewPasswordConfirmationToken('token')
             ->setPasswordRequestedAt(new \DateTime())
