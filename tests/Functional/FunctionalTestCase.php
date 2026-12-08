@@ -79,7 +79,7 @@ abstract class FunctionalTestCase extends ApiTestCase
         $environment = $options['environment'] ?? $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? 'test';
         $debug = $options['debug'] ?? (bool) ($_ENV['APP_DEBUG'] ?? $_SERVER['APP_DEBUG'] ?? false);
 
-        return new static::$class($environment, $debug, $options['routePrefix'] ?? '', $options['profilerCollect'] ?? true, $options['realtimeEnabled'] ?? true, $options['bundleConfig'] ?? []);
+        return new static::$class($environment, $debug, $options['routePrefix'] ?? '', $options['profilerCollect'] ?? true, $options['realtimeEnabled'] ?? true, $options['bundleConfig'] ?? [], $options['httpCacheInvalidation'] ?? true);
     }
 
     protected static function getEntityManager(): EntityManagerInterface
