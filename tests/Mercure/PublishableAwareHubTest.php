@@ -140,12 +140,22 @@ class PublishableAwareHubTest extends TestCase
         self::assertCount(1, $this->published);
         $update = $this->published[0];
         self::assertTrue($update->isPrivate());
-        self::assertSame(['https://example.com/component/1'], $update->getTopics());
+        self::assertSame(['https://example.com/component/1?draft=1'], $update->getTopics());
         self::assertSame(json_encode(['@id' => '/component/1', 'reference' => 'draft']), $update->getData());
         self::assertSame('update-id', $update->getId());
         self::assertSame('message', $update->getType());
         self::assertSame(5, $update->getRetry());
         self::assertCount(1, $collectorData->getMercurePrivateUpgrades());
+    }
+
+    public function test_a_private_update_of_a_draft_moves_to_the_draft_topic(): void
+    {
+        $hub = $this->buildHub($this->mockHub(), new DummyPublishableComponent(), false);
+
+        $hub->publish($this->update(true));
+
+        self::assertTrue($this->published[0]->isPrivate());
+        self::assertSame(['https://example.com/component/1?draft=1'], $this->published[0]->getTopics());
     }
 
     public function test_a_live_publishable_resource_is_published_unchanged(): void
@@ -156,6 +166,18 @@ class PublishableAwareHubTest extends TestCase
         $hub->publish($update);
 
         self::assertSame([$update], $this->published);
+    }
+
+    public function test_the_resource_is_resolved_as_published_so_that_an_admins_draft_never_stands_in_for_it(): void
+    {
+        $statusChecker = $this->createStub(PublishableStatusChecker::class);
+        $statusChecker->method('getAttributeReader')->willReturn(new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
+        $iriConverter = $this->createMock(IriConverterInterface::class);
+        $iriConverter->expects(self::once())->method('getResourceFromIri')->with('/component/1', ['filters' => ['published' => true]])->willReturn(new \stdClass());
+
+        (new PublishableAwareHub($this->mockHub(), $statusChecker, $iriConverter, new ApiResourceRouteFinder($this->createStub(RouterInterface::class))))->publish($this->update());
+
+        self::assertCount(1, $this->published);
     }
 
     public function test_a_resource_that_is_not_publishable_is_published_unchanged(): void
@@ -207,8 +229,9 @@ class PublishableAwareHubTest extends TestCase
 
         self::assertCount(1, $this->published);
         self::assertTrue($this->published[0]->isPrivate());
+        self::assertSame(['https://example.com/component/1?draft=1'], $this->published[0]->getTopics());
         self::assertSame(json_encode(['@id' => '/component/1', 'reference' => 'draft']), $this->published[0]->getData());
-        self::assertSame([['topics' => ['https://example.com/component/1'], 'resourceClass' => DummyPublishableComponent::class]], $collectorData->getMercurePrivateUpgrades());
+        self::assertSame([['topics' => ['https://example.com/component/1?draft=1'], 'resourceClass' => DummyPublishableComponent::class]], $collectorData->getMercurePrivateUpgrades());
     }
 
     public function test_a_failure_that_is_not_about_the_iri_is_not_swallowed(): void
@@ -241,6 +264,7 @@ class PublishableAwareHubTest extends TestCase
         $hub->publish($this->update(data: ['@id' => '/component/1'], topic: 'https://example.com/component/1?draft=1'));
 
         self::assertTrue($this->published[0]->isPrivate());
+        self::assertSame(['https://example.com/component/1?draft=1'], $this->published[0]->getTopics());
     }
 
     /**

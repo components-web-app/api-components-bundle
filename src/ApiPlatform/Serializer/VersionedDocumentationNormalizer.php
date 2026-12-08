@@ -18,7 +18,6 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface
 use Silverback\ApiComponentsBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\OpenApi\OpenApiFactory;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -48,7 +47,7 @@ class VersionedDocumentationNormalizer implements NormalizerInterface
     {
         $doc = $this->decorated->normalize($object, $format, $context);
         if ('' !== $object->getVersion()) {
-            $doc['info'] = ['version' => OpenApiFactory::getExtendedVersion($object->getVersion())];
+            $doc['info'] = ['version' => $object->getVersion()];
         }
 
         $scKey = isset($doc['supportedClass']) ? 'supportedClass' : (isset($doc['hydra:supportedClass']) ? 'hydra:supportedClass' : null);

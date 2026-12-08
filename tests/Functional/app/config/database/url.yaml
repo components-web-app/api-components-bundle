@@ -1,0 +1,4 @@
+doctrine:
+    dbal:
+        url: '%env(FUNCTIONAL_DATABASE_URL)%'
+        dbname_suffix: '_functional%env(default::TEST_TOKEN)%'

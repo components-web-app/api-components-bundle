@@ -81,6 +81,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
+use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -132,6 +133,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         }
 
         $definition = $container->getDefinition('silverback.command.refresh_tokens_expire');
+        $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
+
+        $definition = $container->getDefinition('silverback.api_components.doctrine.event_listener.user_session_expiry');
         $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
 
         if (class_exists(LogoutEvent::class)) {
@@ -270,6 +274,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$config', $config['route_security']);
         $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
 
+        $container->getDefinition('silverback.api_components.http_cache.public_content_reader')->setArgument('$routeSecurity', $config['route_security']);
+
         $definition = $container->findDefinition(RouteNormalizer::class);
         $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
 
@@ -277,6 +283,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$permission', $config['publishable']['permission']);
 
         $definition = $container->findDefinition(RoutableExtension::class);
+        $definition->setArgument('$config', $config['route_security']);
         $definition->setArgument('$securityStr', $config['routable_security']);
 
         $definition = $container->findDefinition(RoutableVoter::class);
@@ -364,6 +371,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 $definition->setArgument('$defaultRedirectPath', $config['user']['email_verification']['email']['default_redirect_path']);
                 $definition->setArgument('$redirectPathQueryKey', $config['user']['email_verification']['email']['redirect_path_query']);
             }
+            if (UserEnabledEmailFactory::class === $class) {
+                $definition->setArgument('$defaultRedirectPath', $config['user']['emails'][$key]['default_redirect_path']);
+            }
         }
 
         $mapping = [
@@ -420,6 +430,14 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->prependDoctrineConfiguration($container);
         $this->prependFrameworkConfiguration($container);
         $this->prependSecurityConfiguration($container);
+        $this->prependMercureConfiguration($container);
+    }
+
+    private function prependMercureConfiguration(ContainerBuilder $container): void
+    {
+        if ($container->hasExtension('mercure') && class_exists(ClearSubscriberCookieOnLogoutListener::class)) {
+            $container->prependExtensionConfig('mercure', ['clear_cookie_on_logout' => false]);
+        }
     }
 
     private function prependSecurityConfiguration(ContainerBuilder $container): void

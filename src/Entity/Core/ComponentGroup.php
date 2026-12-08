@@ -26,10 +26,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @author Daniel West <daniel@silverback.is>
- *
- * @internal
- *
- * @description This is an internal class because we will detect when it is orphaned from known locations and delete it automatically
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'component_group')]
@@ -92,6 +88,7 @@ class ComponentGroup
     #[ORM\Column(name: 'max_components', type: 'integer', nullable: true)]
     #[Groups(['ComponentGroup:read', 'ComponentGroup:write', 'Layout:read', 'Page:read'])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     public ?int $maxComponents = null;
 
     public function __construct()

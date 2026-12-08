@@ -11,10 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
 
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
-use Symfony\Component\PropertyAccess\PropertyAccess;
-use Symfony\Component\PropertyAccess\PropertyAccessor;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -25,14 +23,12 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class MetadataNormalizer implements NormalizerInterface, NormalizerAwareInterface
 {
     use NormalizerAwareTrait;
+    use ObjectStackTrait;
 
-    public const ALREADY_CALLED = 'METADATA_NORMALIZER_ALREADY_CALLED';
-
-    private PropertyAccessor $propertyAccessor;
+    private const ALREADY_CALLED = 'METADATA_NORMALIZER_ALREADY_CALLED';
 
     public function __construct(private string $metadataKey, private readonly ResourceMetadataProvider $resourceMetadataProvider)
     {
-        $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
 
     public function supportsNormalization($data, $format = null, array $context = []): bool
@@ -43,21 +39,13 @@ class MetadataNormalizer implements NormalizerInterface, NormalizerAwareInterfac
         if (!$this->resourceMetadataProvider->resourceMetadataExists($data)) {
             return false;
         }
-        try {
-            $id = $this->propertyAccessor->getValue($data, 'id');
-        } catch (NoSuchPropertyException $e) {
-            return false;
-        }
-        if (!isset($context[self::ALREADY_CALLED])) {
-            return true;
-        }
 
-        return !\in_array($id, $context[self::ALREADY_CALLED], true);
+        return !self::isBeingNormalized($data, $context);
     }
 
     public function normalize($object, $format = null, array $context = []): float|array|\ArrayObject|bool|int|string|null
     {
-        $context[self::ALREADY_CALLED][] = $this->propertyAccessor->getValue($object, 'id');
+        $context = self::withObjectBeingNormalized($object, $context);
         $metadataContext = $context;
         unset($metadataContext['operation'], $metadataContext['operation_name'], $metadataContext['resource_class']);
         if (isset($metadataContext['groups'])) {

@@ -29,7 +29,7 @@ class AccessDeniedListenerTest extends TestCase
     public function test_a_failed_me_request_carrying_the_mercure_cookie_clears_it(): void
     {
         $response = new JWTAuthenticationFailureResponse();
-        $this->onPostRespond($this->makeRequest('_api_me', [self::MERCURE_COOKIE => 'token']), $response);
+        $this->onPostRespond($this->makeRequest(true, [self::MERCURE_COOKIE => 'token']), $response);
 
         self::assertSame([self::MERCURE_COOKIE], $this->cookieNames($response));
         self::assertTrue($response->headers->getCookies()[0]->isCleared());
@@ -38,7 +38,7 @@ class AccessDeniedListenerTest extends TestCase
     public function test_a_failed_me_request_without_the_mercure_cookie_sets_no_cookie(): void
     {
         $response = new JWTAuthenticationFailureResponse();
-        $this->onPostRespond($this->makeRequest('_api_me', ['other' => 'value']), $response);
+        $this->onPostRespond($this->makeRequest(true, ['other' => 'value']), $response);
 
         self::assertSame([], $this->cookieNames($response));
     }
@@ -46,7 +46,7 @@ class AccessDeniedListenerTest extends TestCase
     public function test_a_failure_on_another_operation_sets_no_cookie(): void
     {
         $response = new JWTAuthenticationFailureResponse();
-        $this->onPostRespond($this->makeRequest('_api_other', [self::MERCURE_COOKIE => 'token']), $response);
+        $this->onPostRespond($this->makeRequest(false, [self::MERCURE_COOKIE => 'token']), $response);
 
         self::assertSame([], $this->cookieNames($response));
     }
@@ -62,7 +62,7 @@ class AccessDeniedListenerTest extends TestCase
     public function test_another_kind_of_response_sets_no_cookie(): void
     {
         $response = new Response('', Response::HTTP_UNAUTHORIZED);
-        $this->onPostRespond($this->makeRequest('_api_me', [self::MERCURE_COOKIE => 'token']), $response);
+        $this->onPostRespond($this->makeRequest(true, [self::MERCURE_COOKIE => 'token']), $response);
 
         self::assertSame([], $this->cookieNames($response));
     }
@@ -70,7 +70,7 @@ class AccessDeniedListenerTest extends TestCase
     public function test_a_failed_me_request_on_a_host_with_no_mercure_cookie_sets_no_cookie(): void
     {
         $response = new JWTAuthenticationFailureResponse();
-        $this->onPostRespond($this->makeRequest('_api_me', [self::MERCURE_COOKIE => 'token']), $response, mercureCookie: false);
+        $this->onPostRespond($this->makeRequest(true, [self::MERCURE_COOKIE => 'token']), $response, mercureCookie: false);
 
         self::assertSame([], $this->cookieNames($response));
     }
@@ -86,10 +86,10 @@ class AccessDeniedListenerTest extends TestCase
     /**
      * @param array<string, string> $cookies
      */
-    private function makeRequest(string $operationName, array $cookies): Request
+    private function makeRequest(bool $me, array $cookies): Request
     {
         $request = new Request(cookies: $cookies);
-        $request->attributes->set('_api_operation', new Get(name: $operationName));
+        $request->attributes->set('_api_operation', new Get(name: '_api_me', extraProperties: $me ? ['silverback_me' => true] : []));
 
         return $request;
     }

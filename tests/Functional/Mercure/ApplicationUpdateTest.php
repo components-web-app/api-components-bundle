@@ -14,14 +14,17 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class ApplicationUpdateTest extends FunctionalTestCase
 {
+    use AuthenticationTrait;
     use MercureTrait;
     use PublishableTrait;
 
@@ -56,6 +59,7 @@ final class ApplicationUpdateTest extends FunctionalTestCase
         self::publishDraft();
 
         self::assertTrue(self::mercureUpdates()[0]->isPrivate());
+        self::assertSame(['https://example.com/updates?draft=1'], self::mercureUpdates()[0]->getTopics());
     }
 
     public function test_an_applications_update_of_a_draft_is_private_in_the_request_of_a_caller_who_cannot_read_it(): void
@@ -65,6 +69,7 @@ final class ApplicationUpdateTest extends FunctionalTestCase
         self::publishDraft(Request::create('/'));
 
         self::assertTrue(self::mercureUpdates()[0]->isPrivate());
+        self::assertSame(['https://example.com/updates?draft=1'], self::mercureUpdates()[0]->getTopics());
     }
 
     public function test_an_applications_update_of_a_published_component_stays_public_in_the_request_of_an_anonymous_caller(): void
@@ -76,6 +81,21 @@ final class ApplicationUpdateTest extends FunctionalTestCase
         self::publish(json_encode(['@id' => $iri, 'reference' => 'is_published']), Request::create('/'));
 
         self::assertFalse(self::mercureUpdates()[0]->isPrivate());
+    }
+
+    public function test_an_applications_update_of_a_published_component_with_a_draft_stays_public_in_an_admins_request(): void
+    {
+        static::bootKernel();
+        $published = self::createPublishable(new \DateTimeImmutable('-1 day'));
+        self::createDraftFor($published);
+        $admin = self::createUser(['ROLE_ADMIN']);
+        static::getContainer()->get('security.token_storage')->setToken(new UsernamePasswordToken($admin, 'main', $admin->getRoles()));
+        HubStub::clearPublished();
+
+        self::publish(json_encode(['@id' => self::iriOf($published), 'reference' => 'is_published']), Request::create('/'));
+
+        self::assertFalse(self::mercureUpdates()[0]->isPrivate());
+        self::assertSame(['https://example.com/updates'], self::mercureUpdates()[0]->getTopics());
     }
 
     private static function publishDraft(?Request $request = null): void

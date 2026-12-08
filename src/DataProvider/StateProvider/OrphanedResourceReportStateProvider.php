@@ -19,7 +19,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceRepor
 /**
  * @implements ProviderInterface<OrphanedResourceReport>
  */
-class OrphanedResourceReportStateProvider implements ProviderInterface
+final class OrphanedResourceReportStateProvider implements ProviderInterface
 {
     public function __construct(private readonly OrphanedResourceReportStore $store)
     {

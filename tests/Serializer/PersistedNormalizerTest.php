@@ -77,7 +77,8 @@ class PersistedNormalizerTest extends TestCase
             ->method('isResourceClass');
 
         $format = 'jsonld';
-        self::assertFalse($this->apiNormalizer->supportsNormalization(new DummyComponent(), $format, ['PERSISTED_NORMALIZER_ALREADY_CALLED' => [null]]));
+        $dummyComponent = new DummyComponent();
+        self::assertFalse($this->apiNormalizer->supportsNormalization($dummyComponent, $format, ['PERSISTED_NORMALIZER_ALREADY_CALLED' => [spl_object_id($dummyComponent)]]));
         self::assertFalse($this->apiNormalizer->supportsNormalization([], $format, []));
         self::assertFalse($this->apiNormalizer->supportsNormalization('string', $format, []));
         $traversable = $this->createMock(\Traversable::class);
@@ -110,6 +111,39 @@ class PersistedNormalizerTest extends TestCase
         self::assertTrue($this->apiNormalizer->supportsNormalization($dummyComponent, $format, []));
     }
 
+    public function test_a_resource_embedded_in_a_resource_with_the_same_id_is_supported(): void
+    {
+        $this->resourceClassResolverMock->method('isResourceClass')->willReturn(true);
+        $parent = new DummyComponent();
+        $embedded = new DummyComponent();
+
+        self::assertSame($parent->getId(), $embedded->getId());
+        self::assertTrue($this->apiNormalizer->supportsNormalization($embedded, 'jsonld', ['PERSISTED_NORMALIZER_ALREADY_CALLED' => [spl_object_id($parent)]]));
+    }
+
+    public function test_a_resource_is_supported_when_its_class_has_a_readable_id_whether_or_not_it_is_set(): void
+    {
+        $this->resourceClassResolverMock->method('isResourceClass')->willReturn(true);
+
+        self::assertTrue($this->apiNormalizer->supportsNormalization(new class {
+            public int $id;
+        }));
+        self::assertTrue($this->apiNormalizer->supportsNormalization(new class {
+            private int $id;
+
+            public function id(): int
+            {
+                return $this->id;
+            }
+        }));
+        self::assertFalse($this->apiNormalizer->supportsNormalization(new class {
+            private int $id = 1;
+        }));
+        self::assertFalse($this->apiNormalizer->supportsNormalization(new class {
+            public string $key = 'siteName';
+        }));
+    }
+
     public function test_normalization_result_entity_is_persisted(): void
     {
         $dummyComponent = new DummyComponent();
@@ -122,7 +156,7 @@ class PersistedNormalizerTest extends TestCase
                 $dummyComponent,
                 $format,
                 [
-                    'PERSISTED_NORMALIZER_ALREADY_CALLED' => [null],
+                    'PERSISTED_NORMALIZER_ALREADY_CALLED' => [spl_object_id($dummyComponent)],
                     'default_context_param' => 'default_value',
                     'silverback_api_components_bundle_metadata' => ['persisted' => true],
                 ]
@@ -159,7 +193,7 @@ class PersistedNormalizerTest extends TestCase
                 $dummyComponent,
                 $format,
                 [
-                    'PERSISTED_NORMALIZER_ALREADY_CALLED' => [null],
+                    'PERSISTED_NORMALIZER_ALREADY_CALLED' => [spl_object_id($dummyComponent)],
                     'silverback_api_components_bundle_metadata' => ['persisted' => false],
                 ]
             )

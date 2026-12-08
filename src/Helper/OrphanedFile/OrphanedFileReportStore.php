@@ -16,6 +16,9 @@ use Doctrine\Persistence\ObjectManager;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
 use Silverback\ApiComponentsBundle\Entity\Core\OrphanedFileReportRecord;
 
+/**
+ * @internal
+ */
 class OrphanedFileReportStore
 {
     public function __construct(private readonly ManagerRegistry $registry)

@@ -11,11 +11,15 @@
 
 namespace Silverback\ApiComponentsBundle\EventListener\Jwt;
 
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTExpiredEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTInvalidEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
@@ -27,6 +31,7 @@ class JWTClearTokenListener
     public function __construct(
         private readonly JWTCookieProvider $cookieProvider,
         private readonly MercureAuthorization $mercureAuthorization,
+        private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
         private readonly ?CwaCollectorData $collectorData = null,
     ) {
     }
@@ -47,7 +52,7 @@ class JWTClearTokenListener
             return;
         }
         $request = $event->getRequest();
-        if ('_api_me' !== $request->attributes->get('_api_operation_name')) {
+        if (!UserResourceMetadataCollectionFactory::isMeOperation($this->findOperation($request))) {
             return;
         }
         $response = $event->getResponse();
@@ -63,6 +68,17 @@ class JWTClearTokenListener
         if ($clearMercureCookie && ($hasJwtCookie || $request->cookies->has($clearMercureCookie->getName()))) {
             $response->headers->setCookie($clearMercureCookie);
         }
+    }
+
+    private function findOperation(Request $request): ?Operation
+    {
+        $resourceClass = $request->attributes->get('_api_resource_class');
+        if (!\is_string($resourceClass)) {
+            return null;
+        }
+
+        return $request->attributes->get('_api_operation')
+            ?? $this->resourceMetadataCollectionFactory->create($resourceClass)->getOperation($request->attributes->get('_api_operation_name'));
     }
 
     private function clearJwtCookie(Response $response): void

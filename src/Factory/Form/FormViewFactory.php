@@ -19,6 +19,8 @@ use Symfony\Component\HttpFoundation\UrlHelper;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class FormViewFactory
 {

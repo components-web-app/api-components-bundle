@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceRepor
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 
-class ScanOrphanedResourcesHandler
+final class ScanOrphanedResourcesHandler
 {
     public function __construct(
         private readonly OrphanedResourceDetector $detector,

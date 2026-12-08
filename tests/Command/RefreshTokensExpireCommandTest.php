@@ -112,7 +112,8 @@ class RefreshTokensExpireCommandTest extends TestCase
     public function test_all_tokens_are_expired_when_no_user_is_given(): void
     {
         $storage = $this->createMock(RefreshTokenStorageInterface::class);
-        $storage->expects(self::once())->method('expireAll')->with(null);
+        $storage->expects(self::once())->method('expireAllUsers');
+        $storage->expects(self::never())->method('expireAll');
         $tester = new CommandTester(new RefreshTokensExpireCommand($storage, new InMemoryUserRepository([])));
 
         $tester->execute([]);

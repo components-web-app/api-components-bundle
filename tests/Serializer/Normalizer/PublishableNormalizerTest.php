@@ -98,6 +98,22 @@ class PublishableNormalizerTest extends TestCase
         self::assertSame(3, $metadataProvider->findResourceMetadata($component)->getPublishable()?->locationCount);
     }
 
+    public function test_a_publishable_embedded_in_one_with_the_same_id_is_supported_within_its_normalization(): void
+    {
+        $parent = new _PublishableComponentStub();
+        $embedded = new _PublishableComponentStub();
+        $context = $this->normalizedContext($parent, [], $this->createStub(EntityRepository::class), $this->createStub(ValidatorInterface::class), new ResourceMetadataProvider());
+        $statusChecker = $this->createStub(PublishableStatusChecker::class);
+        $statusChecker->method('getAttributeReader')->willReturn(new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
+        $normalizer = $this->createNormalizer($this->createStub(ManagerRegistry::class), $statusChecker);
+
+        self::assertSame($parent->id, $embedded->id);
+        self::assertFalse($normalizer->supportsNormalization($parent, 'jsonld', $context));
+        self::assertTrue($normalizer->supportsNormalization($embedded, 'jsonld', $context));
+        self::assertTrue($normalizer->supportsNormalization($parent, 'jsonld'));
+        self::assertFalse($normalizer->supportsNormalization(new \stdClass(), 'jsonld'));
+    }
+
     private function normalizedContext(_PublishableComponentStub $component, array $context, EntityRepository $repository, ValidatorInterface $validator, ResourceMetadataProvider $metadataProvider): array
     {
         $statusChecker = $this->createStub(PublishableStatusChecker::class);

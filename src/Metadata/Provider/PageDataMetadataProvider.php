@@ -18,6 +18,8 @@ use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class PageDataMetadataProvider
 {

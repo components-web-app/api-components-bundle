@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyResou
 
 final class CollectionTraitTest extends FunctionalTestCase
 {
+    use AuthenticationTrait;
     use CollectionTrait;
 
     public function test_resources_are_created_in_number(): void
@@ -40,6 +41,7 @@ final class CollectionTraitTest extends FunctionalTestCase
         $client = static::createClient();
         self::createDummyComponents(2);
         $collection = self::createCollection(defaultQueryParameters: ['perPage' => 40]);
+        self::loginAsAdmin($client);
 
         $response = $client->request('GET', self::iriOf($collection), ['headers' => ['accept' => 'application/ld+json']]);
 

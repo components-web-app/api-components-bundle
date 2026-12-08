@@ -14,6 +14,9 @@ namespace Silverback\ApiComponentsBundle\Serializer\ResourceMetadata;
 use Silverback\ApiComponentsBundle\Utility\CallerScopedStateInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
+/**
+ * @internal
+ */
 class ResourceMetadataProvider implements ResetInterface, CallerScopedStateInterface
 {
     /**

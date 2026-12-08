@@ -19,7 +19,7 @@ use Symfony\Component\Validator\ConstraintValidator;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ResourceIriValidator extends ConstraintValidator
+final class ResourceIriValidator extends ConstraintValidator
 {
     private ApiResourceRouteFinder $resourceRouteFinder;
 

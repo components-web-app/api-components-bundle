@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class PasswordRequestAction
+final class PasswordRequestAction
 {
     private UserDataProcessor $userDataProcessor;
     private EntityManagerInterface $entityManager;

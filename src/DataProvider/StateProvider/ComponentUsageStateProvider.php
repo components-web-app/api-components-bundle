@@ -24,6 +24,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class ComponentUsageStateProvider implements ProviderInterface
 {
+    public const string OPERATION_EXTRA_PROPERTY = 'silverback_component_usage';
+
     /**
      * @param ProviderInterface<object> $decorated
      */
@@ -37,7 +39,7 @@ final readonly class ComponentUsageStateProvider implements ProviderInterface
     {
         $data = $this->decorated->provide($operation, $uriVariables, $context);
 
-        if (!$data instanceof ComponentInterface || !str_ends_with((string) $operation->getName(), '_get_usage')) {
+        if (!$data instanceof ComponentInterface || true !== ($operation->getExtraProperties()[self::OPERATION_EXTRA_PROPERTY] ?? null)) {
             return $data;
         }
 

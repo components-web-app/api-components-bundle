@@ -1,0 +1,13 @@
+parameters:
+    env(TEST_DATABASE_PATH): '%kernel.cache_dir%/../../db.sqlite'
+
+doctrine:
+    dbal:
+        driver: 'pdo_sqlite'
+        path: '%env(resolve:TEST_DATABASE_PATH)%'
+        charset: 'UTF8'
+
+services:
+    Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys:
+        tags:
+            - { name: doctrine.middleware, priority: 101 }

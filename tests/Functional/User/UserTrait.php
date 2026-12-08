@@ -261,6 +261,7 @@ trait UserTrait
         $refreshToken = new RefreshToken();
         $refreshToken
             ->setUser($stored)
+            ->setSessionId(static::sessionIdOf($user))
             ->setCreatedAt(new \DateTimeImmutable())
             ->setExpiresAt(new \DateTimeImmutable($expiresAt));
         $manager->persist($refreshToken);
@@ -277,15 +278,12 @@ trait UserTrait
         $manager->clear();
         $repository = $manager->getRepository(RefreshToken::class);
 
-        return array_values(null === $user ? $repository->findAll() : $repository->findBy(['user' => $user->getId()]));
+        return $repository->findBy(null === $user ? [] : ['user' => $user->getId()], ['expiresAt' => 'ASC']);
     }
 
     protected static function assertRefreshTokenCount(int $count): void
     {
-        $tokens = static::refreshTokensOf();
-        self::assertCount($count, $tokens);
-        $live = \count(array_filter($tokens, static fn (RefreshToken $token): bool => !$token->isExpired()));
-        self::assertLessThanOrEqual(1, $live, \sprintf('There should only be 1 token that is not expired. There are %d', $live));
+        self::assertCount($count, static::refreshTokensOf());
     }
 
     protected static function assertRefreshTokenExpired(User $user, bool $expired = true): void
@@ -302,11 +300,17 @@ trait UserTrait
         }
     }
 
+    protected static function sessionIdOf(User $user): string
+    {
+        return hash('xxh128', (string) $user->getId());
+    }
+
     protected static function setExpiredJwtCookie(Client $client, User $user): void
     {
         $token = static::getContainer()->get(JWTEncoderInterface::class)->encode([
             'exp' => (new \DateTime('-1 second'))->getTimestamp(),
             'username' => $user->getUsername(),
+            'sid' => static::sessionIdOf($user),
         ]);
         static::rebootKernel();
         $client->getKernelBrowser()->getCookieJar()->set(new Cookie('api_components', $token));

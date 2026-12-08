@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Entity\Utility\ImagineFiltersInterface;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ImagineFiltersPropertyMetadataFactory implements PropertyMetadataFactoryInterface
+final class ImagineFiltersPropertyMetadataFactory implements PropertyMetadataFactoryInterface
 {
     private PropertyMetadataFactoryInterface $decorated;
 

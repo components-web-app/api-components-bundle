@@ -25,7 +25,7 @@ final class CurrentVersionTest extends FunctionalTestCase
         static::createClient()->request('GET', '/docs', ['headers' => ['accept' => $format, 'content-type' => $format]]);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertJsonNodeMatches('info.version', '/^1\.0\.0 \((?:dev-[a-zA-Z0-9\-]+|1\.0\.0\+no\-version\-set)@(?:[a-zA-Z0-9]+)?\)$/');
+        self::assertSame('1.0.0', self::jsonNode('info.version'));
     }
 
     /**

@@ -19,6 +19,9 @@ use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 
+/**
+ * @internal
+ */
 class OrphanedFileDeleter
 {
     public const string NOT_FOUND = 'not_found';

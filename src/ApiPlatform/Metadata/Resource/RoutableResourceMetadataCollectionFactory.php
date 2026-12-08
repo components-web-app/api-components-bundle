@@ -23,7 +23,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RoutableResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
+final class RoutableResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
     private ResourceMetadataCollectionFactoryInterface $decorated;
 

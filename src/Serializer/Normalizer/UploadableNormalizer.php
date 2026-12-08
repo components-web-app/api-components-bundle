@@ -18,11 +18,9 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
 use Silverback\ApiComponentsBundle\Model\Uploadable\DataUriFile;
 use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
-use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
-use Symfony\Component\PropertyAccess\PropertyAccess;
-use Symfony\Component\PropertyAccess\PropertyAccessor;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
@@ -38,10 +36,9 @@ final class UploadableNormalizer implements DenormalizerInterface, DenormalizerA
 {
     use DenormalizerAwareTrait;
     use NormalizerAwareTrait;
+    use ObjectStackTrait;
 
     private const ALREADY_CALLED = 'UPLOADABLE_NORMALIZER_ALREADY_CALLED';
-
-    private PropertyAccessor $propertyAccessor;
 
     public function __construct(
         private MediaObjectFactory $mediaObjectFactory,
@@ -49,7 +46,6 @@ final class UploadableNormalizer implements DenormalizerInterface, DenormalizerA
         private UploadableFileManager $uploadableFileManager,
         private ResourceMetadataProvider $resourceMetadataProvider,
     ) {
-        $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
 
     /**
@@ -126,23 +122,13 @@ final class UploadableNormalizer implements DenormalizerInterface, DenormalizerA
             return false;
         }
 
-        if (!isset($context[self::ALREADY_CALLED])) {
-            $context[self::ALREADY_CALLED] = [];
-        }
-
-        try {
-            $id = $this->propertyAccessor->getValue($data, 'id');
-        } catch (NoSuchPropertyException $e) {
-            return false;
-        }
-
-        return !\in_array($id, $context[self::ALREADY_CALLED], true)
+        return !self::isBeingNormalized($data, $context)
             && $this->annotationReader->isConfigured($data);
     }
 
     public function normalize($object, $format = null, array $context = []): float|array|\ArrayObject|bool|int|string|null
     {
-        $context[self::ALREADY_CALLED][] = $this->propertyAccessor->getValue($object, 'id');
+        $context = self::withObjectBeingNormalized($object, $context);
 
         $mediaObjects = ($context[CwaTagCollector::MANIFEST_CONTEXT_KEY] ?? false) ? null : $this->mediaObjectFactory->createMediaObjects($object);
         if ($mediaObjects) {

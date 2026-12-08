@@ -21,6 +21,8 @@ use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UploadableNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadata;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadable;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadableChild;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -104,6 +106,33 @@ class UploadableNormalizerTest extends TestCase
             ->normalize(new DummyUploadable(), 'jsonld', [CwaTagCollector::MANIFEST_CONTEXT_KEY => false]);
 
         self::assertSame(['media' => 'normalized'], $metadata->getMediaObjects());
+    }
+
+    public function test_an_uploadable_is_supported_whatever_its_id_unless_that_object_is_already_being_normalized(): void
+    {
+        $attributeReader = $this->createStub(UploadableAttributeReaderInterface::class);
+        $attributeReader->method('isConfigured')->willReturn(true);
+        $normalizer = new UploadableNormalizer($this->createStub(MediaObjectFactory::class), $attributeReader, $this->createStub(UploadableFileManager::class), $this->createStub(ResourceMetadataProvider::class));
+        $child = new DummyIntegerIdUploadableChild(1);
+        $parent = new DummyIntegerIdUploadable(1, $child);
+        $withoutAnIdSet = new class {
+            public int $id;
+        };
+        $supported = [];
+        $inner = $this->createStub(NormalizerInterface::class);
+        $inner->method('normalize')->willReturnCallback(static function (object $object, ?string $format, array $context) use ($normalizer, $parent, $child, &$supported): string {
+            $supported = [$normalizer->supportsNormalization($parent, $format, $context), $normalizer->supportsNormalization($child, $format, $context)];
+
+            return '/dummy_integer_id_uploadables/1';
+        });
+        $normalizer->setNormalizer($inner);
+        $normalizer->normalize($parent, 'jsonld');
+
+        self::assertSame([false, true], $supported);
+        self::assertTrue($normalizer->supportsNormalization($parent));
+        self::assertTrue($normalizer->supportsNormalization($withoutAnIdSet));
+        self::assertFalse($normalizer->supportsNormalization('/dummy_uploadables/1'));
+        self::assertFalse($normalizer->supportsNormalization(new ArrayCollection()));
     }
 
     private function buildNormalizer(array|\ArrayObject|string $innerOutput, ?MediaObjectFactory $mediaObjectFactory = null, ?ResourceMetadataProvider $metadataProvider = null): UploadableNormalizer

@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class UserRegisterListener extends EntityPersistFormListener
+final class UserRegisterListener extends EntityPersistFormListener
 {
     public function __construct()
     {

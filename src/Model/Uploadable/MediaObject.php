@@ -22,7 +22,8 @@ use Ramsey\Uuid\Uuid;
 #[ApiResource(
     types: ['http://schema.org/MediaObject'],
     normalizationContext: ['jsonld_embed_context' => true],
-    operations: [new Get()]
+    operations: [new Get()],
+    openapi: false,
 )]
 final class MediaObject
 {

@@ -11,16 +11,21 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
 
+use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
+use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Symfony\Component\Security\Core\Authentication\Token\NullToken;
+use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -44,6 +49,42 @@ class RouteNormalizerTest extends TestCase
         $route = $this->route('/old')->setRedirect($this->route('/new'));
 
         self::assertArrayNotHasKey('redirectPath', $this->normalize($route, context: [CwaTagCollector::MANIFEST_CONTEXT_KEY => true]));
+    }
+
+    /**
+     * @return iterable<string, array{?\DateTimeImmutable, bool, array<string, mixed>, array<string, string>}>
+     */
+    public static function provideManifestTagsOfARedirect(): iterable
+    {
+        $manifest = [CwaTagCollector::MANIFEST_CONTEXT_KEY => true];
+        $future = new \DateTimeImmutable(self::FUTURE);
+        yield 'a hidden target in a manifest' => [$future, false, $manifest, ['/iri/new' => '/iri/new']];
+        yield 'a live target in a manifest' => [new \DateTimeImmutable('-1 day'), false, $manifest, []];
+        yield 'a hidden target in an admin\'s manifest' => [$future, true, $manifest, []];
+        yield 'a hidden target in the route itself' => [$future, false, [], []];
+    }
+
+    /**
+     * @param array<string, mixed>  $context
+     * @param array<string, string> $tags
+     */
+    #[DataProvider('provideManifestTagsOfARedirect')]
+    public function test_the_response_tags_a_redirect_adds_for(\DateTimeImmutable $liveAt, bool $admin, array $context, array $tags): void
+    {
+        $resources = new \ArrayObject();
+
+        $this->normalize($this->route('/old')->setRedirect($this->route('/new', $liveAt)), $admin, $context + ['resources' => $resources]);
+
+        self::assertSame($tags, $resources->getArrayCopy());
+    }
+
+    public function test_a_hidden_route_that_does_not_redirect_adds_no_response_tag_to_a_manifest(): void
+    {
+        $resources = new \ArrayObject();
+
+        $this->normalize($this->route('/old', new \DateTimeImmutable(self::FUTURE)), context: [CwaTagCollector::MANIFEST_CONTEXT_KEY => true, 'resources' => $resources]);
+
+        self::assertSame([], $resources->getArrayCopy());
     }
 
     public function test_a_route_which_does_not_redirect_carries_no_redirect_path(): void
@@ -95,6 +136,26 @@ class RouteNormalizerTest extends TestCase
 
         self::assertNull($this->seenPage);
         self::assertNull($this->seenPageData);
+    }
+
+    public function test_a_route_redirecting_behind_route_security_is_normalized_with_the_targets_page_only_for_an_admin(): void
+    {
+        $page = new Page();
+        $route = $this->route('/old')->setRedirect($this->route('/members/new')->setPage($page));
+
+        $this->normalize($route);
+        self::assertNull($this->seenPage);
+
+        $this->normalize($route, admin: true);
+        self::assertSame($page, $this->seenPage);
+    }
+
+    public function test_a_route_behind_route_security_is_pruned_from_the_redirect_tree_for_an_anonymous_caller(): void
+    {
+        $target = $this->route('/target');
+        $this->route('/members/old')->setRedirect($target);
+
+        self::assertSame(['redirectedFrom' => []], $this->normalize($target, normalized: ['redirectedFrom' => [['path' => '/members/old']]]));
     }
 
     public function test_a_route_redirecting_to_a_gated_target_is_normalized_with_the_targets_page_and_page_data_for_an_admin(): void
@@ -233,7 +294,12 @@ class RouteNormalizerTest extends TestCase
     private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x']): array
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
-        $accessChecker->method('isGranted')->willReturn($admin);
+        $voter = new RouteVoter([['route' => '/members*', 'security' => 'member']], $accessChecker, publicationPermission: "is_granted('ROLE_ADMIN')");
+        $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression, array $variables = []): bool => match ($expression) {
+            "is_granted('read_route', object)" => VoterInterface::ACCESS_GRANTED === $voter->vote(new NullToken(), $variables['object'], [RouteVoter::READ_ROUTE]),
+            "is_granted('ROLE_ADMIN')" => $admin,
+            default => false,
+        });
         $inner = $this->createStub(NormalizerInterface::class);
         $inner->method('normalize')->willReturnCallback(function (Route $object) use ($normalized): array {
             $this->seenPage = $object->getPage();
@@ -242,7 +308,9 @@ class RouteNormalizerTest extends TestCase
             return $normalized;
         });
 
-        $normalizer = new RouteNormalizer(new RouteLiveResolver(), $accessChecker, "is_granted('ROLE_ADMIN')", $metadataProvider ?? new ResourceMetadataProvider());
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route): string => '/iri' . $route->getPath());
+        $normalizer = new RouteNormalizer(new RouteLiveResolver(), $accessChecker, "is_granted('ROLE_ADMIN')", $metadataProvider ?? new ResourceMetadataProvider(), $iriConverter);
         $normalizer->setNormalizer($inner);
 
         return $normalizer->normalize($route, 'jsonld', $context);

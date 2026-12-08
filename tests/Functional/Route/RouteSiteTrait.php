@@ -28,6 +28,16 @@ trait RouteSiteTrait
 {
     use SiteTrait;
 
+    protected static function routeChildrenUrl(Route $route): string
+    {
+        return preg_replace('{/_/routes/}', '/_/route_children/', static::iriOf($route), 1);
+    }
+
+    protected static function routeRedirectsUrl(Route $route): string
+    {
+        return preg_replace('{/_/routes/}', '/_/route_redirects/', static::iriOf($route), 1);
+    }
+
     /**
      * @return array{route: Route, page: Page, redirect: Route}
      */

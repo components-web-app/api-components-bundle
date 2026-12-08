@@ -17,6 +17,9 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 
+/**
+ * @internal
+ */
 class FileInfoCacheManager
 {
     private EntityManagerInterface $entityManager;

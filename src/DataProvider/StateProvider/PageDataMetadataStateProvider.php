@@ -19,6 +19,8 @@ use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
 
 /**
  * @author Daniel West <daniel@silverback.is>
+ *
+ * @internal
  */
 class PageDataMetadataStateProvider implements ProviderInterface
 {

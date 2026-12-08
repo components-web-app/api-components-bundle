@@ -11,12 +11,13 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Security;
 
-use Doctrine\ORM\OptimisticLockException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
+use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -30,7 +31,7 @@ class JWTManagerTest extends TestCase
         $decorated = $this->createMock(JWTTokenManagerInterface::class);
         $decorated->expects(self::once())->method('decode')->with($token)->willReturn(['username' => 'user']);
 
-        $manager = new JWTManager($decorated, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserProviderInterface::class), $this->createStub(RefreshTokenStorageInterface::class));
+        $manager = new JWTManager($decorated, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserProviderInterface::class), $this->createStub(RefreshTokenStorageInterface::class), new AccessTokenRefreshChecker(), new UserChecker());
 
         self::assertSame(['username' => 'user'], $manager->decode($token));
     }
@@ -45,24 +46,32 @@ class JWTManagerTest extends TestCase
         $userProvider = $this->createMock(UserProviderInterface::class);
         $userProvider->expects(self::never())->method('loadUserByIdentifier');
         $storage = $this->createMock(RefreshTokenStorageInterface::class);
-        $storage->expects(self::never())->method('findOneByUser');
+        $storage->expects(self::never())->method(self::anything());
 
-        $manager = new JWTManager($decorated, $this->createStub(EventDispatcherInterface::class), $userProvider, $storage);
+        $manager = new JWTManager($decorated, $this->createStub(EventDispatcherInterface::class), $userProvider, $storage, new AccessTokenRefreshChecker(), new UserChecker());
 
         $this->expectExceptionObject($expired);
         $manager->decode($this->createStub(TokenInterface::class));
     }
 
-    public function test_create_still_issues_a_token_when_the_refresh_token_was_modified_concurrently(): void
+    public function test_create_starts_a_new_random_session_each_time_and_puts_its_id_in_the_token(): void
     {
         $user = new InMemoryUser('user', null);
-        $decorated = $this->createMock(JWTTokenManagerInterface::class);
-        $decorated->expects(self::once())->method('create')->with($user)->willReturn('access-token');
+        $decorated = $this->createStub(JWTTokenManagerInterface::class);
+        $decorated->method('createFromPayload')->willReturnCallback(static fn (InMemoryUser $user, array $payload): string => json_encode([$user->getUserIdentifier(), $payload], \JSON_THROW_ON_ERROR));
+        $sessions = [];
         $storage = $this->createStub(RefreshTokenStorageInterface::class);
-        $storage->method('createAndExpireAll')->willThrowException(new OptimisticLockException('modified', null));
+        $storage->method('create')->willReturnCallback(static function (InMemoryUser $user, string $sessionId) use (&$sessions): void {
+            $sessions[] = $sessionId;
+        });
+        $manager = new JWTManager($decorated, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserProviderInterface::class), $storage, new AccessTokenRefreshChecker(), new UserChecker());
 
-        $manager = new JWTManager($decorated, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserProviderInterface::class), $storage);
+        $tokens = [$manager->create($user), $manager->create($user)];
 
-        self::assertSame('access-token', $manager->create($user));
+        self::assertCount(2, array_unique($sessions));
+        foreach ($sessions as $index => $session) {
+            self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $session);
+            self::assertSame(json_encode(['user', ['sid' => $session]]), $tokens[$index]);
+        }
     }
 }

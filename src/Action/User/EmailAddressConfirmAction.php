@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class EmailAddressConfirmAction
+final class EmailAddressConfirmAction
 {
     private EmailAddressManager $emailAddressManager;
 

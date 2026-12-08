@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RequiresUploadedFileValidator extends ConstraintValidator
+final class RequiresUploadedFileValidator extends ConstraintValidator
 {
     public function validate($value, Constraint $constraint): void
     {

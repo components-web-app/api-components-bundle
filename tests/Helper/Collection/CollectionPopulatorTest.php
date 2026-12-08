@@ -66,6 +66,7 @@ class CollectionPopulatorTest extends TestCase
         self::assertInstanceOf(GetCollection::class, $this->providedContexts[0]['operation']);
         self::assertSame(DummyComponent::class, $this->providedContexts[0]['resource_class']);
         self::assertSame('read', $this->providedContexts[0]['group']);
+        self::assertSame($this->parameterRequests[0], $this->providedContexts[0]['request']);
     }
 
     public function test_a_default_query_parameter_reaches_the_parameter_provider_unless_the_request_sets_it(): void

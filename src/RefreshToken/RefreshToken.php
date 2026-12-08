@@ -23,6 +23,8 @@ class RefreshToken
     protected ?UserInterface $user = null;
     protected ?int $version = null;
 
+    protected ?string $sessionId = null;
+
     public function getCreatedAt(): ?\DateTimeInterface
     {
         return $this->createdAt;
@@ -64,6 +66,21 @@ class RefreshToken
     public function setUser(UserInterface $user)
     {
         $this->user = $user;
+
+        return $this;
+    }
+
+    public function getSessionId(): ?string
+    {
+        return $this->sessionId;
+    }
+
+    /**
+     * @return static
+     */
+    public function setSessionId(string $sessionId)
+    {
+        $this->sessionId = $sessionId;
 
         return $this;
     }

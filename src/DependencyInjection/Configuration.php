@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
@@ -44,7 +45,7 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  */
 class Configuration implements ConfigurationInterface
 {
-    public const array PERSONALISED_RESOURCE_CLASSES = [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class];
+    public const array PERSONALISED_RESOURCE_CLASSES = [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class];
     public const array SCHEDULED_EXPIRY_RESOURCE_CLASSES = [Route::class, RoutableInterface::class, ResourceManifest::class];
     public const array PURGE_RENDERED_HTML_CLASSES = [SiteConfigParameter::class];
 
@@ -640,6 +641,7 @@ class Configuration implements ConfigurationInterface
                                     ->addDefaultsIfNotSet()
                                     ->children()
                                         ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Your account has been enabled')->end()
+                                        ->scalarNode('default_redirect_path')->cannotBeEmpty()->defaultValue('/login')->end()
                                     ->end()
                                 ->end()
                                 ->arrayNode('username_changed')

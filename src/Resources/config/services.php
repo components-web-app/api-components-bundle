@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use ApiPlatform\Symfony\EventListener\EventPriorities;
+use ApiPlatform\Symfony\Security\State\AccessCheckerProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events as DoctrineEvents;
 use Doctrine\Persistence\ManagerRegistry;
@@ -72,6 +73,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UploadableWriteS
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UserNotificationStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UserPasswordStateProcessor;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\BundleVersionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentGroupStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
@@ -89,6 +91,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteStateProvider
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UserStateProvider;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AccessTokenRefreshCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\PublishableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
@@ -115,6 +118,7 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\SqlLiteForeignKeyEnabl
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableFileDeletionListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\UserSessionExpiryListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\EntityPersistFormListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\User\ChangePasswordListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\User\NewEmailAddressListener;
@@ -162,6 +166,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIri
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
@@ -213,6 +218,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -260,6 +266,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -410,7 +417,10 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference(ApiResourceRouteFinder::class),
-                new Reference('api_platform.state_provider'),
+                new Definition(AccessCheckerProvider::class, [
+                    new Reference('api_platform.state_provider'),
+                    new Reference('api_platform.security.resource_access_checker'),
+                ]),
                 new Reference(RequestStack::class),
                 new Reference(SerializerContextBuilderInterface::class),
                 new Reference(NormalizerInterface::class),
@@ -1233,6 +1243,14 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(DraftComponentReferenceListener::class, 'silverback.api_components.doctrine.event_listener.draft_component_reference');
 
     $services
+        ->set('silverback.api_components.doctrine.event_listener.user_session_expiry')
+        ->class(UserSessionExpiryListener::class)
+        ->args([''])
+        ->autoconfigure(false)
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postUpdate]);
+    $services->alias(UserSessionExpiryListener::class, 'silverback.api_components.doctrine.event_listener.user_session_expiry');
+
+    $services
         ->set('silverback.api_components.mercure.authorization')
         ->class(MercureAuthorization::class)
         ->args(
@@ -1304,6 +1322,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(PublishableLoader::class, 'silverback.api_components.serializer.mapping_loader.publishable');
 
     $services
+        ->set(AccessTokenRefreshCompilerPass::CHECKER_ID)
+        ->class(AccessTokenRefreshChecker::class)
+        ->autowire(false)
+        ->autoconfigure(false);
+    $services->alias(AccessTokenRefreshChecker::class, AccessTokenRefreshCompilerPass::CHECKER_ID);
+
+    $services
         ->set('silverback.security.jwt_manager')
         ->class(JWTManager::class)
         ->decorate('lexik_jwt_authentication.jwt_manager')
@@ -1313,6 +1338,9 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('event_dispatcher'),
                 '',
                 '',
+                new Reference(AccessTokenRefreshCompilerPass::CHECKER_ID),
+                new Reference('silverback.api_components.security.user_checker'),
+                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->autoconfigure(false);
@@ -1331,6 +1359,7 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('kernel.event_listener', ['event' => Events::AUTHENTICATION_SUCCESS, 'method' => 'onJWTAuthenticationSuccess'])
         ->tag('kernel.event_listener', ['event' => Events::JWT_CREATED, 'method' => 'onJWTCreated'])
+        ->tag('kernel.event_listener', ['event' => Events::JWT_AUTHENTICATED, 'method' => 'onJWTAuthenticated'])
         ->tag('kernel.event_listener', ['event' => JWTRefreshedEvent::class, 'method' => 'onJWTRefreshed'])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.reset', ['method' => 'reset']);
@@ -1342,6 +1371,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             '',
             new Reference(MercureAuthorization::class),
+            new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             new Reference(CwaCollectorData::class),
         ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_INVALID, 'method' => 'onJwtInvalid'])
@@ -1446,6 +1476,11 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
     $services->alias('silverback.api_components.api_platform.state_provider.route', RouteStateProvider::class);
+
+    $services
+        ->set(BundleVersionStateProvider::class)
+        ->autoconfigure(false)
+        ->tag('api_platform.state_provider');
 
     $services
         ->set(RouteChildrenStateProvider::class)
@@ -2349,6 +2384,18 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ComponentRelations::class, 'silverback.api_components.helper.component_relations');
 
     $services
+        ->set('silverback.api_components.helper.component_placements')
+        ->class(ComponentPlacements::class)
+        ->args(
+            [
+                new Reference('doctrine'),
+                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference(PageDataProvider::class),
+            ]
+        );
+    $services->alias(ComponentPlacements::class, 'silverback.api_components.helper.component_placements');
+
+    $services
         ->set('silverback.api_components.helper.component_usage_locator')
         ->class(ComponentUsageLocator::class)
         ->args(
@@ -2502,6 +2549,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(PublishableStatusChecker::class),
             new Reference('doctrine'),
             new Reference(RouteReachabilityResolver::class),
+            new Reference('silverback.api_components.helper.component_placements'),
             new Reference('api_platform.security.resource_access_checker'),
         ])
         ->tag('security.voter');
@@ -2570,6 +2618,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(CwaCollectorData::class),
             new Reference('silverback.api_components.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
+            new Reference('silverback.api_components.http_cache.public_content_purger'),
         ])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush])

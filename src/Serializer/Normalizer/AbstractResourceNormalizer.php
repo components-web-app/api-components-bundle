@@ -22,7 +22,7 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class AbstractResourceNormalizer implements DenormalizerInterface, DenormalizerAwareInterface
+final class AbstractResourceNormalizer implements DenormalizerInterface, DenormalizerAwareInterface
 {
     use DenormalizerAwareTrait;
 

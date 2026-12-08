@@ -18,7 +18,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class DoctrineOrmCompilerPass implements CompilerPassInterface
+final class DoctrineOrmCompilerPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {

@@ -15,11 +15,10 @@ use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Silverback\ApiComponentsBundle\Entity\Utility\VersionedInterface;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Utility\ClassInfoTrait;
-use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
-use Symfony\Component\PropertyAccess\PropertyAccess;
-use Symfony\Component\PropertyAccess\PropertyAccessor;
+use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -31,10 +30,12 @@ class PersistedNormalizer implements NormalizerInterface, NormalizerAwareInterfa
 {
     use ClassInfoTrait;
     use NormalizerAwareTrait;
+    use ObjectStackTrait;
 
     private const ALREADY_CALLED = 'PERSISTED_NORMALIZER_ALREADY_CALLED';
 
-    private PropertyAccessor $propertyAccessor;
+    /** @var array<string, bool> */
+    private array $classesWithId = [];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -42,12 +43,11 @@ class PersistedNormalizer implements NormalizerInterface, NormalizerAwareInterfa
         private ResourceMetadataProvider $resourceMetadataProvider,
         private ?LastWriteResolver $lastWriteResolver = null,
     ) {
-        $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
 
     public function normalize($object, $format = null, array $context = []): float|array|\ArrayObject|bool|int|string|null
     {
-        $context[self::ALREADY_CALLED][] = $this->propertyAccessor->getValue($object, 'id');
+        $context = self::withObjectBeingNormalized($object, $context);
 
         $resourceMetadata = $this->resourceMetadataProvider->findResourceMetadata($object);
         $resourceMetadata->setPersisted($this->entityManager->contains($object));
@@ -65,18 +65,14 @@ class PersistedNormalizer implements NormalizerInterface, NormalizerAwareInterfa
             return false;
         }
 
-        if (!isset($context[self::ALREADY_CALLED])) {
-            $context[self::ALREADY_CALLED] = [];
-        }
+        return !self::isBeingNormalized($data, $context)
+            && $this->resourceClassResolver->isResourceClass($class = $this->getObjectClass($data))
+            && $this->hasId($class);
+    }
 
-        try {
-            $id = $this->propertyAccessor->getValue($data, 'id');
-        } catch (NoSuchPropertyException $e) {
-            return false;
-        }
-
-        return !\in_array($id, $context[self::ALREADY_CALLED], true)
-            && $this->resourceClassResolver->isResourceClass($this->getObjectClass($data));
+    private function hasId(string $class): bool
+    {
+        return $this->classesWithId[$class] ??= null !== (new ReflectionExtractor())->getReadInfo($class, 'id', ['enable_getter_setter_extraction' => true]);
     }
 
     public function getSupportedTypes(?string $format): array

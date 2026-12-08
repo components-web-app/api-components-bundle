@@ -246,7 +246,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $route = self::createRouteWithPage('/launch');
         self::setRouteLiveAt('/launch', new \DateTimeImmutable(self::FUTURE));
 
-        self::requestJsonLd($client, 'GET', self::iriOf($route) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($route));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeExists('liveAt');
@@ -258,7 +258,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $route = self::createRouteWithPage('/launch');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($route) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($route));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeExists('_metadata.effectiveLiveAt');
@@ -272,7 +272,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         self::setRouteLiveAt('/conference', new \DateTimeImmutable(self::FUTURE));
         self::setRouteLiveAt('/conference/programme', new \DateTimeImmutable(self::PAST));
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['route']) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['route']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeMatches('liveAt', '/^2000-01-01/');
@@ -285,7 +285,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $client = static::createClient();
         $route = self::createRouteWithPage('/launch');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($route) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($route));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeNotExists('liveAt');
@@ -477,7 +477,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $site = self::createRouteRedirectingThroughAMiddleRouteTo('/old', '/launch');
         self::setRouteLiveAt('/old', new \DateTimeImmutable(self::FUTURE));
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['final']) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['final']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeNotExists('redirectedFrom[0].redirectedFrom[0]');
@@ -490,7 +490,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $site = self::createRouteRedirectingThroughAMiddleRouteTo('/old', '/launch');
         self::setRouteLiveAt('/old', new \DateTimeImmutable(self::FUTURE));
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['final']) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['final']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('redirectedFrom[0].redirectedFrom[0].path', '/old');
@@ -503,7 +503,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $site = self::createPageDataNestedWithinRoute('/conference/programme', '/conference');
         self::setRouteLiveAt('/conference/programme', new \DateTimeImmutable(self::FUTURE));
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['parentRoute']) . '/children');
+        self::requestJsonLd($client, 'GET', self::routeChildrenUrl($site['parentRoute']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('children', 1);
@@ -780,7 +780,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $site = self::createRouteRedirectingThroughAMiddleRouteTo('/old', '/launch');
         self::setRouteLiveAt($site['middle']->getPath(), new \DateTimeImmutable(self::FUTURE));
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['final']) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['final']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('path', '/launch');
@@ -792,7 +792,7 @@ final class RouteScheduleTest extends FunctionalTestCase
         $client = static::createClient();
         $site = self::createRouteRedirectingThroughAMiddleRouteTo('/old', '/launch');
 
-        self::requestJsonLd($client, 'GET', self::iriOf($site['final']) . '/redirects');
+        self::requestJsonLd($client, 'GET', self::routeRedirectsUrl($site['final']));
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('redirectedFrom[0].path', $site['middle']->getPath());

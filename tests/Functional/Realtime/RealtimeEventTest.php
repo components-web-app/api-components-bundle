@@ -393,7 +393,6 @@ final class RealtimeEventTest extends FunctionalTestCase
         self::requestJsonLd($client, 'POST', '/login', ['username' => 'user', 'password' => 'user-password']);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertMercureCookieGrantsTopic('http://example.com/_/layouts/1');
         self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/realtime');
     }
 

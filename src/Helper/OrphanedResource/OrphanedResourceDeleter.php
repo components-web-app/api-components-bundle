@@ -23,6 +23,9 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResourceHelper;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
+/**
+ * @internal
+ */
 class OrphanedResourceDeleter
 {
     use ClassMetadataTrait;

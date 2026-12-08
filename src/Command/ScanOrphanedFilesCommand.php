@@ -18,7 +18,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: self::NAME)]
-class ScanOrphanedFilesCommand extends Command
+final class ScanOrphanedFilesCommand extends Command
 {
     public const string NAME = 'silverback:api-components:scan-orphaned-files';
 

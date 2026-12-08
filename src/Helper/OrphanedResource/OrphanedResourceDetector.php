@@ -25,6 +25,9 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
+/**
+ * @internal
+ */
 class OrphanedResourceDetector
 {
     use ClassMetadataTrait;

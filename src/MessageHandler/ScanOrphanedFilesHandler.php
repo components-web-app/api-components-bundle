@@ -16,7 +16,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedFilesMessage;
 
-class ScanOrphanedFilesHandler
+final class ScanOrphanedFilesHandler
 {
     public function __construct(
         private readonly OrphanedFileDetector $detector,

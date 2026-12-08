@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsEx
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
@@ -46,6 +47,7 @@ use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
@@ -80,6 +82,8 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
+use Symfony\Bundle\MercureBundle\DependencyInjection\MercureExtension;
+use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -147,6 +151,18 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(401, $mapped[UserDisabledException::class]);
         self::assertSame(502, $mapped[HttpCachePurgeFailedException::class]);
         self::assertSame(502, $mapped[HttpCacheFlushFailedException::class]);
+    }
+
+    public function test_the_mercure_bundle_leaves_the_subscriber_cookie_to_this_bundle_on_logout(): void
+    {
+        $container = new ContainerBuilder();
+        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        (new SilverbackApiComponentsExtension())->prepend($container);
+        self::assertSame([], $container->getExtensionConfig('mercure'));
+
+        $container->registerExtension(new MercureExtension());
+        (new SilverbackApiComponentsExtension())->prepend($container);
+        self::assertSame(class_exists(ClearSubscriberCookieOnLogoutListener::class) ? [['clear_cookie_on_logout' => false]] : [], $container->getExtensionConfig('mercure'));
     }
 
     public function test_the_bundle_leaves_use_symfony_listeners_to_api_platform_and_the_application(): void
@@ -558,7 +574,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
 
         self::assertSame(
-            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class],
+            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class],
             $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses')
         );
 
@@ -613,7 +629,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('default', $container->getParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
-        self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));
+        self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));
         self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
         self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses'));
     }
@@ -644,6 +660,17 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertFalse($this->argument($container, ChangeEmailNoticeEmailFactory::class, '$enabled'));
         self::assertSame('Changing', $this->argument($container, ChangeEmailNoticeEmailFactory::class, '$subject'));
+    }
+
+    public function test_the_login_path_of_the_account_enabled_email_is_login_unless_configured(): void
+    {
+        $config = self::minimalConfig();
+        [$container] = $this->load($config);
+        self::assertSame('/login', $this->argument($container, UserEnabledEmailFactory::class, '$defaultRedirectPath'));
+
+        $config['user']['emails'] = ['user_enabled' => ['default_redirect_path' => '/members/sign-in']];
+        [$container] = $this->load($config);
+        self::assertSame('/members/sign-in', $this->argument($container, UserEnabledEmailFactory::class, '$defaultRedirectPath'));
     }
 
     public function test_a_disabled_welcome_email_is_wired_as_disabled(): void

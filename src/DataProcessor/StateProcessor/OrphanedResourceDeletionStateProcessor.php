@@ -17,7 +17,7 @@ use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceDeletion;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDeleter;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
 
-class OrphanedResourceDeletionStateProcessor implements ProcessorInterface
+final class OrphanedResourceDeletionStateProcessor implements ProcessorInterface
 {
     public function __construct(
         private readonly OrphanedResourceDeleter $deleter,

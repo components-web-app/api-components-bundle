@@ -19,7 +19,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'silverback:api-components:prefix-page-ui-components', description: 'Stores every page uiComponent as the full CwaPage component name')]
-class PrefixPageUiComponentsCommand extends Command
+final class PrefixPageUiComponentsCommand extends Command
 {
     public function __construct(private readonly PageUiComponentPrefixer $pageUiComponentPrefixer)
     {

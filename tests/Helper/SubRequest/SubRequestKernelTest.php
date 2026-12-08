@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Helper\SubRequest;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Symfony\Component\Config\FileLocator;
@@ -25,6 +26,44 @@ use Symfony\Component\Stopwatch\Stopwatch;
 
 class SubRequestKernelTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{string, array<string, string>, string, string}>
+     */
+    public static function subRequestsBehindAProxy(): iterable
+    {
+        $proxy = ['REMOTE_ADDR' => '10.0.0.1'];
+        $prefix = ['HTTP_X_FORWARDED_PREFIX' => '/shop'];
+        $subDirectory = ['SCRIPT_FILENAME' => '/srv/app/index.php', 'SCRIPT_NAME' => '/app/index.php', 'PHP_SELF' => '/app/index.php'];
+        yield 'a prefix the proxy strips' => ['/shop/_/pages/1?draft=1', $proxy + $prefix, '/shop', '/_/pages/1'];
+        yield 'an absolute URL' => ['https://example.com/shop/_/pages/1', $proxy + $prefix, '/shop', '/_/pages/1'];
+        yield 'a prefix in front of a sub-directory' => ['/shop/app/_/pages/1', $proxy + $prefix + $subDirectory, '/shop/app', '/_/pages/1'];
+        yield 'a path that starts with the same name as the prefix' => ['/shop/shop/1', $proxy + $prefix, '/shop', '/shop/1'];
+        yield 'a path outside the prefix' => ['/shops/1', $proxy + $prefix, '/shop', '/shops/1'];
+        yield 'no prefix' => ['/shop/1', $proxy, '', '/shop/1'];
+        yield 'a prefix from a client that is not a trusted proxy' => ['/shop/1', ['REMOTE_ADDR' => '203.0.113.7'] + $prefix, '', '/shop/1'];
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('subRequestsBehindAProxy')]
+    public function test_the_prefix_a_trusted_proxy_stripped_is_not_part_of_the_path_for(string $uri, array $server, string $baseUrl, string $pathInfo): void
+    {
+        $trustedProxies = Request::getTrustedProxies();
+        $trustedHeaderSet = Request::getTrustedHeaderSet();
+        Request::setTrustedProxies(['10.0.0.1'], Request::HEADER_X_FORWARDED_TRAEFIK);
+        try {
+            $httpKernel = $this->createMock(HttpKernelInterface::class);
+            $httpKernel->expects(self::once())->method('handle')->willReturnCallback(static fn (Request $request): Response => new Response(json_encode([$request->getBaseUrl(), $request->getPathInfo()], \JSON_UNESCAPED_SLASHES)));
+
+            $response = (new SubRequestKernel($httpKernel))->handle(Request::create($uri, server: $server));
+
+            self::assertSame([$baseUrl, $pathInfo], json_decode((string) $response->getContent(), true));
+        } finally {
+            Request::setTrustedProxies($trustedProxies, $trustedHeaderSet);
+        }
+    }
+
     public function test_a_sub_request_that_throws_leaves_the_callers_stopwatch_section_active(): void
     {
         $stopwatch = new Stopwatch();

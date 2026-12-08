@@ -26,7 +26,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class RouteChildrenStateProvider implements ProviderInterface
+final class RouteChildrenStateProvider implements ProviderInterface
 {
     public function __construct(
         private readonly RouteRepository $routeRepository,

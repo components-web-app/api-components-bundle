@@ -25,7 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
     name: 'silverback:api-components:prune-fixture-assets',
     description: 'Delete the fixture assets that none of the given asset manifests names',
 )]
-class PruneFixtureAssetsCommand extends Command
+final class PruneFixtureAssetsCommand extends Command
 {
     public function __construct(private readonly FixtureAssetStoreFactory $assetStores)
     {

@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Form\Type\User\NewEmailAddressType;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class NewEmailAddressListener extends EntityPersistFormListener
+final class NewEmailAddressListener extends EntityPersistFormListener
 {
     public function __construct()
     {

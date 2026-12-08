@@ -34,7 +34,7 @@ class ServicesResetterTest extends TestCase
             'silverback.api_components.helper.page.template_page_data_counter',
         ],
         'services_doctrine_orm_mercure_publisher.php' => ['silverback.api_components.mercure.resource_publisher'],
-        'services_doctrine_orm_http_cache_purger.php' => ['silverback.api_components.http_cache.purger'],
+        'services_doctrine_orm_http_cache_purger.php' => ['silverback.api_components.http_cache.purger', 'silverback.api_components.http_cache.public_content_purger'],
     ];
 
     public function test_bundle_services_holding_request_state_are_tagged_kernel_reset(): void

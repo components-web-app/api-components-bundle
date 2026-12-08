@@ -26,7 +26,7 @@ use Symfony\Component\Validator\Exception\ValidationFailedException;
  * Based on FOSUserBundle: https://github.com/FriendsOfSymfony/FOSUserBundle/blob/master/Command/CreateUserCommand.php.
  */
 #[AsCommand(name: 'silverback:api-components:user:create')]
-class UserCreateCommand extends Command
+final class UserCreateCommand extends Command
 {
     private UserFactory $userFactory;
     private array $questions = [];

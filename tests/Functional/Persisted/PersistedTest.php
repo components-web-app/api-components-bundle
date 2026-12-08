@@ -46,4 +46,15 @@ final class PersistedTest extends FunctionalTestCase
         self::assertJsonMatchesSchemaFile('persisted.schema.json');
         self::assertJsonNodeSame('_metadata.persisted', false);
     }
+
+    public function test_an_application_object_whose_typed_id_is_not_set_yet_is_serialized(): void
+    {
+        static::bootKernel();
+        $object = new class {
+            public int $id;
+            public string $name = 'unsaved';
+        };
+
+        self::assertSame(['name' => 'unsaved'], static::getContainer()->get('serializer')->normalize($object));
+    }
 }

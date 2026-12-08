@@ -102,7 +102,7 @@ final class CollectionPopulator
                 $operation = $getCollectionOperation;
             }
             $collectionContext['operation'] = $operation;
-            $collectionData = $this->provider->provide($operation, $uriVariables, $collectionContext);
+            $collectionData = $this->provider->provide($operation, $uriVariables, [...$collectionContext, 'request' => $clonedRequest]);
         } catch (InvalidIdentifierException $e) {
             throw new NotFoundHttpException('Invalid identifier value or configuration.', $e);
         }

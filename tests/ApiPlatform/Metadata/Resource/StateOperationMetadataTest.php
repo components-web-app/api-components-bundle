@@ -11,24 +11,37 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\ApiPlatform\Metadata\Resource;
 
+use ApiPlatform\Doctrine\Orm\State\Options;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\HttpOperation;
+use ApiPlatform\Metadata\NotExposed;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Operation\PathSegmentNameGeneratorInterface;
 use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
+use ApiPlatform\OpenApi\Model\MediaType;
+use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
+use ApiPlatform\OpenApi\Model\Parameter;
+use ApiPlatform\OpenApi\Model\RequestBody;
+use ApiPlatform\OpenApi\Model\Response;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Annotation\UploadableField;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
+use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
 use Silverback\ApiComponentsBundle\Model\Component\ComponentMove;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
@@ -36,7 +49,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 class StateOperationMetadataTest extends TestCase
 {
-    public function test_the_usage_operation_is_named_after_its_key_so_providers_can_recognise_it(): void
+    public function test_the_usage_operation_is_an_admin_get_of_the_usage_marked_for_its_provider(): void
     {
         $segments = $this->createStub(PathSegmentNameGeneratorInterface::class);
         $segments->method('getSegmentName')->willReturn('dummy_components');
@@ -49,6 +62,12 @@ class StateOperationMetadataTest extends TestCase
         self::assertSame(['public' => false, 'no_store' => true], $operation->getCacheHeaders());
         self::assertSame('main_controller', $operation->getController());
         self::assertSame("is_granted('ROLE_CMS_ADMIN')", $operation->getSecurity());
+        self::assertInstanceOf(Get::class, $operation);
+        self::assertSame(['id'], $operation->getUriVariables());
+        self::assertSame([ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true], $operation->getExtraProperties());
+        self::assertSame(['class' => ComponentUsageMetadata::class], $operation->getOutput());
+        self::assertSame(['groups' => ['AbstractComponent:cwa_resource:read']], $operation->getNormalizationContext());
+        self::assertNull($operation->getOpenapi());
     }
 
     public function test_the_move_operation_is_a_post_of_a_move_under_the_components_iri_through_the_main_controller(): void
@@ -77,6 +96,139 @@ class StateOperationMetadataTest extends TestCase
         self::assertSame(ComponentMoveStateProcessor::class, $operation->getProcessor());
     }
 
+    public function test_the_usage_and_move_operations_do_not_depend_on_the_order_or_the_options_of_the_components_own_operations(): void
+    {
+        $patch = new Patch(uriTemplate: '/items/{id}', uriVariables: ['patched'], shortName: 'DummyComponent', class: DummyComponent::class, security: 'patch', name: 'item_patch', provider: 'patch_provider');
+        $get = new Get(
+            uriTemplate: '/items/{id}',
+            inputFormats: ['in' => ['application/in']],
+            outputFormats: ['out' => ['application/out']],
+            uriVariables: ['id'],
+            routePrefix: '/prefix',
+            requirements: ['id' => '.+'],
+            stateless: true,
+            host: 'example.com',
+            schemes: ['https'],
+            condition: 'condition',
+            controller: 'main_controller',
+            exceptionToStatus: ['Exception' => 400],
+            shortName: 'DummyComponent',
+            class: DummyComponent::class,
+            security: 'get',
+            securityMessage: 'get message',
+            securityPostDenormalize: 'get denormalize',
+            validationContext: ['groups' => ['get']],
+            messenger: true,
+            name: 'item_get',
+            provider: 'get_provider',
+            stateOptions: $stateOptions = new Options(entityClass: DummyComponent::class),
+            extraProperties: [ContentWriteSecurityResourceMetadataCollectionFactory::OPT_OUT_EXTRA_PROPERTY => false],
+        );
+
+        $metadata = $this->componentFactory([new GetCollection(name: 'collection', class: DummyComponent::class), $patch, $get])->create(DummyComponent::class);
+        $usage = $metadata->getOperation('_api_/items/{id}/usage_get_usage');
+        $move = $metadata->getOperation('_api_/items/{id}/move_post_move');
+
+        self::assertInstanceOf(Get::class, $usage);
+        self::assertSame('GET', $usage->getMethod());
+        self::assertInstanceOf(Post::class, $move);
+        foreach ([$usage, $move] as $operation) {
+            self::assertSame(['out' => ['application/out']], $operation->getOutputFormats());
+            self::assertSame(['id'], $operation->getUriVariables());
+            self::assertSame('/prefix', $operation->getRoutePrefix());
+            self::assertSame(['id' => '.+'], $operation->getRequirements());
+            self::assertTrue($operation->getStateless());
+            self::assertSame('example.com', $operation->getHost());
+            self::assertSame(['https'], $operation->getSchemes());
+            self::assertSame('condition', $operation->getCondition());
+            self::assertSame('main_controller', $operation->getController());
+            self::assertSame(['Exception' => 400], $operation->getExceptionToStatus());
+            self::assertSame('DummyComponent', $operation->getShortName());
+            self::assertSame(DummyComponent::class, $operation->getClass());
+            self::assertSame('get_provider', $operation->getProvider());
+            self::assertSame($stateOptions, $operation->getStateOptions());
+            self::assertNull($operation->getSecurityPostDenormalize());
+            self::assertNull($operation->getValidationContext());
+            self::assertNull($operation->getMessenger());
+        }
+        self::assertSame(['in' => ['application/in']], $move->getInputFormats());
+        self::assertSame('get', $move->getSecurity());
+        self::assertSame('get message', $move->getSecurityMessage());
+        self::assertSame(['resource' => 1], $move->getExtraProperties());
+        self::assertSame(['resource' => 1, ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true], $usage->getExtraProperties());
+    }
+
+    public function test_a_component_with_no_get_takes_its_usage_and_move_from_its_first_item_operation(): void
+    {
+        $metadata = $this->componentFactory([
+            new Patch(uriTemplate: '/items/{id}', uriVariables: ['id'], class: DummyComponent::class, name: 'item_patch', provider: 'first'),
+            new Put(uriTemplate: '/items/{id}', uriVariables: ['id'], class: DummyComponent::class, name: 'item_put', provider: 'second'),
+        ])->create(DummyComponent::class);
+
+        self::assertInstanceOf(Get::class, $metadata->getOperation('_api_/items/{id}/usage_get_usage'));
+        self::assertSame('first', $metadata->getOperation('_api_/items/{id}/usage_get_usage')->getProvider());
+        self::assertSame('first', $metadata->getOperation('_api_/items/{id}/move_post_move')->getProvider());
+    }
+
+    public function test_the_usage_never_comes_before_the_operation_a_components_iri_is_made_from(): void
+    {
+        $withGet = $this->componentFactory([
+            new Get(uriTemplate: '/items/{id}', uriVariables: ['id'], class: DummyComponent::class, priority: 3, name: 'item_get'),
+            new Patch(uriTemplate: '/items/{id}', uriVariables: ['id'], class: DummyComponent::class, priority: 7, name: 'item_patch'),
+        ])->create(DummyComponent::class);
+        $withoutGet = $this->componentFactory([
+            new Patch(uriTemplate: '/items/{id}', uriVariables: ['id'], class: DummyComponent::class, priority: 2, name: 'item_patch'),
+            new NotExposed(uriTemplate: '/items/{id}', uriVariables: ['id'], class: DummyComponent::class, priority: 5, name: 'not_exposed'),
+        ])->create(DummyComponent::class);
+        $generated = ['_api_/items/{id}/usage_get_usage', '_api_/items/{id}/move_post_move'];
+
+        self::assertSame(['item_get', 'item_patch', ...$generated], array_keys(iterator_to_array($withGet[0]->getOperations()?->sort() ?? [])));
+        self::assertSame(['item_patch', 'not_exposed', ...$generated], array_keys(iterator_to_array($withoutGet[0]->getOperations()?->sort() ?? [])));
+    }
+
+    public function test_a_component_with_no_item_operation_gets_no_usage_or_move_operation(): void
+    {
+        $metadata = $this->componentFactory([new GetCollection(class: DummyComponent::class, name: 'collection')])->create(DummyComponent::class);
+
+        self::assertSame(['collection'], array_keys(iterator_to_array($metadata[0]->getOperations() ?? [])));
+    }
+
+    public function test_operations_generated_from_an_undocumented_operation_are_undocumented(): void
+    {
+        $component = $this->componentFactory([new Get(uriTemplate: '/items/{id}', uriVariables: ['id'], openapi: false, class: DummyComponent::class, name: 'item_get')])->create(DummyComponent::class);
+        $uploadable = $this->uploadableFactory([
+            self::securedGet()->withOpenapi(false),
+            new Post(uriTemplate: '/items', openapi: false, shortName: 'DummyUploadable', class: DummyUploadable::class, name: 'collection_post'),
+            new Patch(uriTemplate: '/items/{id}', shortName: 'DummyUploadable', class: DummyUploadable::class, name: 'item_patch'),
+        ])->create(DummyUploadable::class);
+
+        self::assertFalse($component->getOperation('_api_/items/{id}/usage_get_usage')->getOpenapi());
+        self::assertFalse($component->getOperation('_api_/items/{id}/move_post_move')->getOpenapi());
+        self::assertFalse($uploadable->getOperation('_api_/items/upload_post')->getOpenapi());
+        self::assertFalse($uploadable->getOperation(self::UPLOAD)->getOpenapi());
+        self::assertFalse($uploadable->getOperation(self::DOWNLOAD)->getOpenapi());
+    }
+
+    public function test_the_upload_and_download_operations_document_the_files_they_take_and_return(): void
+    {
+        $metadata = $this->uploadableFactory([
+            self::securedGet()->withOpenapi(new OpenApiOperation(operationId: 'getItem', tags: ['Files'])),
+            new Post(uriTemplate: '/items', shortName: 'DummyUploadable', class: DummyUploadable::class, name: 'collection_post'),
+            new Patch(uriTemplate: '/items/{id}', shortName: 'DummyUploadable', class: DummyUploadable::class, name: 'item_patch'),
+        ], ['image' => new UploadableField(adapter: 'local'), 'file' => new UploadableField(adapter: 'local')])->create(DummyUploadable::class);
+        $binary = ['type' => 'string', 'format' => 'binary'];
+        $body = new RequestBody('The files to upload, by field', new \ArrayObject(['multipart/form-data' => new MediaType(new \ArrayObject(['type' => 'object', 'properties' => ['image' => $binary, 'file' => $binary]]))]), true);
+
+        self::assertSame('_api_/items/upload_post', $metadata->getOperation('_api_/items/upload_post')->getName());
+        self::assertEquals(new OpenApiOperation(requestBody: $body), $metadata->getOperation('_api_/items/upload_post')->getOpenapi());
+        self::assertEquals(new OpenApiOperation(tags: ['Files'], requestBody: $body), $metadata->getOperation(self::UPLOAD)->getOpenapi());
+        self::assertEquals(new OpenApiOperation(
+            tags: ['Files'],
+            responses: [200 => new Response('The stored file', new \ArrayObject(['*/*' => new MediaType(new \ArrayObject($binary))])), 404 => new Response('Not found')],
+            parameters: [new Parameter('property', 'path', 'The uploadable field', true, schema: ['type' => 'string', 'enum' => ['image', 'file']])],
+        ), $metadata->getOperation(self::DOWNLOAD)->getOpenapi());
+    }
+
     public function test_a_resource_that_is_not_a_component_gets_no_move_operation(): void
     {
         $segments = $this->createStub(PathSegmentNameGeneratorInterface::class);
@@ -93,6 +245,10 @@ class StateOperationMetadataTest extends TestCase
         $operation = $factory->create(User::class)->getOperation('_api_me');
 
         self::assertSame('_api_me', $operation->getName());
+        self::assertTrue(UserResourceMetadataCollectionFactory::isMeOperation($operation));
+        self::assertFalse(UserResourceMetadataCollectionFactory::isMeOperation($factory->create(User::class)->getOperation('item_get')));
+        self::assertFalse(UserResourceMetadataCollectionFactory::isMeOperation(null));
+        self::assertSame(['jsonld' => ['application/ld+json']], $operation->getOutputFormats());
         self::assertSame('main_controller', $operation->getController());
     }
 
@@ -204,11 +360,31 @@ class StateOperationMetadataTest extends TestCase
     /**
      * @param list<HttpOperation> $operations
      */
-    private function uploadableFactory(array $operations): UploadableResourceMetadataCollectionFactory
+    private function componentFactory(array $operations): ComponentResourceMetadataFactory
+    {
+        $segments = $this->createStub(PathSegmentNameGeneratorInterface::class);
+        $segments->method('getSegmentName')->willReturn('items');
+        $named = [];
+        foreach ($operations as $operation) {
+            $named[(string) $operation->getName()] = $operation;
+        }
+        $decorated = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $decorated->method('create')->willReturnCallback(static fn (): ResourceMetadataCollection => new ResourceMetadataCollection(DummyComponent::class, [
+            (new ApiResource(shortName: 'DummyComponent', class: DummyComponent::class, extraProperties: ['resource' => 1]))->withOperations(new Operations($named)),
+        ]));
+
+        return new ComponentResourceMetadataFactory($decorated, $segments);
+    }
+
+    /**
+     * @param list<HttpOperation>            $operations
+     * @param array<string, UploadableField> $fields
+     */
+    private function uploadableFactory(array $operations, array $fields = []): UploadableResourceMetadataCollectionFactory
     {
         $reader = $this->createStub(UploadableAttributeReaderInterface::class);
         $reader->method('isConfigured')->willReturn(true);
-        $reader->method('getConfiguredProperties')->willReturn([]);
+        $reader->method('getConfiguredProperties')->willReturn($fields);
         $segments = $this->createStub(PathSegmentNameGeneratorInterface::class);
         $segments->method('getSegmentName')->willReturn('items');
         $decorated = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
@@ -229,7 +405,7 @@ class StateOperationMetadataTest extends TestCase
      */
     private function decorated(string $class, string $shortName, array $extraProperties = [], array $otherOperations = []): ResourceMetadataCollectionFactoryInterface
     {
-        $get = new Get(uriTemplate: '/items/{id}', uriVariables: ['id'], shortName: $shortName, class: $class, name: 'item_get', controller: 'main_controller', extraProperties: $extraProperties);
+        $get = new Get(uriTemplate: '/items/{id}', uriVariables: ['id'], shortName: $shortName, class: $class, name: 'item_get', controller: 'main_controller', outputFormats: ['jsonld' => ['application/ld+json']], extraProperties: $extraProperties);
         $operations = ['item_get' => $get];
         foreach ($otherOperations as $operation) {
             $operations[(string) $operation->getName()] = $operation;

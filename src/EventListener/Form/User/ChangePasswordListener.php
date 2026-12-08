@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Form\Type\User\ChangePasswordType;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ChangePasswordListener extends EntityPersistFormListener
+final class ChangePasswordListener extends EntityPersistFormListener
 {
     public function __construct()
     {

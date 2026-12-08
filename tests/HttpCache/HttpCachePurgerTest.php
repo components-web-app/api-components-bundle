@@ -406,6 +406,21 @@ class HttpCachePurgerTest extends TestCase
         $purger->purgeRenderedHtml();
     }
 
+    public function test_added_tags_are_sent_once_each_with_the_tags_of_the_written_resources(): void
+    {
+        $purger = $this->createPurger([]);
+
+        $purger->addTags(['/first', '/second', '/first']);
+        $purger->add($this->siteConfigParameter('siteName'));
+        $purger->addTags(['/third']);
+        $purger->propagate();
+
+        self::assertCount(1, $this->purged);
+        self::assertSame(['/first', '/second'], \array_slice($this->purged[0], 0, 2));
+        self::assertSame('/third', $this->purged[0][\count($this->purged[0]) - 1]);
+        self::assertGreaterThan(3, \count($this->purged[0]));
+    }
+
     public function test_purging_tags_sends_exactly_those_tags_in_one_purge(): void
     {
         $purger = $this->createPurger([SiteConfigParameter::class]);

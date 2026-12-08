@@ -15,7 +15,6 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -33,14 +32,5 @@ class RefreshTokenRepository extends ServiceEntityRepository
             throw new InvalidArgumentException(\sprintf('The entity class `%s` used for the repository `%s` must be a subclass of `%s`', $entityClass, __CLASS__, AbstractRefreshToken::class));
         }
         parent::__construct($registry, $entityClass);
-    }
-
-    public function findOneByUser(UserInterface $user): ?AbstractRefreshToken
-    {
-        return $this->createQueryBuilder('rt')
-            ->andWhere('rt.user = :user')->setParameter('user', $user)
-            ->andWhere('rt.expiresAt > :now')->setParameter('now', new \DateTimeImmutable())
-            ->getQuery()
-            ->getOneOrNullResult();
     }
 }

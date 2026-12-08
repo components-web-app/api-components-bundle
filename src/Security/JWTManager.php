@@ -11,17 +11,19 @@
 
 namespace Silverback\ApiComponentsBundle\Security;
 
-use Doctrine\ORM\OptimisticLockException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\InvalidPayloadException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\UserNotFoundException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
-use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
+use Silverback\ApiComponentsBundle\Exception\UnsupportedAccessTokenConfigurationException;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Exception\AccountStatusException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException as SymfonyUserNotFoundException;
+use Symfony\Component\Security\Core\User\UserCheckerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
@@ -30,31 +32,33 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  */
 final class JWTManager implements JWTTokenManagerInterface
 {
+    public const string SESSION_CLAIM = 'sid';
+
     private JWTTokenManagerInterface $decorated;
     private EventDispatcherInterface $dispatcher;
     private UserProviderInterface $userProvider;
     private RefreshTokenStorageInterface $storage;
+    private AccessTokenRefreshChecker $refreshChecker;
+    private UserCheckerInterface $userChecker;
+    private ?LoggerInterface $logger;
 
-    public function __construct(JWTTokenManagerInterface $decorated, EventDispatcherInterface $dispatcher, UserProviderInterface $userProvider, RefreshTokenStorageInterface $storage)
+    public function __construct(JWTTokenManagerInterface $decorated, EventDispatcherInterface $dispatcher, UserProviderInterface $userProvider, RefreshTokenStorageInterface $storage, AccessTokenRefreshChecker $refreshChecker, UserCheckerInterface $userChecker, ?LoggerInterface $logger = null)
     {
         $this->decorated = $decorated;
         $this->dispatcher = $dispatcher;
         $this->userProvider = $userProvider;
         $this->storage = $storage;
+        $this->refreshChecker = $refreshChecker;
+        $this->userChecker = $userChecker;
+        $this->logger = $logger;
     }
 
-    public function create(UserInterface $user, ?RefreshToken $token = null): string
+    public function create(UserInterface $user): string
     {
-        try {
-            if ($token) {
-                $this->storage->createAndExpire($user, $token);
-            } else {
-                $this->storage->createAndExpireAll($user);
-            }
-        } catch (OptimisticLockException) {
-        }
+        $sessionId = bin2hex(random_bytes(16));
+        $this->storage->create($user, $sessionId);
 
-        return $this->decorated->create($user);
+        return $this->decorated->createFromPayload($user, [self::SESSION_CLAIM => $sessionId]);
     }
 
     public function decode(TokenInterface $token): array|false
@@ -67,16 +71,20 @@ final class JWTManager implements JWTTokenManagerInterface
         try {
             return $this->decorated->parse($token);
         } catch (JWTDecodeFailureException $exception) {
-            $jwtUserToken = $this->handleJWTDecodeFailureException($exception);
+            $jwtUserToken = $this->handleJWTDecodeFailureException($token, $exception);
 
             return $this->decorated->parse($jwtUserToken);
         }
     }
 
-    private function handleJWTDecodeFailureException(JWTDecodeFailureException $exception): string
+    private function handleJWTDecodeFailureException(#[\SensitiveParameter] string $token, JWTDecodeFailureException $exception): string
     {
         if (JWTDecodeFailureException::EXPIRED_TOKEN !== $exception->getReason()) {
             throw $exception;
+        }
+
+        if (!$this->isRefreshable($token, $exception)) {
+            throw new JWTDecodeFailureException(JWTDecodeFailureException::INVALID_TOKEN, 'Invalid JWT Token');
         }
 
         $payload = $exception->getPayload();
@@ -86,6 +94,11 @@ final class JWTManager implements JWTTokenManagerInterface
             throw new InvalidPayloadException($idClaim);
         }
 
+        $sessionId = $payload[self::SESSION_CLAIM] ?? null;
+        if (!\is_string($sessionId)) {
+            throw $exception;
+        }
+
         $identity = $payload[$idClaim];
         try {
             $user = $this->userProvider->loadUserByIdentifier($identity);
@@ -93,26 +106,32 @@ final class JWTManager implements JWTTokenManagerInterface
             throw new UserNotFoundException($idClaim, $identity);
         }
 
-        $refreshToken = $this->resolveCurrentRefreshToken($user);
-        if (!$refreshToken) {
+        try {
+            $this->userChecker->checkPreAuth($user);
+        } catch (AccountStatusException) {
             throw $exception;
         }
 
-        $accessToken = $this->create($user, $refreshToken);
+        if (!$this->storage->extend($user, $sessionId)) {
+            throw $exception;
+        }
+
+        $accessToken = $this->decorated->createFromPayload($user, [self::SESSION_CLAIM => $sessionId]);
 
         $this->dispatcher->dispatch(new JWTRefreshedEvent($accessToken));
 
         return $accessToken;
     }
 
-    private function resolveCurrentRefreshToken(UserInterface $user): ?RefreshToken
+    private function isRefreshable(#[\SensitiveParameter] string $token, JWTDecodeFailureException $exception): bool
     {
-        $refreshToken = $this->storage->findOneByUser($user);
-        if (!$refreshToken || $refreshToken->isExpired()) {
-            return null;
-        }
+        try {
+            return $this->refreshChecker->isRefreshable($token);
+        } catch (UnsupportedAccessTokenConfigurationException $unsupported) {
+            $this->logger?->error('An expired access token was not refreshed: {reason}', ['reason' => $unsupported->getMessage()]);
 
-        return $refreshToken;
+            throw $exception;
+        }
     }
 
     public function getUserIdClaim(): string

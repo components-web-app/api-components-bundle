@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\Persistence\Mapping\RuntimeReflectionService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Entity\Core\OrphanedFileReportRecord;
 use Silverback\ApiComponentsBundle\Entity\Core\OrphanedResourceReportRecord;
@@ -33,6 +34,7 @@ class StringColumnLengthTest extends TestCase
         FileInfo::class => ['path', 'mimeType', 'storedFilter'],
         OrphanedResourceReportRecord::class => ['generatedAt'],
         OrphanedFileReportRecord::class => ['generatedAt'],
+        AbstractRefreshToken::class => ['sessionId'],
         AbstractUser::class => ['password', 'newPasswordConfirmationToken', 'newEmailConfirmationToken', 'emailAddressVerifyToken'],
     ];
 
