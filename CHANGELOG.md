@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.50](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.49...2.0.0-alpha.50) - 2026-12-08
+
 ### Breaking
 - Relations follow API Platform's own rule for nested documents, and an application's `writableLink` is respected: the bundle enables them only for a component's `componentPositions` and a page's or page data's `route`, so any other relation that should accept one needs `#[ApiProperty(writableLink: true)]` ([#627](https://github.com/components-web-app/api-components-bundle/pull/627))
 - A nested document can create a CWA resource where the relation accepts one, but never update an existing one, and never creates or updates a user: send the IRI, and write the resource through its own endpoint ([#627](https://github.com/components-web-app/api-components-bundle/pull/627))
