@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Route;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -766,6 +767,31 @@ final class RouteTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('component', self::iriOf($site['component']));
         self::assertResponseHasCacheTag($iri);
+    }
+
+    #[DataProvider('pathsWithOtherLetters')]
+    public function test_a_dynamic_position_resolves_with_the_encoded_path_header_of_a_route_whose_iri_and_cache_tag_are_not_encoded(string $path): void
+    {
+        $client = static::createClient();
+        $site = self::createPageDataPropertyPositionWithAnAllowedComponentTypeInARestrictedGroup($path);
+        $iri = '/_/routes/' . $path;
+
+        self::requestJsonLd($client, 'GET', self::iriOf($site['position']), null, ['path' => ModuleRequestHeaders::path($path)]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('component', self::iriOf($site['component']));
+        self::assertResponseHasCacheTag($iri);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pathsWithOtherLetters(): iterable
+    {
+        yield 'an accent' => ['/café'];
+        yield 'letters whose UTF-8 bytes are control characters in Latin-1' => ['/łódź'];
+        yield 'an emoji' => ['/🎉'];
+        yield 'a percent sign before an accent' => ['/50%é'];
     }
 
     /**

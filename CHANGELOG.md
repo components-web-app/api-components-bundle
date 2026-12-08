@@ -58,6 +58,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The public Mercure update of a published component that has a draft stays public when an admin's write sends it ([#639](https://github.com/components-web-app/api-components-bundle/pull/639))
 - `GET {component}/usage` is a `GET` whatever order a component declares its operations in ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
 - The OpenAPI document describes `/usage`, `/me`, file uploads and downloads and the bodies of `/_/http_cache/purge` and `/_/realtime`, lists the `/upload` collection paths, and has no empty paths for internal resources ([#640](https://github.com/components-web-app/api-components-bundle/pull/640))
+- The cache warm sends non-ASCII characters in the `path` header percent-encoded as UTF-8 (`/café` is `/caf%C3%A9`), as the Nuxt module now does, so pages with accents in their path resolve their dynamic components and are warmed under the right key ([#635](https://github.com/components-web-app/api-components-bundle/pull/635))
 
 ### Tooling
 - `composer.json` has no `conflict` entries left: the versions they named were already excluded by the requirements ([#633](https://github.com/components-web-app/api-components-bundle/pull/633))

@@ -53,4 +53,24 @@ class ModuleRequestHeadersTest extends TestCase
         self::assertSame('/_api/_/routes/', ModuleRequestHeaders::routeIriPrefix('/_api'));
         self::assertSame('/_api/_/resource_manifest//about', ModuleRequestHeaders::manifestIri('/_api', '/about'));
     }
+
+    #[DataProvider('pathHeaders')]
+    public function test_the_path_header_encodes_only_non_ascii_characters_so_it_matches_the_modules_cache_key(string $path, string $header): void
+    {
+        self::assertSame($header, ModuleRequestHeaders::path($path));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function pathHeaders(): iterable
+    {
+        yield 'an ASCII path' => ['/about/us', '/about/us'];
+        yield 'an accent' => ['/café/menu', '/caf%C3%A9/menu'];
+        yield 'several runs of other letters' => ['/łódź', '/%C5%82%C3%B3d%C5%BA'];
+        yield 'an emoji' => ['/🎉', '/%F0%9F%8E%89'];
+        yield 'an encoded sequence beside other letters' => ['/日本/a%2520b', '/%E6%97%A5%E6%9C%AC/a%2520b'];
+        yield 'a percent sign before an accent' => ['/50%é', '/50%%C3%A9'];
+        yield 'a page data IRI' => ['/_api/page_data/conference_data/d1', '/_api/page_data/conference_data/d1'];
+    }
 }

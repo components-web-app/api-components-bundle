@@ -540,6 +540,22 @@ class HttpCacheWarmerTest extends TestCase
         ], $requests);
     }
 
+    public function test_a_route_with_an_accent_is_requested_with_the_accent_encoded_in_its_path_header(): void
+    {
+        $headers = [];
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$headers): MockResponse {
+            $headers[] = $options['normalized_headers']['path'][0];
+
+            return new MockResponse('{}');
+        });
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturn('/_api/_/routes//café');
+
+        (new HttpCacheWarmer($client, $iriConverter, $this->clock))->warm(['/café'], 'http://localhost', 1, null, 30.0, null);
+
+        self::assertSame(['path: /caf%C3%A9', 'path: /caf%C3%A9'], $headers);
+    }
+
     /**
      * @param list<string> $paths
      */

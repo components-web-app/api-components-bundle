@@ -60,6 +60,11 @@ final class ModuleRequestHeaders
         ],
     ];
 
+    public static function path(string $path): string
+    {
+        return (string) preg_replace_callback('/[^\x00-\x7F]+/', static fn (array $match): string => rawurlencode($match[0]), $path);
+    }
+
     public static function preload(string $iri, string $apiPrefix): ?string
     {
         $type = self::type($iri, $apiPrefix);

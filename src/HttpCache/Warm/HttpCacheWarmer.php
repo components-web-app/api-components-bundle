@@ -235,7 +235,7 @@ final class HttpCacheWarmer
     {
         $headers = [
             'accept' => ModuleRequestHeaders::ACCEPT,
-            'path' => $item['path'],
+            'path' => ModuleRequestHeaders::path($item['path']),
         ];
         $preload = ModuleRequestHeaders::preload($item['iri'], $item['apiPrefix']);
         if (null !== $preload) {
