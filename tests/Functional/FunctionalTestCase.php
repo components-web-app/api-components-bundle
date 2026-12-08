@@ -117,7 +117,9 @@ abstract class FunctionalTestCase extends ApiTestCase
         }
 
         $manager = static::getEntityManager();
-        (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
+        $schemaTool = new SchemaTool($manager);
+        $schemaTool->dropDatabase();
+        $schemaTool->createSchema($manager->getMetadataFactory()->getAllMetadata());
         StaticDriver::commit();
         self::$schemaCreated = true;
         static::ensureKernelShutdown();

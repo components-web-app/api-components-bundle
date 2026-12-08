@@ -42,6 +42,24 @@ final class CollectionTest extends FunctionalTestCase
         self::assertJsonMatchesSchemaFile('collection.schema.json');
     }
 
+    #[DataProvider('perPageBeyondAnIntegerColumn')]
+    public function test_a_collection_component_cannot_have_a_page_size_an_integer_column_does_not_hold(int $perPage): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+
+        self::requestJsonLd($client, 'POST', '/component/collections', ['resourceIri' => '/page_data/page_datas', 'perPage' => $perPage]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'perPage');
+    }
+
+    public static function perPageBeyondAnIntegerColumn(): iterable
+    {
+        yield 'too large' => [2147483648];
+        yield 'too small' => [-2147483649];
+    }
+
     #[DataProvider('invalidResourceIris')]
     public function test_a_collection_component_cannot_be_created_with_an_invalid_resource_iri(?string $resourceIri): void
     {

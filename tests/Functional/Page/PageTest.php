@@ -412,6 +412,23 @@ final class PageTest extends FunctionalTestCase
         self::assertJsonNodeSame('member[0].reference', 'not-a-template');
     }
 
+    #[DataProvider('templateFilterValuesThatAreNotBooleans')]
+    public function test_a_page_template_filter_value_that_is_not_a_boolean_is_refused(string $query): void
+    {
+        $client = self::adminClient();
+        self::createPageWith('primary');
+
+        self::requestJsonLd($client, 'GET', '/_/pages?' . $query);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public static function templateFilterValuesThatAreNotBooleans(): iterable
+    {
+        yield 'a word' => ['isTemplate=maybe'];
+        yield 'a word in a list' => ['isTemplate[]=true&isTemplate[]=maybe'];
+    }
+
     public function test_an_invalid_sort_direction_is_refused(): void
     {
         $client = self::adminClient();

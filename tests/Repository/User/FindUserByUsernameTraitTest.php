@@ -29,6 +29,7 @@ final class FindUserByUsernameTraitTest extends TestCase
         yield 'the username' => ['my_username', 'my_username', true];
         yield 'the username in capitals with surrounding space' => ['my_username', ' MY_USERNAME ', true];
         yield 'a username stored in capitals' => ['My_Username', 'my_username', true];
+        yield 'a username with an accented letter in another case' => ['Émile', 'émile', true];
         yield 'the email address the identifier also matches' => ['my_username', 'user@example.com', false];
     }
 

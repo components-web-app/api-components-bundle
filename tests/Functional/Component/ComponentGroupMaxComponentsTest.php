@@ -78,6 +78,8 @@ final class ComponentGroupMaxComponentsTest extends FunctionalTestCase
         yield 'negative' => ['-1', 422];
         yield 'one' => ['1', 200];
         yield 'null' => ['null', 200];
+        yield 'the largest an integer column holds' => ['2147483647', 200];
+        yield 'more than an integer column holds' => ['2147483648', 422];
     }
 
     public function test_a_component_cannot_be_added_to_a_full_component_group(): void

@@ -32,6 +32,7 @@ class Collection extends AbstractComponent
     private ?string $resourceIri;
 
     #[ORM\Column(nullable: true, type: 'integer')]
+    #[Assert\Range(min: -2147483648, max: 2147483647)]
     private ?int $perPage = null;
 
     #[ORM\Column(nullable: true, type: 'json')]

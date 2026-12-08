@@ -17,6 +17,7 @@ use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -58,9 +59,7 @@ class ComponentGroupRepository extends ServiceEntityRepository
     public function findRestrictingUiOf(AbstractComponent $component): array
     {
         return $this->createQueryBuilder('g')
-            ->distinct()
-            ->innerJoin('g.componentPositions', 'p')
-            ->where('p.component = :component')
+            ->where('g.id IN (SELECT IDENTITY(p.componentGroup) FROM ' . ComponentPosition::class . ' p WHERE p.component = :component)')
             ->andWhere('g.allowedComponentUi IS NOT NULL')
             ->setParameter('component', $component)
             ->orderBy('g.reference', 'ASC')

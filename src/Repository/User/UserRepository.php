@@ -42,8 +42,8 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
     public function findOneByEmail(string $value): ?AbstractUser
     {
         return $this->createQueryBuilder('u')
-            ->andWhere('LOWER(u.emailAddress) = :val')
-            ->setParameter('val', strtolower(trim($value)))
+            ->andWhere('LOWER(u.emailAddress) = LOWER(:val)')
+            ->setParameter('val', trim($value))
             ->getQuery()
             ->getOneOrNullResult();
     }
@@ -54,10 +54,10 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
         $minimumRequestDateTime->modify(\sprintf('-%d seconds', $this->passwordRequestTimeout));
 
         return $this->createQueryBuilder('u')
-            ->andWhere('LOWER(u.username) = :username')
+            ->andWhere('LOWER(u.username) = LOWER(:username)')
             ->andWhere('u.newPasswordConfirmationToken IS NOT NULL')
             ->andWhere('u.passwordRequestedAt > :minimumDateTime')
-            ->setParameter('username', strtolower(trim($username)))
+            ->setParameter('username', trim($username))
             ->setParameter('minimumDateTime', $minimumRequestDateTime)
             ->getQuery()
             ->getOneOrNullResult();
@@ -69,12 +69,12 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
         $minimumRequestDateTime->modify(\sprintf('-%d seconds', $this->newEmailConfirmTimeout));
 
         return $this->createQueryBuilder('u')
-            ->andWhere('LOWER(u.username) = :username')
-            ->andWhere('LOWER(u.newEmailAddress) = :email')
+            ->andWhere('LOWER(u.username) = LOWER(:username)')
+            ->andWhere('LOWER(u.newEmailAddress) = LOWER(:email)')
             ->andWhere('u.newEmailConfirmationToken IS NOT NULL')
             ->andWhere('u.newEmailAddressChangeRequestedAt > :minimumDateTime')
-            ->setParameter('username', strtolower(trim($username)))
-            ->setParameter('email', strtolower(trim($email)))
+            ->setParameter('username', trim($username))
+            ->setParameter('email', trim($email))
             ->setParameter('minimumDateTime', $minimumRequestDateTime)
             ->getQuery()
             ->getOneOrNullResult();
@@ -88,9 +88,9 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
     public function loadUserByIdentifier(string $identifier): ?AbstractUser
     {
         return $this->createQueryBuilder('u')
-            ->andWhere('LOWER(u.username) = :username')
-            ->orWhere('LOWER(u.emailAddress) = :username')
-            ->setParameter('username', strtolower(trim($identifier)))
+            ->andWhere('LOWER(u.username) = LOWER(:username)')
+            ->orWhere('LOWER(u.emailAddress) = LOWER(:username)')
+            ->setParameter('username', trim($identifier))
             ->getQuery()
             ->getOneOrNullResult();
     }
@@ -101,9 +101,9 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
         $expr = $queryBuilder->expr();
         $newEmail = $user->getNewEmailAddress();
         $queryBuilder
-            ->andWhere($expr->eq('LOWER(u.emailAddress)', ':email_address'))
+            ->andWhere($expr->eq('LOWER(u.emailAddress)', 'LOWER(:email_address)'))
             ->andWhere($expr->neq('u', ':user'))
-            ->setParameter('email_address', $newEmail ? strtolower($newEmail) : null)
+            ->setParameter('email_address', $newEmail ?: null)
             ->setParameter('user', $user, $this->getClassMetadata()->getTypeOfField('id'));
 
         return $queryBuilder->getQuery()->getOneOrNullResult();

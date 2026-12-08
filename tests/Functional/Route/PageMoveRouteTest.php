@@ -255,7 +255,7 @@ final class PageMoveRouteTest extends FunctionalTestCase
 
     private static function routedPage(string $path, ?Page $parent): Page
     {
-        $page = self::newEditablePage('page ' . $path, $parent);
+        $page = self::newEditablePage('page', $parent);
         array_push(self::$site, $page->layout, $page, static::newRoute($path)->setPage($page));
 
         return $page;

@@ -404,6 +404,70 @@ jobs:
         env:
           ROUTE_EXTENSION_DATABASE_URL: mariadb://root:password@127.0.0.1:3307/test?serverVersion=10.11.0-MariaDB
 
+  functional-postgresql:
+    name: Functional (PostgreSQL 16) (PHP 8.5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      FUNCTIONAL_DATABASE_URL: postgresql://postgres:password@127.0.0.1:5432/test?serverVersion=16&charset=utf8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        env:
+            GD_CONFIGURE_OPTS: --enable-gd=shared,/usr --with-external-gd --with-jpeg --with-freetype
+            GD_LIBS: libjpeg-dev libpng-dev
+            GD_PATH: ext/gd
+        with:
+          php-version: '8.5'
+          tools: pecl, composer
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, pdo_pgsql, exif, xsl, gd
+          coverage: none
+          ini-values: memory_limit=-1
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - name: Restore composer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-functional-postgresql-${{ hashFiles('**/composer.json') }}
+          restore-keys: |
+            composer-functional-postgresql-
+        continue-on-error: true
+      - name: Update project dependencies
+        run: composer update --no-progress --ansi --prefer-stable
+      - name: Clear test app cache and create the databases
+        run: |
+          pids=
+          for token in $(seq "$TEST_PROCESSES"); do
+            (export TEST_TOKEN=$token; tests/Functional/app/bin/console cache:clear --ansi && tests/Functional/app/bin/console doctrine:database:create --if-not-exists --ansi) &
+            pids="$pids $!"
+          done
+          for pid in $pids; do wait "$pid"; done
+      - name: Run PHPUnit functional tests
+        env:
+          SYMFONY_DEPRECATIONS_HELPER: disabled=1
+        run: |
+          mkdir -p build/logs/functional
+          vendor/bin/paratest --processes="$TEST_PROCESSES" --testsuite functional --log-junit build/logs/functional/junit.xml
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-logs-postgresql
+          path: build/logs/functional
+        continue-on-error: true
+
   phpunit-symfony-next:
     name: PHPUnit (Symfony NEXT ${{ matrix.symfony }}) (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest

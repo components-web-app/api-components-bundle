@@ -24,6 +24,6 @@ trait FindUserByUsernameTrait
             return null;
         }
 
-        return null !== $user && strtolower((string) $user->getUsername()) === strtolower(trim($username)) ? $user : null;
+        return null !== $user && mb_strtolower((string) $user->getUsername()) === mb_strtolower(trim($username)) ? $user : null;
     }
 }

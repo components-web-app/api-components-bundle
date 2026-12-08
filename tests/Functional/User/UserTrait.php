@@ -277,7 +277,7 @@ trait UserTrait
         $manager->clear();
         $repository = $manager->getRepository(RefreshToken::class);
 
-        return array_values(null === $user ? $repository->findAll() : $repository->findBy(['user' => $user->getId()]));
+        return $repository->findBy(null === $user ? [] : ['user' => $user->getId()], ['expiresAt' => 'ASC']);
     }
 
     protected static function assertRefreshTokenCount(int $count): void
