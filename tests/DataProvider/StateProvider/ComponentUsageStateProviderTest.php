@@ -33,7 +33,7 @@ class ComponentUsageStateProviderTest extends TestCase
         $request = new Request();
         $request->attributes->set('data', $component);
 
-        $result = $this->provider($component, $factory)->provide(new Get(name: '_api_/component/dummy_components/{id}/usage_get_usage'), [], ['request' => $request]);
+        $result = $this->provider($component, $factory)->provide(self::usageOperation(), [], ['request' => $request]);
 
         self::assertSame($usage, $result);
         self::assertSame($usage, $request->attributes->get('data'));
@@ -46,37 +46,42 @@ class ComponentUsageStateProviderTest extends TestCase
         $factory = $this->createStub(ComponentUsageMetadataFactory::class);
         $factory->method('createWithLocations')->willReturn($usage);
 
-        self::assertSame($usage, $this->provider($component, $factory)->provide(new Get(name: 'x_get_usage')));
+        self::assertSame($usage, $this->provider($component, $factory)->provide(self::usageOperation()));
     }
 
-    public function test_another_operation_on_a_component_returns_the_component(): void
+    public function test_an_operation_without_the_usage_marker_returns_the_component_whatever_its_name(): void
     {
         $component = new DummyComponent();
         $factory = $this->createMock(ComponentUsageMetadataFactory::class);
         $factory->expects(self::never())->method('createWithLocations');
         $request = new Request();
 
-        self::assertSame($component, $this->provider($component, $factory)->provide(new Get(name: '_api_/component/dummy_components/{id}_get'), [], ['request' => $request]));
+        self::assertSame($component, $this->provider($component, $factory)->provide(new Get(name: 'x_get_usage'), [], ['request' => $request]));
         self::assertFalse($request->attributes->has('data'));
     }
 
-    public function test_the_usage_operation_name_on_something_that_is_not_a_component_returns_it_unchanged(): void
+    public function test_the_usage_operation_on_something_that_is_not_a_component_returns_it_unchanged(): void
     {
         $route = new Route();
         $factory = $this->createMock(ComponentUsageMetadataFactory::class);
         $factory->expects(self::never())->method('createWithLocations');
 
-        self::assertSame($route, $this->provider($route, $factory)->provide(new Get(name: 'x_get_usage')));
-        self::assertNull($this->provider(null, $factory)->provide(new Get(name: 'x_get_usage')));
+        self::assertSame($route, $this->provider($route, $factory)->provide(self::usageOperation()));
+        self::assertNull($this->provider(null, $factory)->provide(self::usageOperation()));
     }
 
     public function test_the_inner_provider_receives_the_operation_uri_variables_and_context(): void
     {
-        $operation = new Get(name: 'x_get_usage');
+        $operation = self::usageOperation();
         $inner = $this->createMock(ProviderInterface::class);
         $inner->expects(self::once())->method('provide')->with($operation, ['id' => 1], ['resource_class' => Route::class])->willReturn(null);
 
         (new ComponentUsageStateProvider($inner, $this->createStub(ComponentUsageMetadataFactory::class)))->provide($operation, ['id' => 1], ['resource_class' => Route::class]);
+    }
+
+    private static function usageOperation(): Get
+    {
+        return new Get(extraProperties: [ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true]);
     }
 
     private function provider(?object $data, ComponentUsageMetadataFactory $factory): ComponentUsageStateProvider

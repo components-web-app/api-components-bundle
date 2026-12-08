@@ -33,6 +33,7 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
 {
     public const string OPT_OUT_EXTRA_PROPERTY = 'user_admin_security';
 
+    private const string ME_EXTRA_PROPERTY = 'silverback_me';
     private const string ME_OPERATION_NAME = '_api_me';
     private const string SELF = '(user and object.getId() == user.getId())';
 
@@ -66,7 +67,7 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
                 if ($operation instanceof Put) {
                     $operation = $operation->withExtraProperties([...$operation->getExtraProperties(), 'standard_put' => false]);
                 }
-                if (self::ME_OPERATION_NAME !== $key) {
+                if (!self::isMeOperation($operation)) {
                     $operation = $this->withUserAdminSecurity($operation);
                 }
                 $operations->add(
@@ -82,6 +83,11 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
         }
 
         return $resourceMetadataCollection;
+    }
+
+    public static function isMeOperation(?Operation $operation): bool
+    {
+        return true === ($operation?->getExtraProperties()[self::ME_EXTRA_PROPERTY] ?? null);
     }
 
     private function withUserAdminSecurity(HttpOperation $operation): HttpOperation
@@ -114,6 +120,7 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
     {
         return new Get(
             uriTemplate: '/me{._format}',
+            outputFormats: $operation->getOutputFormats(),
             uriVariables: [],
             routePrefix: $operation->getRoutePrefix(),
             cacheHeaders: [
@@ -127,7 +134,8 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
             priority: 1000,
             name: self::ME_OPERATION_NAME,
             controller: $operation->getController(),
-            provider: UserStateProvider::class
+            provider: UserStateProvider::class,
+            extraProperties: [self::ME_EXTRA_PROPERTY => true],
         );
     }
 }

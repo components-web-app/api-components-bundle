@@ -32,7 +32,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\AssociationOverrides([
     new ORM\AssociationOverride(name: 'route', inversedBy: 'pageData'),
 ])]
-#[ApiResource]
+#[ApiResource(openapi: false)]
 #[Get]
 abstract class AbstractPageData extends AbstractPage implements PageDataInterface, VersionedInterface
 {

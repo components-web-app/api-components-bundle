@@ -16,6 +16,7 @@ use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
 use Symfony\Component\Config\Definition\ArrayNode;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -27,10 +28,13 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
     private const string HTTP_CACHE_PURGER = 'silverback.api_components.http_cache.purger';
     private const string BUFFERED_PURGER = 'api_platform.http_cache.purger.buffered';
     private const string INVALIDATION_CLIENT_PREFIX = 'api_platform.invalidation_http_client.';
+    private const string GRAPHQL_ENABLED = 'api_platform.graphql.enabled';
     private const string EXCEPTION_TO_STATUS = 'api_platform.exception_to_status';
 
     public function process(ContainerBuilder $container): void
     {
+        $this->refuseGraphQl($container);
+
         $itemsPerPageParameterName = $container->getParameter('api_platform.collection.pagination.items_per_page_parameter_name');
 
         $container->findDefinition(CollectionPopulator::class)->setArgument('$itemsPerPageParameterName', $itemsPerPageParameterName);
@@ -50,6 +54,13 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         $apiPlatformMercurePublishListener = 'api_platform.doctrine.orm.listener.mercure.publish';
         if ($container->hasDefinition($apiPlatformMercurePublishListener)) {
             $container->removeDefinition($apiPlatformMercurePublishListener);
+        }
+    }
+
+    private function refuseGraphQl(ContainerBuilder $container): void
+    {
+        if ($container->hasParameter(self::GRAPHQL_ENABLED) && $container->getParameter(self::GRAPHQL_ENABLED)) {
+            throw new LogicException('The API Components Bundle does not support GraphQL: its access rules, publication, validation and write handling apply to HTTP operations only. Set "api_platform.graphql.enabled" to false (API Platform enables it by default when webonyx/graphql-php is installed).');
         }
     }
 

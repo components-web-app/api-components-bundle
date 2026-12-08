@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 
 /**
@@ -45,7 +46,7 @@ class IriConverter implements IriConverterInterface
             $operationIterator = $resourceOperations->getIterator();
             while ($operationIterator->valid()) {
                 $checkOperation = $operationIterator->current();
-                if ($checkOperation instanceof Get) {
+                if ($checkOperation instanceof Get && !UserResourceMetadataCollectionFactory::isMeOperation($checkOperation)) {
                     return $checkOperation;
                 }
                 $operationIterator->next();
@@ -58,7 +59,7 @@ class IriConverter implements IriConverterInterface
 
     public function getIriFromResource($resource, int $referenceType = UrlGeneratorInterface::ABS_PATH, ?Operation $operation = null, array $context = []): ?string
     {
-        if (\in_array($operation?->getName(), ['_api_me', Route::REDIRECTS_OPERATION_NAME], true)) {
+        if (UserResourceMetadataCollectionFactory::isMeOperation($operation) || Route::REDIRECTS_OPERATION_NAME === $operation?->getName()) {
             $checkOperation = $this->getItemGetOperation($operation);
             $operation = $checkOperation;
             $context['operation'] = $checkOperation;

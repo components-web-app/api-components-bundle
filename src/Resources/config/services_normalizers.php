@@ -28,7 +28,6 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\OpenApi\OpenApiFactory;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\AbstractResourceNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\CollectionNormalizer;
@@ -60,16 +59,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
-
-    $services
-        ->set('silverback.api_components_bundle.open_api.factory')
-        ->autoconfigure(false)
-        ->class(OpenApiFactory::class)
-        ->decorate('api_platform.openapi.factory')
-        ->args([
-            new Reference('silverback.api_components_bundle.open_api.factory.inner'),
-            new Reference('api_platform.metadata.resource.metadata_collection_factory'),
-        ]);
 
     $services
         ->set('silverback.api_components.serializer.normalizer.abstract_resource')

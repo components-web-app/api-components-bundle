@@ -22,7 +22,6 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiPlatform\Serializer\VersionedDocumentationNormalizer;
 use Silverback\ApiComponentsBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\OpenApi\OpenApiFactory;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\AnnouncementPageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
@@ -88,9 +87,9 @@ class VersionedDocumentationNormalizerTest extends TestCase
         self::assertSame(['@id' => '/docs'], $this->normalize(['@id' => '/docs'], ''));
     }
 
-    public function test_the_version_is_extended_with_the_bundle_version(): void
+    public function test_the_version_is_the_applications_own(): void
     {
-        self::assertSame(['version' => OpenApiFactory::getExtendedVersion('1.2.3')], $this->normalize([], '1.2.3')['info']);
+        self::assertSame(['version' => '1.2.3'], $this->normalize([], '1.2.3')['info']);
     }
 
     public function test_the_supported_classes_are_read_once(): void

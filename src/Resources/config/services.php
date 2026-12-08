@@ -72,6 +72,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UploadableWriteS
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UserNotificationStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UserPasswordStateProcessor;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\BundleVersionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentGroupStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
@@ -1342,6 +1343,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             '',
             new Reference(MercureAuthorization::class),
+            new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             new Reference(CwaCollectorData::class),
         ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_INVALID, 'method' => 'onJwtInvalid'])
@@ -1446,6 +1448,11 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
     $services->alias('silverback.api_components.api_platform.state_provider.route', RouteStateProvider::class);
+
+    $services
+        ->set(BundleVersionStateProvider::class)
+        ->autoconfigure(false)
+        ->tag('api_platform.state_provider');
 
     $services
         ->set(RouteChildrenStateProvider::class)
