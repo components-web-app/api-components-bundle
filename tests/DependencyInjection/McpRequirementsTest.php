@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\ObjectMapper\ObjectMapper;
 
 #[CoversClass(McpRequirements::class)]
@@ -31,6 +32,7 @@ final class McpRequirementsTest extends TestCase
     {
         yield 'API Platform without MCP' => [[McpTool::class], true, true, 'an api-platform/core version with MCP support'];
         yield 'no SDK and no bundle' => [[Server::class, McpBundle::class], true, true, 'mcp/sdk, symfony/mcp-bundle'];
+        yield 'no HTML sanitizer' => [[HtmlSanitizer::class], true, true, 'symfony/html-sanitizer'];
         yield 'no object mapper' => [[ObjectMapper::class], true, true, 'symfony/object-mapper'];
         yield 'no PSR-17 implementation' => [[], false, true, 'a PSR-17 implementation such as nyholm/psr7'];
         yield 'bundle not registered' => [[], true, false, 'McpBundle in config/bundles.php'];

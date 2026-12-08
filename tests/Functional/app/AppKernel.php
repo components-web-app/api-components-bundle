@@ -190,7 +190,7 @@ class AppKernel extends Kernel
         }
 
         if ($this->isMcpEnabled()) {
-            $container->extension('mcp', ['servers' => ['cwa' => ['http' => ['allowed_hosts' => ['example.com']]]]]);
+            $container->extension('mcp', ['servers' => ['cwa' => ['http' => ['allowed_hosts' => ['example.com', 'locked.example.com']]]]]);
         }
 
         if (!$this->httpCacheInvalidation) {

@@ -25,8 +25,10 @@ use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
 use Silverback\ApiComponentsBundle\Mcp\ContentTools;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
+use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\LoggedToolHandler;
 use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
+use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 
@@ -94,9 +96,25 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
+        ->set('silverback.api_components.mcp.input_cleaner', InputCleaner::class)
+        ->autoconfigure(false);
+
+    $services
+        ->set('silverback.api_components.mcp.non_content_normalizer', NonContentNormalizer::class)
+        ->autoconfigure(false)
+        ->args([
+            service('request_stack'),
+            service('api_platform.resource_class_resolver'),
+            service('doctrine'),
+            service(IriConverterInterface::class),
+        ])
+        ->tag('serializer.normalizer', ['priority' => 2000]);
+
+    $services
         ->set(McpCompilerPass::TOOLS_ID, ContentTools::class)
         ->autoconfigure(false)
         ->args([
+            service('silverback.api_components.mcp.input_cleaner'),
             service('silverback.api_components.mcp.content_api'),
             service('silverback.api_components.mcp.content_iri_resolver'),
             service('silverback.api_components.mcp.component_fields'),

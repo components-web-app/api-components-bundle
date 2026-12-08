@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Mcp;
 
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -42,6 +43,7 @@ final readonly class ContentTools
     private const string PUBLIC_COMPONENT = 'Visitors can see this place, now or on a scheduled date, and this type of component has no draft. An admin has to make the change in the CMS.';
 
     public function __construct(
+        private InputCleaner $inputCleaner,
         private ContentApi $contentApi,
         private ContentIriResolver $iriResolver,
         private ComponentFields $componentFields,
@@ -50,7 +52,23 @@ final readonly class ContentTools
     ) {
     }
 
-    public function call(object $tool): Response
+    public function call(object $tool): ToolResponse
+    {
+        if (!$tool instanceof CreatePage && !$tool instanceof CreateComponentGroup && !$tool instanceof AddComponent && !$tool instanceof UpdateComponent) {
+            return $this->send($tool);
+        }
+
+        $input = $this->inputCleaner->clean(get_object_vars($tool));
+        $tool = clone $tool;
+        foreach ($input->values as $argument => $value) {
+            $tool->{$argument} = $value;
+        }
+        $response = $this->write($tool);
+
+        return [] === $input->changed ? $response : $response->withNote(\sprintf('Markup that is not allowed was removed or rewritten in: %s. Check the saved values.', implode(', ', $input->changed)));
+    }
+
+    private function write(object $tool): ToolResponse
     {
         try {
             return $this->send($tool);
@@ -64,7 +82,7 @@ final readonly class ContentTools
         }
     }
 
-    private function send(object $tool): Response
+    private function send(object $tool): ToolResponse
     {
         return match (true) {
             $tool instanceof ListRoutes => $this->list(Route::class, ['search' => $tool->search, 'page' => $tool->page]),
@@ -82,19 +100,19 @@ final readonly class ContentTools
      * @param class-string                   $class
      * @param array<string, string|int|null> $query
      */
-    private function list(string $class, array $query): Response
+    private function list(string $class, array $query): ToolResponse
     {
         return $this->contentApi->get($this->iriResolver->collection($class), array_filter($query, static fn (string|int|null $value): bool => null !== $value));
     }
 
-    private function getResource(GetResource $tool): Response
+    private function getResource(GetResource $tool): ToolResponse
     {
         $this->iriResolver->assertItem($tool->iri);
 
         return $this->contentApi->get($tool->iri);
     }
 
-    private function createPage(CreatePage $tool): Response
+    private function createPage(CreatePage $tool): ToolResponse
     {
         $this->iriResolver->assertItem($tool->layout, Layout::class);
         $parent = null === $tool->parent ? null : $this->iriResolver->resource($tool->parent, Page::class, AbstractPageData::class);
@@ -114,7 +132,7 @@ final readonly class ContentTools
         ]);
     }
 
-    private function createComponentGroup(CreateComponentGroup $tool): Response
+    private function createComponentGroup(CreateComponentGroup $tool): ToolResponse
     {
         $owner = $this->iriResolver->resource($tool->owner, Page::class, AbstractComponent::class);
         if ($owner instanceof AbstractComponent) {
@@ -136,11 +154,11 @@ final readonly class ContentTools
         ]);
     }
 
-    private function addComponent(AddComponent $tool): Response
+    private function addComponent(AddComponent $tool): ToolResponse
     {
         $group = $this->iriResolver->resource($tool->group, ComponentGroup::class);
         $class = $this->iriResolver->componentClass($tool->type);
-        $this->componentFields->assertWritable($class, $tool->fields);
+        $this->assertWritable($class, $tool->fields);
         $body = [...$tool->fields, 'componentPositions' => [['componentGroup' => $this->iriResolver->iri($group)]]];
 
         if ($this->publishableComponents->isPublishable($class)) {
@@ -153,10 +171,10 @@ final readonly class ContentTools
         return $this->contentApi->post($this->iriResolver->collection($class), $body);
     }
 
-    private function updateComponent(UpdateComponent $tool): Response
+    private function updateComponent(UpdateComponent $tool): ToolResponse
     {
         $component = $this->iriResolver->resource($tool->iri, AbstractComponent::class);
-        $this->componentFields->assertWritable($component::class, $tool->fields);
+        $this->assertWritable($component::class, $tool->fields);
 
         if ($this->publishableComponents->isPublishable($component)) {
             $this->publishableComponents->assertWritesDrafts($component);
@@ -166,5 +184,17 @@ final readonly class ContentTools
         }
 
         return $this->contentApi->patch($tool->iri, $tool->fields);
+    }
+
+    /**
+     * @param class-string<AbstractComponent> $class
+     * @param array<string, mixed>            $fields
+     */
+    private function assertWritable(string $class, array $fields): void
+    {
+        $this->componentFields->assertWritable($class, $fields);
+        if (is_a($class, Collection::class, true) && \is_string($fields['resourceIri'] ?? null)) {
+            $this->iriResolver->assertListsContent($fields['resourceIri']);
+        }
     }
 }

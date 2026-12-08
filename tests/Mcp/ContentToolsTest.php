@@ -1,0 +1,320 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Mcp;
+
+use ApiPlatform\Metadata\McpTool;
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
+use PHPUnit\Framework\Attributes\CoversClass;
+use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
+use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
+use Silverback\ApiComponentsBundle\Mcp\ContentApi;
+use Silverback\ApiComponentsBundle\Mcp\ContentTools;
+use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
+use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
+use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+
+#[CoversClass(ContentTools::class)]
+#[CoversClass(ToolStateProcessor::class)]
+#[CoversClass(ToolRequest::class)]
+#[CoversClass(ToolResponse::class)]
+final class ContentToolsTest extends ContentToolsTestCase
+{
+    private const string LISTING_NOTE = 'The listing of /users was refused: assistants can only read site content.';
+
+    private ?Request $sent = null;
+    private Response $response;
+    private ?string $refusedListing = null;
+    private RequestStack $requestStack;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->response = new Response('{"@id":"/saved"}', 201);
+        $this->useMainRequest('/mcp');
+    }
+
+    public function test_the_lists_send_only_the_filters_given(): void
+    {
+        $this->tools()->call(new ListRoutes());
+        self::assertSame(['GET', $this->iri(Route::class), ['page' => '1']], $this->sentQuery());
+
+        $this->tools()->call(self::tool(ListPages::class, ['search' => 'a', 'isTemplate' => false, 'page' => 2]));
+        self::assertSame(['GET', $this->iri(Page::class), ['search' => 'a', 'isTemplate' => '0', 'page' => '2']], $this->sentQuery());
+    }
+
+    public function test_only_content_is_read(): void
+    {
+        $iri = $this->iri(Page::class) . '/1';
+        $this->tools()->call(self::tool(GetResource::class, ['iri' => $iri]));
+        self::assertSame(['GET', $iri, []], $this->sentQuery());
+        self::assertTrue(ToolRequest::isReadByTool($this->sent));
+
+        $this->assertNothingSent(404, 'is not the @id', self::tool(GetResource::class, ['iri' => $this->iri(User::class) . '/1']), null);
+    }
+
+    public function test_a_page_is_always_created_on_a_draft_route(): void
+    {
+        $layout = $this->layout();
+        $parent = $this->page();
+        $parentData = new PageDataWithComponent();
+        $parentData->page = $parent;
+        $this->persist($parentData);
+        $this->entityManager->flush();
+        $arguments = ['reference' => 'r', 'title' => 'T', 'path' => '/p', 'layout' => $this->iri($layout), 'uiComponent' => 'Primary', 'uiClassNames' => ['a'], 'metaDescription' => 'm'];
+        $expected = ['reference' => 'r', 'title' => 'T', 'metaDescription' => 'm', 'layout' => $this->iri($layout), 'uiComponent' => 'Primary', 'uiClassNames' => ['a'], 'parentPage' => null, 'parentPageData' => null, 'isTemplate' => false, 'isReachableWithoutRoute' => false, 'route' => ['path' => '/p', 'liveAt' => null]];
+
+        $this->tools()->call(self::tool(CreatePage::class, $arguments));
+        $this->assertSent('POST', $this->iri(Page::class), $expected);
+        $this->tools()->call(self::tool(CreatePage::class, [...$arguments, 'parent' => $this->iri($parent)]));
+        $this->assertSent('POST', $this->iri(Page::class), [...$expected, 'parentPage' => $this->iri($parent)]);
+        $this->tools()->call(self::tool(CreatePage::class, [...$arguments, 'parent' => $this->iri($parentData)]));
+        $this->assertSent('POST', $this->iri(Page::class), [...$expected, 'parentPageData' => $this->iri($parentData)]);
+
+        $this->assertNothingSent(404, 'existing Layout.', self::tool(CreatePage::class, [...$arguments, 'layout' => $this->iri($parent)]), null);
+        $this->assertNothingSent(404, 'existing Page or PageData.', self::tool(CreatePage::class, [...$arguments, 'parent' => $this->iri($layout)]), null);
+    }
+
+    public function test_a_group_is_created_only_where_visitors_cannot_see_it(): void
+    {
+        [$hidden, $live] = [$this->page(), $this->page()];
+        $this->routeTo($live, new \DateTimeImmutable());
+        $published = new DummyPublishableComponent();
+        $group = $this->group('g');
+        $hidden->addComponentGroup($group);
+        $this->position($group, $published);
+        $draft = $this->persist((new DummyPublishableComponent())->setPublishedResource($published));
+        $unplaced = $this->persist(new DummyComponent());
+        $this->entityManager->flush();
+
+        $this->tools()->call(self::tool(CreateComponentGroup::class, ['owner' => $this->iri($hidden), 'name' => 'n', 'allowedComponents' => ['/a'], 'allowedComponentUi' => ['/a' => ['ui' => ['B']]], 'maxComponents' => 2]));
+        $this->assertSent('POST', $this->iri(ComponentGroup::class), ['reference' => 'n_' . $this->iri($hidden), 'location' => $this->iri($hidden), 'pages' => [$this->iri($hidden)], 'allowedComponents' => ['/a'], 'allowedComponentUi' => ['/a' => ['ui' => ['B']]], 'maxComponents' => 2]);
+        $this->tools()->call(self::tool(CreateComponentGroup::class, ['owner' => $this->iri($draft), 'name' => 'n']));
+        $this->assertSent('POST', $this->iri(ComponentGroup::class), ['reference' => 'n_' . $this->iri($published), 'location' => $this->iri($published), 'components' => [$this->iri($published)], 'allowedComponents' => null, 'allowedComponentUi' => null, 'maxComponents' => null]);
+
+        foreach ([$live, $unplaced] as $owner) {
+            $this->assertNothingSent(409, 'a new component group has no draft', self::tool(CreateComponentGroup::class, ['owner' => $this->iri($owner), 'name' => 'n']), $this->iri($owner));
+        }
+    }
+
+    public function test_a_component_is_added_as_a_draft_or_only_where_visitors_cannot_see_it(): void
+    {
+        [$hidden, $public] = [$this->pageGroup(), $this->group('public')];
+        $this->entityManager->flush();
+        $this->entityManager->refresh($hidden);
+        $position = fn (ComponentGroup $group): array => ['componentPositions' => [['componentGroup' => $this->iri($group)]]];
+
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'a']]));
+        $this->assertSent('POST', $this->iri(DummyPublishableComponent::class), ['reference' => 'a', ...$position($public), 'publishedAt' => null]);
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyComponent']));
+        $this->assertSent('POST', $this->iri(DummyComponent::class), $position($hidden));
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'Collection', 'fields' => ['resourceIri' => $this->iri(Page::class)]]));
+        $this->assertSent('POST', $this->iri(Collection::class), ['resourceIri' => $this->iri(Page::class), ...$position($hidden)]);
+
+        $this->assertNothingSent(409, 'this type of component has no draft', self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyComponent']), $this->iri($public));
+        $this->assertNothingSent(422, 'These fields cannot be set: publishedAt.', self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyPublishableComponent', 'fields' => ['publishedAt' => 'now']]), $this->iri($hidden));
+        $this->assertNothingSent(403, 'does not list site content', self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'Collection', 'fields' => ['resourceIri' => $this->iri(User::class)]]), $this->iri($hidden));
+        $this->isGranted = false;
+        $this->assertNothingSent(403, 'You may not edit drafts', self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyPublishableComponent']), $this->iri($hidden));
+    }
+
+    public function test_a_component_is_updated_as_a_draft_or_only_where_visitors_cannot_see_it(): void
+    {
+        [$hidden, $listing, $public] = [new DummyComponent(), (new Collection())->setResourceIri('/x'), $this->persist(new DummyComponent())];
+        $group = $this->pageGroup();
+        $this->position($group, $hidden);
+        $this->position($group, $listing);
+        [$publishable, $scheduled] = [$this->persist(new DummyPublishableComponent()), new DummyPublishableComponent()];
+        $scheduled->setPublishedAt(new \DateTime('+1 day'));
+        $this->persist($scheduled);
+        $this->entityManager->flush();
+
+        foreach ([$hidden, $publishable] as $component) {
+            $this->tools()->call(self::tool(UpdateComponent::class, ['iri' => $this->iri($component), 'fields' => ['uiComponent' => 'A']]));
+            $this->assertSent('PATCH', $this->iri($component), ['uiComponent' => 'A']);
+        }
+
+        $this->assertNothingSent(409, 'this type of component has no draft', self::tool(UpdateComponent::class, ['iri' => $this->iri($public)]), $this->iri($public));
+        $this->assertNothingSent(409, 'scheduled to be published', self::tool(UpdateComponent::class, ['iri' => $this->iri($scheduled)]), $this->iri($scheduled));
+        $this->assertNothingSent(403, 'does not list site content', self::tool(UpdateComponent::class, ['iri' => $this->iri($listing), 'fields' => ['resourceIri' => $this->iri(User::class)]]), $this->iri($listing));
+        $this->assertNothingSent(422, 'These fields cannot be set: id.', self::tool(UpdateComponent::class, ['iri' => $this->iri($hidden), 'fields' => ['id' => 1]]), $this->iri($hidden));
+        $this->isGranted = false;
+        $this->assertNothingSent(403, 'You may not edit drafts', self::tool(UpdateComponent::class, ['iri' => $this->iri($publishable)]), $this->iri($publishable));
+    }
+
+    public function test_cleaned_values_are_sent_and_every_change_is_noted(): void
+    {
+        $component = $this->persist(new DummyPublishableComponent());
+        $this->entityManager->flush();
+        $tool = self::tool(UpdateComponent::class, ['iri' => $this->iri($component), 'fields' => ['reference' => '<b onclick="x">a</b>', 'uiComponent' => '<i id="x">a</i>']]);
+        $this->refusedListing = '/users';
+
+        $response = $this->tools()->call($tool);
+
+        $this->assertSent('PATCH', $this->iri($component), ['reference' => '<b>a</b>', 'uiComponent' => '<i>a</i>']);
+        self::assertSame('<b onclick="x">a</b>', $tool->fields['reference']);
+        self::assertSame($this->response, $response->response);
+        self::assertSame([self::LISTING_NOTE, 'Markup that is not allowed was removed or rewritten in: fields.reference, fields.uiComponent. Check the saved values.'], $response->notes);
+    }
+
+    public function test_anything_else_is_not_a_tool(): void
+    {
+        $this->expectExceptionObject(new \LogicException('stdClass is not a content tool.'));
+
+        $this->tools()->call(new \stdClass());
+    }
+
+    public function test_a_tool_result_carries_the_response_its_notes_and_what_is_logged(): void
+    {
+        $this->refusedListing = '/users';
+        $result = $this->process(new ListPages(), ['page' => 1]);
+
+        self::assertSame(['{"@id":"/saved"}', self::LISTING_NOTE], array_map(static fn (TextContent $content): string => $content->text, $result->content));
+        self::assertFalse($result->isError);
+        self::assertSame(['cwa.rocks/status' => 201, 'cwa.rocks/iri' => '/saved'], $result->meta);
+
+        $this->refusedListing = null;
+        $this->response = new Response('', 404);
+        $result = $this->process(new ListPages());
+        self::assertTrue($result->isError);
+        self::assertSame(['cwa.rocks/status' => 404, 'cwa.rocks/iri' => null], $result->meta);
+    }
+
+    public function test_unknown_arguments_and_a_query_string_are_refused(): void
+    {
+        $result = $this->process(new ListPages(), ['page' => 1, 'publishedAt' => 'now', 'x' => 1]);
+        self::assertSame('These arguments are not accepted: publishedAt, x.', $result->content[0]->text);
+        self::assertTrue($result->isError);
+        self::assertSame(['cwa.rocks/status' => 422, 'cwa.rocks/iri' => null], $result->meta);
+
+        $this->useMainRequest('/mcp?published=true');
+        $result = $this->process(new ListPages());
+        self::assertSame('The MCP endpoint takes no query string.', $result->content[0]->text);
+        self::assertSame(400, $result->meta['cwa.rocks/status']);
+        self::assertNull($this->sent);
+    }
+
+    public function test_the_api_request_is_the_main_request_unless_a_tool_is_called(): void
+    {
+        [$main, $sub] = [Request::create('/a'), Request::create('/b')];
+        $stack = new RequestStack();
+        self::assertNull(ToolRequest::getApiRequest($stack));
+        $stack->push($main);
+        $stack->push($sub);
+        self::assertSame($main, ToolRequest::getApiRequest($stack));
+        self::assertFalse(ToolRequest::isReadByTool($sub));
+        self::assertFalse(ToolRequest::isReadByTool(null));
+
+        ToolRequest::mark($main, $sub);
+        self::assertSame($sub, ToolRequest::getApiRequest($stack));
+        self::assertTrue(ToolRequest::isReadByTool($sub));
+        self::assertFalse(ToolRequest::isReadByTool($main));
+        self::assertNull(ToolRequest::getRefusedListing($sub));
+    }
+
+    private function useMainRequest(string $uri): void
+    {
+        $this->requestStack = new RequestStack();
+        $this->requestStack->push(Request::create($uri, 'POST'));
+    }
+
+    private function process(object $tool, array $arguments = []): CallToolResult
+    {
+        return (new ToolStateProcessor($this->tools(), $this->requestStack))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
+    }
+
+    private function tools(): ContentTools
+    {
+        $this->sent = null;
+        $kernel = self::createStub(HttpKernelInterface::class);
+        $kernel->method('handle')->willReturnCallback(function (Request $request): Response {
+            $this->sent = $request;
+            if (null !== $this->refusedListing) {
+                ToolRequest::refuseListing($request, $this->refusedListing);
+            }
+
+            return $this->response;
+        });
+
+        return new ContentTools(
+            new InputCleaner(),
+            new ContentApi(new SubRequestKernel($kernel), $this->requestStack, $this->registry, []),
+            $this->iriResolver(),
+            new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+            $this->publishableComponents(),
+            $this->hiddenContentChecker(),
+        );
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function tool(string $class, array $arguments): object
+    {
+        $tool = new $class();
+        foreach ($arguments as $name => $value) {
+            $tool->{$name} = $value;
+        }
+
+        return $tool;
+    }
+
+    private function sentQuery(): array
+    {
+        return [$this->sent->getMethod(), $this->sent->getPathInfo(), $this->sent->query->all()];
+    }
+
+    private function assertSent(string $method, string $path, array $body): void
+    {
+        self::assertSame([$method, $path, []], $this->sentQuery());
+        self::assertEquals($body, json_decode($this->sent->getContent(), true));
+    }
+
+    private function assertNothingSent(int $status, string $message, object $tool, ?string $iri): void
+    {
+        $tools = $this->tools();
+        try {
+            $tools->call($tool);
+            self::fail('The call was not refused.');
+        } catch (ToolRefusedException $exception) {
+            self::assertStringContainsString($message, $exception->getMessage());
+            self::assertSame([$status, $iri], [$exception->status, $exception->iri]);
+        }
+        self::assertNull($this->sent);
+    }
+}

@@ -38,14 +38,15 @@ final readonly class ToolStateProcessor implements ProcessorInterface
         try {
             $this->refuseQueryString();
             $this->refuseUnknownArguments($data, $context['mcp_data'] ?? []);
-            $response = $this->contentTools->call($data);
+            $toolResponse = $this->contentTools->call($data);
         } catch (ToolRefusedException $exception) {
             return self::result($exception->getMessage(), $exception->status, $exception->iri, true);
         }
 
+        $response = $toolResponse->response;
         $content = (string) $response->getContent();
 
-        return self::result($content, $response->getStatusCode(), json_decode($content, true)['@id'] ?? null, !$response->isSuccessful());
+        return self::result($content, $response->getStatusCode(), json_decode($content, true)['@id'] ?? null, !$response->isSuccessful(), $toolResponse->notes);
     }
 
     private function refuseQueryString(): void
@@ -66,8 +67,11 @@ final readonly class ToolStateProcessor implements ProcessorInterface
         }
     }
 
-    private static function result(string $text, int $status, ?string $iri, bool $isError): CallToolResult
+    /**
+     * @param list<string> $notes
+     */
+    private static function result(string $text, int $status, ?string $iri, bool $isError, array $notes = []): CallToolResult
     {
-        return new CallToolResult([new TextContent($text)], $isError, null, [self::STATUS_META => $status, self::IRI_META => $iri]);
+        return new CallToolResult(array_map(static fn (string $content): TextContent => new TextContent($content), [$text, ...$notes]), $isError, null, [self::STATUS_META => $status, self::IRI_META => $iri]);
     }
 }

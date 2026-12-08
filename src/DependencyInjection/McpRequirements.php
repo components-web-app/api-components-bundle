@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\McpTool;
 use Mcp\Server;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\ObjectMapper\ObjectMapper;
 
 final class McpRequirements
@@ -29,6 +30,7 @@ final class McpRequirements
             'an api-platform/core version with MCP support' => !$classExists(McpTool::class),
             'mcp/sdk' => !$classExists(Server::class),
             'symfony/mcp-bundle' => !$classExists(McpBundle::class),
+            'symfony/html-sanitizer' => !$classExists(HtmlSanitizer::class),
             'symfony/object-mapper' => !$classExists(ObjectMapper::class),
             'a PSR-17 implementation such as nyholm/psr7' => !$isPackageInstalled('psr/http-factory-implementation'),
             'McpBundle in config/bundles.php' => !$isBundleRegistered,

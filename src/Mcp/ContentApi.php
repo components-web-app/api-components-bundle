@@ -40,7 +40,7 @@ final readonly class ContentApi
     /**
      * @param array<string, string|int> $query
      */
-    public function get(string $iri, array $query = []): Response
+    public function get(string $iri, array $query = []): ToolResponse
     {
         return $this->send(Request::METHOD_GET, $iri, $query);
     }
@@ -48,7 +48,7 @@ final readonly class ContentApi
     /**
      * @param array<string, mixed> $body
      */
-    public function post(string $iri, array $body): Response
+    public function post(string $iri, array $body): ToolResponse
     {
         return $this->send(Request::METHOD_POST, $iri, [], 'application/ld+json', $body);
     }
@@ -56,7 +56,7 @@ final readonly class ContentApi
     /**
      * @param array<string, mixed> $body
      */
-    public function patch(string $iri, array $body): Response
+    public function patch(string $iri, array $body): ToolResponse
     {
         return $this->send(Request::METHOD_PATCH, $iri, [], 'application/merge-patch+json', $body);
     }
@@ -65,12 +65,16 @@ final readonly class ContentApi
      * @param array<string, string|int> $query
      * @param array<string, mixed>      $body
      */
-    private function send(string $method, string $iri, array $query, ?string $contentType = null, array $body = []): Response
+    private function send(string $method, string $iri, array $query, ?string $contentType = null, array $body = []): ToolResponse
     {
         $request = $this->createRequest($method, $iri . ([] === $query ? '' : '?' . http_build_query($query)), $contentType, $body);
+        ToolRequest::mark($this->requestStack->getMainRequest(), $request);
 
         try {
-            return $this->subRequestKernel->handle($request);
+            $response = new ToolResponse($this->subRequestKernel->handle($request));
+            $refusedListing = ToolRequest::getRefusedListing($request);
+
+            return null === $refusedListing ? $response : $response->withNote(\sprintf('The listing of %s was refused: assistants can only read site content.', $refusedListing));
         } catch (\Throwable $exception) {
             $status = $this->status($exception);
             if (null === $status || $status >= 500) {

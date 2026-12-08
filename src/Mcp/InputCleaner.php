@@ -1,0 +1,197 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Mcp;
+
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
+
+final readonly class InputCleaner
+{
+    public const int MAX_MARKUP_LENGTH = 500_000;
+    public const int MAX_NESTING = 200;
+
+    private const array ELEMENTS = [
+        'a' => ['href', 'title', 'target', 'rel'],
+        'abbr' => ['title'],
+        'address' => [],
+        'b' => [],
+        'blockquote' => [],
+        'br' => [],
+        'caption' => [],
+        'cite' => [],
+        'code' => [],
+        'dd' => [],
+        'del' => [],
+        'div' => [],
+        'dl' => [],
+        'dt' => [],
+        'em' => [],
+        'figcaption' => [],
+        'figure' => [],
+        'h1' => [],
+        'h2' => [],
+        'h3' => [],
+        'h4' => [],
+        'h5' => [],
+        'h6' => [],
+        'hr' => [],
+        'i' => [],
+        'img' => ['src', 'alt', 'title', 'width', 'height', 'loading'],
+        'ins' => [],
+        'li' => [],
+        'mark' => [],
+        'ol' => ['start'],
+        'p' => [],
+        'pre' => [],
+        's' => [],
+        'section' => [],
+        'small' => [],
+        'span' => [],
+        'strong' => [],
+        'sub' => [],
+        'sup' => [],
+        'table' => [],
+        'tbody' => [],
+        'td' => ['colspan', 'rowspan'],
+        'tfoot' => [],
+        'th' => ['colspan', 'rowspan', 'scope'],
+        'thead' => [],
+        'tr' => [],
+        'u' => [],
+        'ul' => [],
+    ];
+
+    private const array UNWRAPPED = ['article', 'aside', 'big', 'button', 'center', 'details', 'dfn', 'fieldset', 'font', 'footer', 'form', 'header', 'kbd', 'label', 'legend', 'main', 'nav', 'q', 'samp', 'strike', 'summary', 'time', 'tt', 'var'];
+
+    private const array READABLE_CHARACTERS = ['&#43;' => '+', '&#61;' => '=', '&#64;' => '@', '&#039;' => "'"];
+
+    private HtmlSanitizerInterface $sanitizer;
+
+    public function __construct()
+    {
+        $config = (new HtmlSanitizerConfig())
+            ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
+            ->allowRelativeLinks()
+            ->allowMediaSchemes(['http', 'https'])
+            ->allowRelativeMedias()
+            ->withMaxInputLength(self::MAX_MARKUP_LENGTH);
+        foreach (self::ELEMENTS as $element => $attributes) {
+            $config = $config->allowElement($element, ['class', ...$attributes]);
+        }
+        foreach (self::UNWRAPPED as $element) {
+            $config = $config->blockElement($element);
+        }
+        $this->sanitizer = new HtmlSanitizer($config);
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     */
+    public function clean(array $values, string $path = ''): CleanedInput
+    {
+        $cleaned = [];
+        $changed = [];
+        foreach ($values as $key => $value) {
+            $valuePath = '' === $path ? (string) $key : $path . '.' . $key;
+            if ($this->cleanString((string) $key, $valuePath) !== (string) $key) {
+                throw new ToolRefusedException(\sprintf('%s: a key cannot contain markup.', $valuePath));
+            }
+            if (\is_array($value) || $value instanceof \stdClass) {
+                $nested = $this->clean((array) $value, $valuePath);
+                $cleaned[$key] = \is_array($value) ? $nested->values : (object) $nested->values;
+                array_push($changed, ...$nested->changed);
+                continue;
+            }
+            $cleaned[$key] = \is_string($value) ? $this->cleanString($value, $valuePath) : $value;
+            if (\is_string($value) && (self::endsInsideATag($value) || self::toHtml($value) !== self::toHtml($cleaned[$key]))) {
+                $changed[] = $valuePath;
+            }
+        }
+
+        return new CleanedInput($cleaned, $changed);
+    }
+
+    private function cleanString(string $value, string $path): string
+    {
+        if (str_contains($value, "\0") || !mb_check_encoding($value, 'UTF-8')) {
+            throw new ToolRefusedException(\sprintf('%s: the text contains a null character or is not valid UTF-8.', $path));
+        }
+        $this->refuseUnsafeUrl($value, $path);
+        if (!self::hasMarkup($value)) {
+            return $value;
+        }
+        if (\strlen($value) > self::MAX_MARKUP_LENGTH) {
+            throw new ToolRefusedException(\sprintf('%s: text with markup can be %d bytes at most.', $path, self::MAX_MARKUP_LENGTH));
+        }
+        if (!self::isShallow($value)) {
+            throw new ToolRefusedException(\sprintf('%s: markup can be nested %d levels deep at most.', $path, self::MAX_NESTING));
+        }
+
+        $cleaned = strtr($this->sanitizer->sanitize($value), self::READABLE_CHARACTERS);
+        $this->refuseUnsafeUrl($cleaned, $path);
+
+        return $cleaned;
+    }
+
+    private function refuseUnsafeUrl(string $value, string $path): void
+    {
+        $visible = (string) preg_replace('/[\p{C}\p{Z}\s]+/u', '', $value);
+        if (1 === preg_match('/^(javascript|vbscript|data):/i', $visible, $matches)) {
+            throw new ToolRefusedException(\sprintf('%s: text cannot start with "%s:", because a site may use it as a link and the browser would run it. Reword it if it is a sentence.', $path, strtolower($matches[1])));
+        }
+    }
+
+    private static function toHtml(string $value): string
+    {
+        return self::hasMarkup($value) ? self::parse($value)->innerHTML : $value;
+    }
+
+    private static function isShallow(string $value): bool
+    {
+        $body = $node = self::parse($value);
+        $depth = 0;
+        while (null !== $node) {
+            if (null !== $node->firstChild) {
+                if (++$depth > self::MAX_NESTING) {
+                    return false;
+                }
+                $node = $node->firstChild;
+                continue;
+            }
+            while ($node !== $body && null === $node?->nextSibling) {
+                $node = $node?->parentNode;
+                --$depth;
+            }
+            $node = $node === $body ? null : $node->nextSibling;
+        }
+
+        return true;
+    }
+
+    private static function parse(string $value): \Dom\Element
+    {
+        $document = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>' . $value, \LIBXML_NOERROR, 'UTF-8');
+
+        return $document->body ?? $document->createElement('body');
+    }
+
+    private static function endsInsideATag(string $value): bool
+    {
+        return 1 === preg_match('~<[a-z/!?][^>]*\z~i', $value);
+    }
+
+    private static function hasMarkup(string $value): bool
+    {
+        return 1 === preg_match('~<[a-z/!?]~i', $value);
+    }
+}

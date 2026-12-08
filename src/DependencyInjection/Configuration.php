@@ -462,7 +462,7 @@ class Configuration implements ConfigurationInterface
         $rootNode
             ->children()
                 ->arrayNode('mcp')
-                    ->info('Experimental. MCP tools that let an admin\'s assistant read the site and prepare content as drafts, with that admin\'s permissions. Needs symfony/mcp-bundle, mcp/sdk and symfony/object-mapper. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.')
+                    ->info('Experimental. MCP tools that let an admin\'s assistant read the site and prepare content as drafts, with that admin\'s permissions. Needs symfony/mcp-bundle, mcp/sdk, symfony/html-sanitizer, symfony/object-mapper and a PSR-17 implementation. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.')
                     ->canBeEnabled()
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))

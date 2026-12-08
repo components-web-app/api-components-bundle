@@ -303,12 +303,14 @@ Resources are fetched and cached **individually**. Never embed related data outs
 
 ### MCP tools (#333, experimental)
 
-`mcp.enabled` (default `false`, a literal boolean) maps `src/Mcp/ApiResource` and loads `services_mcp.php`; nothing else may reference an MCP class, because the packages are only suggested.
+`mcp.enabled` (default `false`, a literal boolean) maps `src/Mcp/ApiResource` and loads `services_mcp.php`; nothing else may reference a class of the MCP packages, or a bundle class that does, because the packages are only suggested (`ContentClasses` and `ToolRequest` reference none).
 
 - **A tool never touches an entity: its processor sends a sub-request to the existing REST operation** (`ContentApi`), because API Platform builds tool input with ObjectMapper and skips every denormalizer, so an `McpTool` on an entity would write the live row. `AccessControlledKernel` applies the application's `access_control`, which the firewall skips for a sub-request. Every entity manager is cleared after each call: one HTTP request can carry a batch of calls, and the next one would flush what a refused one left.
 - **No tool changes what a visitor sees.** Publishable components are only written as drafts, never one with a publication date. Anything without a draft is written only where `HiddenContentChecker` finds every page reaching it has no route or a draft one: a scheduled or `route_security` page counts as public, and so does a layout or a component placed nowhere.
 - **`ComponentFields` is an allow-list from Doctrine metadata.** Never add a to-many, inverse or bidirectional relation, or a nested document: written through a draft they change live content.
 - **A query string on the endpoint is refused**, because `PublishableNormalizer` reads `?published=true` from the main request.
+- **Every string a tool writes goes through `InputCleaner`**, at any depth, because the module puts stored HTML into the page unsanitised and a draft runs as the admin who opens it. Tags and attributes are a short allow-list per tag, and an unknown tag is dropped with its content. Never add an attribute to `a` without checking the module: it passes every one but `href` and `target` to the link component as a prop. A string starting with `javascript:`, `vbscript:` or `data:` is refused, as is markup the sanitizer would truncate (over 500,000 bytes) or crash PHP on (nested over 200 levels). Text with no tag is stored as sent.
+- **A tool returns only `ContentClasses`.** A `Collection` listing anything else is refused before it is saved, and an existing one is returned without its list (`CollectionPopulator`). `NonContentNormalizer` turns any other embedded resource into its IRI, and a user, entity or `FormView` into null. During a tool call the API request is the sub-request (`ToolRequest::getApiRequest()`), never the main one, which is `/mcp`.
 
 ### Optimistic concurrency (#561)
 

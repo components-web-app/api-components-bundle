@@ -18,27 +18,11 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 
 final readonly class ContentIriResolver
 {
-    private const array CONTENT_CLASSES = [
-        Page::class,
-        AbstractPageData::class,
-        Layout::class,
-        ComponentGroup::class,
-        ComponentPosition::class,
-        AbstractComponent::class,
-        Route::class,
-    ];
-
     public function __construct(
         private ApiResourceRouteFinder $routeFinder,
         private IriConverterInterface $iriConverter,
@@ -52,7 +36,7 @@ final readonly class ContentIriResolver
      */
     public function assertItem(string $iri, string ...$classes): void
     {
-        $classes = $classes ?: self::CONTENT_CLASSES;
+        $classes = $classes ?: ContentClasses::ALL;
         if (!$this->isItem($iri, $classes)) {
             throw $this->notFound($iri, $classes);
         }
@@ -90,6 +74,19 @@ final readonly class ContentIriResolver
     public function collection(string $class): string
     {
         return (string) $this->iriConverter->getIriFromResource($class, UrlGeneratorInterface::ABS_PATH, (new GetCollection())->withClass($class));
+    }
+
+    public function assertListsContent(string $resourceIri): void
+    {
+        try {
+            $resourceClass = $this->routeFinder->findByIri($resourceIri)['_api_resource_class'];
+        } catch (InvalidArgumentException) {
+            return;
+        }
+
+        if (!ContentClasses::contain($resourceClass)) {
+            throw new ToolRefusedException(\sprintf('resourceIri: "%s" does not list site content, so an assistant cannot use it. An admin can add this listing in the CMS.', $resourceIri), 403);
+        }
     }
 
     public function iri(object $resource): string

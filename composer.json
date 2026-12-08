@@ -78,6 +78,7 @@
         "roave/security-advisories": "dev-master",
         "symfony/browser-kit": "^7.4 || ^8.1",
         "symfony/dotenv": "^7.4 || ^8.1",
+        "symfony/html-sanitizer": "^7.4 || ^8.1",
         "symfony/http-client": "^7.4 || ^8.1",
         "symfony/maker-bundle": "^1.68",
         "symfony/mcp-bundle": "^0.15",
@@ -135,6 +136,7 @@
         "ext-pdo_sqlite": "To use SQLite 3.8.3 or above",
         "mcp/sdk": "For the experimental MCP tools (silverback_api_components.mcp), ^0.9",
         "nyholm/psr7": "For the experimental MCP tools, or another PSR-17 implementation",
+        "symfony/html-sanitizer": "For the experimental MCP tools",
         "symfony/mcp-bundle": "For the experimental MCP tools, ^0.15",
         "symfony/object-mapper": "For the experimental MCP tools"
     }
