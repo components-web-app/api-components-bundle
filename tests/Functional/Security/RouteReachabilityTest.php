@@ -289,7 +289,7 @@ final class RouteReachabilityTest extends FunctionalTestCase
             $cwa->redirect('/user-area/old', to: 'page');
         });
 
-        self::assertSame(['/old'], array_column(self::requestJsonLd(static::createClient(), 'GET', '/_/routes//page/redirects')->toArray()['redirectedFrom'], 'path'));
+        self::assertSame(['/old'], array_column(self::requestJsonLd(static::createClient(), 'GET', '/_/route_redirects//page')->toArray()['redirectedFrom'], 'path'));
     }
 
     private static function newHolder(): DummyComponentWithRelations
