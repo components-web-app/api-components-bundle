@@ -5,7 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Tooling
-- The full mutation run is nightly on `main`, or started by hand, instead of on every push; a pull request still checks its changed lines ([#PRNUM](https://github.com/components-web-app/api-components-bundle/pull/PRNUM))
+- The full mutation run is nightly on `main`, or started by hand, instead of on every push; a pull request still checks its changed lines ([#653](https://github.com/components-web-app/api-components-bundle/pull/653))
 
 ## [2.0.0-alpha.51](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.50...2.0.0-alpha.51) - 2026-12-08
 
