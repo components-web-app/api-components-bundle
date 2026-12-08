@@ -26,11 +26,11 @@ use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Validator\PublishableValidator;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -50,6 +50,7 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
 {
     use DenormalizerAwareTrait;
     use NormalizerAwareTrait;
+    use ObjectStackTrait;
 
     public const string PUBLISH_NOW = 'now';
     private const ALREADY_CALLED = 'PUBLISHABLE_NORMALIZER_ALREADY_CALLED';
@@ -73,7 +74,7 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
 
     public function normalize($object, $format = null, array $context = []): float|array|\ArrayObject|bool|int|string|null
     {
-        $context[self::ALREADY_CALLED][] = $this->propertyAccessor->getValue($object, 'id');
+        $context = self::withObjectBeingNormalized($object, $context);
 
         if (isset($context[self::ASSOCIATION]) && $context[self::ASSOCIATION] === $object) {
             return $this->iriConverter->getIriFromResource($object);
@@ -125,16 +126,8 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
         if (!\is_object($data) || $data instanceof \Traversable) {
             return false;
         }
-        if (!isset($context[self::ALREADY_CALLED])) {
-            $context[self::ALREADY_CALLED] = [];
-        }
-        try {
-            $id = $this->propertyAccessor->getValue($data, 'id');
-        } catch (NoSuchPropertyException $e) {
-            return false;
-        }
 
-        return !\in_array($id, $context[self::ALREADY_CALLED], true)
+        return !self::isBeingNormalized($data, $context)
             && $this->publishableStatusChecker->getAttributeReader()->isConfigured($data);
     }
 
