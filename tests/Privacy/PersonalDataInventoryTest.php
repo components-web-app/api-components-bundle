@@ -42,6 +42,21 @@ final class PersonalDataInventoryTest extends TestCase
         }
     }
 
+    public function test_audit_entries_kept_or_pseudonymised_after_deletion_name_their_legal_basis(): void
+    {
+        $checked = 0;
+        foreach (PersonalDataInventory::ENTRIES[AuditLogEntry::class] as $field => [, $retention, , $erasure]) {
+            if (PersonalDataInventory::PSEUDONYMISED !== $erasure && !str_starts_with($erasure, PersonalDataInventory::KEPT)) {
+                continue;
+            }
+            ++$checked;
+            $reason = $retention . ' ' . $erasure;
+            self::assertStringContainsString('audit_log.max_age_days', $reason, $field);
+            self::assertStringContainsString('GDPR Art. 17(3)(e) and Recital 49', $reason, $field);
+        }
+        self::assertGreaterThan(10, $checked);
+    }
+
     /**
      * @return iterable<string, array{class-string, string}>
      */

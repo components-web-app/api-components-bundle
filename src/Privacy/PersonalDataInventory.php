@@ -33,15 +33,15 @@ final class PersonalDataInventory
     public const string CLEARED = 'cleared';
     public const string SCRUBBED = 'scrubbed';
     public const string KEPT = 'kept: ';
-    private const string KEPT_AUDIT = self::KEPT . 'the security record outlives the account for audit_log.max_age_days and names no one once pseudonymised.';
-    private const string KEPT_AUDIT_ID = self::KEPT . 'a random id that names no one once the account is gone; forgetting a deleted user finds their entries by it.';
+    private const string KEPT_AUDIT = self::KEPT . 'the security record outlives the account until audit_log.max_age_days, for security and the establishment, exercise or defence of legal claims (GDPR Art. 17(3)(e) and Recital 49), and names no one once pseudonymised.';
+    private const string KEPT_AUDIT_ID = self::KEPT . 'a random id that names no one once the account is gone, kept until audit_log.max_age_days for security and the establishment, exercise or defence of legal claims (GDPR Art. 17(3)(e) and Recital 49); forgetting a deleted user finds their entries by it.';
     private const string KEPT_HISTORY = self::KEPT . 'the edit stays restorable; it names no one once the user is forgotten.';
     private const string KEPT_REQUEST = self::KEPT . 'expires within minutes.';
     private const string KEPT_THROTTLE = self::KEPT . 'a keyed hash that expires a day after its window starts.';
 
     private const string ACCOUNT = 'Until the account is deleted.';
     private const string WITH_ACCOUNT = 'Deleted with the account.';
-    private const string AUDIT = 'audit_log.max_age_days (365 days by default), then deleted by silverback:api-components:purge-audit-log.';
+    private const string AUDIT = 'audit_log.max_age_days (365 days by default), then deleted by silverback:api-components:purge-audit-log; after the account is deleted, kept pseudonymised until then for security and the establishment, exercise or defence of legal claims (GDPR Art. 17(3)(e) and Recital 49).';
     private const string HISTORY = 'change_history.max_age_days (30 days by default); the user link is cleared when the account is deleted.';
     private const string ASSISTANT_REQUEST = 'Minutes, until it expires; deleted by silverback:api-components:purge-assistant-connections.';
     private const string ASSISTANT_CONNECTION = 'Until the assistant is disconnected or the account is deleted.';

@@ -52,6 +52,30 @@ final readonly class UserErasure
         return self::PSEUDONYM_PREFIX . substr(hash_hmac('sha256', strtolower($userId), $this->pseudonymKey), 0, 16);
     }
 
+    public function auditEntriesLabelled(string $label): int
+    {
+        [$connection, $table, $columns] = $this->auditLogWriter->table();
+
+        return (int) $connection->createQueryBuilder()
+            ->select('COUNT(*)')
+            ->from($table)
+            ->where($columns['actorUsername'] . ' = :label OR ' . $columns['targetLabel'] . ' = :label OR ' . $columns['impersonatorUsername'] . ' = :label')
+            ->setParameter('label', $label)
+            ->executeQuery()
+            ->fetchOne();
+    }
+
+    public function changeHistoryEntriesLabelled(string $label): ?int
+    {
+        if (!$this->changeHistoryEnabled) {
+            return null;
+        }
+
+        return (int) $this->entityManager->createQuery(\sprintf('SELECT COUNT(e.id) FROM %s e WHERE e.username = :label', ChangeHistoryEntry::class))
+            ->setParameter('label', $label)
+            ->getSingleScalarResult();
+    }
+
     /**
      * @return list<string>
      */

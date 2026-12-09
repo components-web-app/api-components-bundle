@@ -13,6 +13,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events as DoctrineEvents;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
+use Silverback\ApiComponentsBundle\Command\AuditLogPseudonymCommand;
 use Silverback\ApiComponentsBundle\Command\UserForgetCommand;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
 use Silverback\ApiComponentsBundle\Privacy\EventListener\UserDeletionListener;
@@ -160,6 +161,10 @@ return static function (ContainerConfigurator $configurator): void {
             service('silverback.api_components.audit_log'),
         ])
         ->tag('console.command', ['command' => UserForgetCommand::NAME]);
+
+    $services->set('silverback.api_components.command.audit_log_pseudonym', AuditLogPseudonymCommand::class)
+        ->args([service('silverback.api_components.privacy.erasure')])
+        ->tag('console.command', ['command' => AuditLogPseudonymCommand::NAME]);
 
     $services->set('silverback.api_components.validator.allowed_idle_timeout', AllowedIdleTimeoutValidator::class)
         ->args([service('doctrine'), service('security.token_storage'), service($id . 'idle_timeout')])
