@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Sso\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Sso\AuthorizationRequests;
@@ -51,6 +52,7 @@ final readonly class CallbackAction
         private UserMailer $mailer,
         private SsoProof $proof,
         private ?LoggerInterface $logger = null,
+        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -149,7 +151,7 @@ final readonly class CallbackAction
         $user = $link?->user;
         $isAutoLinked = false;
         if (null !== $link && $link->autoLinked && $this->accounts->isAdmin($link->user)) {
-            return $this->failed($pending, SsoLandings::LINK_REQUIRED);
+            return $this->refused($pending, $link->user, SsoLandings::LINK_REQUIRED);
         }
         if (null === $user) {
             $user = $this->accounts->autoLinkCandidate($identity);
@@ -157,10 +159,10 @@ final readonly class CallbackAction
                 return $this->failed($pending, SsoLandings::UNKNOWN_ACCOUNT);
             }
             if ($this->accounts->isAdmin($user)) {
-                return $this->failed($pending, SsoLandings::LINK_REQUIRED);
+                return $this->refused($pending, $user, SsoLandings::LINK_REQUIRED);
             }
             if (!$user->isEnabled()) {
-                return $this->failed($pending, SsoLandings::ACCOUNT_DISABLED);
+                return $this->refused($pending, $user, SsoLandings::ACCOUNT_DISABLED);
             }
             if (SsoAccounts::LINKED !== $this->accounts->link($user, $pending->provider, $identity, true)) {
                 return $this->failed($pending, SsoLandings::UNKNOWN_ACCOUNT);
@@ -172,9 +174,9 @@ final readonly class CallbackAction
             $this->linked($user, $pending->provider, $identity);
         }
         try {
-            [$outcome, $cookies, $challenge] = $this->sessions->start($request, $user);
+            [$outcome, $cookies, $challenge] = $this->sessions->start($request, $user, $pending->provider);
         } catch (AccountStatusException) {
-            return $this->failed($pending, $user->isEnabled() ? SsoLandings::EMAIL_NOT_VERIFIED : SsoLandings::ACCOUNT_DISABLED);
+            return $this->refused($pending, $user, $user->isEnabled() ? SsoLandings::EMAIL_NOT_VERIFIED : SsoLandings::ACCOUNT_DISABLED);
         }
         $response = SsoLandings::redirect(match ($outcome) {
             SsoSessionStarter::TWO_FACTOR => $this->urls->login([SsoLandings::TWO_FACTOR => '1', ...$challenge, 'redirect' => $pending->redirectPath]),
@@ -191,7 +193,15 @@ final readonly class CallbackAction
     private function linked(AbstractUser $user, string $provider, ProviderIdentity $identity): void
     {
         $this->logger?->notice('A {provider} account was linked to {username}.', ['provider' => $provider, 'username' => $user->getUsername()]);
+        $this->auditLog?->record(AuditLog::SSO_LINKED, $user, reason: $provider, actor: $user);
         $this->mailer->sendSsoAccountLinkedEmail($user, SsoProviders::name($provider), $identity->email);
+    }
+
+    private function refused(PendingAuthorization $pending, AbstractUser $user, string $error): RedirectResponse
+    {
+        $this->auditLog?->record(AuditLog::SIGN_IN, $user, AuditLog::FAILURE, $error);
+
+        return $this->failed($pending, $error);
     }
 
     private function failed(PendingAuthorization $pending, string $error): RedirectResponse

@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\TwoFactor\Action;
 
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\TwoFactor\Passkeys;
@@ -252,6 +253,10 @@ final readonly class ManageAction
 
     private function withSession(Request $request, JsonResponse $response, AbstractUser $user, bool $isTwoFactorVerified, bool $isSignIn): JsonResponse
     {
+        $provider = $isSignIn ? TwoFactorCookies::ssoProvider($this->cookies->readEnrolment($request) ?? ['c' => []]) : null;
+        if (null !== $provider) {
+            $request->attributes->set(SignInAuditListener::SSO_PROVIDER_ATTRIBUTE, $provider);
+        }
         $session = $isSignIn ? $this->sessions->issue($user, $isTwoFactorVerified) : $this->sessions->reissue($request, $user, $isTwoFactorVerified);
         foreach ($session->headers->getCookies() as $cookie) {
             $response->headers->setCookie($cookie);

@@ -31,6 +31,8 @@ final readonly class SignInAuditListener
     public const string ACCOUNT_STATUS = 'account_status';
     public const string TOO_MANY_ATTEMPTS = 'too_many_attempts';
     public const string INVALID_CODE = 'invalid_code';
+    public const string SSO_PROVIDER_ATTRIBUTE = '_cwa_sso_provider';
+    public const string SSO_REASON_PREFIX = 'sso_';
 
     public function __construct(private AuditLog $auditLog, private RequestStack $requestStack)
     {
@@ -39,8 +41,10 @@ final readonly class SignInAuditListener
     public function onAuthenticationSuccess(AuthenticationSuccessEvent $event): void
     {
         $user = $event->getUser();
-        if ($user instanceof AbstractUser && true !== $this->requestStack->getCurrentRequest()?->attributes->get(SessionIssuer::REISSUE_ATTRIBUTE)) {
-            $this->auditLog->record(AuditLog::SIGN_IN, $user, actor: $user);
+        $attributes = $this->requestStack->getCurrentRequest()?->attributes;
+        if ($user instanceof AbstractUser && true !== $attributes?->get(SessionIssuer::REISSUE_ATTRIBUTE)) {
+            $provider = $attributes?->get(self::SSO_PROVIDER_ATTRIBUTE);
+            $this->auditLog->record(AuditLog::SIGN_IN, $user, reason: \is_string($provider) ? self::SSO_REASON_PREFIX . $provider : null, actor: $user);
         }
     }
 

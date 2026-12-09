@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Sso\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
@@ -36,6 +37,7 @@ final readonly class IdentitiesAction
         private UserMailer $mailer,
         private StepUp $stepUp,
         private ?LoggerInterface $logger = null,
+        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -94,6 +96,7 @@ final readonly class IdentitiesAction
             return TwoFactorResponses::violation('provider', 'This is the only way left to sign in to your account, so it cannot be removed.', self::LAST_WAY_CODE);
         }
         $this->logger?->notice('A {provider} account was unlinked from {username}.', ['provider' => $provider, 'username' => $user->getUsername()]);
+        $this->auditLog?->record(AuditLog::SSO_UNLINKED, $user, reason: $provider, actor: $user);
         $this->mailer->sendSsoAccountUnlinkedEmail($user, SsoProviders::name($provider), $email);
 
         return TwoFactorResponses::private(new JsonResponse(null, 204));

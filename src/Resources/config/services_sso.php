@@ -123,6 +123,7 @@ return static function (ContainerConfigurator $configurator): void {
         service('silverback.api_components.helper.user.mailer'),
         service($id . 'proof'),
         $logger,
+        service('silverback.api_components.audit_log'),
     ])->tag('controller.service_arguments');
     $services->set(IdentitiesAction::class)->args([
         service('silverback.api_components.two_factor.requests'),
@@ -131,5 +132,6 @@ return static function (ContainerConfigurator $configurator): void {
         service('silverback.api_components.helper.user.mailer'),
         service('silverback.api_components.two_factor.step_up'),
         $logger,
+        service('silverback.api_components.audit_log'),
     ])->tag('controller.service_arguments');
 };

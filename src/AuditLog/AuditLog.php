@@ -57,6 +57,8 @@ final readonly class AuditLog
     public const string ASSISTANT_LIVE_CHANGES_DISABLED = 'assistant_live_changes_disabled';
     public const string ASSISTANT_DISCONNECTED = 'assistant_disconnected';
     public const string SITE_SETTING_CHANGED = 'site_setting_changed';
+    public const string SSO_LINKED = 'sso_linked';
+    public const string SSO_UNLINKED = 'sso_unlinked';
 
     public const array EVENTS = [
         self::SIGN_IN, self::SIGN_OUT, self::STEP_UP,
@@ -65,7 +67,7 @@ final readonly class AuditLog
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
         self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
-        self::SITE_SETTING_CHANGED,
+        self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED,
     ];
 
     private const string FINGERPRINT_PURPOSE = 'cwa audit log attempted identifier';

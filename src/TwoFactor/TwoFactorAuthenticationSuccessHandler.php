@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\TwoFactor;
 
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,17 +40,24 @@ final readonly class TwoFactorAuthenticationSuccessHandler implements Authentica
                 return $this->sessions->issue($user, true);
             }
             $response = TwoFactorResponses::challenge($this->secondFactor->methods($user), $this->policy->trustedDeviceDays($user));
-            $response->headers->setCookie($this->cookies->challenge($user));
+            $response->headers->setCookie($this->cookies->challenge($user, self::ssoProvider($request)));
 
             return $response;
         }
         if ($this->policy->isRequired($user)) {
             $response = TwoFactorResponses::forbidden(TwoFactorResponses::ENROLMENT_REQUIRED, 'Set up two-factor sign-in to continue.');
-            $response->headers->setCookie($this->cookies->enrolment($user));
+            $response->headers->setCookie($this->cookies->enrolment($user, self::ssoProvider($request)));
 
             return $response;
         }
 
         return $this->inner->onAuthenticationSuccess($request, $token);
+    }
+
+    private static function ssoProvider(Request $request): ?string
+    {
+        $provider = $request->attributes->get(SignInAuditListener::SSO_PROVIDER_ATTRIBUTE);
+
+        return \is_string($provider) ? $provider : null;
     }
 }

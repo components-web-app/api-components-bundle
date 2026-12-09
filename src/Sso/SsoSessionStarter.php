@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Sso;
 
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -39,16 +40,18 @@ final readonly class SsoSessionStarter
     /**
      * @return array{string, list<Cookie>, array<string, string>}
      */
-    public function start(Request $request, AbstractUser $user): array
+    public function start(Request $request, AbstractUser $user, string $provider): array
     {
         $this->userChecker->checkPreAuth($user);
         $token = new PostAuthenticationToken($user, self::FIREWALL, $user->getRoles());
         $this->userChecker->checkPostAuth($user, $token);
         $previous = $this->tokenStorage->getToken();
         $this->tokenStorage->setToken($token);
+        $request->attributes->set(SignInAuditListener::SSO_PROVIDER_ATTRIBUTE, $provider);
         try {
             $response = $this->successHandler->onAuthenticationSuccess($request, $token);
         } finally {
+            $request->attributes->remove(SignInAuditListener::SSO_PROVIDER_ATTRIBUTE);
             $this->tokenStorage->setToken($previous);
         }
         $cookies = $response->headers->getCookies();

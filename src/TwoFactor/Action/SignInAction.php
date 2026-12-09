@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\TwoFactor\Action;
 
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\TwoFactor\SecondFactor;
@@ -49,6 +50,10 @@ final readonly class SignInAction
         }
         if (null === $this->secondFactor->verify($user, $factor, $binding, $request, AuditLog::SIGN_IN)) {
             return TwoFactorResponses::codeViolation($this->secondFactor->methods($user), true, 'code');
+        }
+        $provider = TwoFactorCookies::ssoProvider($this->cookies->readChallenge($request) ?? ['c' => []]);
+        if (null !== $provider) {
+            $request->attributes->set(SignInAuditListener::SSO_PROVIDER_ATTRIBUTE, $provider);
         }
         $response = $this->sessions->issue($user, true);
         $response->headers->setCookie($this->cookies->clearChallenge());

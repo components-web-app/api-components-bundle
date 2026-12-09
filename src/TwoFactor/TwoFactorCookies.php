@@ -28,6 +28,7 @@ final readonly class TwoFactorCookies
     public const string VERIFY_ROUTE = 'api_components_two_factor_verify';
     public const string LOGIN_ROUTE = 'api_components_login_check';
     public const string STAMP = 's';
+    public const string SSO_PROVIDER = 'p';
 
     public function __construct(
         private SignedTokens $tokens,
@@ -37,14 +38,32 @@ final readonly class TwoFactorCookies
     ) {
     }
 
-    public function challenge(AbstractUser $user): Cookie
+    public function challenge(AbstractUser $user, ?string $ssoProvider = null): Cookie
     {
-        return $this->create(self::CHALLENGE, $this->tokens->issue(self::CHALLENGE, (string) $user->getId(), self::LIFETIME, [self::STAMP => $user->getTwoFactorStamp()]), self::LIFETIME, $this->twoFactorPath());
+        return $this->create(self::CHALLENGE, $this->tokens->issue(self::CHALLENGE, (string) $user->getId(), self::LIFETIME, self::pendingClaims($user, $ssoProvider)), self::LIFETIME, $this->twoFactorPath());
     }
 
-    public function enrolment(AbstractUser $user): Cookie
+    public function enrolment(AbstractUser $user, ?string $ssoProvider = null): Cookie
     {
-        return $this->create(self::ENROLMENT, $this->tokens->issue(self::ENROLMENT, (string) $user->getId(), self::LIFETIME, [self::STAMP => $user->getTwoFactorStamp()]), self::LIFETIME, $this->twoFactorPath());
+        return $this->create(self::ENROLMENT, $this->tokens->issue(self::ENROLMENT, (string) $user->getId(), self::LIFETIME, self::pendingClaims($user, $ssoProvider)), self::LIFETIME, $this->twoFactorPath());
+    }
+
+    /**
+     * @param array{c: array<string, scalar>} $token
+     */
+    public static function ssoProvider(array $token): ?string
+    {
+        $provider = $token['c'][self::SSO_PROVIDER] ?? null;
+
+        return \is_string($provider) ? $provider : null;
+    }
+
+    /**
+     * @return array<string, scalar>
+     */
+    private static function pendingClaims(AbstractUser $user, ?string $ssoProvider): array
+    {
+        return [self::STAMP => $user->getTwoFactorStamp(), ...(null === $ssoProvider ? [] : [self::SSO_PROVIDER => $ssoProvider])];
     }
 
     /**
