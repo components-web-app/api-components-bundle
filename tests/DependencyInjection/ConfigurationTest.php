@@ -563,7 +563,7 @@ class ConfigurationTest extends TestCase
             'api_origin' => null,
             'front_end_origin' => null,
             'image_hosts' => [],
-            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com']],
+            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com'], 'client_address_resolver' => 'silverback.api_components.mcp.sign_in.client_ip_address_resolver'],
         ], $this->process(self::minimalConfig())['mcp']);
     }
 

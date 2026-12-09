@@ -19,6 +19,8 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\ConnectionsAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\DiscoveryAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\TokenAction;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
@@ -35,6 +37,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -99,10 +102,58 @@ final class SignInHttpTest extends SignInTestCase
     {
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services_mcp_sign_in.php');
-        $limits = static fn (string $name): array => array_map(static fn (?Definition $factory): ?array => $factory?->getArgument(0), $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name . '_limiter')->getArguments());
+        $limits = static fn (string $name): array => array_map(static fn (Definition|Reference $argument): array|string => $argument instanceof Reference ? (string) $argument : $argument->getArgument(0), $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name . '_limiter')->getArguments());
 
-        self::assertSame([RequestLimiter::AUTHORIZE], $limits('authorize'));
-        self::assertSame([RequestLimiter::TOKEN], $limits('token'));
+        self::assertSame([RequestLimiter::AUTHORIZE, ClientAddressResolverInterface::SERVICE_ID], $limits('authorize'));
+        self::assertSame([RequestLimiter::TOKEN, ClientAddressResolverInterface::SERVICE_ID], $limits('token'));
+        self::assertSame(ClientIpAddressResolver::class, $container->getDefinition(ClientIpAddressResolver::SERVICE_ID)->getClass());
+    }
+
+    public function test_the_default_resolver_answers_with_the_address_symfony_trusts(): void
+    {
+        $resolver = new ClientIpAddressResolver();
+        $forwarded = Request::create('/', server: ['REMOTE_ADDR' => '10.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9']);
+
+        self::assertNull($resolver->resolve(new Request()));
+        self::assertSame('10.0.0.1', $resolver->resolve($forwarded));
+        Request::setTrustedProxies(['10.0.0.1'], Request::HEADER_X_FORWARDED_FOR);
+        try {
+            self::assertSame('203.0.113.9', $resolver->resolve($forwarded));
+        } finally {
+            Request::setTrustedProxies([], -1);
+        }
+    }
+
+    public function test_the_address_comes_from_the_resolver_and_one_it_cannot_read_shares_one_key_per_endpoint(): void
+    {
+        $storage = new InMemoryStorage();
+        $resolver = new class implements ClientAddressResolverInterface {
+            public function resolve(Request $request): ?string
+            {
+                return $request->headers->get('X-Visitor');
+            }
+        };
+        $limiter = static fn (string $endpoint): RequestLimiter => new RequestLimiter(new RateLimiterFactory(['id' => $endpoint, 'policy' => 'fixed_window', 'limit' => 1, 'interval' => '1 hour'], $storage), $resolver);
+        $authorize = $limiter('authorize');
+        $isRefused = static function (RequestLimiter $limiter, ?string $visitor): bool {
+            try {
+                $limiter->consume(Request::create('/', server: ['REMOTE_ADDR' => '192.0.2.1', ...(null === $visitor ? [] : ['HTTP_X_VISITOR' => $visitor])]));
+
+                return false;
+            } catch (HttpExceptionInterface) {
+                return true;
+            }
+        };
+
+        self::assertFalse($isRefused($authorize, '203.0.113.1'));
+        self::assertTrue($isRefused($authorize, '203.0.113.1'));
+        self::assertFalse($isRefused($authorize, '198.51.100.1'));
+        self::assertFalse($isRefused($authorize, null));
+        self::assertTrue($isRefused($authorize, 'not-an-address'));
+        self::assertTrue($isRefused($authorize, ''));
+        self::assertNotNull($storage->fetch('authorize-unknown'));
+        self::assertFalse($isRefused($limiter('token'), 'not-an-address'));
+        self::assertNotNull($storage->fetch('token-unknown'));
     }
 
     public function test_requests_are_limited_per_network(): void
@@ -432,7 +483,7 @@ final class SignInHttpTest extends SignInTestCase
 
     private static function limiter(int $perNetwork = 100): RequestLimiter
     {
-        return new RequestLimiter(new RateLimiterFactory(['id' => 'network', 'policy' => 'fixed_window', 'limit' => $perNetwork, 'interval' => '1 hour'], new InMemoryStorage()));
+        return new RequestLimiter(new RateLimiterFactory(['id' => 'network', 'policy' => 'fixed_window', 'limit' => $perNetwork, 'interval' => '1 hour'], new InMemoryStorage()), new ClientIpAddressResolver());
     }
 
     private function authorizeAction(?RequestLimiter $limiter = null): AuthorizeAction

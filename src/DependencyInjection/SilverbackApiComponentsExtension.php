@@ -74,6 +74,7 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -494,6 +495,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument('$frontEndOrigin', self::frontEndOrigin($config))
             ->setArgument('$connectPath', $signIn['connect_path']);
         $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
+        $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $signIn['client_address_resolver']);
         foreach (['admin', 'user_association_listener'] as $name) {
             $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name)->setArgument('$userClass', $config['user']['class_name']);
         }

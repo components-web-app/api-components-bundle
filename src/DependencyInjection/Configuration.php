@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
@@ -525,7 +526,7 @@ class Configuration implements ConfigurationInterface
                             ->defaultValue([])
                         ->end()
                         ->arrayNode('sign_in')
-                            ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else. Sign-in requests are limited per network only, so `framework.trusted_proxies` must be right, or every caller shares the proxy\'s one limit.')
+                            ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else. Sign-in requests are limited per network only, by the address `client_address_resolver` gives.')
                             ->canBeEnabled()
                             ->beforeNormalization()
                                 ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
@@ -554,6 +555,12 @@ class Configuration implements ConfigurationInterface
                                         ->end()
                                     ->end()
                                     ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com'])
+                                ->end()
+                                ->scalarNode('client_address_resolver')
+                                    ->info('The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the sign-in limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards.')
+                                    ->cannotBeEmpty()
+                                    ->defaultValue(ClientIpAddressResolver::SERVICE_ID)
+                                    ->beforeNormalization()->ifTrue(static fn (mixed $id): bool => EnvPlaceholder::isIn($id) || (\is_string($id) && str_contains($id, '%env(')))->then(self::refuseEnvironmentVariable('mcp.sign_in.client_address_resolver'))->end()
                                 ->end()
                             ->end()
                         ->end()

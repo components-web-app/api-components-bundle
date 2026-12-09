@@ -21,21 +21,24 @@ final readonly class RequestLimiter
     public const array AUTHORIZE = ['id' => 'cwa_assistant_authorize', 'policy' => 'token_bucket', 'limit' => 20, 'rate' => ['interval' => '1 minute', 'amount' => 20]];
     public const array TOKEN = ['id' => 'cwa_assistant_token', 'policy' => 'token_bucket', 'limit' => 120, 'rate' => ['interval' => '1 minute', 'amount' => 120]];
 
-    public function __construct(private RateLimiterFactoryInterface $perNetwork)
+    public function __construct(private RateLimiterFactoryInterface $perNetwork, private ClientAddressResolverInterface $addresses)
     {
     }
 
     public function consume(Request $request): void
     {
-        $limit = $this->perNetwork->create(self::network((string) $request->getClientIp()))->consume();
+        $limit = $this->perNetwork->create(self::network($this->addresses->resolve($request)))->consume();
         if (!$limit->isAccepted()) {
             throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again shortly.');
         }
     }
 
-    private static function network(string $address): string
+    private static function network(?string $address): string
     {
-        $bytes = (string) @inet_pton($address);
+        $bytes = @inet_pton((string) $address);
+        if (false === $bytes) {
+            return 'unknown';
+        }
 
         return bin2hex(16 === \strlen($bytes) ? substr($bytes, 0, 8) : $bytes);
     }
