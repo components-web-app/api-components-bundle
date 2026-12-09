@@ -181,7 +181,8 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
         self::assertFalse(self::reloadUser($user)->isTwoFactorEnabled());
         self::assertSame(0, self::refreshSessions($user));
-        self::assertSame('Two-factor sign-in has been reset', self::assertOneTemplatedEmailSentTo('user@example.com')->getSubject());
+        self::assertSame('Two-factor sign-in has been reset', self::assertTemplatedEmailSentTo('user@example.com')->getSubject());
+        self::assertSame(['user@example.com', 'user_admin@example.com'], array_map(static fn ($email): string => (string) $email->getHeaders()->get('to')?->getBodyAsString(), self::sentTemplatedEmails()));
         self::assertLogged('a notice of the reset', static fn (LogRecord $record): bool => Level::Notice === $record->level && str_contains($record->message, 'reset'));
     }
 

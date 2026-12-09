@@ -1,0 +1,83 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+
+use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlertMailer;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLogDispatcher;
+use Silverback\ApiComponentsBundle\AuditLog\Forwarding\AuditLogForwarder;
+use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
+use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
+
+final class AuditLogServicesTest extends TestCase
+{
+    private const string ID = 'silverback.api_components.audit_log.';
+
+    public function test_the_forwarder_logs_on_the_cwa_audit_channel_and_its_failures_on_the_main_logger(): void
+    {
+        $definition = self::container()->getDefinition(self::ID . 'forwarder');
+
+        self::assertSame(AuditLogForwarder::class, $definition->getClass());
+        self::assertSame([['channel' => 'cwa_audit']], $definition->getTag('monolog.logger'));
+        self::assertSame([['logger', ContainerInterface::NULL_ON_INVALID_REFERENCE], ['monolog.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE]], array_map(static fn (Reference $reference): array => [(string) $reference, $reference->getInvalidBehavior()], $definition->getArguments()));
+    }
+
+    public function test_the_dispatcher_runs_after_a_response_a_command_and_a_message_and_on_reset(): void
+    {
+        $container = self::container();
+        $definition = $container->getDefinition(self::ID . 'dispatcher');
+
+        self::assertSame(AuditLogDispatcher::class, $definition->getClass());
+        self::assertSame([
+            ['event' => KernelEvents::TERMINATE, 'method' => 'dispatch'],
+            ['event' => ConsoleEvents::TERMINATE, 'method' => 'dispatch'],
+            ['event' => WorkerMessageHandledEvent::class, 'method' => 'dispatch'],
+            ['event' => WorkerMessageFailedEvent::class, 'method' => 'dispatch'],
+        ], $definition->getTag('kernel.event_listener'));
+        self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
+        self::assertSame([self::ID . 'writer', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
+        self::assertSame(self::ID . 'dispatcher', (string) $container->getAlias(AuditLogDispatcher::class));
+        self::assertSame(self::ID . 'dispatcher', (string) $container->getDefinition('silverback.api_components.audit_log')->getArgument(6));
+    }
+
+    public function test_the_alerts_count_in_the_attempt_counter_and_send_through_the_mailer(): void
+    {
+        $container = self::container();
+        $alerter = $container->getDefinition(self::ID . 'alerter');
+        $mailer = $container->getDefinition(self::ID . 'alert_mailer');
+        $factory = $container->getDefinition(self::ID . 'alert_email_factory');
+
+        self::assertSame(AuditLogAlerter::class, $alerter->getClass());
+        self::assertSame(['silverback.api_components.security.attempt_counter', 'security.role_hierarchy', self::ID . 'alert_mailer'], array_map('strval', \array_slice($alerter->getArguments(), 0, 3)));
+        self::assertSame(AuditLogAlertMailer::class, $mailer->getClass());
+        self::assertSame([null, AuditLogAlertMailer::DEFAULT_ADMIN_PAGE_PATH], \array_slice($mailer->getArguments(), 5, 2));
+        self::assertSame(AuditLogAlertEmailFactory::class, $factory->getClass());
+        self::assertSame(['twig', AuditLogAlertEmailFactory::DEFAULT_SUBJECT, []], [(string) $factory->getArgument(0), $factory->getArgument(1), $factory->getArgument(2)]);
+    }
+
+    private static function container(): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config'))->load('services_audit_log.php');
+
+        return $container;
+    }
+}

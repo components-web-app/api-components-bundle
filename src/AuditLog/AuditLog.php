@@ -86,14 +86,16 @@ final readonly class AuditLog
         private IriConverterInterface $iriConverter,
         #[\SensitiveParameter]
         string $secret,
+        private ?AuditLogDispatcher $dispatcher = null,
     ) {
         $this->fingerprintKey = DerivedKey::from($secret, self::FINGERPRINT_PURPOSE);
     }
 
     /**
-     * @param array{?string, ?string}|null $assistant
+     * @param array{?string, ?string}|null           $assistant
+     * @param array{list<string>, list<string>}|null $roles
      */
-    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null): void
+    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null, ?array $roles = null): void
     {
         $token = $this->tokenStorage->getToken();
         $actor ??= $token?->getUser();
@@ -101,7 +103,7 @@ final readonly class AuditLog
         $assistant ??= $token instanceof AssistantToken ? [self::attribute($token, AssistantToken::CONNECTION), self::attribute($token, AssistantToken::CLIENT_NAME)] : [null, null];
         $userAgent = $request?->headers->get('User-Agent');
 
-        $this->writer->write(new AuditLogRecord(
+        $written = $this->writer->write(new AuditLogRecord(
             event: $event,
             outcome: $outcome,
             reason: $reason,
@@ -121,7 +123,9 @@ final readonly class AuditLog
                 null !== $actor => self::SOURCE_USER,
                 default => self::SOURCE_ANONYMOUS,
             },
+            roles: $roles,
         ));
+        null === $written || $this->dispatcher?->queue($written);
     }
 
     public function fingerprint(#[\SensitiveParameter] string $identifier): string

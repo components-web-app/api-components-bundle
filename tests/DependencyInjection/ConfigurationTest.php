@@ -1224,7 +1224,54 @@ class ConfigurationTest extends TestCase
 
     public function test_the_audit_log_keeps_entries_a_year_and_client_addresses_ninety_days(): void
     {
-        self::assertSame(['max_age_days' => 365, 'client_address_max_age_days' => 90], $this->process(self::minimalConfig())['audit_log']);
+        $config = $this->process(self::minimalConfig())['audit_log'];
+        unset($config['alerts']);
+
+        self::assertSame(['max_age_days' => 365, 'client_address_max_age_days' => 90], $config);
+    }
+
+    public function test_every_audit_log_alert_is_on_by_default_and_sent_to_the_user_admins(): void
+    {
+        self::assertSame([
+            'recipients' => null,
+            'admin_page_path' => '/_cwa/settings#security',
+            'subject' => 'Security alert on {{ website_name }}',
+            'failed_sign_ins' => ['enabled' => true, 'window_minutes' => 15, 'threshold' => 10],
+            'admin_role_granted' => ['enabled' => true, 'window_minutes' => 15],
+            'two_factor_reset' => ['enabled' => true, 'window_minutes' => 15],
+        ], $this->process(self::minimalConfig())['audit_log']['alerts']);
+    }
+
+    public function test_audit_log_alert_recipients_may_be_a_list_or_one_string_of_addresses(): void
+    {
+        self::assertSame(['a@example.com', 'B <b@example.com>'], $this->process(['audit_log' => ['alerts' => ['recipients' => ['a@example.com', 'B <b@example.com>']]]] + self::minimalConfig())['audit_log']['alerts']['recipients']);
+        self::assertSame('a@example.com, b@example.com', $this->process(['audit_log' => ['alerts' => ['recipients' => 'a@example.com, b@example.com']]] + self::minimalConfig())['audit_log']['alerts']['recipients']);
+    }
+
+    public function test_an_audit_log_alert_recipient_that_is_not_an_email_address_is_refused(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The audit log alert recipients');
+        $this->process(['audit_log' => ['alerts' => ['recipients' => 'a@example.com, not an email']]] + self::minimalConfig());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function auditLogAlertSettingsOutOfBounds(): iterable
+    {
+        yield 'no failures' => ['failed_sign_ins', 'threshold', 0];
+        yield 'more than ten thousand failures' => ['failed_sign_ins', 'threshold', 10001];
+        yield 'no minutes' => ['two_factor_reset', 'window_minutes', 0];
+        yield 'more than a day' => ['admin_role_granted', 'window_minutes', 1441];
+    }
+
+    #[DataProvider('auditLogAlertSettingsOutOfBounds')]
+    public function test_an_audit_log_alert_setting_out_of_bounds_is_refused(string $rule, string $key, int $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.audit_log.alerts.' . $rule . '.' . $key);
+        $this->process(['audit_log' => ['alerts' => [$rule => [$key => $value]]]] + self::minimalConfig());
     }
 
     /**

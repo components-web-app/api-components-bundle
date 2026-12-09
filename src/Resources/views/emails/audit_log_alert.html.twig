@@ -1,0 +1,38 @@
+{% extends "@SilverbackApiComponents/emails/_template.html.twig" %}
+
+{% block content %}
+    {% set account = entry.target is not null and entry.target.label is not null ? 'the account ' ~ entry.target.label : 'an account' %}
+    {% if entry.actor is not null and entry.actor.username is not null %}
+        {% set made_by = 'by ' ~ entry.actor.username %}
+    {% elseif entry.source == 'console' %}
+        {% set made_by = 'from the console' %}
+    {% else %}
+        {% set made_by = 'with no signed-in user' %}
+    {% endif %}
+    <h1 class="text-center">Security Alert</h1>
+    <spacer size="16"></spacer>
+    <p>Hello,</p>
+    {% if rule == 'failed_sign_ins' %}
+        {% if subject_kind == 'network' %}
+            <p>There were {{ count }} failed sign-in attempts from the network of {{ entry.clientAddress }} within {{ window_minutes }} minutes on {{ website_name }}.</p>
+        {% elseif entry.target is not null %}
+            <p>There were {{ count }} failed sign-in attempts for {{ account }} within {{ window_minutes }} minutes on {{ website_name }}.</p>
+        {% else %}
+            <p>There were {{ count }} failed sign-in attempts for one username that is not an account within {{ window_minutes }} minutes on {{ website_name }}.</p>
+        {% endif %}
+        <p>The last attempt was at {{ entry.createdAt }}{% if entry.clientAddress is not null %} from {{ entry.clientAddress }}{% endif %}. Nothing more is sent about this until {{ window_minutes }} minutes have passed.</p>
+    {% elseif rule == 'admin_role_granted' %}
+        <p>The account {{ entry.target.label ?? 'with no name' }} was given {{ roles|join(', ') }}.</p>
+        <p>Made {{ made_by }}.</p>
+        <p>This happened at {{ entry.createdAt }}.</p>
+    {% elseif rule == 'two_factor_reset' %}
+        <p>Two-factor sign-in was turned off for {{ account }} {{ made_by }}.</p>
+        <p>This happened at {{ entry.createdAt }}.</p>
+    {% endif %}
+    <p>If you do not recognise this, review the security log.</p>
+    {% if admin_url is not null %}
+        <button class="large expand" href="{{ admin_url }}">Review the Security Log</button>
+        <p>{{ admin_url }}</p>
+    {% endif %}
+    {% include "@SilverbackApiComponents/emails/_signature.html.twig" %}
+{% endblock %}

@@ -24,7 +24,7 @@ use Symfony\Contracts\Service\ResetInterface;
 
 final class AccountAuditListener implements ResetInterface
 {
-    /** @var \WeakMap<object, list<array{event: string, target: object, targetIri: ?string, assistant: ?array{?string, ?string}}>> */
+    /** @var \WeakMap<object, list<array{event: string, target: object, targetIri: ?string, assistant: ?array{?string, ?string}, roles: ?array{list<string>, list<string>}}>> */
     private \WeakMap $pending;
 
     public function __construct(
@@ -51,11 +51,12 @@ final class AccountAuditListener implements ResetInterface
                 $entity instanceof AssistantConnection => AuditLog::ASSISTANT_CONNECTED,
                 default => null,
             };
-            null !== $event && $events[] = $this->event($event, $entity);
+            null !== $event && $events[] = $this->event($event, $entity, $entity instanceof AbstractUser ? [[], self::sortedRoles($entity->getRoles())] : null);
         }
         foreach ($unitOfWork->getScheduledEntityUpdates() as $entity) {
+            $changeSet = $unitOfWork->getEntityChangeSet($entity);
             foreach ($this->updates($unitOfWork, $entity) as $event) {
-                $events[] = $this->event($event, $entity);
+                $events[] = $this->event($event, $entity, AuditLog::USER_ROLES_CHANGED === $event ? [self::sortedRoles($changeSet['roles'][0]), self::sortedRoles($changeSet['roles'][1])] : null);
             }
         }
         foreach ($unitOfWork->getScheduledEntityDeletions() as $entity) {
@@ -80,7 +81,7 @@ final class AccountAuditListener implements ResetInterface
         $events = $this->pending[$entityManager] ?? [];
         unset($this->pending[$entityManager]);
         foreach ($events as $event) {
-            $this->auditLog->record($event['event'], $event['target'], targetIri: $event['targetIri'], assistant: $event['assistant']);
+            $this->auditLog->record($event['event'], $event['target'], targetIri: $event['targetIri'], assistant: $event['assistant'], roles: $event['roles']);
         }
     }
 
@@ -90,15 +91,17 @@ final class AccountAuditListener implements ResetInterface
     }
 
     /**
-     * @return array{event: string, target: object, targetIri: ?string, assistant: ?array{?string, ?string}}
+     * @param array{list<string>, list<string>}|null $roles
+     *
+     * @return array{event: string, target: object, targetIri: ?string, assistant: ?array{?string, ?string}, roles: ?array{list<string>, list<string>}}
      */
-    private function event(string $event, object $entity): array
+    private function event(string $event, object $entity, ?array $roles = null): array
     {
         if ($entity instanceof AssistantConnection) {
-            return ['event' => $event, 'target' => $entity->user, 'targetIri' => $this->auditLog->iri($entity->user), 'assistant' => [null === $entity->getId() ? null : (string) $entity->getId(), $entity->clientName]];
+            return ['event' => $event, 'target' => $entity->user, 'targetIri' => $this->auditLog->iri($entity->user), 'assistant' => [null === $entity->getId() ? null : (string) $entity->getId(), $entity->clientName], 'roles' => null];
         }
 
-        return ['event' => $event, 'target' => $entity, 'targetIri' => $this->auditLog->iri($entity), 'assistant' => null];
+        return ['event' => $event, 'target' => $entity, 'targetIri' => $this->auditLog->iri($entity), 'assistant' => null, 'roles' => $roles];
     }
 
     /**

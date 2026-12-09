@@ -12,6 +12,8 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlertMailer;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogLimits;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryLimits;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
@@ -22,6 +24,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
@@ -64,7 +67,7 @@ class Configuration implements ConfigurationInterface
 
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        $treeBuilder = new TreeBuilder('silverback_api_components', 'array', (new NodeBuilder())->setNodeClass('scalar', EnvAwareScalarNodeDefinition::class));
+        $treeBuilder = new TreeBuilder('silverback_api_components', 'array', self::nodeBuilder());
         $rootNode = $treeBuilder->getRootNode();
         $this->addWebsiteNameNode($rootNode);
         $rootNode
@@ -498,9 +501,72 @@ class Configuration implements ConfigurationInterface
                             ->max(AuditLogLimits::MAX_AGE_DAYS)
                             ->defaultValue(AuditLogLimits::DEFAULT_CLIENT_ADDRESS_AGE_DAYS)
                         ->end()
+                        ->append($this->auditLogAlertsNode())
                     ->end()
                 ->end()
             ->end();
+    }
+
+    private function auditLogAlertsNode(): NodeDefinition
+    {
+        $node = new ArrayNodeDefinition('alerts');
+        $node->setBuilder(self::nodeBuilder());
+        $children = $node
+            ->info('Emails to user admins when a security event in the audit log matches a rule. Each rule sends at most one email per subject in its window.')
+            ->addDefaultsIfNotSet()
+            ->children()
+                ->variableNode('recipients')
+                    ->info('Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. None means every enabled user who reaches ROLE_USER_ADMIN.')
+                    ->defaultNull()
+                    ->validate()
+                        ->ifTrue(static fn (mixed $recipients): bool => null !== $recipients && !self::areEmailAddresses($recipients))
+                        ->thenInvalid('The audit log alert recipients %s must be email addresses.')
+                    ->end()
+                ->end()
+                ->scalarNode('admin_page_path')
+                    ->info('The front-end path of the security log, linked from the email on the `user.email_links.default_origin`.')
+                    ->cannotBeEmpty()
+                    ->defaultValue(AuditLogAlertMailer::DEFAULT_ADMIN_PAGE_PATH)
+                ->end()
+                ->scalarNode('subject')->cannotBeEmpty()->defaultValue(AuditLogAlertEmailFactory::DEFAULT_SUBJECT)->end();
+        $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::FAILED_SIGN_INS, 'Failed sign-ins for one account, or from one network (an IPv6 /64), reaching `threshold` within `window_minutes`.', true));
+        $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::ADMIN_ROLE_GRANTED, 'An account given a role that reaches an admin role it did not reach before, when created or changed.'));
+        $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::TWO_FACTOR_RESET, 'Two-factor sign-in turned off for an account by anyone other than its owner.'));
+
+        return $node;
+    }
+
+    private static function nodeBuilder(): NodeBuilder
+    {
+        return (new NodeBuilder())->setNodeClass('scalar', EnvAwareScalarNodeDefinition::class);
+    }
+
+    private static function auditLogAlertRuleNode(string $rule, string $info, bool $hasThreshold = false): NodeDefinition
+    {
+        $node = new ArrayNodeDefinition($rule);
+        $node->setBuilder(self::nodeBuilder());
+        $children = $node
+            ->info($info)
+            ->addDefaultsIfNotSet()
+            ->children()
+                ->booleanNode('enabled')->defaultTrue()->end()
+                ->integerNode('window_minutes')
+                    ->info(\sprintf('Minutes in each window, from 1 to %d.', AuditLogAlerter::MAX_WINDOW_MINUTES))
+                    ->min(1)
+                    ->max(AuditLogAlerter::MAX_WINDOW_MINUTES)
+                    ->defaultValue(AuditLogAlerter::DEFAULT_WINDOW_MINUTES)
+                ->end();
+        if ($hasThreshold) {
+            $children
+                ->integerNode('threshold')
+                    ->info('Failures in one window that send the alert.')
+                    ->min(1)
+                    ->max(10000)
+                    ->defaultValue(AuditLogAlerter::DEFAULT_THRESHOLD)
+                ->end();
+        }
+
+        return $node;
     }
 
     private function addChangeHistoryNode(ArrayNodeDefinition $rootNode): void
