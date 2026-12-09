@@ -35,6 +35,8 @@ use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
 use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
+use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
+use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -95,6 +97,7 @@ class Configuration implements ConfigurationInterface
         $this->addRealtimeNode($rootNode);
         $this->addMcpNode($rootNode);
         $this->addTwoFactorNode($rootNode);
+        $this->addSsoNode($rootNode);
         $this->addRouteSecurityNode($rootNode);
         $this->addRoutableSecurityNode($rootNode);
         $this->addRefreshTokenNode($rootNode);
@@ -528,6 +531,96 @@ class Configuration implements ConfigurationInterface
             ->end();
     }
 
+    private function addSsoNode(ArrayNodeDefinition $rootNode): void
+    {
+        $sso = $rootNode
+            ->children()
+                ->arrayNode('sso')
+                    ->info('Sign-in with Google, Microsoft or GitHub for users who already have an account. It never creates one. Needs symfony/http-client and a migration.')
+                    ->addDefaultsIfNotSet()
+                    ->validate()
+                        ->ifTrue(static fn (array $sso): bool => self::isSsoEnabled($sso) && null === $sso['api_origin'])
+                        ->thenInvalid('sso needs sso.api_origin, the public origin of this API, which providers send the browser back to.')
+                    ->end()
+                    ->children()
+                        ->scalarNode('api_origin')
+                            ->info('The public origin of this API, such as https://www.example.com. The redirect URI registered with each provider is this origin and the callback route, never anything from a request.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode('front_end_origin')
+                            ->info('The origin of the front end a sign-in returns to. Null uses `user.email_links.default_origin`.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode('login_path')
+                            ->info('The front end path of the login page, where a sign-in that needs a second factor or that failed lands.')
+                            ->cannotBeEmpty()
+                            ->defaultValue('/login')
+                        ->end()
+                        ->scalarNode('default_redirect_path')
+                            ->info('The front end path a sign-in lands on when it was given no `redirect`, or one that is not a plain internal path.')
+                            ->cannotBeEmpty()
+                            ->defaultValue('/')
+                        ->end()
+                    ->end();
+        foreach (SsoProviders::PRESETS as $preset => $name) {
+            $provider = $sso->children()->arrayNode($preset);
+            $provider
+                ->info(\sprintf('Sign-in with %s. `enabled` is fixed when the container is compiled, so it is a literal boolean; the client id and secret may come from the environment.', $name))
+                ->canBeEnabled()
+                ->beforeNormalization()
+                    ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                    ->then(self::refuseEnvironmentVariable(\sprintf('sso.%s.enabled', $preset)))
+                ->end()
+                ->beforeNormalization()
+                    ->ifTrue(static fn (mixed $value): bool => SsoProviders::GITHUB === $preset && \is_array($value) && \array_key_exists('allowed_domains', $value))
+                    ->then(static fn (): never => throw new InvalidConfigurationException('sso.github.allowed_domains is not supported: GitHub can still call an email address verified after its owner has lost it, so a GitHub account is only ever linked by its user while signed in.'))
+                ->end()
+                ->validate()
+                    ->ifTrue(static fn (array $config): bool => $config['enabled'] && (null === $config['client_id'] || null === $config['client_secret']))
+                    ->thenInvalid(\sprintf('sso.%s needs client_id and client_secret.', $preset))
+                ->end();
+            $children = $provider->children();
+            $children
+                ->scalarNode('client_id')->defaultNull()->end()
+                ->scalarNode('client_secret')->defaultNull()->end();
+            if (SsoProviders::GITHUB === $preset) {
+                continue;
+            }
+            $children
+                ->arrayNode('allowed_domains')
+                    ->info('Email domains whose users may link this provider on their first sign-in with it, when the provider vouches for the address and it is the verified email address of a user who reaches no admin role. Empty links nobody automatically.')
+                    ->performNoDeepMerging()
+                    ->scalarPrototype()->end()
+                    ->defaultValue([])
+                ->end();
+            if (SsoProviders::MICROSOFT === $preset) {
+                $children
+                    ->scalarNode('tenant')
+                        ->info('The Microsoft identity platform tenant: `organizations` (any work or school account), `common`, `consumers`, or one tenant id. Add the `auth_time` optional claim to the app registration: reauthenticating an SSO-only user needs it.')
+                        ->defaultValue('organizations')
+                        ->validate()
+                            ->ifTrue(static fn (mixed $tenant): bool => !EnvPlaceholder::isIn($tenant) && !MicrosoftProvider::isTenant($tenant))
+                            ->thenInvalid('%s is not `organizations`, `common`, `consumers` or a tenant id.')
+                        ->end()
+                    ->end()
+                    ->arrayNode('allowed_tenants')
+                        ->info('Tenant ids whose accounts may sign in. Empty allows every tenant `tenant` allows. Listing a tenant trusts its administrators, who control the email addresses of its accounts: only an account of a listed tenant whose ID token carries `xms_edov: true` has its `email` treated as verified, so add the `xms_edov` optional claim to the app registration.')
+                        ->performNoDeepMerging()
+                        ->scalarPrototype()->end()
+                        ->defaultValue([])
+                    ->end();
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $sso
+     */
+    public static function isSsoEnabled(array $sso): bool
+    {
+        return array_any(array_keys(SsoProviders::PRESETS), static fn (string $preset): bool => true === ($sso[$preset]['enabled'] ?? false));
+    }
+
     private function addTwoFactorNode(ArrayNodeDefinition $rootNode): void
     {
         $rootNode
@@ -907,6 +1000,20 @@ class Configuration implements ConfigurationInterface
                                     ->addDefaultsIfNotSet()
                                     ->children()
                                         ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Two-factor sign-in has been blocked')->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('sso_linked')
+                                    ->canBeDisabled()
+                                    ->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->scalarNode('subject')->cannotBeEmpty()->defaultValue('An account was linked to your sign-in')->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('sso_unlinked')
+                                    ->canBeDisabled()
+                                    ->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->scalarNode('subject')->cannotBeEmpty()->defaultValue('An account was removed from your sign-in')->end()
                                     ->end()
                                 ->end()
                             ->end()

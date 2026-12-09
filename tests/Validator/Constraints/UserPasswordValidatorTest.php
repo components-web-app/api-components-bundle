@@ -11,11 +11,24 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
+use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\TwoFactor\SignedTokens;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UserPasswordValidator;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -33,11 +46,15 @@ class UserPasswordValidatorTest extends ConstraintValidatorTestCase
 {
     private TokenStorage $tokenStorage;
     private UserRepositoryInterface $userRepository;
+    private RequestStack $requests;
+    private MockClock $clock;
 
     protected function setUp(): void
     {
         $this->tokenStorage = new TokenStorage();
         $this->userRepository = new InMemoryUserRepository([]);
+        $this->requests = new RequestStack();
+        $this->clock = new MockClock();
         parent::setUp();
     }
 
@@ -47,7 +64,59 @@ class UserPasswordValidatorTest extends ConstraintValidatorTestCase
             $this->tokenStorage,
             new PasswordHasherFactory([PasswordAuthenticatedUserInterface::class => ['algorithm' => 'plaintext']]),
             $this->userRepository,
+            $this->ssoProof(),
         );
+    }
+
+    private function ssoProof(): SsoProof
+    {
+        $routes = new RouteCollection();
+        $routes->add(SsoRouteLoader::PROVIDERS, new Route('/sso/providers'));
+
+        return new SsoProof(new SignedTokens('secret', $this->clock), new UrlGenerator($routes, new RequestContext()), new JWTCookieProvider('api_components'), $this->clock, $this->requests);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function ssoOnlyPasswords(): iterable
+    {
+        yield 'the old password' => ['current'];
+        yield 'no password' => [null];
+    }
+
+    #[DataProvider('ssoOnlyPasswords')]
+    public function test_an_sso_only_user_is_refused_without_a_recent_sign_in_at_their_provider(?string $password): void
+    {
+        $this->authenticate($this->storedSsoOnlyUser());
+
+        $this->validator->validate($password, new UserPassword(message: 'wrong'));
+
+        $this->buildViolation(SsoProof::MESSAGE)->setCode(SsoProof::REQUIRED_CODE)->assertRaised();
+    }
+
+    #[DataProvider('ssoOnlyPasswords')]
+    public function test_an_sso_only_user_is_proven_by_a_recent_sign_in_at_their_provider_instead_of_a_password(?string $password): void
+    {
+        $user = $this->storedSsoOnlyUser();
+        $this->authenticate($user);
+        $this->requests->push(new Request([], [], [], [SsoProof::COOKIE => $this->ssoProof()->issue($user, 'google')->getValue()]));
+
+        $this->validator->validate($password, new UserPassword(message: 'wrong'));
+
+        $this->assertNoViolation();
+    }
+
+    private function storedSsoOnlyUser(): User
+    {
+        $user = new User('bob', 'bob@example.com', password: 'current');
+        $user->setSsoOnly(true);
+        (new \ReflectionProperty(User::class, 'id'))->setValue($user, Uuid::uuid4());
+        $this->userRepository = new InMemoryUserRepository([$user]);
+        $this->validator = $this->createValidator();
+        $this->validator->initialize($this->context);
+
+        return $user;
     }
 
     public function test_a_bundle_user_is_verified_against_the_password_stored_for_it(): void

@@ -16,6 +16,8 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
@@ -35,6 +37,7 @@ final readonly class TwoFactorRequests
         private UserPasswordHasherInterface $passwordHasher,
         private PasswordAttemptLimiter $passwordLimiter,
         private string $userClass,
+        private ?SsoProof $ssoProof = null,
     ) {
     }
 
@@ -89,10 +92,22 @@ final readonly class TwoFactorRequests
 
     public function isPasswordValid(AbstractUser $user, #[\SensitiveParameter] mixed $password): bool
     {
+        if ($user->isSsoOnly()) {
+            return $this->ssoProof?->isProvenFor($user) ?? false;
+        }
         if (!\is_string($password) || '' === $password) {
             return false;
         }
 
         return $this->passwordLimiter->verify($user, fn (): bool => $this->passwordHasher->isPasswordValid($user, $password));
+    }
+
+    public static function passwordViolation(AbstractUser $user, #[\SensitiveParameter] mixed $password): JsonResponse
+    {
+        if ($user->isSsoOnly()) {
+            return SsoProof::refusal();
+        }
+
+        return TwoFactorResponses::passwordViolation($password);
     }
 }

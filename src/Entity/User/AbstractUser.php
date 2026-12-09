@@ -38,6 +38,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[AcbAssert\NewEmailAddress(groups: ['User:emailAddress', 'Default'])]
 #[AcbAssert\NewEmailAddressRequiresPassword(groups: ['User:emailAddress', 'Default'])]
 #[AcbAssert\AssignableRoles]
+#[AcbAssert\SsoOnlyRequiresIdentity]
 #[AcbAssert\UniqueUserIdentifiers(groups: ['User:emailAddress', 'Default'])]
 abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticatedUserInterface, JWTUserInterface
 {
@@ -171,6 +172,10 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     #[Groups(['User:input'])]
     #[AcbAssert\AccountChangeStepUp(groups: ['User:emailAddress', 'Default'])]
     protected mixed $twoFactorCode = null;
+
+    #[ORM\Column(name: 'sso_only', type: 'boolean', options: ['default' => false])]
+    #[Groups(['User:superAdmin'])]
+    protected bool $ssoOnly = false;
 
     /**
      * `final` to make `createFromPayload` safe. Could instead make an interface? Or abstract and force child to define constructor?
@@ -524,6 +529,18 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     public function bumpTwoFactorStamp(): self
     {
         $this->twoFactorStamp = $this->twoFactorStamp >= 2147483647 ? 1 : $this->twoFactorStamp + 1;
+
+        return $this;
+    }
+
+    public function isSsoOnly(): bool
+    {
+        return $this->ssoOnly;
+    }
+
+    public function setSsoOnly(bool $ssoOnly): self
+    {
+        $this->ssoOnly = $ssoOnly;
 
         return $this;
     }

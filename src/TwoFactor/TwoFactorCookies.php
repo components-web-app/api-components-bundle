@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\TwoFactor;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -26,7 +27,8 @@ final readonly class TwoFactorCookies
     public const int LIFETIME = 300;
     public const string VERIFY_ROUTE = 'api_components_two_factor_verify';
     public const string LOGIN_ROUTE = 'api_components_login_check';
-    private const string STAMP = 's';
+    public const string STAMP = 's';
+    public const string SSO_PROVIDER = 'p';
 
     public function __construct(
         private SignedTokens $tokens,
@@ -36,19 +38,42 @@ final readonly class TwoFactorCookies
     ) {
     }
 
-    public function challenge(AbstractUser $user): Cookie
+    public function challenge(AbstractUser $user, ?string $ssoProvider = null): Cookie
     {
-        return $this->create(self::CHALLENGE, $this->tokens->issue(self::CHALLENGE, (string) $user->getId(), self::LIFETIME, [self::STAMP => $user->getTwoFactorStamp()]), self::LIFETIME, $this->twoFactorPath());
+        return $this->create(self::CHALLENGE, $this->tokens->issue(self::CHALLENGE, (string) $user->getId(), self::LIFETIME, self::pendingClaims($user, $ssoProvider)), self::LIFETIME, $this->twoFactorPath());
     }
 
-    public function enrolment(AbstractUser $user): Cookie
+    public function enrolment(AbstractUser $user, ?string $ssoProvider = null): Cookie
     {
-        return $this->create(self::ENROLMENT, $this->tokens->issue(self::ENROLMENT, (string) $user->getId(), self::LIFETIME, [self::STAMP => $user->getTwoFactorStamp()]), self::LIFETIME, $this->twoFactorPath());
+        return $this->create(self::ENROLMENT, $this->tokens->issue(self::ENROLMENT, (string) $user->getId(), self::LIFETIME, self::pendingClaims($user, $ssoProvider)), self::LIFETIME, $this->twoFactorPath());
     }
 
-    public function trustedDevice(AbstractUser $user, int $lifetime): Cookie
+    /**
+     * @param array{c: array<string, scalar>} $token
+     */
+    public static function ssoProvider(array $token): ?string
     {
-        return $this->create(self::TRUSTED_DEVICE, $this->tokens->issue(self::TRUSTED_DEVICE, (string) $user->getId(), $lifetime, [self::STAMP => $user->getTwoFactorStamp()]), $lifetime, $this->loginPath());
+        $provider = $token['c'][self::SSO_PROVIDER] ?? null;
+
+        return \is_string($provider) ? $provider : null;
+    }
+
+    /**
+     * @return array<string, scalar>
+     */
+    private static function pendingClaims(AbstractUser $user, ?string $ssoProvider): array
+    {
+        return [self::STAMP => $user->getTwoFactorStamp(), ...(null === $ssoProvider ? [] : [self::SSO_PROVIDER => $ssoProvider])];
+    }
+
+    /**
+     * @return list<Cookie>
+     */
+    public function trustedDevices(AbstractUser $user, int $lifetime): array
+    {
+        $value = $this->tokens->issue(self::TRUSTED_DEVICE, (string) $user->getId(), $lifetime, [self::STAMP => $user->getTwoFactorStamp()]);
+
+        return array_map(fn (string $path): Cookie => $this->create(self::TRUSTED_DEVICE, $value, $lifetime, $path), $this->trustedDevicePaths());
     }
 
     public function clearChallenge(): Cookie
@@ -107,8 +132,16 @@ final readonly class TwoFactorCookies
         return substr($path, 0, (int) strrpos($path, '/'));
     }
 
-    private function loginPath(): string
+    /**
+     * @return list<string>
+     */
+    private function trustedDevicePaths(): array
     {
-        return $this->urlGenerator->generate(self::LOGIN_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_PATH);
+        $providers = $this->urlGenerator->generate(SsoRouteLoader::PROVIDERS, [], UrlGeneratorInterface::ABSOLUTE_PATH);
+
+        return [
+            $this->urlGenerator->generate(self::LOGIN_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_PATH),
+            substr($providers, 0, (int) strrpos($providers, '/') + 1),
+        ];
     }
 }

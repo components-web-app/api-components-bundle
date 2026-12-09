@@ -180,6 +180,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'client address resolver' => [['client_address_resolver'], '%env(CWA_CONFIG_TEST)%', 'client_address_resolver'];
         yield 'change history' => [['change_history', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'change_history.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
+        yield 'sign-in with a provider' => [['sso', 'google', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'sso.google.enabled'];
     }
 
     /**
@@ -220,6 +221,28 @@ final class EnvironmentConfigurationTest extends TestCase
         $this->expectExceptionMessage('client_address_resolver is fixed when the container is compiled');
         $config = ['client_address_resolver' => '%app.resolver%'];
         self::compileConfiguration($config, ['app.resolver' => '%env(CWA_CONFIG_TEST)%']);
+    }
+
+    public function test_sign_in_with_a_provider_takes_its_secrets_and_origins_from_the_environment(): void
+    {
+        $env = '%env(CWA_CONFIG_TEST)%';
+        $container = self::compileConfiguration([
+            'sso' => [
+                'api_origin' => $env,
+                'google' => ['enabled' => true, 'client_id' => $env, 'client_secret' => $env, 'allowed_domains' => ['A.test']],
+                'microsoft' => ['enabled' => true, 'client_id' => 'id', 'client_secret' => 'secret', 'tenant' => $env, 'allowed_tenants' => ['AAAAAAAA-1111-4111-8111-111111111111']],
+            ],
+            'user' => ['email_links' => ['default_origin' => 'https://www.a.test']],
+        ]);
+        $_ENV[self::ENV] = 'https://api.a.test';
+
+        $google = $container->getDefinition('silverback.api_components.sso.provider.google');
+        self::assertSame(['https://api.a.test', 'https://api.a.test', ['a.test']], $container->resolveEnvPlaceholders([$google->getArgument(2), $google->getArgument(3), $google->getArgument(4)], true));
+        self::assertSame(['aaaaaaaa-1111-4111-8111-111111111111'], $container->getDefinition('silverback.api_components.sso.provider.microsoft')->getArgument(5));
+        self::assertFalse($container->hasDefinition('silverback.api_components.sso.provider.github'));
+        $urls = $container->getDefinition('silverback.api_components.sso.urls');
+        self::assertSame(['https://api.a.test', 'https://www.a.test', '/login', '/'], $container->resolveEnvPlaceholders(\array_slice($urls->getArguments(), 1), true));
+        self::assertTrue($container->getParameter('silverback.api_components.sso.enabled'));
     }
 
     public function test_the_mcp_tools_keep_images_of_the_configured_hosts_only(): void

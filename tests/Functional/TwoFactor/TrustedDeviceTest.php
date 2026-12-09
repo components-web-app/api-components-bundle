@@ -41,6 +41,25 @@ final class TrustedDeviceTest extends FunctionalTestCase
         self::responseCookie('api_components');
     }
 
+    public function test_the_trusted_browser_cookie_goes_only_to_the_login_and_provider_sign_in_paths(): void
+    {
+        $client = static::createClient();
+        self::trust($client, self::enableTotp(self::createUser(['ROLE_USER']))['secret']);
+        $cookiePaths = [];
+        foreach (self::getClient()->getResponse()->headers->getCookies() as $cookie) {
+            if (TwoFactorCookies::TRUSTED_DEVICE === $cookie->getName()) {
+                $cookiePaths[] = $cookie->getPath();
+            }
+        }
+
+        $sent = static fn (string $path): bool => [] !== array_filter($cookiePaths, static fn (string $cookiePath): bool => $path === $cookiePath || (str_starts_with($path, $cookiePath) && (str_ends_with($cookiePath, '/') || '/' === $path[\strlen($cookiePath)])));
+
+        self::assertSame(
+            ['/login' => true, '/sso/google/callback' => true, '/sso/google/start' => true, '/' => false, '/me' => false, '/2fa/verify' => false, '/2fa' => false, '/token/refresh' => false, '/_/pages' => false, '/loginx' => false, '/ssox/' => false],
+            array_combine($paths = ['/login', '/sso/google/callback', '/sso/google/start', '/', '/me', '/2fa/verify', '/2fa', '/token/refresh', '/_/pages', '/loginx', '/ssox/'], array_map($sent, $paths)),
+        );
+    }
+
     public function test_the_lifetime_is_configurable(): void
     {
         static::bootKernel(['bundleConfig' => ['two_factor' => ['trusted_device' => ['lifetime_days' => 7]]]]);

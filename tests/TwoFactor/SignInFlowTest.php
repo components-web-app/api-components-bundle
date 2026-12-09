@@ -104,7 +104,7 @@ final class SignInFlowTest extends TestCase
     public function test_a_trusted_device_signs_in_with_the_proof(): void
     {
         [$user] = $this->enrolledUser();
-        $request = self::jsonRequest(cookies: [$this->cookies->trustedDevice($user, 3600)]);
+        $request = self::jsonRequest(cookies: [$this->cookies->trustedDevices($user, 3600)[0]]);
 
         $response = $this->handler()->onAuthenticationSuccess($request, self::token($user));
 
@@ -118,7 +118,7 @@ final class SignInFlowTest extends TestCase
         $this->setUpTwoFactor(trustedDevices: false);
         [$user] = $this->enrolledUser();
 
-        $response = $this->handler()->onAuthenticationSuccess(self::jsonRequest(cookies: [$this->cookies->trustedDevice($user, 3600)]), self::token($user));
+        $response = $this->handler()->onAuthenticationSuccess(self::jsonRequest(cookies: [$this->cookies->trustedDevices($user, 3600)[0]]), self::token($user));
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame([], $this->issuedTokens);
@@ -127,7 +127,7 @@ final class SignInFlowTest extends TestCase
     public function test_a_trusted_device_cookie_from_before_a_stamp_change_is_ignored(): void
     {
         [$user] = $this->enrolledUser();
-        $cookie = $this->cookies->trustedDevice($user, 3600);
+        $cookie = $this->cookies->trustedDevices($user, 3600)[0];
         $this->store->bumpStamp($user);
 
         self::assertSame(200, $this->handler()->onAuthenticationSuccess(self::jsonRequest(cookies: [$cookie]), self::token($user))->getStatusCode());
@@ -144,9 +144,10 @@ final class SignInFlowTest extends TestCase
         self::assertSame(['user+tfa'], $this->issuedTokens);
         self::assertNotNull(self::cookie($response, 'api_components'));
         self::assertSame(1, self::cookie($response, TwoFactorCookies::CHALLENGE)->getExpiresTime());
-        $trusted = self::cookie($response, TwoFactorCookies::TRUSTED_DEVICE);
-        self::assertSame('/_api/login', $trusted->getPath());
-        self::assertSame($this->clock->now()->getTimestamp() + 30 * 86400, $trusted->getExpiresTime());
+        $trusted = array_values(array_filter($response->headers->getCookies(), static fn (Cookie $cookie): bool => TwoFactorCookies::TRUSTED_DEVICE === $cookie->getName()));
+        self::assertSame(['/_api/login', '/_api/sso/'], array_map(static fn (Cookie $cookie): string => $cookie->getPath(), $trusted));
+        self::assertSame($trusted[0]->getValue(), $trusted[1]->getValue());
+        self::assertSame([$this->clock->now()->getTimestamp() + 30 * 86400, $this->clock->now()->getTimestamp() + 30 * 86400], array_map(static fn (Cookie $cookie): int => $cookie->getExpiresTime(), $trusted));
         self::assertNull($this->tokenStorage->getToken());
     }
 

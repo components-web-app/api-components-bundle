@@ -13,18 +13,22 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Silverback\ApiComponentsBundle\Tests\TwoFactor\TwoFactorHarnessTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUp;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUpValidator;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UserPasswordValidator as BundleUserPasswordValidator;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPasswordValidator;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\ConstraintValidatorInterface;
 use Symfony\Component\Validator\ContainerConstraintValidatorFactory;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Validation;
@@ -123,6 +127,29 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         self::assertSame([], $this->violations($user, null));
     }
 
+    public function test_an_sso_only_user_changes_their_own_account_with_a_recent_sign_in_at_their_provider_then_their_second_factor(): void
+    {
+        [$user, $secret] = $this->enrolledUser();
+        $user->setSsoOnly(true);
+        $this->entityManager->flush();
+        $this->signInWithSession($user);
+        $user->setEmailAddress('changed@example.com')->setOldPassword('password');
+        $validator = $this->validator(new BundleUserPasswordValidator($this->tokenStorage, $this->createStub(PasswordHasherFactoryInterface::class), new InMemoryUserRepository([$user]), $this->ssoProof));
+        $user->setTwoFactorCode($this->code($secret));
+
+        $refused = $validator->validateProperty($user, 'twoFactorCode')->get(0);
+        $request = self::jsonRequest();
+        $request->cookies->set(SsoProof::COOKIE, $this->ssoProof->issue($user, 'google')->getValue());
+        $this->requestStack->push($request);
+        $user->setOldPassword(null)->setTwoFactorCode(null);
+        $noCode = $validator->validateProperty($user, 'twoFactorCode');
+        $user->setTwoFactorCode($this->code($secret));
+
+        self::assertSame(['oldPassword', SsoProof::MESSAGE, SsoProof::REQUIRED_CODE], [$refused->getPropertyPath(), $refused->getMessage(), $refused->getCode()]);
+        self::assertSame([TwoFactorResponses::CODE_PROPERTY], array_map(static fn ($violation): string => $violation->getPropertyPath(), iterator_to_array($noCode)));
+        self::assertCount(0, $validator->validateProperty($user, 'twoFactorCode'));
+    }
+
     public function test_another_constraint_is_refused(): void
     {
         $this->expectException(UnexpectedTypeException::class);
@@ -157,7 +184,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         return array_map(static fn (array $violation): array => [$violation[0], $violation[1], TwoFactorResponses::CODE_REQUIRED === $violation[2] ? $violation[2] : null], $result);
     }
 
-    private function validator(): ValidatorInterface
+    private function validator(?ConstraintValidatorInterface $userPasswordValidator = null): ValidatorInterface
     {
         $hasher = $this->createStub(PasswordHasherInterface::class);
         $hasher->method('verify')->willReturnCallback(static fn (string $hash, string $password): bool => 'password' === $password);
@@ -165,7 +192,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         $hashers->method('getPasswordHasher')->willReturn($hasher);
         $validators = new ServiceLocator([
             AccountChangeStepUpValidator::class => fn () => new AccountChangeStepUpValidator(AttemptCounterDatabase::registry($this->entityManager), $this->stepUp),
-            'security.validator.user_password' => fn () => new UserPasswordValidator($this->tokenStorage, $hashers),
+            'security.validator.user_password' => fn () => $userPasswordValidator ?? new UserPasswordValidator($this->tokenStorage, $hashers),
         ]);
 
         return Validation::createValidatorBuilder()

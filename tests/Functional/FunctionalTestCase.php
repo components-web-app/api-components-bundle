@@ -25,6 +25,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\Unreacha
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer;
 use Symfony\Component\HttpKernel\KernelInterface;
 
@@ -141,6 +142,7 @@ abstract class FunctionalTestCase extends ApiTestCase
         MockClientCallback::resetBreaches();
         SwitchableMailer::setUnreachable(false);
         KernelHttpClient::reset();
+        SsoProviderStub::reset();
         foreach (self::RESET_ENV as $name) {
             unset($_SERVER[$name], $_ENV[$name]);
         }

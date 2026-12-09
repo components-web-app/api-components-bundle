@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 #[CoversClass(LiveChangesGrant::class)]
@@ -78,6 +80,19 @@ final class LiveChangesGrantTest extends SignInTestCase
         }
 
         self::assertSame(422, $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'wrong'])?->getStatusCode());
+    }
+
+    public function test_an_sso_only_admin_turns_it_on_with_a_recent_sign_in_at_their_provider_instead_of_a_password(): void
+    {
+        $this->user->setSsoOnly(true);
+        $this->entityManager->flush();
+        $grant = $this->liveChangesGrant();
+
+        $refused = $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'password']);
+        $this->requestStack->push(new Request([], [], [], [SsoProof::COOKIE => $this->ssoProof()->issue($this->user, 'google')->getValue()]));
+
+        self::assertSame([403, SsoProof::REAUTHENTICATION_REQUIRED], [$refused?->getStatusCode(), null === $refused ? null : self::json($refused)['reason']]);
+        self::assertNull($grant->refuse($this->user, ['liveChanges' => true]));
     }
 
     public function test_it_is_offered_and_on_only_with_the_site_switch_and_the_permission(): void

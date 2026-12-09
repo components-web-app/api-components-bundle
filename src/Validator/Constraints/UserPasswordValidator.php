@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Repository\User\FindUserByUsernameTrait;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -34,7 +35,7 @@ final class UserPasswordValidator extends ConstraintValidator
     private PasswordHasherFactoryInterface $passwordHasherFactory;
     private UserRepositoryInterface $userRepository;
 
-    public function __construct(TokenStorageInterface $tokenStorage, PasswordHasherFactoryInterface $passwordHasherFactory, UserRepositoryInterface $userRepository)
+    public function __construct(TokenStorageInterface $tokenStorage, PasswordHasherFactoryInterface $passwordHasherFactory, UserRepositoryInterface $userRepository, private readonly ?SsoProof $ssoProof = null)
     {
         $this->tokenStorage = $tokenStorage;
         $this->passwordHasherFactory = $passwordHasherFactory;
@@ -50,14 +51,22 @@ final class UserPasswordValidator extends ConstraintValidator
             throw new UnexpectedTypeException($constraint, UserPassword::class);
         }
 
+        $tokenUser = $this->tokenStorage->getToken()?->getUser();
+        $user = $tokenUser instanceof AbstractUser ? $this->findUserByUsernameIn($this->userRepository, (string) $tokenUser->getUsername()) : $tokenUser;
+
+        if ($user instanceof AbstractUser && $user->isSsoOnly()) {
+            if (!($this->ssoProof?->isProvenFor($user) ?? false)) {
+                $this->context->buildViolation(SsoProof::MESSAGE)->setCode(SsoProof::REQUIRED_CODE)->addViolation();
+            }
+
+            return;
+        }
+
         if (null === $password || '' === $password) {
             $this->context->addViolation($constraint->message);
 
             return;
         }
-
-        $tokenUser = $this->tokenStorage->getToken()?->getUser();
-        $user = $tokenUser instanceof AbstractUser ? $this->findUserByUsernameIn($this->userRepository, (string) $tokenUser->getUsername()) : $tokenUser;
 
         if (!$user instanceof PasswordAuthenticatedUserInterface) {
             throw new ConstraintDefinitionException(\sprintf('The User object must implement the %s interface.', PasswordAuthenticatedUserInterface::class));

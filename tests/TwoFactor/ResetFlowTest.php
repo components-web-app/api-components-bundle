@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ResetAction;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\PasswordChangeListener;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
@@ -121,6 +122,25 @@ final class ResetFlowTest extends TestCase
 
         self::assertSame(204, $this->action(true, true)($id, self::jsonRequest(['password' => 'password', TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]))->getStatusCode());
         self::assertSame(['user'], $this->emailed);
+    }
+
+    public function test_an_sso_only_user_admin_resets_with_a_recent_sign_in_at_their_provider_and_a_second_factor(): void
+    {
+        [$user] = $this->enrolledUser();
+        [$admin, $secret] = $this->enrolledUser('admin');
+        $admin->setSsoOnly(true);
+        $this->entityManager->flush();
+        $this->signInWithSession($admin);
+        $id = (string) $user->getId();
+
+        $refused = $this->action(true, true)($id, self::jsonRequest(['password' => 'password', TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]));
+        $request = self::jsonRequest();
+        $request->cookies->set(SsoProof::COOKIE, $this->ssoProof->issue($admin, 'google')->getValue());
+        $this->requestStack->push($request);
+        $reset = $this->action(true, true)($id, self::jsonRequest([TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]));
+
+        self::assertSame([403, SsoProof::REAUTHENTICATION_REQUIRED], [$refused->getStatusCode(), self::body($refused)['reason']]);
+        self::assertSame(204, $reset->getStatusCode());
     }
 
     public function test_the_command_resets_by_username_only(): void

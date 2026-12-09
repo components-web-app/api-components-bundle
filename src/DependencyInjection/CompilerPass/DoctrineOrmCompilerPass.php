@@ -43,6 +43,11 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
             ['api_components.orm.manager_name.default']
         )->process($container);
         DoctrineOrmMappingsPass::createAttributeMappingDriver(
+            ['Silverback\ApiComponentsBundle\Sso\Entity'],
+            [$bundleRoot . '/Sso/Entity'],
+            ['api_components.orm.manager_name.default']
+        )->process($container);
+        DoctrineOrmMappingsPass::createAttributeMappingDriver(
             ['Silverback\ApiComponentsBundle\AuditLog\Entity'],
             [$bundleRoot . '/AuditLog/Entity'],
             ['api_components.orm.manager_name.default']

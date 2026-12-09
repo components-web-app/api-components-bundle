@@ -24,6 +24,8 @@ use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
@@ -44,6 +46,7 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -74,6 +77,8 @@ trait TwoFactorHarnessTrait
     private Passkeys $passkeys;
     private SecondFactor $secondFactor;
     private TwoFactorRequests $requests;
+    private RequestStack $requestStack;
+    private SsoProof $ssoProof;
     private SessionIssuer $sessions;
     private TwoFactorPolicy $policy;
     /** @var list<string> */
@@ -98,6 +103,7 @@ trait TwoFactorHarnessTrait
         $routes = new RouteCollection();
         $routes->add(TwoFactorCookies::VERIFY_ROUTE, new Route('/_api/2fa/verify'));
         $routes->add(TwoFactorCookies::LOGIN_ROUTE, new Route('/_api/login'));
+        $routes->add(SsoRouteLoader::PROVIDERS, new Route('/_api/sso/providers'));
         $this->cookies = new TwoFactorCookies($this->tokens, new UrlGenerator($routes, new RequestContext()), new JWTCookieProvider('api_components', 3600, 'none', '/', 'example.com'), $this->clock);
         $this->passkeys = new Passkeys($rpId, 'New Website', [self::FRONT_END], $this->tokens, $this->store, $this->clock);
         $this->secondFactor = new SecondFactor(
@@ -108,7 +114,9 @@ trait TwoFactorHarnessTrait
         );
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (mixed $user, string $password): bool => 'password' === $password);
-        $this->requests = new TwoFactorRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter($this->attempts, TwoFactorRequests::PASSWORD_KEY_PREFIX), User::class);
+        $this->requestStack = new RequestStack();
+        $this->ssoProof = new SsoProof($this->tokens, new UrlGenerator($routes, new RequestContext()), new JWTCookieProvider('api_components', 3600, 'none', '/', 'example.com'), $this->clock, $this->requestStack);
+        $this->requests = new TwoFactorRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter($this->attempts, TwoFactorRequests::PASSWORD_KEY_PREFIX), User::class, $this->ssoProof);
         $jwt = $this->createStub(JWTTokenManagerInterface::class);
         $jwt->method('create')->willReturnCallback(function (AbstractUser $user): string {
             $this->issuedTokens[] = $user->getUsername() . ($this->proof->isProven($user) ? '+tfa' : '');

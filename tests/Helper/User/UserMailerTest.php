@@ -28,6 +28,8 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
@@ -245,6 +247,23 @@ class UserMailerTest extends TestCase
         $this->expectFactoryCallAndSendMailerMethod(ChangeEmailNoticeEmailFactory::class, $user);
 
         $this->assertTrue($this->userMailer->sendChangeEmailNoticeEmail($user));
+    }
+
+    public function test_send_sso_account_emails_with_the_provider_and_its_masked_email(): void
+    {
+        $user = new class extends AbstractUser {
+            protected ?string $username = 'test_send_sso_account_emails';
+        };
+        $email = new TemplatedEmail();
+        $linked = $this->createMock(AbstractUserEmailFactory::class);
+        $linked->expects(self::once())->method('create')->with($user, ['provider_name' => 'Google', 'masked_provider_email' => 'u***@example.com'] + self::TEST_CONTEXT)->willReturn($email);
+        $unlinked = $this->createMock(AbstractUserEmailFactory::class);
+        $unlinked->expects(self::once())->method('create')->with($user, ['provider_name' => 'GitHub', 'masked_provider_email' => null] + self::TEST_CONTEXT)->willReturn($email);
+        $this->containerMock->expects(self::exactly(2))->method('get')->willReturnMap([[SsoAccountLinkedEmailFactory::class, $linked], [SsoAccountUnlinkedEmailFactory::class, $unlinked]]);
+        $this->mailerMock->expects(self::exactly(2))->method('send')->with($email);
+
+        self::assertTrue($this->userMailer->sendSsoAccountLinkedEmail($user, 'Google', 'user@example.com'));
+        self::assertTrue($this->userMailer->sendSsoAccountUnlinkedEmail($user, 'GitHub', null));
     }
 
     public static function afterWriteEmails(): iterable

@@ -50,8 +50,10 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\TimestampedNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UploadableNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorMethods;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -294,6 +296,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(MercureAuthorization::class),
                 new Reference(CurrentUserMatcher::class),
                 new Reference(TwoFactorMethods::class),
+                new Reference(SsoUserProviders::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -499]);
