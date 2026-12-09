@@ -39,6 +39,7 @@ use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
+use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -114,6 +115,7 @@ return static function (ContainerConfigurator $configurator) {
         service('security.user_password_hasher'),
         service($id . 'password_attempt_limiter'),
         param(LiveChanges::PARAMETER),
+        service(StepUp::class),
     ]);
 
     $services->set($id . 'challenge', SignInChallenge::class)->args([service($id . 'urls')]);

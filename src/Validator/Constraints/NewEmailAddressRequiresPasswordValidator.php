@@ -14,6 +14,8 @@ namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -21,7 +23,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 class NewEmailAddressRequiresPasswordValidator extends ConstraintValidator
 {
-    public function __construct(private readonly ManagerRegistry $registry)
+    public function __construct(private readonly ManagerRegistry $registry, private readonly ?StepUp $stepUp = null)
     {
     }
 
@@ -40,10 +42,23 @@ class NewEmailAddressRequiresPasswordValidator extends ConstraintValidator
             return;
         }
 
+        $violations = $this->context->getViolations()->count();
         $this->context->getValidator()
             ->inContext($this->context)
             ->atPath('oldPassword')
             ->validate($user->getOldPassword(), new UserPassword(message: $constraint->message, groups: $constraint->groups));
+        if (null === $this->stepUp || $violations !== $this->context->getViolations()->count()) {
+            return;
+        }
+        $actingUser = $this->stepUp->actingUser();
+        $refusal = null === $actingUser ? null : $this->stepUp->refusal($actingUser, $user->getTwoFactorCode());
+        if (null !== $refusal) {
+            $this->context->buildViolation(TwoFactorResponses::codeMessage($refusal['methods'], $refusal['wasSent']))
+                ->atPath(TwoFactorResponses::CODE_PROPERTY)
+                ->setCode(TwoFactorResponses::CODE_REQUIRED)
+                ->setParameter('hint', implode(',', $refusal['methods']))
+                ->addViolation();
+        }
     }
 
     private function storedNewEmailAddress(AbstractUser $user): ?string

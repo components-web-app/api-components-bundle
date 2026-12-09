@@ -44,6 +44,7 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
@@ -88,6 +89,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
+use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Processor;
@@ -123,6 +125,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $config['client_address_resolver']);
         $this->loadAssistantSignIn($container, $config);
         $this->loadChangeHistory($container, $config);
+        $this->loadTwoFactor($container, $config);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -377,6 +380,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $mapping = [
             PasswordChangedEmailFactory::class => 'password_changed',
             ChangeEmailNoticeEmailFactory::class => 'change_email_notice',
+            TwoFactorResetEmailFactory::class => 'two_factor_reset',
             UserEnabledEmailFactory::class => 'user_enabled',
             UsernameChangedEmailFactory::class => 'username_changed',
             WelcomeEmailFactory::class => 'welcome',
@@ -457,6 +461,30 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
     private static function frontEndOrigin(array $config): ?string
     {
         return $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'];
+    }
+
+    private function loadTwoFactor(ContainerBuilder $container, array $config): void
+    {
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_two_factor.php');
+        $id = 'silverback.api_components.two_factor.';
+        $twoFactor = $config['two_factor'];
+        $trustedDevice = $twoFactor['trusted_device'];
+        $container->getDefinition($id . 'policy')->setArguments([
+            new Reference('security.role_hierarchy'),
+            array_values(array_unique($twoFactor['required_roles'])),
+            $trustedDevice['enabled'],
+            $trustedDevice['lifetime_days'],
+            $trustedDevice['required_roles'],
+        ]);
+        $container->getDefinition($id . 'passkeys')
+            ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
+            ->replaceArgument(1, $config['website_name'])
+            ->replaceArgument(2, array_values(array_unique($twoFactor['passkeys']['allowed_origins'])));
+        $container->getDefinition($id . 'requests')->replaceArgument(4, $config['user']['class_name']);
+        $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
+        $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
+        $container->getDefinition($id . 'session_issuer')->replaceArgument(2, new Reference($config['refresh_token']['handler_id']));
+        $container->getDefinition(ManageAction::class)->replaceArgument(7, $config['website_name']);
     }
 
     private function loadChangeHistory(ContainerBuilder $container, array $config): void

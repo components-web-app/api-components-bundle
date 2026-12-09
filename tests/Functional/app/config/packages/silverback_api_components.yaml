@@ -7,6 +7,11 @@ silverback_api_components:
         ttl: 604800 # 1 week
         database_user_provider: database
     website_name: New Website
+    two_factor:
+        passkeys:
+            rp_id: example.com
+            allowed_origins:
+                - 'https://app.example.com'
     emails:
         logo: emails/logo.png
         logo_width: 200

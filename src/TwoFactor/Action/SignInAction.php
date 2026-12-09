@@ -1,0 +1,100 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\TwoFactor\Action;
+
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\TwoFactor\Passkeys;
+use Silverback\ApiComponentsBundle\TwoFactor\SecondFactor;
+use Silverback\ApiComponentsBundle\TwoFactor\SessionIssuer;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+final readonly class SignInAction
+{
+    public function __construct(
+        private TwoFactorCookies $cookies,
+        private TwoFactorRequests $requests,
+        private SecondFactor $secondFactor,
+        private Passkeys $passkeys,
+        private SessionIssuer $sessions,
+        private TwoFactorPolicy $policy,
+    ) {
+    }
+
+    public function verify(Request $request): Response
+    {
+        [$user, $binding] = $this->challenged($request);
+        if (null === $user) {
+            return self::expired();
+        }
+        $body = TwoFactorRequests::json($request);
+        $factor = $body['code'] ?? null;
+        if (null === $factor || '' === $factor) {
+            return TwoFactorResponses::codeViolation($this->secondFactor->methods($user), false, 'code');
+        }
+        if (null === $this->secondFactor->verify($user, $factor, $binding, $request)) {
+            return TwoFactorResponses::codeViolation($this->secondFactor->methods($user), true, 'code');
+        }
+        $response = $this->sessions->issue($user, true);
+        $response->headers->setCookie($this->cookies->clearChallenge());
+        $lifetime = $this->policy->trustedDeviceLifetime($user);
+        if (true === ($body['trustDevice'] ?? false) && null !== $lifetime) {
+            $response->headers->setCookie($this->cookies->trustedDevice($user, $lifetime));
+        }
+
+        return $response;
+    }
+
+    public function passkeyOptions(Request $request): Response
+    {
+        if (!$this->passkeys->isEnabled()) {
+            return TwoFactorResponses::private(new JsonResponse(['title' => 'An error occurred', 'status' => 404, 'detail' => 'Passkeys are not set up for this site.'], 404, ['Content-Type' => 'application/problem+json']));
+        }
+        [$user, $binding] = $this->challenged($request);
+        if (null === $user) {
+            $user = $this->requests->signedInUser();
+            $binding = $this->requests->sessionBinding();
+        }
+        if (null === $user || !$user->isTwoFactorEnabled()) {
+            return self::expired();
+        }
+
+        return TwoFactorResponses::private(new JsonResponse($this->passkeys->requestOptions($user, $binding)));
+    }
+
+    /**
+     * @return array{AbstractUser|null, string}
+     */
+    private function challenged(Request $request): array
+    {
+        $token = $this->cookies->readChallenge($request);
+        if (null === $token) {
+            return [null, ''];
+        }
+        $user = $this->requests->find($token['sub']);
+        if (null === $user || !$user->isTwoFactorEnabled() || !TwoFactorCookies::isCurrentFor($token, $user)) {
+            return [null, ''];
+        }
+
+        return [$user, 'challenge:' . $token['n']];
+    }
+
+    private static function expired(): JsonResponse
+    {
+        return TwoFactorResponses::unauthorized('The sign-in has expired. Sign in again.');
+    }
+}

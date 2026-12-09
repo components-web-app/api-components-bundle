@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Silverback\ApiComponentsBundle\TwoFactor\SecondFactor;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
@@ -38,6 +39,9 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
     public const ALREADY_CALLED = 'USER_NORMALIZER_ALREADY_CALLED';
 
     private const string SELF_ONLY_PROPERTY = 'adminPreferences';
+    private const string TWO_FACTOR_ENABLED = 'twoFactorEnabled';
+    private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
+    private const string USER_ADMIN_GROUP = 'User:superAdmin';
 
     public function __construct(
         private readonly UserDataProcessor $userDataProcessor,
@@ -45,6 +49,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly ResourceMetadataProvider $resourceMetadataProvider,
         private readonly MercureAuthorization $mercureAuthorization,
         private readonly CurrentUserMatcher $currentUserMatcher,
+        private readonly ?SecondFactor $secondFactor = null,
     ) {
     }
 
@@ -107,6 +112,11 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
             $normalized[self::SELF_ONLY_PROPERTY] = $object->getAdminPreferences();
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
+        }
+        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS]);
+        if (null !== $this->secondFactor && !isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]) && ($self || \in_array(self::USER_ADMIN_GROUP, $context['groups'] ?? [], true))) {
+            $normalized[self::TWO_FACTOR_ENABLED] = $object->isTwoFactorEnabled();
+            $normalized[self::TWO_FACTOR_METHODS] = $this->secondFactor->methods($object);
         }
 
         return $normalized;

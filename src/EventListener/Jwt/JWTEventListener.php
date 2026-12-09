@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -40,6 +41,7 @@ final class JWTEventListener implements ResetInterface
         private readonly JWTCookieProvider $cookieProvider,
         private readonly MercureAuthorization $mercureAuthorization,
         private readonly ?CwaCollectorData $collectorData = null,
+        private readonly ?TwoFactorProof $twoFactorProof = null,
     ) {
         $this->jwtCookieName = $cookieProvider->createCookie('header.payload.signature')->getName();
     }
@@ -62,6 +64,9 @@ final class JWTEventListener implements ResetInterface
         $data['emailAddress'] = $user->getEmailAddress();
         $data['emailAddressVerified'] = $user->isEmailAddressVerified();
         $data['newEmailAddress'] = $user->getNewEmailAddress();
+        if ($this->twoFactorProof?->isProven($user)) {
+            $data[TwoFactorProof::CLAIM] = true;
+        }
 
         $event->setData($data);
     }
@@ -69,6 +74,7 @@ final class JWTEventListener implements ResetInterface
     public function onJWTAuthenticated(JWTAuthenticatedEvent $event): void
     {
         $event->getToken()->setAttribute(JWTManager::SESSION_CLAIM, $event->getPayload()[JWTManager::SESSION_CLAIM] ?? null);
+        $event->getToken()->setAttribute(TwoFactorProof::CLAIM, true === ($event->getPayload()[TwoFactorProof::CLAIM] ?? null));
     }
 
     public function reset(): void

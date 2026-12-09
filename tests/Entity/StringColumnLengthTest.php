@@ -35,7 +35,7 @@ class StringColumnLengthTest extends TestCase
         OrphanedResourceReportRecord::class => ['generatedAt'],
         OrphanedFileReportRecord::class => ['generatedAt'],
         AbstractRefreshToken::class => ['sessionId'],
-        AbstractUser::class => ['password', 'newPasswordConfirmationToken', 'newEmailConfirmationToken', 'emailAddressVerifyToken'],
+        AbstractUser::class => ['password', 'newPasswordConfirmationToken', 'newEmailConfirmationToken', 'emailAddressVerifyToken', 'twoFactorSecret'],
     ];
 
     #[DataProvider('provideWritableStringColumns')]

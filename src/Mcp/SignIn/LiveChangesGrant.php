@@ -18,6 +18,8 @@ use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -28,6 +30,7 @@ final readonly class LiveChangesGrant
         private UserPasswordHasherInterface $passwordHasher,
         private PasswordAttemptLimiter $limiter,
         private bool $isEnabled,
+        private ?StepUp $stepUp = null,
     ) {
     }
 
@@ -71,7 +74,11 @@ final readonly class LiveChangesGrant
             return self::violation('password', 'Enter your current password to let this assistant make live changes.');
         }
 
-        return $this->limiter->verify($user, fn (): bool => $this->passwordHasher->isPasswordValid($user, $password)) ? null : self::violation('password', 'The password is not correct.');
+        if (!$this->limiter->verify($user, fn (): bool => $this->passwordHasher->isPasswordValid($user, $password))) {
+            return self::violation('password', 'The password is not correct.');
+        }
+
+        return $this->stepUp?->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null);
     }
 
     public static function violation(string $propertyPath, string $message): JsonResponse

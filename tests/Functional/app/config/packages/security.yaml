@@ -48,6 +48,7 @@ security:
         - { path: ^/component/dummy_publishable_components, roles: PUBLIC_ACCESS, methods: [POST] }
         - { path: ^/public_dummy_relation_holders, roles: PUBLIC_ACCESS, methods: [POST] }
         - { path: ^/(password/reset/request|resend-verify-email|resend-verify-new-email)/, roles: PUBLIC_ACCESS, methods: [POST] }
+        - { path: ^/2fa/, roles: PUBLIC_ACCESS, methods: [POST] }
         # The 2 options below prevents anonymous users from making changes to your API resources while allowing form submissions and password resets
         - { path: ^/component/forms/(.*)/submit, roles: PUBLIC_ACCESS, methods: [POST, PATCH] }
         - { path: ^/, roles: IS_AUTHENTICATED_FULLY, methods: [POST, PUT, PATCH, DELETE] }

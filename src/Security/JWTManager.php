@@ -19,6 +19,7 @@ use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
 use Silverback\ApiComponentsBundle\Exception\UnsupportedAccessTokenConfigurationException;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AccountStatusException;
@@ -116,7 +117,7 @@ final class JWTManager implements JWTTokenManagerInterface
             throw $exception;
         }
 
-        $accessToken = $this->decorated->createFromPayload($user, [self::SESSION_CLAIM => $sessionId]);
+        $accessToken = $this->decorated->createFromPayload($user, [self::SESSION_CLAIM => $sessionId] + (true === ($payload[TwoFactorProof::CLAIM] ?? null) ? [TwoFactorProof::CLAIM => true] : []));
 
         $this->dispatcher->dispatch(new JWTRefreshedEvent($accessToken));
 

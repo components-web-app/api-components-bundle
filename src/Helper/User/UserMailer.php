@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
@@ -85,6 +86,11 @@ class UserMailer
     public function sendChangeEmailNoticeEmail(AbstractUser $user): bool
     {
         return $this->afterWrite($user, fn (): bool => $this->send($this->container->get(ChangeEmailNoticeEmailFactory::class)->create($user, $this->context)));
+    }
+
+    public function sendTwoFactorResetEmail(AbstractUser $user): bool
+    {
+        return $this->afterWrite($user, fn (): bool => $this->send($this->container->get(TwoFactorResetEmailFactory::class)->create($user, $this->context)));
     }
 
     public function sendWelcomeEmail(AbstractUser $user): bool
