@@ -109,7 +109,8 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->entityManager->flush();
 
         self::assertSame(['publish', 'schedule'], array_column($this->entries(), 'kind'));
-        self::assertSame(['[]', '[]'], array_column($this->entries(), 'before_data'));
+        self::assertSame(['[]', '{"publishedAt":null}'], array_column($this->entries(), 'before_data'));
+        self::assertSame(['[]', json_encode(['publishedAt' => \DateTimeImmutable::createFromMutable($scheduled->getPublishedAt())->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM)])], array_column($this->entries(), 'after_data'));
     }
 
     public function test_a_route_made_live_is_a_publish_scheduled_is_a_schedule_and_hidden_is_an_update(): void
@@ -223,6 +224,32 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->entityManager->flush();
 
         self::assertSame([1, 2], array_map(static fn (array $row): int => (int) $row['change_count'], $this->entries()));
+    }
+
+    public function test_a_restore_is_its_own_entry_naming_the_version_it_restored_and_never_merges(): void
+    {
+        $component = new DummyHtmlContent();
+        $this->persist($component);
+        $iri = '/dummyhtmlcontent/' . $component->getId();
+        $this->clearEntries();
+        $component->html = '<p>One</p>';
+        $this->entityManager->flush();
+        $version = ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b', 'createdAt' => '2026-12-01T12:00:00+00:00'];
+
+        $this->recorder->recordRestore($iri, DummyHtmlContent::class, 'Label', $version, function () use ($component): void {
+            $component->html = '<p>Two</p>';
+            $this->entityManager->flush();
+        });
+        $this->recorder->recordRestore($iri, DummyHtmlContent::class, 'Label', $version, static fn () => null);
+        $component->html = '<p>Three</p>';
+        $this->entityManager->flush();
+
+        self::assertSame([
+            ['update', '{"html":null}', '{"html":"<p>One<\\/p>"}', null, 1],
+            ['restore', '{"html":"<p>One<\\/p>"}', '{"html":"<p>Two<\\/p>"}', $version, 1],
+            ['restore', '[]', '[]', $version, 1],
+            ['update', '{"html":"<p>Two<\\/p>"}', '{"html":"<p>Three<\\/p>"}', null, 1],
+        ], array_map(static fn (array $row): array => [$row['kind'], $row['before_data'], $row['after_data'], null === $row['restored_from'] ? null : json_decode($row['restored_from'], true), (int) $row['change_count']], $this->entries($iri)));
     }
 
     public function test_nothing_is_recorded_while_fixtures_load_or_for_a_flush_that_failed(): void

@@ -30,7 +30,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>}
+ * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string}}
  */
 final class ChangeHistoryRecorder implements ResetInterface
 {
@@ -41,6 +41,7 @@ final class ChangeHistoryRecorder implements ResetInterface
     public const string MOVE = 'move';
     public const string REORDER = 'reorder';
     public const string DELETE = 'delete';
+    public const string RESTORE = 'restore';
     public const string POSITIONS = 'componentPositions';
 
     private const array LABEL_FIELDS = ['title', 'label', 'name', 'heading', 'reference', 'path'];
@@ -50,6 +51,11 @@ final class ChangeHistoryRecorder implements ResetInterface
      */
     private \WeakMap $pending;
     private int $separate = 0;
+
+    /**
+     * @var array{iri: string, restoredFrom: array{id: string, createdAt: string}, isRecorded: bool}|null
+     */
+    private ?array $restoring = null;
 
     public function __construct(
         private readonly Snapshots $snapshots,
@@ -78,6 +84,30 @@ final class ChangeHistoryRecorder implements ResetInterface
         } finally {
             --$this->separate;
         }
+    }
+
+    /**
+     * @param class-string                         $class
+     * @param array{id: string, createdAt: string} $restoredFrom
+     */
+    public function recordRestore(string $iri, string $class, ?string $label, array $restoredFrom, \Closure $write): mixed
+    {
+        $this->restoring = ['iri' => $iri, 'restoredFrom' => $restoredFrom, 'isRecorded' => false];
+        try {
+            $result = $this->recordSeparately($write);
+            if (false !== $result && !$this->isRestoreRecorded()) {
+                $this->writer->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => self::RESTORE, 'label' => $label, 'before' => [], 'after' => [], 'restoredFrom' => $restoredFrom]], $this->author(), false);
+            }
+
+            return $result;
+        } finally {
+            $this->restoring = null;
+        }
+    }
+
+    private function isRestoreRecorded(): bool
+    {
+        return true === ($this->restoring['isRecorded'] ?? null);
     }
 
     public function onFlush(OnFlushEventArgs $eventArgs): void
@@ -119,7 +149,22 @@ final class ChangeHistoryRecorder implements ResetInterface
                 $changes[] = $change;
             }
         }
-        $this->pending[$entityManager] = $changes;
+        $this->pending[$entityManager] = null === $this->restoring ? $changes : array_map($this->asRestore(...), $changes);
+    }
+
+    /**
+     * @param Change $change
+     *
+     * @return Change
+     */
+    private function asRestore(array $change): array
+    {
+        if (null === $this->restoring || $change['resourceIri'] !== $this->restoring['iri']) {
+            return $change;
+        }
+        $this->restoring['isRecorded'] = true;
+
+        return ['kind' => self::RESTORE, 'restoredFrom' => $this->restoring['restoredFrom']] + $change;
     }
 
     public function postFlush(PostFlushEventArgs $eventArgs): void
@@ -137,6 +182,7 @@ final class ChangeHistoryRecorder implements ResetInterface
     {
         $this->pending = new \WeakMap();
         $this->separate = 0;
+        $this->restoring = null;
     }
 
     /**
@@ -176,7 +222,16 @@ final class ChangeHistoryRecorder implements ResetInterface
             $after = $this->snapshots->of($entity);
             $changed = array_keys(array_filter($after, static fn (mixed $value, string $field): bool => !Snapshots::same($value, $before[$field] ?? null), \ARRAY_FILTER_USE_BOTH));
 
-            return $this->change($published, $this->snapshots->iri($published), $this->publicationKind($entity, $this->publicationDate($entity)), array_intersect_key($before, array_flip($changed)), array_intersect_key($after, array_flip($changed)));
+            $kind = $this->publicationKind($entity, $this->publicationDate($entity));
+            $before = array_intersect_key($before, array_flip($changed));
+            $after = array_intersect_key($after, array_flip($changed));
+            if (self::SCHEDULE === $kind) {
+                $field = $this->publishableAttributeReader->getConfiguration($entity)->fieldName;
+                $before[$field] = null;
+                $after[$field] = Snapshots::value($this->publicationDate($entity));
+            }
+
+            return $this->change($published, $this->snapshots->iri($published), $kind, $before, $after);
         }
         if ($this->isPartOfAnotherInsert($entity, $inserted)) {
             return null;
@@ -194,10 +249,12 @@ final class ChangeHistoryRecorder implements ResetInterface
     {
         $changed = array_values(array_intersect(array_keys($changeSet), $this->snapshots->properties($entity::class)));
         $kind = self::UPDATE;
+        $date = [];
         if ($this->publishableAttributeReader->isConfigured($entity)) {
             $field = $this->publishableAttributeReader->getConfiguration($entity)->fieldName;
             if (isset($changeSet[$field]) && $changeSet[$field][1] instanceof \DateTimeInterface) {
                 $kind = $this->publicationKind($entity, $changeSet[$field][1]);
+                $date = self::SCHEDULE === $kind ? [$field => array_map(Snapshots::value(...), $changeSet[$field])] : [];
             }
         }
         if ($entity instanceof Route && \array_key_exists('liveAt', $changeSet)) {
@@ -212,7 +269,7 @@ final class ChangeHistoryRecorder implements ResetInterface
         $published = $this->publishedVersion($unitOfWork, $entity) ?? $entity;
         $original = array_map(static fn (array $values): mixed => $values[0], $changeSet);
 
-        return $this->change($published, $this->snapshots->iri($published), $kind, $this->snapshots->of($entity, $original, $changed), $this->snapshots->of($entity, null, $changed));
+        return $this->change($published, $this->snapshots->iri($published), $kind, $this->snapshots->of($entity, $original, $changed) + array_map(static fn (array $values): mixed => $values[0], $date), $this->snapshots->of($entity, null, $changed) + array_map(static fn (array $values): mixed => $values[1], $date));
     }
 
     /**

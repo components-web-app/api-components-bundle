@@ -27,7 +27,7 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
     use ResourceTrait;
     use SiteTrait;
 
-    public function test_a_field_is_shown_and_undone_only_for_a_reader_its_own_security_grants(): void
+    public function test_a_field_is_shown_and_restored_only_for_a_reader_its_own_security_grants(): void
     {
         $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
         $route = self::iriOf(self::createRoutedPageWithComponent('/secured')['route']);
@@ -36,27 +36,27 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
         static::rebootKernel();
         $past = gmdate(\DATE_ATOM, time() - 3600);
         self::loginWithRoles($client, ['ROLE_CMS_ADMIN', 'ROLE_PUBLISHER'], 'admin', 'admin@example.com');
+        self::requestJsonLd($client, 'PATCH', $route, ['name' => 'first-name']);
+        self::assertResponseIsSuccessful();
         self::requestJsonLd($client, 'PATCH', $route, ['name' => 'secured-renamed', 'liveAt' => $past]);
         self::assertResponseIsSuccessful();
         $admin = $client->getKernelBrowser()->getCookieJar()->get('api_components');
 
         self::loginWithRoles($client, ['ROLE_PUBLISHER'], 'publisher', 'publisher@example.com');
-        $entry = self::entriesFor($client, $route)[0];
-        self::assertSame(['publish', ['name' => '/secured'], ['name' => 'secured-renamed'], false], [$entry['kind'], $entry['before'], $entry['after'], $entry['canUndo']]);
-        self::assertSame([$entry['before'], $entry['after']], [($read = $client->request('GET', $entry['@id'])->toArray())['before'], $read['after']]);
-        $refused = self::undo($client, $entry['id']);
-        self::assertSame(403, $refused->getStatusCode());
-        self::assertStringContainsString('includes a field you cannot see or change', $refused->getContent(false));
-        self::assertSame(['secured-renamed', $past], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM)]);
+        [$publish, $first] = self::entriesFor($client, $route);
+        self::assertSame(['publish', ['name' => 'first-name'], ['name' => 'secured-renamed'], true], [$publish['kind'], $publish['before'], $publish['after'], $publish['canRestore']]);
+        self::assertSame([$publish['before'], $publish['after']], [($read = $client->request('GET', $publish['@id'])->toArray())['before'], $read['after']]);
+        self::assertSame(['name' => ['now' => 'secured-renamed', 'restored' => 'first-name']], self::previewRestore($client, $first['id'])->toArray()['changes']);
+        self::assertSame(200, self::restore($client, $first['id'])->getStatusCode());
+        self::assertSame(['first-name', $past], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM)]);
 
         $client->getKernelBrowser()->getCookieJar()->set($admin);
-        $entry = self::entriesFor($client, $route)[0];
-        self::assertSame([['name' => '/secured', 'liveAt' => null], ['name' => 'secured-renamed', 'liveAt' => $past], true], [$entry['before'], $entry['after'], $entry['canUndo']]);
-        self::assertSame(200, self::undo($client, $entry['id'])->getStatusCode());
-        self::assertSame(['/secured', null], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()]);
+        self::assertSame(['liveAt' => ['now' => $past, 'restored' => null]], self::previewRestore($client, $first['id'])->toArray()['changes']);
+        self::assertSame(200, self::restore($client, $first['id'])->getStatusCode());
+        self::assertSame(['first-name', null], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()]);
     }
 
-    public function test_an_entry_is_listed_read_and_undone_only_by_a_reader_granted_its_own_class_publishable_permission(): void
+    public function test_an_entry_is_listed_read_and_restored_only_by_a_reader_granted_its_own_class_publishable_permission(): void
     {
         $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
         $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
@@ -71,7 +71,8 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
         self::assertSame([1, ['/component/dummy_html_contents/x']], [$response['totalItems'], array_column($response['entries'], 'resource')]);
         $hidden = self::entryId('/component/dummy_publishable_with_security_groups/x');
         self::assertSame(404, $client->request('GET', '/_/change_history_entries/' . $hidden)->getStatusCode());
-        self::assertSame(404, self::undo($client, $hidden)->getStatusCode());
+        self::assertSame(404, self::restore($client, $hidden)->getStatusCode());
+        self::assertSame(404, self::previewRestore($client, $hidden)->getStatusCode());
 
         self::loginWithRoles($client, ['ROLE_PUBLISHER', 'ROLE_USER'], 'user_publisher', 'user.publisher@example.com');
         self::assertSame(2, $client->request('GET', '/_/change_history_entries')->toArray()['totalItems']);

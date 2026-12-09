@@ -31,8 +31,8 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\UndoChange;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
@@ -82,7 +82,7 @@ final class ContentToolsTest extends ContentToolsTestCase
         self::assertSame(['GET', $this->iri(Page::class), ['search' => 'a', 'isTemplate' => '0', 'page' => '2']], $this->sentQuery());
     }
 
-    public function test_the_change_history_is_listed_and_undone_through_its_own_endpoints(): void
+    public function test_the_change_history_is_listed_and_restored_through_its_own_endpoints(): void
     {
         $this->tools()->call(self::tool(ListChanges::class, ['resource' => '/a', 'kind' => 'update']));
         self::assertSame(['GET', '/_/change_history_entries', ['resource' => '/a', 'kind' => 'update', 'page' => '1']], $this->sentQuery());
@@ -93,19 +93,19 @@ final class ContentToolsTest extends ContentToolsTestCase
         self::assertSame(['GET', '/_/change_history_entries', ['page' => '1']], $this->sentQuery());
         self::assertFalse(property_exists(ListChanges::class, 'user'));
 
-        $this->tools()->call(self::tool(UndoChange::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b']));
-        $this->assertSent('POST', '/_/change_history_entries/6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b/undo', []);
+        $this->tools()->call(self::tool(RestoreVersion::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b']));
+        $this->assertSent('POST', '/_/change_history_entries/6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b/restore', []);
         self::assertSame('application/ld+json', $this->sent->headers->get('Content-Type'));
     }
 
-    public function test_an_undo_of_something_that_is_not_a_change_is_refused_before_anything_is_sent(): void
+    public function test_a_restore_of_something_that_is_not_a_change_is_refused_before_anything_is_sent(): void
     {
-        $this->assertNothingSent(404, 'There is no such change.', self::tool(UndoChange::class, ['id' => '../../users/1']), null);
+        $this->assertNothingSent(404, 'There is no such change.', self::tool(RestoreVersion::class, ['id' => '../../users/1']), null);
     }
 
     public function test_the_change_history_tools_are_refused_when_the_history_is_off(): void
     {
-        foreach ([new ListChanges(), self::tool(UndoChange::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b'])] as $tool) {
+        foreach ([new ListChanges(), self::tool(RestoreVersion::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b'])] as $tool) {
             $this->sent = null;
             try {
                 $this->tools(false)->call($tool);

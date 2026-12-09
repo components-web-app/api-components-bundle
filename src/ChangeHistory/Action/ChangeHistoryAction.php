@@ -12,8 +12,8 @@
 namespace Silverback\ApiComponentsBundle\ChangeHistory\Action;
 
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRestore;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
-use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
@@ -33,7 +33,7 @@ final readonly class ChangeHistoryAction
 
     public function __construct(
         private ChangeHistoryReader $reader,
-        private ChangeHistoryUndo $undo,
+        private ChangeHistoryRestore $restore,
         private PublishableStatusChecker $publishableStatusChecker,
         private TokenStorageInterface $tokenStorage,
         private UrlGeneratorInterface $urlGenerator,
@@ -53,7 +53,8 @@ final readonly class ChangeHistoryAction
             throw new BadRequestHttpException(\sprintf('kind must be one of %s.', implode(', ', ChangeHistoryReader::KINDS)));
         }
         $isReadByTool = ToolRequest::isReadByTool($request);
-        $result = $this->reader->list(self::filter($query->get('resource')), $isReadByTool ? null : self::filter($query->get('user')), $kind, (int) $page, $isReadByTool, $isReadByTool && 'true' === self::filter($query->get('mine')));
+        [$after, $before] = self::dates($query->all()['createdAt'] ?? null);
+        $result = $this->reader->list(self::filter($query->get('resource')), $isReadByTool ? null : self::filter($query->get('user')), $kind, (int) $page, $isReadByTool, $isReadByTool && 'true' === self::filter($query->get('mine')), self::filter($query->all()['q'] ?? null), $after, $before);
 
         return self::private(new JsonResponse([
             '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::LIST),
@@ -72,21 +73,62 @@ final readonly class ChangeHistoryAction
         return self::private(new JsonResponse($this->reader->find($id, false, ToolRequest::isReadByTool($request)) ?? throw new NotFoundHttpException('There is no such change.')));
     }
 
-    public function undo(Request $request, string $id): Response
+    public function preview(Request $request, string $id): Response
+    {
+        $this->assertGranted();
+
+        return $this->restore->preview($id);
+    }
+
+    public function restore(Request $request, string $id): Response
     {
         $this->assertGranted();
         if (!\in_array($request->getContentTypeFormat(), self::JSON_TYPES, true)) {
-            throw new UnsupportedMediaTypeHttpException('Send the undo as JSON.');
+            throw new UnsupportedMediaTypeHttpException('Send the restore as JSON.');
         }
 
-        return self::private($this->undo->undo($id));
+        return $this->restore->restore($id);
     }
 
     private function assertGranted(): void
     {
         if (null === $this->tokenStorage->getToken() || !$this->publishableStatusChecker->isGranted(Page::class)) {
-            throw new AccessDeniedException('Only an admin who can publish can read and undo the change history.');
+            throw new AccessDeniedException('Only an admin who can publish can read and restore the change history.');
         }
+    }
+
+    /**
+     * @return array{?\DateTimeImmutable, ?\DateTimeImmutable}
+     */
+    private static function dates(mixed $value): array
+    {
+        if (null === $value || '' === $value) {
+            return [null, null];
+        }
+        if (!\is_array($value) || [] !== array_diff(array_keys($value), ['after', 'before'])) {
+            throw new BadRequestHttpException('createdAt takes only after and before.');
+        }
+
+        return [self::date($value, 'after'), self::date($value, 'before')];
+    }
+
+    /**
+     * @param array<array-key, mixed> $dates
+     */
+    private static function date(array $dates, string $bound): ?\DateTimeImmutable
+    {
+        $value = self::filter($dates[$bound] ?? null);
+        if (null === $value) {
+            return null;
+        }
+        $format = str_contains($value, '.') ? 'Y-m-d\\TH:i:s.uP' : 'Y-m-d\\TH:i:sP';
+        $date = 1 === preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})\z/', $value) ? \DateTimeImmutable::createFromFormat('!' . $format, $value) : false;
+        $errors = \DateTimeImmutable::getLastErrors();
+        if (false === $date || (false !== $errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            throw new BadRequestHttpException(\sprintf('createdAt[%s] must be an RFC 3339 date and time.', $bound));
+        }
+
+        return $date;
     }
 
     private static function filter(mixed $value): ?string

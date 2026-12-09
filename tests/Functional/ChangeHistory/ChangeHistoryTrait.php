@@ -63,8 +63,13 @@ trait ChangeHistoryTrait
         return self::historyEntries($client, ['resource' => $iri]);
     }
 
-    protected static function undo(Client $client, string $id): ResponseInterface
+    protected static function restore(Client $client, string $id): ResponseInterface
     {
-        return $client->request('POST', '/_/change_history_entries/' . $id . '/undo', ['json' => []]);
+        return $client->request('POST', '/_/change_history_entries/' . $id . '/restore', ['json' => []]);
+    }
+
+    protected static function previewRestore(Client $client, string $id): ResponseInterface
+    {
+        return $client->request('GET', '/_/change_history_entries/' . $id . '/restore');
     }
 }

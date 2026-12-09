@@ -467,7 +467,7 @@ class Configuration implements ConfigurationInterface
         $rootNode
             ->children()
                 ->arrayNode('change_history')
-                    ->info('A site-wide history of content changes, readable and undoable by whoever may publish. Needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.')
+                    ->info('A site-wide history of content changes, readable and restorable by whoever may publish. Needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.')
                     ->canBeEnabled()
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))

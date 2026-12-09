@@ -20,7 +20,7 @@ use Silverback\ApiComponentsBundle\ChangeHistory\Action\ChangeHistoryAction;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryPurger;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
-use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRestore;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryWriter;
 use Silverback\ApiComponentsBundle\ChangeHistory\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
@@ -83,10 +83,11 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'sub_request_kernel', SubRequestKernel::class)
         ->args([service($id . 'access_controlled_kernel'), service('debug.stopwatch')->nullOnInvalid()]);
 
-    $services->set($id . 'undo', ChangeHistoryUndo::class)
+    $services->set($id . 'restore', ChangeHistoryRestore::class)
         ->args([
             service($id . 'reader'),
             service($id . 'snapshots'),
+            service($id . 'field_access'),
             service($id . 'recorder'),
             service('doctrine'),
             service(IriConverterInterface::class),
@@ -103,7 +104,7 @@ return static function (ContainerConfigurator $configurator) {
     $services->set(ChangeHistoryAction::class)
         ->args([
             service($id . 'reader'),
-            service($id . 'undo'),
+            service($id . 'restore'),
             service(PublishableStatusChecker::class),
             service('security.token_storage'),
             service('router'),

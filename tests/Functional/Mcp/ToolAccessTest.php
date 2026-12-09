@@ -26,7 +26,7 @@ class ToolAccessTest extends FunctionalTestCase
     use PublishableTrait;
     use SiteTrait;
 
-    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_changes', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'set_route_live_at', 'undo_change', 'update_component'];
+    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_changes', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'restore_version', 'set_route_live_at', 'update_component'];
 
     public function test_a_cms_admin_is_offered_exactly_the_content_tools(): void
     {

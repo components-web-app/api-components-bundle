@@ -28,8 +28,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final readonly class ChangeHistoryReader
 {
     public const int PER_PAGE = 30;
-    public const array UNDOABLE = [ChangeHistoryRecorder::UPDATE, ChangeHistoryRecorder::PUBLISH, ChangeHistoryRecorder::SCHEDULE, ChangeHistoryRecorder::MOVE, ChangeHistoryRecorder::REORDER];
-    public const array KINDS = [ChangeHistoryRecorder::CREATE, ...self::UNDOABLE, ChangeHistoryRecorder::DELETE];
+    public const array RESTORABLE = [ChangeHistoryRecorder::CREATE, ChangeHistoryRecorder::UPDATE, ChangeHistoryRecorder::PUBLISH, ChangeHistoryRecorder::SCHEDULE, ChangeHistoryRecorder::MOVE, ChangeHistoryRecorder::REORDER, ChangeHistoryRecorder::RESTORE];
+    public const array KINDS = [...self::RESTORABLE, ChangeHistoryRecorder::DELETE];
 
     /**
      * @param class-string<AbstractUser> $userClass
@@ -49,7 +49,7 @@ final readonly class ChangeHistoryReader
     /**
      * @return array{totalItems: int, entries: list<array<string, mixed>>}
      */
-    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, bool $isReadByTool = false, bool $isMine = false): array
+    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, bool $isReadByTool = false, bool $isMine = false, ?string $q = null, ?\DateTimeImmutable $after = null, ?\DateTimeImmutable $before = null): array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder()->from($table);
@@ -69,6 +69,18 @@ final readonly class ChangeHistoryReader
                 return ['totalItems' => 0, 'entries' => []];
             }
             $query->andWhere($columns['user'] . ' = :user')->setParameter('user', $userId);
+        }
+        if (null !== $q) {
+            $pattern = '%' . strtr($q, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $query->andWhere($query->expr()->or(...array_map(static fn (string $column): string => \sprintf("LOWER(%s) LIKE LOWER(:q) ESCAPE '!'", $column), [$columns['label'], $columns['username'], $columns['agentName']])))
+                ->setParameter('q', $pattern);
+        }
+        $zone = new \DateTimeZone(date_default_timezone_get());
+        if (null !== $after) {
+            $query->andWhere($columns['createdAt'] . ' >= :after')->setParameter('after', $after->setTimezone($zone), Types::DATETIME_IMMUTABLE);
+        }
+        if (null !== $before) {
+            $query->andWhere($columns['createdAt'] . ' <= :before')->setParameter('before', $before->setTimezone($zone), Types::DATETIME_IMMUTABLE);
         }
         $total = (int) (clone $query)->select('COUNT(*)')->executeQuery()->fetchOne();
         $rows = $query->select('*')
@@ -94,6 +106,32 @@ final readonly class ChangeHistoryReader
         }
 
         return $this->entry($row, $columns, $connection, $unfiltered, $isReadByTool);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function latest(string $iri): ?array
+    {
+        [$connection, $table, $columns] = $this->writer->table();
+        $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
+
+        return false === $row ? null : $this->entry($row, $columns, $connection, false, false);
+    }
+
+    /**
+     * @return list<array{sequence: int, before: array<string, mixed>, after: array<string, mixed>}>
+     */
+    public function versions(string $iri): array
+    {
+        [$connection, $table, $columns] = $this->writer->table();
+        $rows = $connection->createQueryBuilder()->select($columns['sequence'], $columns['before'], $columns['after'])->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'ASC')->executeQuery()->fetchAllAssociative();
+
+        return array_map(static fn (array $row): array => [
+            'sequence' => (int) $row[$columns['sequence']],
+            'before' => (array) ($connection->convertToPHPValue($row[$columns['before']], Types::JSON) ?? []),
+            'after' => (array) ($connection->convertToPHPValue($row[$columns['after']], Types::JSON) ?? []),
+        ], $rows);
     }
 
     /**
@@ -154,10 +192,11 @@ final readonly class ChangeHistoryReader
             'modifiedAt' => $connection->convertToPHPValue($row[$columns['modifiedAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
             'before' => self::object($before),
             'after' => self::object($after),
-            'canUndo' => \in_array($kind, self::UNDOABLE, true) && !Snapshots::hasOmitted($before) && [] === $withheld,
+            'restoredFrom' => $connection->convertToPHPValue($row[$columns['restoredFrom']], Types::JSON),
+            'canRestore' => \in_array($kind, self::RESTORABLE, true),
         ];
 
-        return $unfiltered ? $entry + ['withheld' => $withheld] : $entry;
+        return $unfiltered ? $entry + ['withheld' => $withheld, 'sequence' => (int) $row[$columns['sequence']]] : $entry;
     }
 
     /**

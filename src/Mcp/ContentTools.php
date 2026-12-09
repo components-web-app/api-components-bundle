@@ -29,8 +29,8 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\UndoChange;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,7 +50,7 @@ final readonly class ContentTools
         MoveComponent::TOOL,
         ReorderComponentGroup::TOOL,
         ListChanges::TOOL,
-        UndoChange::TOOL,
+        RestoreVersion::TOOL,
     ];
 
     private const string NOW = 'now';
@@ -116,7 +116,7 @@ final readonly class ContentTools
             $tool instanceof MoveComponent => $this->moveComponent($tool),
             $tool instanceof ReorderComponentGroup => $this->reorderComponentGroup($tool),
             $tool instanceof ListChanges => $this->listChanges($tool),
-            $tool instanceof UndoChange => $this->undoChange($tool),
+            $tool instanceof RestoreVersion => $this->restoreVersion($tool),
             default => throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class)),
         };
     }
@@ -245,14 +245,14 @@ final readonly class ContentTools
         return $this->contentApi->get(self::CHANGES, array_filter(['resource' => $tool->resource, 'mine' => $tool->mine ? 'true' : null, 'kind' => $tool->kind, 'page' => $tool->page], static fn (string|int|null $value): bool => null !== $value));
     }
 
-    private function undoChange(UndoChange $tool): ToolResponse
+    private function restoreVersion(RestoreVersion $tool): ToolResponse
     {
         $this->assertChangeHistoryEnabled();
         if (!Uuid::isValid($tool->id)) {
             throw new ToolRefusedException('There is no such change.', Response::HTTP_NOT_FOUND);
         }
 
-        return $this->contentApi->post(self::CHANGES . '/' . $tool->id . '/undo', []);
+        return $this->contentApi->post(self::CHANGES . '/' . $tool->id . '/restore', []);
     }
 
     private function assertChangeHistoryEnabled(): void

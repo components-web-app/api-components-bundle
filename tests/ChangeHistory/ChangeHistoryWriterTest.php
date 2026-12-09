@@ -71,7 +71,8 @@ final class ChangeHistoryWriterTest extends TestCase
         yield 'the same person with an assistant' => [['agentId' => 'connection-1', 'agentName' => 'Claude'], '+1 minute', ChangeHistoryRecorder::UPDATE, true];
         yield 'more than fifteen minutes later' => [[], '+15 minutes +1 second', ChangeHistoryRecorder::UPDATE, true];
         yield 'a publish' => [[], '+1 minute', ChangeHistoryRecorder::PUBLISH, true];
-        yield 'an undo' => [[], '+1 minute', ChangeHistoryRecorder::UPDATE, false];
+        yield 'a change recorded separately' => [[], '+1 minute', ChangeHistoryRecorder::UPDATE, false];
+        yield 'a restore' => [[], '+1 minute', ChangeHistoryRecorder::RESTORE, true];
     }
 
     /**
@@ -95,6 +96,14 @@ final class ChangeHistoryWriterTest extends TestCase
         $this->writer()->write([self::change('/b', ChangeHistoryRecorder::UPDATE, ['x' => 2], ['x' => 3])], self::ADMIN, true);
 
         self::assertSame(['publish', 'update', 'update'], array_column($this->rows(), 'kind'));
+    }
+
+    public function test_an_update_after_a_restore_starts_a_new_entry(): void
+    {
+        $this->writer()->write([['restoredFrom' => ['id' => 'x', 'createdAt' => 'y']] + self::change('/a', ChangeHistoryRecorder::RESTORE, ['x' => 1], ['x' => 2])], self::ADMIN, true);
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 2], ['x' => 3])], self::ADMIN, true);
+
+        self::assertSame([['restore', '{"id":"x","createdAt":"y"}'], ['update', null]], array_map(static fn (array $row): array => [$row['kind'], null === $row['restored_from'] ? null : json_encode(json_decode((string) $row['restored_from'], true))], $this->rows()));
     }
 
     public function test_the_same_signed_in_user_is_matched_by_id_whatever_their_username(): void
@@ -131,7 +140,7 @@ final class ChangeHistoryWriterTest extends TestCase
 
         self::assertInstanceOf(Connection::class, $connection);
         self::assertSame('_acb_change_history_entry', $table);
-        self::assertSame(['resourceIri' => 'resource_iri', 'resourceClass' => 'resource_class', 'kind' => 'kind', 'label' => 'label', 'username' => 'username', 'agentId' => 'agent_id', 'agentName' => 'agent_name', 'before' => 'before_data', 'after' => 'after_data', 'changeCount' => 'change_count', 'sequence' => 'sequence', 'createdAt' => 'created_at', 'modifiedAt' => 'modified_at', 'id' => 'id', 'user' => 'user_id'], $columns);
+        self::assertSame(['resourceIri' => 'resource_iri', 'resourceClass' => 'resource_class', 'kind' => 'kind', 'label' => 'label', 'username' => 'username', 'agentId' => 'agent_id', 'agentName' => 'agent_name', 'before' => 'before_data', 'after' => 'after_data', 'restoredFrom' => 'restored_from', 'changeCount' => 'change_count', 'sequence' => 'sequence', 'createdAt' => 'created_at', 'modifiedAt' => 'modified_at', 'id' => 'id', 'user' => 'user_id'], $columns);
         self::assertSame(User::class, $this->entityManager->getClassMetadata(ChangeHistoryEntry::class)->getAssociationTargetClass('user'));
         self::assertContains(['resource_class'], array_map(static fn (Index $index): array => $index->getColumns(), $connection->createSchemaManager()->listTableIndexes($table)));
     }

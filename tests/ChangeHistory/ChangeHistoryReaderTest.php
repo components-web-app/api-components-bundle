@@ -36,7 +36,7 @@ final class ChangeHistoryReaderTest extends TestCase
         $this->setUpChangeHistoryDatabase();
     }
 
-    public function test_an_entry_names_its_resource_user_and_assistant_and_says_whether_it_can_be_undone(): void
+    public function test_an_entry_names_its_resource_user_and_assistant_and_says_whether_it_can_be_restored(): void
     {
         $user = $this->user();
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['x' => 1], ['x' => 2])], ['userId' => (string) $user->getId(), 'username' => 'editor', 'agentId' => 'connection', 'agentName' => 'Claude'], false);
@@ -57,7 +57,8 @@ final class ChangeHistoryReaderTest extends TestCase
             'modifiedAt' => '2026-12-01T12:00:00+00:00',
             'before' => ['x' => 1],
             'after' => ['x' => 2],
-            'canUndo' => true,
+            'restoredFrom' => null,
+            'canRestore' => true,
         ], $entry);
         self::assertSame($entry, $this->reader()->find($entry['id']));
         self::assertNull($this->reader()->find('00000000-0000-4000-8000-000000000000'));
@@ -72,16 +73,51 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame(['DummyHtmlContent', 'DummyHtmlContent'], array_column($this->reader()->list(null, null, null, 1)['entries'], 'resourceType'));
     }
 
-    public function test_only_kinds_that_can_be_undone_and_kept_whole_can_be_undone(): void
+    public function test_every_version_but_a_delete_can_be_restored(): void
     {
         foreach (ChangeHistoryReader::KINDS as $kind) {
             $this->writer()->write([self::change('/' . $kind, $kind, DummyHtmlContent::class, [], [])], self::CONSOLE, false);
         }
         $this->writer()->write([self::change('/large', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['html' => [Snapshots::OMITTED => ['bytes' => 1, 'sha256' => 'x']]], [])], self::CONSOLE, false);
 
-        $canUndo = array_column($this->reader()->list(null, null, null, 1)['entries'], 'canUndo', 'resource');
+        $canRestore = array_column($this->reader()->list(null, null, null, 1)['entries'], 'canRestore', 'resource');
 
-        self::assertSame(['/large' => false, '/delete' => false, '/reorder' => true, '/move' => true, '/schedule' => true, '/publish' => true, '/update' => true, '/create' => false], $canUndo);
+        self::assertSame(['/large' => true, '/delete' => false, '/restore' => true, '/reorder' => true, '/move' => true, '/schedule' => true, '/publish' => true, '/update' => true, '/create' => true], $canRestore);
+    }
+
+    public function test_a_restore_names_the_version_it_restored(): void
+    {
+        $version = ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b', 'createdAt' => '2026-12-01T11:00:00+00:00'];
+        $this->writer()->write([['restoredFrom' => $version] + self::change('/a', ChangeHistoryRecorder::RESTORE, DummyHtmlContent::class, ['x' => 2], ['x' => 1])], self::CONSOLE, false);
+
+        [$entry] = $this->reader()->list(null, null, ChangeHistoryRecorder::RESTORE, 1)['entries'];
+
+        self::assertSame(['restore', $version, true], [$entry['kind'], $entry['restoredFrom'], $entry['canRestore']]);
+    }
+
+    public function test_the_list_is_searched_by_label_user_and_assistant_and_limited_by_date_alongside_the_other_filters(): void
+    {
+        $write = function (string $iri, string $label, array $author, string $kind = ChangeHistoryRecorder::UPDATE): void {
+            $this->writer()->write([['label' => $label] + self::change($iri, $kind)], $author + self::CONSOLE, false);
+            $this->clock->modify('+1 hour');
+        };
+        $write('/home', 'Home Page', ['username' => 'editor']);
+        $write('/about', 'About', ['username' => 'Writer@Example.com']);
+        $write('/contact', 'Contact', ['agentId' => 'connection', 'agentName' => 'Claude Desktop'], ChangeHistoryRecorder::PUBLISH);
+        $write('/sale', '100% off_now', []);
+        $search = fn (?string $q, ?string $after = null, ?string $before = null, ?string $resource = null, ?string $kind = null): array => array_column($this->reader()->list($resource, null, $kind, 1, q: $q, after: null === $after ? null : new \DateTimeImmutable($after), before: null === $before ? null : new \DateTimeImmutable($before))['entries'], 'resource');
+
+        self::assertSame(['/home'], $search('HOME'));
+        self::assertSame(['/about'], $search('writer@example'));
+        self::assertSame(['/contact'], $search('claude'));
+        self::assertSame(['/sale'], $search('%'));
+        self::assertSame(['/sale'], $search('_'));
+        self::assertSame([], $search('claude', resource: '/home'));
+        self::assertSame(['/home'], $search('page', resource: '/home'));
+        self::assertSame(['/contact'], $search('o', kind: ChangeHistoryRecorder::PUBLISH));
+        self::assertSame(['/contact', '/about'], $search(null, '2026-12-01T13:00:00+00:00', '2026-12-01T14:00:00+00:00'));
+        self::assertSame(['/about'], $search('c', '2026-12-01T14:00:00+01:00', '2026-12-01T13:00:00Z'));
+        self::assertSame(3, $this->reader()->list(null, null, null, 1, q: 'o', after: new \DateTimeImmutable('2026-12-01T13:00:00Z'))['totalItems']);
     }
 
     public function test_the_list_is_filtered_by_resource_kind_and_user_and_paged_newest_first(): void
@@ -102,7 +138,7 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame(['totalItems' => 0, 'entries' => []], $this->reader()->list(null, '/not-a-user', null, 1));
     }
 
-    public function test_a_field_whose_own_security_denies_the_reader_is_withheld_and_its_change_cannot_be_undone(): void
+    public function test_a_field_whose_own_security_denies_the_reader_is_withheld_and_never_blocks_a_restore(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::PUBLISH, DummyHtmlContent::class, ['html' => null, 'uiComponent' => null], ['html' => '<p>New</p>', 'uiComponent' => 'Wide'])], self::CONSOLE, false);
         $secured = ['html' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_WRITER')"]];
@@ -111,10 +147,10 @@ final class ChangeHistoryReaderTest extends TestCase
         [$entry] = $withheld->list(null, null, null, 1)['entries'];
         $granted = $this->reader($this->fieldAccess($secured, ['ROLE_READER', 'ROLE_WRITER']))->find($entry['id']);
 
-        self::assertSame([['uiComponent' => null], ['uiComponent' => 'Wide'], false], [$entry['before'], $entry['after'], $entry['canUndo']]);
+        self::assertSame([['uiComponent' => null], ['uiComponent' => 'Wide'], true], [$entry['before'], $entry['after'], $entry['canRestore']]);
         self::assertSame($entry, $withheld->find($entry['id']));
         self::assertSame([['html' => null, 'uiComponent' => null], ['html' => '<p>New</p>', 'uiComponent' => 'Wide'], ['html']], [($unfiltered = $withheld->find($entry['id'], true))['before'], $unfiltered['after'], $unfiltered['withheld']]);
-        self::assertSame([['html' => null, 'uiComponent' => null], true, []], [$granted['before'], $granted['canUndo'], $this->reader($this->fieldAccess($secured, ['ROLE_READER', 'ROLE_WRITER']))->find($entry['id'], true)['withheld']]);
+        self::assertSame([['html' => null, 'uiComponent' => null], true, []], [$granted['before'], $granted['canRestore'], $this->reader($this->fieldAccess($secured, ['ROLE_READER', 'ROLE_WRITER']))->find($entry['id'], true)['withheld']]);
         self::assertArrayNotHasKey('withheld', $granted);
     }
 

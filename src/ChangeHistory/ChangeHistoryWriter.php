@@ -60,6 +60,7 @@ final readonly class ChangeHistoryWriter
                     $columns['agentName'] => null === $author['agentName'] ? null : mb_substr($author['agentName'], 0, 100),
                     $columns['before'] => $change['before'],
                     $columns['after'] => $change['after'],
+                    $columns['restoredFrom'] => $change['restoredFrom'] ?? null,
                     $columns['changeCount'] => 1,
                     $columns['sequence'] => self::sequence($now),
                     $columns['createdAt'] => $now,
@@ -67,6 +68,7 @@ final readonly class ChangeHistoryWriter
                 ], [
                     $columns['before'] => Types::JSON,
                     $columns['after'] => Types::JSON,
+                    $columns['restoredFrom'] => Types::JSON,
                     $columns['createdAt'] => Types::DATETIME_IMMUTABLE,
                     $columns['modifiedAt'] => Types::DATETIME_IMMUTABLE,
                 ]);

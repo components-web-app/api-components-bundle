@@ -24,8 +24,8 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
     mcp: [
         self::TOOL => new McpTool(
             name: self::TOOL,
-            title: 'Undo a change',
-            description: 'Undo one change from the change history. A change to a component with drafts is undone in a new draft, which is never published. Anything else is undone at once, which needs the permission to make live changes when visitors can see it. Refused when the content has changed since, with the current state.',
+            title: 'Restore a version',
+            description: 'Put a resource back to its version after one change in the change history, overwriting later edits. A component with drafts is restored into its draft, which is never published. Anything else is restored at once, which needs the permission to make live changes when visitors can see it. A restore is recorded as a new change, so restoring the change before it takes the restore back. Refused when the resource, or the group a move goes back to, no longer exists.',
             structuredContent: false,
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'openWorldHint' => false],
             security: ToolGate::SECURITY,
@@ -33,10 +33,10 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
         ),
     ],
 )]
-final class UndoChange
+final class RestoreVersion
 {
-    public const string TOOL = 'undo_change';
+    public const string TOOL = 'restore_version';
 
-    #[ApiProperty(description: 'The id of the change, from list_changes.', required: true)]
+    #[ApiProperty(description: 'The id of the change whose version to restore, from list_changes.', required: true)]
     public string $id = '';
 }

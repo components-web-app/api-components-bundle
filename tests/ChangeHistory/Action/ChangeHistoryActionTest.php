@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ChangeHistory\Action\ChangeHistoryAction;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
-use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRestore;
 use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
@@ -66,6 +66,19 @@ final class ChangeHistoryActionTest extends TestCase
         self::assertSame(2, json_decode((string) $this->action()->list(Request::create('/_/change_history_entries'))->getContent(), true)['totalItems']);
     }
 
+    public function test_the_list_is_searched_and_limited_by_date(): void
+    {
+        $this->writer()->write([['label' => 'Home'] + self::change('/a', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
+        $this->clock->modify('+1 hour');
+        $this->writer()->write([['label' => 'About'] + self::change('/b', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
+        $resources = fn (array $query): array => array_column(json_decode((string) $this->action()->list(Request::create('/_/change_history_entries', 'GET', $query))->getContent(), true)['entries'], 'resource');
+
+        self::assertSame(['/a'], $resources(['q' => 'HOME']));
+        self::assertSame(['/b', '/a'], $resources(['q' => '']));
+        self::assertSame(['/b'], $resources(['createdAt' => ['after' => '2026-12-01T12:30:00.5+00:00']]));
+        self::assertSame(['/a'], $resources(['createdAt' => ['before' => '2026-12-01T12:30:00Z'], 'q' => 'o']));
+    }
+
     public function test_a_tool_reads_who_made_a_change_only_as_whether_it_was_the_caller(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['username' => 'someone@example.com'] + self::CONSOLE, false);
@@ -113,7 +126,13 @@ final class ChangeHistoryActionTest extends TestCase
         yield 'page zero' => [['page' => '0'], 'page must be a positive integer.'];
         yield 'a page that is not a number' => [['page' => 'one'], 'page must be a positive integer.'];
         yield 'a page past the last one allowed' => [['page' => '1000000'], 'page must be a positive integer.'];
-        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, reorder, delete.'];
+        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, reorder, restore, delete.'];
+        yield 'a search that is not text' => [['q' => ['a']], 'A filter must be a single value.'];
+        yield 'a date that is not RFC 3339' => [['createdAt' => ['after' => '2026-12-01']], 'createdAt[after] must be an RFC 3339 date and time.'];
+        yield 'a date with no time zone' => [['createdAt' => ['before' => '2026-12-01T12:00:00']], 'createdAt[before] must be an RFC 3339 date and time.'];
+        yield 'an impossible date' => [['createdAt' => ['before' => '2026-02-30T12:00:00Z']], 'createdAt[before] must be an RFC 3339 date and time.'];
+        yield 'an unknown date bound' => [['createdAt' => ['since' => '2026-12-01T12:00:00Z']], 'createdAt takes only after and before.'];
+        yield 'a date filter that is not a pair' => [['createdAt' => '2026-12-01T12:00:00Z'], 'createdAt takes only after and before.'];
     }
 
     /**
@@ -140,32 +159,37 @@ final class ChangeHistoryActionTest extends TestCase
         $this->action()->read(Request::create('/'), '00000000-0000-4000-8000-000000000000');
     }
 
-    public function test_an_undo_must_be_sent_as_json(): void
+    public function test_a_restore_must_be_sent_as_json_and_its_preview_is_a_get(): void
     {
-        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::CREATE)], self::CONSOLE, false);
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::DELETE)], self::CONSOLE, false);
         $id = json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'][0]['id'];
 
-        foreach (['application/json', 'application/ld+json'] as $contentType) {
+        foreach ([
+            fn () => $this->action()->restore(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: '{}'), $id),
+            fn () => $this->action()->restore(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'application/ld+json'], content: '{}'), $id),
+            fn () => $this->action()->preview(Request::create('/'), $id),
+        ] as $call) {
             try {
-                $this->action()->undo(Request::create('/', 'POST', server: ['CONTENT_TYPE' => $contentType], content: '{}'), $id);
-                self::fail('The create was undone.');
-            } catch (UnprocessableEntityHttpException) {
+                $call();
+                self::fail('A delete was restored.');
+            } catch (UnprocessableEntityHttpException $exception) {
+                self::assertSame('A delete has no version to restore.', $exception->getMessage());
             }
         }
         $this->expectException(UnsupportedMediaTypeHttpException::class);
-        $this->action()->undo(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'text/plain'], content: 'x'), $id);
+        $this->action()->restore(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'text/plain'], content: 'x'), $id);
     }
 
-    public function test_only_a_signed_in_caller_who_can_publish_reads_or_undoes_the_history(): void
+    public function test_only_a_signed_in_caller_who_can_publish_reads_or_restores_the_history(): void
     {
         foreach ([[$this->action(false), true], [$this->action(), false]] as [$action, $signedIn]) {
             $this->tokenStorage->setToken($signedIn ? $this->tokenStorage->getToken() : null);
-            foreach ([static fn () => $action->list(Request::create('/')), static fn () => $action->read(Request::create('/'), 'x'), static fn () => $action->undo(Request::create('/', 'POST'), 'x')] as $call) {
+            foreach ([static fn () => $action->list(Request::create('/')), static fn () => $action->read(Request::create('/'), 'x'), static fn () => $action->preview(Request::create('/'), 'x'), static fn () => $action->restore(Request::create('/', 'POST'), 'x')] as $call) {
                 try {
                     $call();
                     self::fail('The history was answered.');
                 } catch (AccessDeniedException $exception) {
-                    self::assertSame('Only an admin who can publish can read and undo the change history.', $exception->getMessage());
+                    self::assertSame('Only an admin who can publish can read and restore the change history.', $exception->getMessage());
                 }
             }
         }
@@ -179,9 +203,10 @@ final class ChangeHistoryActionTest extends TestCase
         $authorizationChecker->method('isGranted')->willReturn($isGranted);
         $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker(), $this->tokenStorage);
         $snapshots = $this->snapshots();
-        $undo = new ChangeHistoryUndo(
+        $restore = new ChangeHistoryRestore(
             $reader,
             $snapshots,
+            $this->fieldAccess(),
             new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions()),
             $this->registry,
             $this->iriConverter(),
@@ -191,7 +216,7 @@ final class ChangeHistoryActionTest extends TestCase
             $this->tokenStorage,
         );
 
-        return new ChangeHistoryAction($reader, $undo, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator);
+        return new ChangeHistoryAction($reader, $restore, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator);
     }
 
     /**

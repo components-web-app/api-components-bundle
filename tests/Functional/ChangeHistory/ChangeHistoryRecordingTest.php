@@ -87,9 +87,9 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         self::assertSame([self::iriOf($published), ['reference' => 'is_published'], ['reference' => 'draft']], [$byKind['publish'][0]['resource'], $byKind['publish'][0]['before'], $byKind['publish'][0]['after']]);
         self::assertSame([$group, ['componentPositions' => [$position, self::iriOf($second)]], ['componentPositions' => [self::iriOf($second), $position]]], [$byKind['reorder'][0]['resource'], $byKind['reorder'][0]['before'], $byKind['reorder'][0]['after']]);
         self::assertSame([$position, ['componentGroup' => $group], ['componentGroup' => self::iriOf($other['group'])]], [$byKind['move'][0]['resource'], $byKind['move'][0]['before'], $byKind['move'][0]['after']]);
-        self::assertSame([$page, 'New page', null, false], [$byKind['create'][0]['resource'], $byKind['create'][0]['label'], $byKind['create'][0]['before'], $byKind['create'][0]['canUndo']]);
+        self::assertSame([$page, 'New page', null, true], [$byKind['create'][0]['resource'], $byKind['create'][0]['label'], $byKind['create'][0]['before'], $byKind['create'][0]['canRestore']]);
         self::assertSame('/new-page', self::findByIri($page)->getRoute()->getPath());
-        self::assertSame([self::iriOf($other['component']), null, null, false], [$byKind['delete'][0]['resource'], $byKind['delete'][0]['before'], $byKind['delete'][0]['after'], $byKind['delete'][0]['canUndo']]);
+        self::assertSame([self::iriOf($other['component']), null, null, false], [$byKind['delete'][0]['resource'], $byKind['delete'][0]['before'], $byKind['delete'][0]['after'], $byKind['delete'][0]['canRestore']]);
         foreach ($entries as $entry) {
             self::assertSame([['@id' => self::iriOf($user), 'username' => $user->getUsername()], null], [$entry['user'], $entry['agent']]);
         }
@@ -118,7 +118,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
             [$route, 'update', ['liveAt' => $future], ['liveAt' => null], true],
             [$route, 'schedule', ['liveAt' => $past], ['liveAt' => $future], true],
             [$route, 'publish', ['liveAt' => null], ['liveAt' => $past], true],
-        ], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['before'], $entry['after'], $entry['canUndo']], self::historyEntries($client)));
+        ], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['before'], $entry['after'], $entry['canRestore']], self::historyEntries($client)));
     }
 
     public function test_only_the_deletes_asked_for_are_recorded(): void

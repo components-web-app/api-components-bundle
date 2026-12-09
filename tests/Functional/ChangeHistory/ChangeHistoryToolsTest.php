@@ -86,40 +86,41 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertSame('other@example.com', self::withoutAssistant($client, static fn (): array => self::entriesFor($client, $components['hidden']))[2]['user']['username']);
     }
 
-    public function test_an_assistant_without_the_live_permission_cannot_undo_a_live_change_and_can_undo_a_hidden_one(): void
+    public function test_an_assistant_without_the_live_permission_cannot_restore_a_live_version_and_can_restore_a_hidden_one(): void
     {
         $client = self::createToolsClient();
         $components = self::buildPages();
+        $live = self::versionBefore($components['live']);
+        $hidden = self::versionBefore($components['hidden']);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $components['live'], ['html' => '<p>Live edit</p>']);
         self::requestJsonLd($client, 'PATCH', $components['hidden'], ['html' => '<p>Hidden edit</p>']);
-        $live = self::entriesFor($client, $components['live'])[0]['id'];
-        $hidden = self::entriesFor($client, $components['hidden'])[0]['id'];
         self::connectAssistant($client);
 
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $live]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $live]);
         self::assertSame('<p>Live edit</p>', self::findByIri($components['live'])->html);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $hidden]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $hidden]);
         self::assertNull(self::findByIri($components['hidden'])->html);
-        self::assertToolRefuses('The content has changed since this change', $client, 'undo_change', ['id' => $hidden]);
-        self::assertToolRefuses('There is no such change.', $client, 'undo_change', ['id' => 'not-an-id']);
+        $entry = self::withoutAssistant($client, static fn (): array => self::entriesFor($client, $components['hidden'])[0]);
+        self::assertSame(['restore', $hidden], [$entry['kind'], $entry['restoredFrom']['id']]);
+        self::assertToolRefuses('There is no such change.', $client, 'restore_version', ['id' => 'not-an-id']);
     }
 
-    public function test_a_write_between_the_comparison_and_an_assistants_undo_is_refused_as_a_change_since(): void
+    public function test_a_write_that_loses_a_race_with_an_assistants_restore_is_refused_with_the_current_state(): void
     {
         $client = self::createToolsClient();
         $components = self::buildPages();
+        $id = self::versionBefore($components['hidden']);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $components['hidden'], ['html' => '<p>Hidden edit</p>']);
-        $id = self::entriesFor($client, $components['hidden'])[0]['id'];
         self::connectAssistant($client);
         self::setVersionBeforeTheNextWrite(self::findByIri($components['hidden']), 99);
 
-        self::assertToolRefuses('The content has changed since this change', $client, 'undo_change', ['id' => $id]);
+        self::assertToolRefuses('The content changed while this version was being restored', $client, 'restore_version', ['id' => $id]);
         self::assertSame('<p>Hidden edit</p>', self::findByIri($components['hidden'])->html);
     }
 
-    public function test_an_assistant_without_live_changes_undoes_a_component_field_called_route_in_a_hidden_page(): void
+    public function test_an_assistant_without_live_changes_restores_a_component_field_called_route_in_a_hidden_page(): void
     {
         $client = self::createToolsClient();
         self::buildSite(static function (CwaFixtureBuilder $cwa): void {
@@ -132,12 +133,12 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         $link = self::iriOf(self::getEntityManager()->getRepository(DummyNavigationLink::class)->findAll()[0]);
         $liveRoute = self::iriOf(self::getEntityManager()->getRepository(Route::class)->findOneBy(['path' => '/live']));
         self::clearHistory();
+        $id = self::versionBefore($link);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $link, ['route' => null]);
-        $id = self::entriesFor($client, $link)[0]['id'];
         self::connectAssistant($client);
 
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $id]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $id]);
 
         self::assertSame($liveRoute, self::iriOf(self::findByIri($link)->route));
     }
@@ -160,50 +161,52 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertToolRefuses('These arguments are not accepted: user.', $client, 'list_changes', ['user' => self::iriOf($other)]);
     }
 
-    public function test_an_assistant_undoes_a_live_change_only_with_the_permission_to_make_live_changes(): void
+    public function test_an_assistant_restores_a_live_version_only_with_the_permission_to_make_live_changes(): void
     {
         $client = self::createToolsClient();
         $components = self::buildPages();
+        $live = self::versionBefore($components['live']);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $components['live'], ['html' => '<p>Live edit</p>']);
-        $live = self::entriesFor($client, $components['live'])[0]['id'];
 
         self::connectAssistant($client);
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $live]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $live]);
         self::assertSame('<p>Live edit</p>', self::findByIri($components['live'])->html);
         self::connectAssistant($client, true);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $live]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $live]);
         self::assertNull(self::findByIri($components['live'])->html);
     }
 
-    public function test_undoing_a_page_made_live_is_refused_to_an_assistant_without_live_changes_and_done_by_one_with_them_or_an_admin(): void
+    public function test_restoring_a_page_from_before_it_was_made_live_is_refused_to_an_assistant_without_live_changes_and_done_by_one_with_them_or_an_admin(): void
     {
         $client = self::createToolsClient();
         self::buildPages();
         $route = self::iriOf(self::routeAt('/hidden'));
         self::clearHistory();
+        $madeLive = self::versionBefore($route);
         self::signIn($client);
-        $madeLive = self::makeLive($client, $route);
+        self::makeLive($client, $route);
 
         self::connectAssistant($client);
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $madeLive]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $madeLive]);
         self::assertNotNull(self::routeAt('/hidden')->getLiveAt());
         self::connectAssistant($client, true);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $madeLive]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $madeLive]);
         self::assertNull(self::routeAt('/hidden')->getLiveAt());
 
-        $madeLive = self::withoutAssistant($client, static fn (): string => self::makeLive($client, $route));
+        self::withoutAssistant($client, static fn (): string => self::makeLive($client, $route));
         self::assertNotNull(self::routeAt('/hidden')->getLiveAt());
-        self::assertSame(200, self::withoutAssistant($client, static fn (): int => self::undo($client, $madeLive)->getStatusCode()));
+        self::assertSame(200, self::withoutAssistant($client, static fn (): int => self::restore($client, $madeLive)->getStatusCode()));
         self::assertNull(self::routeAt('/hidden')->getLiveAt());
     }
 
-    public function test_an_assistant_without_live_changes_cannot_undo_a_move_out_of_a_live_page(): void
+    public function test_an_assistant_without_live_changes_cannot_restore_a_component_into_a_live_page_it_moved_out_of(): void
     {
         $client = self::createToolsClient();
         self::buildPages();
         [$groups, $positions] = self::groupsAndPositions();
         self::clearHistory();
+        $version = self::versionBefore($positions['live']);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $positions['live'], ['componentGroup' => $groups['hidden']]);
         self::assertResponseIsSuccessful();
@@ -211,20 +214,21 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertSame(['move', ['componentGroup' => $groups['live']]], [$move['kind'], $move['before']]);
 
         self::connectAssistant($client);
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $move['id']]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $version]);
         self::assertSame($groups['hidden'], self::iriOf(self::findByIri($positions['live'])->componentGroup));
         self::connectAssistant($client, true);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $move['id']]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $version]);
         self::assertSame($groups['live'], self::iriOf(self::findByIri($positions['live'])->componentGroup));
     }
 
-    public function test_an_assistant_without_live_changes_cannot_undo_unlinking_a_live_route(): void
+    public function test_an_assistant_without_live_changes_cannot_restore_a_page_to_a_live_route_it_was_unlinked_from(): void
     {
         $client = self::createToolsClient();
         self::buildPages();
         $page = self::getEntityManager()->getRepository(Page::class)->findOneBy(['reference' => 'live']);
         [$pageIri, $routeIri] = [self::iriOf($page), self::iriOf($page->getRoute())];
         self::clearHistory();
+        $version = self::versionBefore($pageIri);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $pageIri, ['route' => null]);
         self::assertResponseIsSuccessful();
@@ -232,14 +236,14 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertSame(['route' => $routeIri], $unlink['before']);
 
         self::connectAssistant($client);
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $unlink['id']]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $version]);
         self::assertNull(self::findByIri($pageIri)->getRoute());
         self::connectAssistant($client, true);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $unlink['id']]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $version]);
         self::assertSame($routeIri, self::iriOf(self::findByIri($pageIri)->getRoute()));
     }
 
-    public function test_an_assistant_without_live_changes_cannot_undo_making_a_page_unreachable_without_a_route(): void
+    public function test_an_assistant_without_live_changes_cannot_restore_a_page_to_reachable_without_a_route(): void
     {
         $client = self::createToolsClient();
         self::buildSite(static function (CwaFixtureBuilder $cwa): void {
@@ -248,20 +252,21 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         });
         $pageIri = self::iriOf(self::getEntityManager()->getRepository(Page::class)->findOneBy(['reference' => 'reachable']));
         self::clearHistory();
+        $version = self::versionBefore($pageIri);
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $pageIri, ['isReachableWithoutRoute' => false]);
         self::assertResponseIsSuccessful();
         $entry = self::entriesFor($client, $pageIri)[0];
 
         self::connectAssistant($client);
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $entry['id']]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $version]);
         self::assertFalse(self::findByIri($pageIri)->isReachableWithoutRoute);
         self::connectAssistant($client, true);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $entry['id']]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $version]);
         self::assertTrue(self::findByIri($pageIri)->isReachableWithoutRoute);
     }
 
-    public function test_an_assistant_without_live_changes_cannot_undo_a_change_of_parent_even_between_hidden_pages(): void
+    public function test_an_assistant_without_live_changes_cannot_restore_a_parent_even_between_hidden_pages(): void
     {
         $client = self::createToolsClient();
         self::buildSite(static function (CwaFixtureBuilder $cwa): void {
@@ -276,6 +281,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::getEntityManager()->flush();
         [$firstIri, $secondIri, $childIri] = array_map(self::iriOf(...), [$first, $second, $child]);
         self::clearHistory();
+        $version = self::versionBefore($childIri);
         static::rebootKernel();
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $childIri, ['parentPage' => $secondIri]);
@@ -284,20 +290,21 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertSame(['parentPage' => $firstIri], $entry['before']);
 
         self::connectAssistant($client);
-        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $entry['id']]);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $version]);
         self::assertSame($secondIri, self::iriOf(self::findByIri($childIri)->getParentPage()));
         self::connectAssistant($client, true);
-        self::callToolSuccessfully($client, 'undo_change', ['id' => $entry['id']]);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $version]);
         self::assertSame($firstIri, self::iriOf(self::findByIri($childIri)->getParentPage()));
     }
 
-    public function test_an_assistant_cannot_undo_a_change_to_a_field_its_tools_cannot_write(): void
+    public function test_an_assistant_cannot_restore_a_version_of_a_field_its_tools_cannot_write(): void
     {
         $client = self::createToolsClient();
         [$holder, $main] = [new DummyComponentWithRelations(), new DummyComponentWithRelations()];
         self::persistAndFlush($holder, $main);
         [$holderIri, $mainIri] = [self::iriOf($holder), self::iriOf($main)];
         self::clearHistory();
+        $version = self::versionBefore($holderIri);
         static::rebootKernel();
         self::signIn($client);
         self::requestJsonLd($client, 'PATCH', $holderIri, ['main' => $mainIri]);
@@ -306,7 +313,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertSame(['main' => null], $entry['before']);
 
         self::connectAssistant($client, true);
-        self::assertToolRefuses('An assistant cannot write main, so it cannot undo this change.', $client, 'undo_change', ['id' => $entry['id']]);
+        self::assertToolRefuses('An assistant cannot write main, so it cannot restore this version.', $client, 'restore_version', ['id' => $version]);
         self::assertSame($mainIri, self::iriOf(self::findByIri($holderIri)->main));
     }
 
@@ -317,7 +324,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::connectAssistant($client);
 
         self::assertToolRefuses('The change history is not turned on for this site.', $client, 'list_changes', []);
-        self::assertToolRefuses('The change history is not turned on for this site.', $client, 'undo_change', ['id' => '00000000-0000-4000-8000-000000000000']);
+        self::assertToolRefuses('The change history is not turned on for this site.', $client, 'restore_version', ['id' => '00000000-0000-4000-8000-000000000000']);
     }
 
     private static function createToolsClient(): Client
@@ -360,6 +367,16 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         }
 
         return [$groups, $positions];
+    }
+
+    private static function versionBefore(string $iri): string
+    {
+        $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
+        $class = self::getEntityManager()->getClassMetadata(self::findByIri($iri)::class)->getName();
+        $writer->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => 'update', 'label' => null, 'before' => [], 'after' => []]], ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null], false);
+        [$connection, $table, $columns] = $writer->table();
+
+        return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ? ORDER BY %s DESC', $columns['id'], $table, $columns['resourceIri'], $columns['sequence']), [$iri]));
     }
 
     private static function makeLive(Client $client, string $route): string

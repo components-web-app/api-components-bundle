@@ -59,6 +59,9 @@ class ChangeHistoryEntry
     #[ORM\Column(name: 'after_data', type: 'json', nullable: true)]
     public ?array $after = null;
 
+    #[ORM\Column(name: 'restored_from', type: 'json', nullable: true)]
+    public ?array $restoredFrom = null;
+
     #[ORM\Column(name: 'change_count', options: ['default' => 1])]
     public int $changeCount = 1;
 
