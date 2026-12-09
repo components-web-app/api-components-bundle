@@ -532,6 +532,7 @@ class Configuration implements ConfigurationInterface
         $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::FAILED_SIGN_INS, 'Failed sign-ins for one account, or from one network (an IPv6 /64), reaching `threshold` within `window_minutes`.', true));
         $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::ADMIN_ROLE_GRANTED, 'An account given a role that reaches an admin role it did not reach before, when created or changed.'));
         $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::TWO_FACTOR_RESET, 'Two-factor sign-in turned off for an account by anyone other than its owner.'));
+        $children->append(self::auditLogAlertRuleNode(AuditLogAlerter::IMPERSONATION_STARTED, 'A user starting to act as another account (`switch_user`), once for each user and account in `window_minutes`.'));
 
         return $node;
     }

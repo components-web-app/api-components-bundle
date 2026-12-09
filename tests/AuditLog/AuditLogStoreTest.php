@@ -33,6 +33,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class AuditLogStoreTest extends TestCase
@@ -64,9 +65,12 @@ final class AuditLogStoreTest extends TestCase
             str_repeat('f', 64),
             str_repeat('l', 300),
             AuditLog::SOURCE_USER,
+            impersonatorId: self::BOB,
+            impersonatorUsername: str_repeat('i', 300),
         ));
 
         $row = $this->rows()[0];
+        self::assertSame([self::BOB, str_repeat('i', 255)], [$row['impersonator_id'], $row['impersonator_username']]);
         self::assertSame(255, \strlen($row['target_label']));
         self::assertSame('user', $row['source']);
         self::assertSame('sign_in', $row['event']);
@@ -163,7 +167,40 @@ final class AuditLogStoreTest extends TestCase
             'clientAddress' => '192.0.2.1',
             'userAgent' => 'Browser',
             'attemptFingerprint' => null,
+            'impersonatedBy' => null,
         ], $entry);
+    }
+
+    public function test_an_entry_recorded_while_impersonating_names_who_is_impersonating(): void
+    {
+        $this->writer()->write(new AuditLogRecord(AuditLog::USERNAME_CHANGED, actorId: self::ALICE, actorUsername: 'alice', source: AuditLog::SOURCE_USER, impersonatorId: self::BOB, impersonatorUsername: 'bob'));
+        $this->writer()->write(new AuditLogRecord(AuditLog::USERNAME_CHANGED, actorId: self::ALICE, actorUsername: 'alice', source: AuditLog::SOURCE_USER, impersonatorUsername: 'console_user'));
+
+        self::assertSame(
+            [['@id' => null, 'label' => 'console_user'], ['@id' => '/users/' . self::BOB, 'label' => 'bob']],
+            array_column($this->reader()->list(new AuditLogFilters(), 1)['entries'], 'impersonatedBy'),
+        );
+    }
+
+    public function test_only_the_impersonated_user_acting_names_the_impersonator(): void
+    {
+        $tokens = new TokenStorage();
+        $requests = new RequestStack();
+        $requests->push(Request::create('/'));
+        $log = new AuditLog($this->writer(), $tokens, $requests, new ClientIpAddressResolver(), $this->createStub(IriConverterInterface::class), bin2hex(random_bytes(16)));
+        $admin = new User();
+        $admin->setUsername('admin');
+        $alice = new User();
+        $alice->setUsername('alice');
+        $tokens->setToken(new SwitchUserToken($alice, 'main', ['ROLE_USER'], new UsernamePasswordToken($admin, 'main', ['ROLE_SUPER_ADMIN'])));
+
+        $log->record(AuditLog::USERNAME_CHANGED);
+        $log->record(AuditLog::IMPERSONATION_ENDED, actor: $admin);
+
+        self::assertSame([
+            ['username_changed', 'alice', 'admin', 'user'],
+            ['impersonation_ended', 'admin', null, 'user'],
+        ], array_map(static fn (array $row): array => [$row['event'], $row['actor_username'], $row['impersonator_username'], $row['source']], $this->rows()));
     }
 
     public function test_an_entry_with_no_actor_assistant_or_target_has_null_for_each(): void
@@ -177,6 +214,7 @@ final class AuditLogStoreTest extends TestCase
         self::assertNull($entry['target']);
         self::assertSame('anonymous', $entry['source']);
         self::assertSame(str_repeat('f', 64), $entry['attemptFingerprint']);
+        self::assertNull($entry['impersonatedBy']);
     }
 
     public function test_each_filter_narrows_the_list(): void

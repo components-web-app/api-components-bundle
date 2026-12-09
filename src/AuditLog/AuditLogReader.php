@@ -20,13 +20,13 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 /**
- * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string}
+ * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string, impersonatedBy: ?array{'@id': ?string, label: ?string}}
  */
 final class AuditLogReader
 {
     public const int PER_PAGE = 50;
     public const int EXPORT_LIMIT = 10000;
-    private const array OPTIONAL_FIELDS = ['reason', 'actorId', 'actorUsername', 'assistantId', 'assistantName', 'targetIri', 'targetType', 'targetLabel', 'clientAddress', 'userAgent', 'attemptFingerprint'];
+    private const array OPTIONAL_FIELDS = ['reason', 'actorId', 'actorUsername', 'assistantId', 'assistantName', 'targetIri', 'targetType', 'targetLabel', 'clientAddress', 'userAgent', 'attemptFingerprint', 'impersonatorId', 'impersonatorUsername'];
 
     /**
      * @param class-string<AbstractUser> $userClass
@@ -127,6 +127,8 @@ final class AuditLogReader
             'clientAddress' => $record->clientAddress,
             'userAgent' => $record->userAgent,
             'attemptFingerprint' => $record->attemptFingerprint,
+            'impersonatorId' => $record->impersonatorId,
+            'impersonatorUsername' => $record->impersonatorUsername,
         ]);
     }
 
@@ -172,6 +174,7 @@ final class AuditLogReader
             'clientAddress' => $value['clientAddress'],
             'userAgent' => $value['userAgent'],
             'attemptFingerprint' => $value['attemptFingerprint'],
+            'impersonatedBy' => null === $value['impersonatorId'] && null === $value['impersonatorUsername'] ? null : ['@id' => null === $value['impersonatorId'] ? null : $this->userIri($value['impersonatorId']), 'label' => $value['impersonatorUsername']],
         ];
     }
 

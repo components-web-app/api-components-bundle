@@ -57,6 +57,8 @@ final readonly class AuditLogWriter
                 $columns['attemptFingerprint'] => $record->attemptFingerprint,
                 $columns['targetLabel'] => $record->targetLabel,
                 $columns['source'] => $record->source,
+                $columns['impersonatorId'] => $record->impersonatorId,
+                $columns['impersonatorUsername'] => $record->impersonatorUsername,
             ], [
                 $columns['sequence'] => ParameterType::INTEGER,
                 $columns['createdAt'] => Types::DATETIME_IMMUTABLE,
@@ -132,6 +134,8 @@ final readonly class AuditLogWriter
             targetLabel: self::cut($record->targetLabel, 255),
             source: $record->source,
             roles: $record->roles,
+            impersonatorId: $record->impersonatorId,
+            impersonatorUsername: self::cut($record->impersonatorUsername, 255),
         );
     }
 

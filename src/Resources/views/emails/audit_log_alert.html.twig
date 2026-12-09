@@ -25,6 +25,9 @@
         <p>The account {{ entry.target.label ?? 'with no name' }} was given {{ roles|join(', ') }}.</p>
         <p>Made {{ made_by }}.</p>
         <p>This happened at {{ entry.createdAt }}.</p>
+    {% elseif rule == 'impersonation_started' %}
+        <p>{{ entry.actor is not null and entry.actor.username is not null ? entry.actor.username : 'A user' }} started acting as {{ account }}.</p>
+        <p>This happened at {{ entry.createdAt }}{% if entry.clientAddress is not null %} from {{ entry.clientAddress }}{% endif %}. Nothing more is sent about this user and account until {{ window_minutes }} minutes have passed.</p>
     {% elseif rule == 'two_factor_reset' %}
         <p>Two-factor sign-in was turned off for {{ account }} {{ made_by }}.</p>
         <p>This happened at {{ entry.createdAt }}.</p>

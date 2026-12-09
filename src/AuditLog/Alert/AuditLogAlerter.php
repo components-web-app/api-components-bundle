@@ -26,7 +26,8 @@ final readonly class AuditLogAlerter
     public const string FAILED_SIGN_INS = 'failed_sign_ins';
     public const string ADMIN_ROLE_GRANTED = 'admin_role_granted';
     public const string TWO_FACTOR_RESET = 'two_factor_reset';
-    public const array RULES = [self::FAILED_SIGN_INS, self::ADMIN_ROLE_GRANTED, self::TWO_FACTOR_RESET];
+    public const string IMPERSONATION_STARTED = 'impersonation_started';
+    public const array RULES = [self::FAILED_SIGN_INS, self::ADMIN_ROLE_GRANTED, self::TWO_FACTOR_RESET, self::IMPERSONATION_STARTED];
     public const string SUBJECT_TARGET = 'target';
     public const string SUBJECT_NETWORK = 'network';
     public const string KEY_PREFIX = 'audit_log_alert:';
@@ -73,6 +74,7 @@ final readonly class AuditLogAlerter
             AuditLog::SIGN_IN === $record->event && AuditLog::FAILURE === $record->outcome => self::FAILED_SIGN_INS,
             \in_array($record->event, [AuditLog::USER_ROLES_CHANGED, AuditLog::USER_CREATED], true) => self::ADMIN_ROLE_GRANTED,
             AuditLog::TWO_FACTOR_RESET === $record->event => self::TWO_FACTOR_RESET,
+            AuditLog::IMPERSONATION_STARTED === $record->event => self::IMPERSONATION_STARTED,
             default => null,
         };
         if (null === $rule || !$this->isEnabled($rule)) {
@@ -83,6 +85,7 @@ final readonly class AuditLogAlerter
         return match ($rule) {
             self::FAILED_SIGN_INS => $this->failedSignIns($record, $window),
             self::ADMIN_ROLE_GRANTED => $this->adminRoleGranted($record, $window),
+            self::IMPERSONATION_STARTED => $this->once($rule, $record->actorId . ':' . self::subject($record), $window) ? [new AuditLogAlert($rule, $window)] : [],
             default => $this->once($rule, self::subject($record), $window) ? [new AuditLogAlert($rule, $window)] : [],
         };
     }

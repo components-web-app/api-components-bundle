@@ -1239,6 +1239,7 @@ class ConfigurationTest extends TestCase
             'failed_sign_ins' => ['enabled' => true, 'window_minutes' => 15, 'threshold' => 10],
             'admin_role_granted' => ['enabled' => true, 'window_minutes' => 15],
             'two_factor_reset' => ['enabled' => true, 'window_minutes' => 15],
+            'impersonation_started' => ['enabled' => true, 'window_minutes' => 15],
         ], $this->process(self::minimalConfig())['audit_log']['alerts']);
     }
 

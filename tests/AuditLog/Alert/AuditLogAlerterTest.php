@@ -137,6 +137,21 @@ final class AuditLogAlerterTest extends TestCase
         self::assertSame([AuditLogAlerter::TWO_FACTOR_RESET, null, null, []], [$this->context('rule'), $this->context('subject_kind'), $this->context('count'), $this->context('roles')]);
     }
 
+    public function test_an_impersonation_alerts_once_a_window_for_each_user_and_account(): void
+    {
+        $alerter = $this->alerter([]);
+
+        $alerter->alert(self::entry(new AuditLogRecord(AuditLog::IMPERSONATION_STARTED, actorId: 'admin', targetIri: self::ALICE)), []);
+        $alerter->alert(self::entry(new AuditLogRecord(AuditLog::IMPERSONATION_STARTED, actorId: 'admin', targetIri: self::ALICE)), []);
+        $alerter->alert(self::entry(new AuditLogRecord(AuditLog::IMPERSONATION_STARTED, actorId: 'other_admin', targetIri: self::ALICE)), []);
+        $alerter->alert(self::entry(new AuditLogRecord(AuditLog::IMPERSONATION_STARTED, actorId: 'admin', targetIri: '/users/bob')), []);
+        $alerter->alert(self::entry(new AuditLogRecord(AuditLog::IMPERSONATION_ENDED, actorId: 'admin', targetIri: '/users/carol')), []);
+        $this->alerter([AuditLogAlerter::IMPERSONATION_STARTED => ['enabled' => false]])->alert(self::entry(new AuditLogRecord(AuditLog::IMPERSONATION_STARTED, actorId: 'admin', targetIri: '/users/dave')), []);
+
+        self::assertCount(3, $this->sent);
+        self::assertSame([AuditLogAlerter::IMPERSONATION_STARTED, 15], [$this->context('rule'), $this->context('window_minutes')]);
+    }
+
     public function test_a_role_reaching_a_new_admin_role_names_the_roles_given(): void
     {
         $this->alerter([])->alert(self::entry(new AuditLogRecord(AuditLog::USER_ROLES_CHANGED, targetIri: self::ALICE, roles: [['ROLE_EDITOR'], ['ROLE_EDITOR', 'ROLE_SUPER_ADMIN', 'ROLE_TRANSLATOR']])), []);

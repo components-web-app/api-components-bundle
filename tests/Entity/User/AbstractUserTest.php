@@ -15,9 +15,46 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 
 class AbstractUserTest extends TestCase
 {
+    public function test_a_user_is_made_from_a_complete_token_payload(): void
+    {
+        $id = Uuid::uuid4();
+
+        $user = User::createFromPayload('alice', ['id' => (string) $id, 'emailAddress' => 'alice@example.com', 'emailAddressVerified' => true, 'roles' => ['ROLE_X'], 'newEmailAddress' => 'new@example.com']);
+
+        self::assertInstanceOf(User::class, $user);
+        self::assertSame(['alice', 'alice@example.com', true, ['ROLE_X'], 'new@example.com', (string) $id], [$user->getUsername(), $user->getEmailAddress(), $user->isEmailAddressVerified(), $user->getRoles(), $user->getNewEmailAddress(), (string) $user->getId()]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function incompletePayloads(): iterable
+    {
+        $payload = ['id' => '0a5c2f2e-7f39-4a8f-9d36-1d8a2b6e2c11', 'emailAddress' => 'alice@example.com', 'emailAddressVerified' => true, 'roles' => ['ROLE_X'], 'newEmailAddress' => null];
+        yield 'none, as a switch to another user asks' => [[]];
+        foreach (['id', 'emailAddress', 'emailAddressVerified', 'roles', 'newEmailAddress'] as $key) {
+            $missing = $payload;
+            unset($missing[$key]);
+            yield 'no ' . $key => [$missing];
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('incompletePayloads')]
+    public function test_a_payload_without_every_claim_is_a_user_not_found_so_another_provider_can_look(array $payload): void
+    {
+        $this->expectException(UserNotFoundException::class);
+        $this->expectExceptionMessage('alice');
+
+        User::createFromPayload('alice', $payload);
+    }
+
     public function test_construct(): void
     {
         $user = new class('username', 'email@address.com', true, ['ROLE_ADMIN'], 'password', false) extends AbstractUser {

@@ -32,6 +32,8 @@ final readonly class AuditLogRecord
         public ?string $targetLabel = null,
         public string $source = AuditLog::SOURCE_ANONYMOUS,
         public ?array $roles = null,
+        public ?string $impersonatorId = null,
+        public ?string $impersonatorUsername = null,
     ) {
     }
 }
