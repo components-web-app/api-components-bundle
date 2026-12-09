@@ -15,9 +15,11 @@ use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
+use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -34,22 +36,24 @@ final readonly class PersonalDataExportAction
         private AuthorizationCheckerInterface $authorizationChecker,
         private PersonalDataExport $export,
         private AuditLog $auditLog,
+        private StepUp $stepUp,
     ) {
     }
 
-    public function self(): Response
+    public function self(Request $request): Response
     {
         $user = $this->requests->signedInUser();
         if (null === $user) {
             return TwoFactorResponses::unauthorized('Sign in to export your data.');
         }
 
-        return $this->respond($user);
+        return $this->refusal($user, $request) ?? $this->respond($user, true);
     }
 
-    public function user(string $id): Response
+    public function user(string $id, Request $request): Response
     {
-        if (null === $this->requests->signedInUser()) {
+        $caller = $this->requests->signedInUser();
+        if (null === $caller) {
             return TwoFactorResponses::unauthorized('Sign in to export a user\'s data.');
         }
         if (!$this->authorizationChecker->isGranted(AdminRoles::USER_ADMIN)) {
@@ -63,12 +67,22 @@ final readonly class PersonalDataExportAction
             return TwoFactorResponses::forbidden('cannot_manage_user', 'You cannot manage this user.');
         }
 
-        return $this->respond($user);
+        return $this->refusal($caller, $request) ?? $this->respond($user, (string) $user->getId() === (string) $caller->getId());
     }
 
-    private function respond(AbstractUser $user): Response
+    private function refusal(AbstractUser $caller, Request $request): ?Response
     {
-        $response = new JsonResponse($this->export->export($user));
+        $body = TwoFactorRequests::json($request);
+        if (!$this->requests->isPasswordValid($caller, $body['password'] ?? null)) {
+            return TwoFactorRequests::passwordViolation($caller, $body['password'] ?? null);
+        }
+
+        return $this->stepUp->refuse($caller, $body[TwoFactorResponses::CODE_PROPERTY] ?? null);
+    }
+
+    private function respond(AbstractUser $user, bool $isSelf): Response
+    {
+        $response = new JsonResponse($this->export->export($user, $isSelf));
         $response->setEncodingOptions($response->getEncodingOptions() | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
         $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, 'personal-data-' . $user->getId() . '.json'));
         $this->auditLog->record(AuditLog::PERSONAL_DATA_EXPORTED, $user);

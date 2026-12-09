@@ -48,14 +48,22 @@ final class PersonalDataInventoryTest extends FunctionalTestCase
         }
     }
 
-    public function test_every_entry_names_a_purpose_and_a_retention(): void
+    public function test_every_bundle_column_holding_a_user_id_is_inventoried(): void
     {
-        foreach (PersonalDataInventory::ENTRIES as $class => $entries) {
-            foreach ($entries as $field => [$purpose, $retention]) {
-                self::assertNotSame('', $purpose, $class . '::' . $field);
-                self::assertNotSame('', $retention, $class . '::' . $field);
+        $found = [];
+        foreach (self::allMetadata() as $metadata) {
+            if ($metadata->isMappedSuperclass || !str_starts_with($metadata->getName(), 'Silverback\\ApiComponentsBundle\\') || str_starts_with($metadata->getName(), 'Silverback\\ApiComponentsBundle\\Tests\\')) {
+                continue;
+            }
+            foreach ($metadata->getFieldNames() as $field) {
+                if (1 === preg_match('/(?:^|_)(?:user|actor)_id\z/', $metadata->getColumnName($field))) {
+                    $found[] = $metadata->getName() . '::' . $field;
+                    self::assertArrayHasKey($field, PersonalDataInventory::ENTRIES[$metadata->getName()] ?? [], $metadata->getName() . '::' . $field . ' holds a user id and is not in the inventory.');
+                }
             }
         }
+
+        self::assertNotSame([], $found);
     }
 
     /**

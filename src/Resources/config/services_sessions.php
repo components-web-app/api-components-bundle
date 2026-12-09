@@ -92,6 +92,7 @@ return static function (ContainerConfigurator $configurator): void {
             service('security.authorization_checker'),
             service('silverback.api_components.privacy.export'),
             service('silverback.api_components.audit_log'),
+            service('silverback.api_components.two_factor.step_up'),
         ])
         ->public()
         ->tag('controller.service_arguments');

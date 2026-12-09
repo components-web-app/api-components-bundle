@@ -44,12 +44,12 @@ return static function (RoutingConfigurator $routes): void {
 
     $routes
         ->add(PersonalDataExportAction::SELF_ROUTE, PersonalDataExportAction::SELF_PATH)
-        ->methods(['GET'])
+        ->methods(['POST'])
         ->controller([PersonalDataExportAction::class, 'self']);
 
     $routes
         ->add(PersonalDataExportAction::USER_ROUTE, PersonalDataExportAction::USER_PATH)
-        ->methods(['GET'])
+        ->methods(['POST'])
         ->controller([PersonalDataExportAction::class, 'user']);
 
     $routes

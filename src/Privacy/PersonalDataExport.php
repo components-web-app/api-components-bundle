@@ -20,13 +20,15 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
+/**
+ * @phpstan-import-type Entry from AuditLogReader
+ */
 final readonly class PersonalDataExport
 {
     public const int LIMIT = AuditLogReader::EXPORT_LIMIT;
@@ -41,35 +43,66 @@ final readonly class PersonalDataExport
         private bool $changeHistoryEnabled = false,
         private ?Connections $connections = null,
         private ?AllowedHosts $allowedHosts = null,
+        private int $limit = self::LIMIT,
     ) {
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function export(AbstractUser $user): array
+    public function export(AbstractUser $user, bool $isSelf): array
     {
         $iri = $this->iriConverter->getIriFromResource($user);
+        [$sessions, $sessionsCut] = $this->cut($this->sessions($user));
+        [$auditLog, $auditLogCut] = $this->cut($this->auditLogReader->aboutUser((string) $user->getId(), $iri, $this->limit + 1));
+        [$changeHistory, $changeHistoryCut] = $this->cut($this->changeHistory($user));
 
         return [
             'exportedAt' => self::date(new \DateTimeImmutable()),
-            'user' => $this->profile($user, $iri),
-            'sessions' => $this->sessions($user),
+            'user' => $this->profile($user, $iri, $isSelf),
+            'sessions' => $sessions,
             'twoFactor' => $this->twoFactor($user),
             'ssoIdentities' => $this->ssoIdentities($user),
             'assistantConnections' => $this->assistantConnections($user),
             'assistantAllowedHosts' => array_map(static fn (AssistantAllowedHost $host): string => $host->host, $this->allowedHosts?->of($user) ?? []),
-            'auditLog' => $this->auditLogReader->aboutUser((string) $user->getId(), $iri),
-            'changeHistory' => $this->changeHistory($user),
+            'auditLog' => array_map(static fn (array $entry): array => self::auditEntry($entry, $iri), $auditLog),
+            'changeHistory' => $changeHistory,
+            'truncated' => ['sessions' => $sessionsCut, 'auditLog' => $auditLogCut, 'changeHistory' => $changeHistoryCut],
         ];
+    }
+
+    /**
+     * @template T
+     *
+     * @param list<T> $rows
+     *
+     * @return array{list<T>, bool}
+     */
+    private function cut(array $rows): array
+    {
+        return [\array_slice($rows, 0, $this->limit), \count($rows) > $this->limit];
+    }
+
+    /**
+     * @param Entry $entry
+     *
+     * @return array<string, mixed>
+     */
+    private static function auditEntry(array $entry, string $userIri): array
+    {
+        if ($userIri === ($entry['actor']['@id'] ?? null)) {
+            return $entry;
+        }
+
+        return [...$entry, 'actor' => ['source' => $entry['source']], 'assistant' => null, 'clientAddress' => null, 'userAgent' => null, 'attemptFingerprint' => null];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function profile(AbstractUser $user, string $iri): array
+    private function profile(AbstractUser $user, string $iri, bool $isSelf): array
     {
-        return [
+        $profile = [
             '@id' => $iri,
             'id' => (string) $user->getId(),
             'username' => $user->getUsername(),
@@ -91,6 +124,11 @@ final readonly class PersonalDataExport
             'emailAddressVerificationRequestedAt' => self::date($user->getEmailAddressVerificationRequestedAt()),
             'newEmailAddressChangeRequestedAt' => self::date($user->getNewEmailAddressChangeRequestedAt()),
         ];
+        if (!$isSelf) {
+            unset($profile['adminPreferences']);
+        }
+
+        return $profile;
     }
 
     /**
@@ -101,14 +139,17 @@ final readonly class PersonalDataExport
         if (null === $this->refreshTokenClass || '' === $this->refreshTokenClass) {
             return [];
         }
-        /** @var list<RefreshToken> $tokens */
-        $tokens = $this->entityManager->getRepository($this->refreshTokenClass)->findBy(['user' => $user], ['createdAt' => 'DESC'], self::LIMIT);
+        $now = new \DateTimeImmutable();
+        $rows = $this->entityManager->createQuery(\sprintf('SELECT t.createdAt, t.expiresAt FROM %s t WHERE t.user = :user ORDER BY t.createdAt DESC', $this->refreshTokenClass))
+            ->setParameter('user', $user)
+            ->setMaxResults($this->limit + 1)
+            ->getArrayResult();
 
-        return array_map(static fn (RefreshToken $token): array => [
-            'createdAt' => self::date($token->getCreatedAt()),
-            'expiresAt' => self::date($token->getExpiresAt()),
-            'live' => !$token->isExpired(),
-        ], $tokens);
+        return array_map(static fn (array $row): array => [
+            'createdAt' => self::date($row['createdAt']),
+            'expiresAt' => self::date($row['expiresAt']),
+            'live' => $row['expiresAt'] >= $now,
+        ], $rows);
     }
 
     /**
@@ -121,15 +162,19 @@ final readonly class PersonalDataExport
         return [
             'enabled' => $user->isTwoFactorEnabled(),
             'authenticatorApp' => null !== $user->getTwoFactorSecret(),
+            'lastTotpStep' => $user->getTwoFactorLastTotpStep(),
             'recoveryCodesRemaining' => $this->entityManager->getRepository(TwoFactorRecoveryCode::class)->count(['user' => $user]),
             'passkeys' => array_map(static fn (TwoFactorPasskey $passkey): array => [
                 'name' => $passkey->name,
                 'aaguid' => $passkey->aaguid,
                 'transports' => $passkey->transports,
+                'signCount' => (int) $passkey->signCount,
                 'backupEligible' => $passkey->backupEligible,
                 'backupStatus' => $passkey->backupStatus,
+                'uvInitialized' => $passkey->uvInitialized,
                 'createdAt' => self::date($passkey->createdAt),
                 'lastUsedAt' => self::date($passkey->lastUsedAt),
+                'lastChallengeAt' => null === $passkey->lastChallengeAt ? null : (int) $passkey->lastChallengeAt,
             ], $passkeys),
         ];
     }
@@ -176,19 +221,22 @@ final readonly class PersonalDataExport
         if (!$this->changeHistoryEnabled) {
             return [];
         }
-        $entries = $this->entityManager->getRepository(ChangeHistoryEntry::class)->findBy(['user' => $user], ['sequence' => 'DESC'], self::LIMIT);
+        $rows = $this->entityManager->createQuery(\sprintf('SELECT e.resourceIri, e.resourceClass, e.kind, e.label, e.username, e.agentId, e.agentName, e.changeCount, e.createdAt, e.modifiedAt FROM %s e WHERE e.user = :user ORDER BY e.sequence DESC', ChangeHistoryEntry::class))
+            ->setParameter('user', $user)
+            ->setMaxResults($this->limit + 1)
+            ->getArrayResult();
 
-        return array_map(static fn (ChangeHistoryEntry $entry): array => [
-            'resource' => $entry->resourceIri,
-            'resourceClass' => $entry->resourceClass,
-            'kind' => $entry->kind,
-            'label' => $entry->label,
-            'username' => $entry->username,
-            'assistant' => null === $entry->agentName ? null : ['id' => $entry->agentId, 'name' => $entry->agentName],
-            'changeCount' => $entry->changeCount,
-            'createdAt' => self::date($entry->createdAt),
-            'modifiedAt' => self::date($entry->modifiedAt),
-        ], $entries);
+        return array_map(static fn (array $row): array => [
+            'resource' => $row['resourceIri'],
+            'resourceClass' => $row['resourceClass'],
+            'kind' => $row['kind'],
+            'label' => $row['label'],
+            'username' => $row['username'],
+            'assistant' => null === $row['agentName'] ? null : ['id' => $row['agentId'], 'name' => $row['agentName']],
+            'changeCount' => $row['changeCount'],
+            'createdAt' => self::date($row['createdAt']),
+            'modifiedAt' => self::date($row['modifiedAt']),
+        ], $rows);
     }
 
     private static function date(?\DateTimeInterface $date): ?string

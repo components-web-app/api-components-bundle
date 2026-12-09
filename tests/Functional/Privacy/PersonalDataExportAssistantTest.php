@@ -25,10 +25,11 @@ final class PersonalDataExportAssistantTest extends FunctionalTestCase
     public function test_the_export_lists_assistant_connections_and_never_their_tokens(): void
     {
         $client = self::createSignInClient();
-        self::signIn($client);
+        $secret = bin2hex(random_bytes(8));
+        self::signInAs($client, self::createUser(['ROLE_CMS_ADMIN'], 'new_user', 'new_user@example.com', $secret));
         $tokens = self::connect($client);
 
-        $client->request('GET', '/me/export');
+        $client->request('POST', '/me/export', ['json' => ['password' => $secret]]);
 
         self::assertResponseIsSuccessful();
         $export = $client->getResponse()->toArray();
