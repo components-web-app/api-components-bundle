@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\TwoFactor\EventListener;
 
+use Silverback\ApiComponentsBundle\Privacy\PersonalDataExportAction;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 final class CrossSiteRequestListener
 {
     public const string ROUTE_PREFIX = 'api_components_two_factor_';
-    public const array ROUTES = [SignOutEverywhereAction::SELF_ROUTE, SignOutEverywhereAction::USER_ROUTE];
+    public const array ROUTES = [SignOutEverywhereAction::SELF_ROUTE, SignOutEverywhereAction::USER_ROUTE, PersonalDataExportAction::SELF_ROUTE, PersonalDataExportAction::USER_ROUTE];
 
     public function onKernelRequest(RequestEvent $event): void
     {

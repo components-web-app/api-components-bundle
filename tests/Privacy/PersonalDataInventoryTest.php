@@ -1,0 +1,92 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Privacy;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\AuditLog\Entity\AuditLogEntry;
+use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Silverback\ApiComponentsBundle\Privacy\PersonalDataInventory;
+use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
+use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
+use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
+use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
+
+#[CoversClass(PersonalDataInventory::class)]
+final class PersonalDataInventoryTest extends TestCase
+{
+    public function test_every_entry_names_a_purpose_a_retention_and_where_it_is_exported_or_that_it_never_is(): void
+    {
+        foreach (PersonalDataInventory::ENTRIES as $class => $entries) {
+            foreach ($entries as $field => $entry) {
+                self::assertCount(3, $entry, $class . '::' . $field);
+                [$purpose, $retention, $export] = $entry;
+                self::assertNotSame('', $purpose, $class . '::' . $field);
+                self::assertNotSame('', $retention, $class . '::' . $field);
+                self::assertTrue(null === $export || 1 === preg_match('/\A[a-zA-Z]+(?:\[\])?(?:\.[a-zA-Z@]+(?:\[\])?)*\z/', $export), $class . '::' . $field . ' names no export path.');
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{class-string, string}>
+     */
+    public static function neverExported(): iterable
+    {
+        yield 'password hash' => [AbstractUser::class, 'password'];
+        yield 'email verification token' => [AbstractUser::class, 'emailAddressVerifyToken'];
+        yield 'email change token' => [AbstractUser::class, 'newEmailConfirmationToken'];
+        yield 'password reset token' => [AbstractUser::class, 'newPasswordConfirmationToken'];
+        yield 'authenticator secret' => [AbstractUser::class, 'twoFactorSecret'];
+        yield 'session id' => [AbstractRefreshToken::class, 'sessionId'];
+        yield 'change snapshot before' => [ChangeHistoryEntry::class, 'before'];
+        yield 'change snapshot after' => [ChangeHistoryEntry::class, 'after'];
+        yield 'assistant token hash' => [AssistantCredential::class, 'hash'];
+        yield 'assistant request secret' => [AssistantAuthorizationRequest::class, 'secretHash'];
+        yield 'assistant pkce challenge' => [AssistantAuthorizationRequest::class, 'codeChallenge'];
+        yield 'sso state' => [SsoAuthorizationRequest::class, 'stateHash'];
+        yield 'sso verifier' => [SsoAuthorizationRequest::class, 'codeVerifier'];
+        yield 'sso nonce' => [SsoAuthorizationRequest::class, 'nonce'];
+        yield 'passkey credential id' => [TwoFactorPasskey::class, 'credentialId'];
+        yield 'passkey public key' => [TwoFactorPasskey::class, 'publicKey'];
+        yield 'passkey user handle' => [TwoFactorPasskey::class, 'userHandle'];
+        yield 'recovery code hash' => [TwoFactorRecoveryCode::class, 'hash'];
+        yield 'throttle key' => [AttemptCount::class, 'key'];
+    }
+
+    /**
+     * @param class-string $class
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('neverExported')]
+    public function test_a_secret_is_marked_never_exported(string $class, string $field): void
+    {
+        self::assertNull(PersonalDataInventory::ENTRIES[$class][$field][2]);
+    }
+
+    public function test_the_columns_that_identify_a_person_are_exported(): void
+    {
+        self::assertSame(
+            ['user.username', 'user.emailAddress', 'auditLog[].clientAddress', 'auditLog[].actor', 'sessions[].createdAt'],
+            [
+                PersonalDataInventory::ENTRIES[AbstractUser::class]['username'][2],
+                PersonalDataInventory::ENTRIES[AbstractUser::class]['emailAddress'][2],
+                PersonalDataInventory::ENTRIES[AuditLogEntry::class]['clientAddress'][2],
+                PersonalDataInventory::ENTRIES[AuditLogEntry::class]['actorId'][2],
+                PersonalDataInventory::ENTRIES[AbstractRefreshToken::class]['createdAt'][2],
+            ],
+        );
+    }
+}

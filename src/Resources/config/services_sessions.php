@@ -14,6 +14,8 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use Doctrine\ORM\Events as DoctrineEvents;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
+use Silverback\ApiComponentsBundle\Privacy\PersonalDataExport;
+use Silverback\ApiComponentsBundle\Privacy\PersonalDataExportAction;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
@@ -66,6 +68,31 @@ return static function (ContainerConfigurator $configurator): void {
             service('silverback.api_components.mercure.authorization'),
             service('silverback.api_components.two_factor.cookies'),
             service('silverback.api_components.sso.proof')->nullOnInvalid(),
+        ])
+        ->public()
+        ->tag('controller.service_arguments');
+
+    $services->set('silverback.api_components.privacy.export', PersonalDataExport::class)
+        ->args([
+            service('doctrine.orm.entity_manager'),
+            service('api_platform.iri_converter'),
+            service('silverback.api_components.audit_log.reader'),
+            service('security.role_hierarchy'),
+            service($id . 'idle_timeout'),
+            null,
+            false,
+            service('silverback.api_components.mcp.sign_in.connections')->nullOnInvalid(),
+            service('silverback.api_components.mcp.sign_in.allowed_hosts')->nullOnInvalid(),
+        ]);
+    $services->alias(PersonalDataExport::class, 'silverback.api_components.privacy.export');
+
+    $services->set(PersonalDataExportAction::class)
+        ->args([
+            service('silverback.api_components.two_factor.requests'),
+            service('security.authorization_checker'),
+            service('silverback.api_components.privacy.export'),
+            service('silverback.api_components.audit_log'),
+            service('silverback.api_components.two_factor.step_up'),
         ])
         ->public()
         ->tag('controller.service_arguments');

@@ -60,7 +60,7 @@ final class AuditLogReader
     /**
      * @return list<Entry>
      */
-    public function aboutUser(string $userId, string $userIri): array
+    public function aboutUser(string $userId, string $userIri, int $limit = self::EXPORT_LIMIT): array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $rows = $connection->createQueryBuilder()
@@ -71,7 +71,7 @@ final class AuditLogReader
             ->setParameter('iri', $userIri)
             ->orderBy($columns['sequence'], 'DESC')
             ->addOrderBy($columns['id'], 'DESC')
-            ->setMaxResults(self::EXPORT_LIMIT)
+            ->setMaxResults($limit)
             ->executeQuery()
             ->fetchAllAssociative();
 
