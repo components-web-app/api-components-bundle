@@ -12,7 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Helper\Publishable;
 
 use Doctrine\Persistence\ManagerRegistry;
+use Silverback\ApiComponentsBundle\Annotation\Publishable;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\Security\PublishablePermissions;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -28,25 +30,39 @@ class PublishableStatusChecker
 {
     use ClassMetadataTrait;
 
-    private string $permission;
+    private PublishablePermissions $permissions;
 
     public function __construct(
         ManagerRegistry $registry,
         private readonly PublishableAttributeReader $attributeReader,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
-        string $permission,
+        string $draftPermission,
+        ?string $publishPermission = null,
     ) {
         $this->initRegistry($registry);
-        $this->permission = $permission;
+        $this->permissions = new PublishablePermissions($draftPermission, $publishPermission ?? $draftPermission);
     }
 
     public function isGranted(object|string $class): bool
     {
-        try {
-            $permission = $this->attributeReader->isConfigured($class) ? ($this->attributeReader->getConfiguration($class)->isGranted ?? $this->permission) : $this->permission;
+        return $this->granted($this->permissions->draft($this->configuration($class)));
+    }
 
+    public function isPublishGranted(object|string $class): bool
+    {
+        return $this->granted($this->permissions->publish($this->configuration($class)));
+    }
+
+    private function configuration(object|string $class): ?Publishable
+    {
+        return $this->attributeReader->isConfigured($class) ? $this->attributeReader->getConfiguration($class) : null;
+    }
+
+    private function granted(string $permission): bool
+    {
+        try {
             return $this->authorizationChecker->isGranted(new Expression($permission));
-        } catch (AuthenticationCredentialsNotFoundException $e) {
+        } catch (AuthenticationCredentialsNotFoundException) {
             return false;
         }
     }

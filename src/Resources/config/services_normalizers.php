@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
+use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
@@ -176,6 +177,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(ResourceMetadataProvider::class),
                 new Reference(EventDispatcherInterface::class),
                 new Reference('silverback.metadata_provider.page_data'),
+                new Reference(DraftWriteGuard::class),
             ]
         )->tag('serializer.normalizer', ['priority' => -400]);
     $services->alias(PublishableNormalizer::class, 'silverback.api_components.serializer.normalizer.publishable');
@@ -300,6 +302,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.api_components.session.idle_timeout'),
             ]
         )
+        ->arg('$publishableStatusChecker', new Reference(PublishableStatusChecker::class))
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(UserNormalizer::class, 'silverback.api_components.serializer.normalizer.user');
 };

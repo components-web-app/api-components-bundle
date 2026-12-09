@@ -28,10 +28,19 @@ class AdminRoleHierarchyCompilerPassTest extends TestCase
         self::assertSame([
             'ROLE_SUPER_ADMIN' => ['ROLE_ADMIN', 'ROLE_USER_ADMIN', 'ROLE_ALLOWED_TO_SWITCH'],
             'ROLE_ADMIN' => ['ROLE_CMS_ADMIN'],
-            'ROLE_CMS_ADMIN' => ['ROLE_USER'],
+            'ROLE_CMS_ADMIN' => ['ROLE_CMS_EDITOR', 'ROLE_USER'],
+            'ROLE_CMS_EDITOR' => ['ROLE_USER'],
             'ROLE_USER_ADMIN' => ['ROLE_USER'],
         ], AdminRoles::HIERARCHY);
-        self::assertSame(['ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN'], [AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN]);
+        self::assertSame(['ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_USER_ADMIN'], [AdminRoles::CMS_ADMIN, AdminRoles::CMS_EDITOR, AdminRoles::USER_ADMIN]);
+    }
+
+    public function test_a_cms_admin_reaches_the_editor_role_and_an_editor_reaches_only_the_user_role(): void
+    {
+        $hierarchy = new RoleHierarchy(AdminRoles::HIERARCHY);
+
+        self::assertSame(['ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_USER'], $hierarchy->getReachableRoleNames(['ROLE_CMS_ADMIN']));
+        self::assertSame(['ROLE_CMS_EDITOR', 'ROLE_USER'], $hierarchy->getReachableRoleNames(['ROLE_CMS_EDITOR']));
     }
 
     public function test_security_bundle_replaces_a_prepended_role_list_with_the_applications_own_list_for_the_same_role(): void
@@ -47,7 +56,8 @@ class AdminRoleHierarchyCompilerPassTest extends TestCase
             'ROLE_ADMIN' => ['ROLE_SHOP_ACCOUNTS', 'ROLE_CMS_ADMIN'],
             'ROLE_SUPER_ADMIN' => ['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_USER_ADMIN'],
             'ROLE_EDITOR' => ['ROLE_USER'],
-            'ROLE_CMS_ADMIN' => ['ROLE_USER'],
+            'ROLE_CMS_ADMIN' => ['ROLE_CMS_EDITOR', 'ROLE_USER'],
+            'ROLE_CMS_EDITOR' => ['ROLE_USER'],
             'ROLE_USER_ADMIN' => ['ROLE_USER'],
         ], $roles);
     }
@@ -59,7 +69,7 @@ class AdminRoleHierarchyCompilerPassTest extends TestCase
         $reachable = $hierarchy->getReachableRoleNames(['ROLE_ADMIN']);
         sort($reachable);
 
-        self::assertSame(['ROLE_ADMIN', 'ROLE_CMS_ADMIN', 'ROLE_SHOP_ACCOUNTS', 'ROLE_USER'], $reachable);
+        self::assertSame(['ROLE_ADMIN', 'ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_SHOP_ACCOUNTS', 'ROLE_USER'], $reachable);
     }
 
     public function test_a_site_role_admin_given_as_a_scalar_keeps_its_role_and_gains_the_cms_admin_role(): void
@@ -73,8 +83,8 @@ class AdminRoleHierarchyCompilerPassTest extends TestCase
         sort($admin);
         sort($superAdmin);
 
-        self::assertSame(['ROLE_ADMIN', 'ROLE_CMS_ADMIN', 'ROLE_USER'], $admin);
-        self::assertSame(['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_CMS_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_USER', 'ROLE_USER_ADMIN'], $superAdmin);
+        self::assertSame(['ROLE_ADMIN', 'ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_USER'], $admin);
+        self::assertSame(['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_SUPER_ADMIN', 'ROLE_USER', 'ROLE_USER_ADMIN'], $superAdmin);
     }
 
     public function test_the_admin_hierarchy_alone_is_set_when_the_application_declares_none(): void

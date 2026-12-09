@@ -127,15 +127,15 @@ abstract class SignInTestCase extends TestCase
         return new Connections($entityManager ?? $this->entityManager, $this->clock, $this->allowedHosts($entityManager), new UserChecker(), new RoleHierarchy(AdminRoles::HIERARCHY), self::urls());
     }
 
-    protected function liveChangesGrant(bool $isEnabled = true, bool $isGranted = true): LiveChangesGrant
+    protected function liveChangesGrant(bool $isEnabled = true, bool $isGranted = true, bool $mayEditDrafts = false): LiveChangesGrant
     {
         $registry = $this->createStub(ManagerRegistry::class);
         $checker = $this->createStub(AuthorizationCheckerInterface::class);
-        $checker->method('isGranted')->willReturn($isGranted);
+        $checker->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => $isGranted || ($mayEditDrafts && 'publish' !== (string) $attribute));
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (object $user, string $password): bool => 'password' === $password);
 
-        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $hasher, new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter()), $isEnabled, null, $this->ssoProof());
+        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'draft', 'publish'), $hasher, new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter()), $isEnabled, null, $this->ssoProof());
     }
 
     protected function ssoProof(): SsoProof

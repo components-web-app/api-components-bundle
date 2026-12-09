@@ -57,7 +57,7 @@ class ToolAccessTest extends FunctionalTestCase
 
     public function test_the_content_write_permission_still_applies_although_no_firewall_runs_for_the_write(): void
     {
-        $client = self::createMcpClient(['publishable' => ['permission' => "is_granted('ROLE_SUPER_ADMIN')"]]);
+        $client = self::createMcpClient(['publishable' => ['permission' => "is_granted('ROLE_SUPER_ADMIN')", 'draft_permission' => "is_granted('ROLE_SUPER_ADMIN')"]]);
         $layout = self::iriOf(self::createLayout('main'));
         $group = self::newComponentGroup('group');
         self::persistAndFlush($group);

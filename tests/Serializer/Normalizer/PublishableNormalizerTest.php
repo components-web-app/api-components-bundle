@@ -22,6 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Annotation\Publishable;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
+use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
@@ -32,6 +33,7 @@ use Silverback\ApiComponentsBundle\Validator\PublishableValidator;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -149,6 +151,7 @@ class PublishableNormalizerTest extends TestCase
             $metadataProvider,
             $this->createStub(EventDispatcherInterface::class),
             $pageDataMetadataProvider,
+            new DraftWriteGuard($statusChecker, $registry),
         );
         $normalizer->setNormalizer($inner);
         $normalizer->normalize($component, 'jsonld', $context);
@@ -215,11 +218,44 @@ class PublishableNormalizerTest extends TestCase
         self::assertSame($object, $context[AbstractNormalizer::OBJECT_TO_POPULATE]);
     }
 
-    private function denormalizedData(array $data, bool $granted = true, bool $requestForPublished = false, ?object $objectToPopulate = null, ?ManagerRegistry $registry = null, ?array &$receivedContext = null): array
+    public function test_a_caller_who_edits_drafts_but_may_not_publish_is_refused_any_change_to_the_publication_date(): void
+    {
+        foreach ([['publishedAt' => 'now'], ['publishedAt' => '2999-01-01T00:00:00+00:00', 'reference' => 'r']] as $data) {
+            try {
+                $this->denormalizedData($data, mayPublish: false);
+                self::fail('The publication date was accepted.');
+            } catch (AccessDeniedHttpException $exception) {
+                self::assertSame(DraftWriteGuard::PUBLICATION_DATE, $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_a_request_for_the_published_resource_is_refused_a_publication_date_before_anything_else(): void
+    {
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->expectExceptionMessage(DraftWriteGuard::PUBLICATION_DATE);
+
+        $this->denormalizedData(['publishedAt' => null], mayPublish: false, requestForPublished: true, objectToPopulate: new _PublishNowStub(), publicationDate: new \DateTimeImmutable('-1 day'));
+    }
+
+    public function test_a_caller_who_edits_drafts_but_may_not_publish_may_send_the_publication_date_unchanged_or_none(): void
+    {
+        self::assertSame(['reference' => 'r'], $this->denormalizedData(['reference' => 'r'], mayPublish: false));
+        self::assertSame(['publishedAt' => null], $this->denormalizedData(['publishedAt' => null], mayPublish: false));
+    }
+
+    public function test_a_caller_who_may_not_edit_drafts_has_the_publication_date_dropped_rather_than_refused(): void
+    {
+        self::assertSame(['reference' => 'r'], $this->denormalizedData(['publishedAt' => '2999-01-01T00:00:00+00:00', 'reference' => 'r'], granted: false, mayPublish: false, requestForPublished: true));
+    }
+
+    private function denormalizedData(array $data, bool $granted = true, bool $requestForPublished = false, ?object $objectToPopulate = null, ?ManagerRegistry $registry = null, ?array &$receivedContext = null, bool $mayPublish = true, ?\DateTimeInterface $publicationDate = null): array
     {
         $statusChecker = $this->createStub(PublishableStatusChecker::class);
         $statusChecker->method('getAttributeReader')->willReturn(new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
         $statusChecker->method('isGranted')->willReturn($granted);
+        $statusChecker->method('isPublishGranted')->willReturn($mayPublish);
+        $statusChecker->method('getPublicationDate')->willReturn($publicationDate);
         $statusChecker->method('isRequestForPublished')->willReturn($requestForPublished);
         $statusChecker->method('isActivePublishedAt')->willReturn(true);
 
@@ -265,8 +301,10 @@ class PublishableNormalizerTest extends TestCase
 
     private function createNormalizer(ManagerRegistry $registry, ?PublishableStatusChecker $statusChecker = null, RequestStack $requestStack = new RequestStack()): PublishableNormalizer
     {
+        $statusChecker ??= $this->createStub(PublishableStatusChecker::class);
+
         return new PublishableNormalizer(
-            $statusChecker ?? $this->createStub(PublishableStatusChecker::class),
+            $statusChecker,
             $registry,
             $requestStack,
             $this->createStub(ValidatorInterface::class),
@@ -275,6 +313,7 @@ class PublishableNormalizerTest extends TestCase
             $this->createStub(ResourceMetadataProvider::class),
             $this->createStub(EventDispatcherInterface::class),
             $this->createStub(PageDataMetadataProvider::class),
+            new DraftWriteGuard($statusChecker, $registry),
         );
     }
 }

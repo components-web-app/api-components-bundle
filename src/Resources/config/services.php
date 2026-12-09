@@ -64,6 +64,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveSta
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DraftWriteStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
@@ -85,6 +86,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvide
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PageDataMetadataStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishPermissionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceManifestStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
@@ -108,6 +110,7 @@ use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\ComponentPositionEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\FormApiEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\PublishableEventListener;
+use Silverback\ApiComponentsBundle\EventListener\Api\PublishPermissionExceptionListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\ResourceVersionResponseListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\UnpublishedRouteExceptionListener;
 use Silverback\ApiComponentsBundle\EventListener\Console\ConsoleOutputListener;
@@ -182,6 +185,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResourceHelper;
 use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
 use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
 use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
+use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableDraftMerger;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
@@ -435,6 +439,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.api_components.serializer.context_builder.component_position.inner'),
                 new Reference(RoleHierarchyInterface::class),
                 new Reference(Security::class),
+                new Reference(PublishableStatusChecker::class),
             ]
         )
         ->autoconfigure(false);
@@ -792,6 +797,13 @@ return static function (ContainerConfigurator $configurator) {
         ->decorate('api_platform.state_provider.read', null, -80)
         ->args([new Reference('silverback.api_components.api_platform.state_provider.query_string.inner')]);
     $services->alias(QueryStringStateProvider::class, 'silverback.api_components.api_platform.state_provider.query_string');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_provider.publish_permission')
+        ->class(PublishPermissionStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -15)
+        ->args([new Reference('silverback.api_components.api_platform.state_provider.publish_permission.inner'), new Reference(PublishableStatusChecker::class)]);
+    $services->alias(PublishPermissionStateProvider::class, 'silverback.api_components.api_platform.state_provider.publish_permission');
 
     $services
         ->set('silverback.api_components.command.prefix_page_ui_components')
@@ -1287,6 +1299,19 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -200, 'method' => 'onKernelResponse']);
 
     $services
+        ->set('silverback.api_components.helper.publishable.draft_write_guard')
+        ->class(DraftWriteGuard::class)
+        ->args([new Reference(PublishableStatusChecker::class), new Reference(ManagerRegistry::class)]);
+    $services->alias(DraftWriteGuard::class, 'silverback.api_components.helper.publishable.draft_write_guard');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_processor.draft_write')
+        ->class(DraftWriteStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 4)
+        ->args([new Reference('silverback.api_components.api_platform.state_processor.draft_write.inner'), new Reference(DraftWriteGuard::class)]);
+    $services->alias(DraftWriteStateProcessor::class, 'silverback.api_components.api_platform.state_processor.draft_write');
+
+    $services
         ->set('silverback.api_components.helper.publishable.status_checker')
         ->class(PublishableStatusChecker::class)
         ->args(
@@ -1700,6 +1725,11 @@ return static function (ContainerConfigurator $configurator) {
         ->class(UnpublishedRouteExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 10, 'method' => 'onKernelException']);
     $services->alias(UnpublishedRouteExceptionListener::class, 'silverback.api_components.event_listener.api.unpublished_route_exception');
+
+    $services
+        ->set('silverback.api_components.event_listener.api.publish_permission_exception')
+        ->class(PublishPermissionExceptionListener::class)
+        ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 11, 'method' => 'onKernelException']);
 
     $services
         ->set('silverback.helper.route_generator')

@@ -506,6 +506,20 @@ class MercureAuthorizationTest extends TestCase
         $authorization->getSubscribeTopics();
     }
 
+    public function test_the_realtime_topic_is_granted_on_the_security_it_is_given(): void
+    {
+        $checker = $this->createMock(AuthorizationCheckerInterface::class);
+        $checker->expects(self::once())->method('isGranted')->with(new Expression("is_granted('ROLE_DRAFTER')"))->willReturn(true);
+        $authorization = $this->createAuthorization(
+            [RealtimeEvent::class => [self::realtimeOperation()]],
+            [RealtimeEvent::OPERATION_NAME => '/_/realtime.{_format}'],
+            authorizationChecker: $checker,
+            realtimeSecurity: "is_granted('ROLE_DRAFTER')",
+        );
+
+        self::assertSame(['http://example.com/_/realtime\\?'], $authorization->getSubscribeTopics());
+    }
+
     public function test_with_the_realtime_channel_switched_off_no_caller_is_granted_its_topic_or_asked_about_it(): void
     {
         $checker = $this->createMock(AuthorizationCheckerInterface::class);
@@ -878,6 +892,7 @@ class MercureAuthorizationTest extends TestCase
         ?LoggerInterface $logger = null,
         ?RequestContext $requestContext = null,
         bool $secureSubscriptions = false,
+        string $realtimeSecurity = RealtimeEvent::SECURITY,
     ): MercureAuthorization {
         if (null === $resourceNames) {
             $resourceNames = $this->createStub(ResourceNameCollectionFactoryInterface::class);
@@ -928,6 +943,7 @@ class MercureAuthorizationTest extends TestCase
             $secureSubscriptions,
             $realtimeEnabled ?? true,
             $logger,
+            $realtimeSecurity,
         );
     }
 }

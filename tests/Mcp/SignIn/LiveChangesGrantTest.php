@@ -57,6 +57,15 @@ final class LiveChangesGrantTest extends SignInTestCase
         self::assertSame([403, 'application/problem+json', ['title' => 'An error occurred', 'status' => 403, 'detail' => 'Only an admin who can publish can let an assistant make live changes.', 'reason' => 'cannot_publish']], [$response?->getStatusCode(), $response?->headers->get('Content-Type'), json_decode((string) $response?->getContent(), true)]);
     }
 
+    public function test_an_admin_who_edits_drafts_but_cannot_publish_is_neither_offered_it_nor_may_turn_it_on(): void
+    {
+        $grant = $this->liveChangesGrant(true, false, true);
+
+        self::assertFalse($grant->isOffered());
+        self::assertSame(403, $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'password'])?->getStatusCode());
+        self::assertTrue($this->liveChangesGrant(true, true)->isOffered());
+    }
+
     public function test_password_attempts_are_limited_per_user_to_five_in_fifteen_minutes(): void
     {
         self::assertSame([5, 900], [PasswordAttemptLimiter::LIMIT, PasswordAttemptLimiter::WINDOW_SECONDS]);

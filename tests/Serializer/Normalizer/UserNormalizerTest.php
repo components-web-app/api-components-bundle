@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -118,7 +120,7 @@ final class UserNormalizerTest extends TestCase
         $output = $this->createSelfNormalizer($user, $inner)->normalize(self::copyOf($user), null, ['groups' => ['User:output'], 'operation' => new Get()]);
 
         self::assertSame(['User:output', 'User:self'], $inner->context['groups']);
-        self::assertSame(['username' => 'new_user', 'adminPreferences' => ['topBar' => ['pages']], 'ssoOnly' => false, 'canDeleteSelf' => true], $output);
+        self::assertSame(['username' => 'new_user', 'adminPreferences' => ['topBar' => ['pages']], 'ssoOnly' => false, 'canDeleteSelf' => true, 'canPublish' => true], $output);
     }
 
     public function test_the_current_user_is_told_they_may_not_delete_their_own_account_when_self_deletion_is_off(): void
@@ -130,6 +132,35 @@ final class UserNormalizerTest extends TestCase
         self::assertFalse($output['canDeleteSelf']);
     }
 
+    public function test_the_current_user_is_told_they_may_not_publish_without_the_publish_permission(): void
+    {
+        $user = self::savedUser();
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), canPublish: false)->normalize($user, null, ['groups' => ['User:output']]);
+
+        self::assertFalse($output['canPublish']);
+    }
+
+    public function test_the_publish_permission_asked_about_is_the_one_for_content_that_is_not_publishable(): void
+    {
+        $user = self::savedUser();
+        $checker = $this->createMock(PublishableStatusChecker::class);
+        $checker->expects(self::once())->method('isPublishGranted')->with(Page::class)->willReturn(true);
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), checker: $checker)->normalize($user, null, ['groups' => ['User:output']]);
+
+        self::assertTrue($output['canPublish']);
+    }
+
+    public function test_without_a_publishable_status_checker_nobody_is_told_they_may_publish(): void
+    {
+        $user = self::savedUser();
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), withChecker: false)->normalize($user, null, ['groups' => ['User:output']]);
+
+        self::assertFalse($output['canPublish']);
+    }
+
     public function test_the_current_user_without_admin_preferences_carries_null(): void
     {
         $user = self::savedUser();
@@ -137,7 +168,7 @@ final class UserNormalizerTest extends TestCase
 
         $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']))->normalize($user, null, ['groups' => ['User:output']]);
 
-        self::assertSame(['username' => 'new_user', 'adminPreferences' => null, 'ssoOnly' => false, 'canDeleteSelf' => true], $output);
+        self::assertSame(['username' => 'new_user', 'adminPreferences' => null, 'ssoOnly' => false, 'canDeleteSelf' => true, 'canPublish' => true], $output);
     }
 
     /**
@@ -259,8 +290,12 @@ final class UserNormalizerTest extends TestCase
         return clone $user;
     }
 
-    private function createSelfNormalizer(User $current, RecordingUserSerializer $inner, bool $selfDeleteEnabled = true): UserNormalizer
+    private function createSelfNormalizer(User $current, RecordingUserSerializer $inner, bool $selfDeleteEnabled = true, bool $canPublish = true, ?PublishableStatusChecker $checker = null, bool $withChecker = true): UserNormalizer
     {
+        if (null === $checker && $withChecker) {
+            $checker = $this->createStub(PublishableStatusChecker::class);
+            $checker->method('isPublishGranted')->willReturn($canPublish);
+        }
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new UsernamePasswordToken($current, 'main', $current->getRoles()));
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
@@ -280,6 +315,7 @@ final class UserNormalizerTest extends TestCase
             $this->createStub(MercureAuthorization::class),
             new CurrentUserMatcher($tokenStorage),
             selfDeleteEnabled: $selfDeleteEnabled,
+            publishableStatusChecker: $checker,
         );
         $normalizer->setNormalizer($inner);
         $normalizer->setDenormalizer($inner);

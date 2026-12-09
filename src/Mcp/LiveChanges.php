@@ -36,7 +36,7 @@ final readonly class LiveChanges
             && $token instanceof AssistantToken
             && $token->hasAttribute(AssistantToken::LIVE_CHANGES)
             && true === $token->getAttribute(AssistantToken::LIVE_CHANGES)
-            && $this->publishableStatusChecker->isGranted(Page::class);
+            && $this->publishableStatusChecker->isPublishGranted(Page::class);
     }
 
     public function assertAllowed(): void

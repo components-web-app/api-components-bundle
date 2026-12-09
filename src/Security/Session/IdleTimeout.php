@@ -22,7 +22,7 @@ final readonly class IdleTimeout
     public const int MIN_MINUTES = 5;
     public const int MAX_MINUTES = 1440;
     public const int DEFAULT_MINUTES = 30;
-    public const array DEFAULT_ROLES = [AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN];
+    public const array DEFAULT_ROLES = [AdminRoles::CMS_EDITOR, AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN];
     public const string REASON = 'idle_timeout';
     public const string REVOKED_REASON = 'session_revoked';
     public const string SITE_CONFIG_KEY = 'idleTimeoutMinutes';

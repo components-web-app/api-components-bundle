@@ -32,9 +32,10 @@ final class AdminRolesTest extends FunctionalTestCase
      */
     public static function reachableRoles(): iterable
     {
-        yield 'an admin, with the application\'s own ROLE_ADMIN: ROLE_USER kept' => ['ROLE_ADMIN', ['ROLE_ADMIN', 'ROLE_CMS_ADMIN', 'ROLE_USER']];
-        yield 'a super admin' => ['ROLE_SUPER_ADMIN', ['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_CMS_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_USER', 'ROLE_USER_ADMIN']];
-        yield 'a cms admin' => ['ROLE_CMS_ADMIN', ['ROLE_CMS_ADMIN', 'ROLE_USER']];
+        yield 'an admin, with the application\'s own ROLE_ADMIN: ROLE_USER kept' => ['ROLE_ADMIN', ['ROLE_ADMIN', 'ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_USER']];
+        yield 'a super admin' => ['ROLE_SUPER_ADMIN', ['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_SUPER_ADMIN', 'ROLE_USER', 'ROLE_USER_ADMIN']];
+        yield 'a cms admin' => ['ROLE_CMS_ADMIN', ['ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_USER']];
+        yield 'a cms editor' => ['ROLE_CMS_EDITOR', ['ROLE_CMS_EDITOR', 'ROLE_USER']];
         yield 'a user admin' => ['ROLE_USER_ADMIN', ['ROLE_USER', 'ROLE_USER_ADMIN']];
     }
 

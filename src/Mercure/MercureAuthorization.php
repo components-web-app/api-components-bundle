@@ -61,6 +61,7 @@ class MercureAuthorization
         private readonly bool $secureSubscriptions = false,
         private readonly bool $realtimeEnabled = true,
         private readonly ?LoggerInterface $logger = null,
+        private readonly string $realtimeSecurity = RealtimeEvent::SECURITY,
     ) {
     }
 
@@ -175,7 +176,7 @@ class MercureAuthorization
     private function isRealtimeGranted(): bool
     {
         try {
-            return $this->authorizationChecker->isGranted(new Expression(RealtimeEvent::SECURITY));
+            return $this->authorizationChecker->isGranted(new Expression($this->realtimeSecurity));
         } catch (AuthenticationCredentialsNotFoundException) {
             return false;
         }

@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Annotation\Publishable;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Event\ResourceChangedEvent;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
+use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
@@ -68,6 +69,7 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
         private readonly ResourceMetadataProvider $resourceMetadataProvider,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly PageDataMetadataProvider $pageDataMetadataProvider,
+        private readonly DraftWriteGuard $draftWriteGuard,
     ) {
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
@@ -140,6 +142,9 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
         $configuration = $this->publishableStatusChecker->getAttributeReader()->getConfiguration($type);
 
         $data = $this->unsetRestrictedData($type, $data, $configuration);
+        if (\array_key_exists($configuration->fieldName, $data)) {
+            $this->draftWriteGuard->assertMayChangePublicationDate($type, $context[AbstractNormalizer::OBJECT_TO_POPULATE] ?? null, $data[$configuration->fieldName]);
+        }
         if (self::PUBLISH_NOW === ($data[$configuration->fieldName] ?? null)) {
             $data[$configuration->fieldName] = (new \DateTimeImmutable())->format(\DateTimeInterface::RFC3339_EXTENDED);
         }

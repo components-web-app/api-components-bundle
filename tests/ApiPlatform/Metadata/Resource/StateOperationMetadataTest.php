@@ -64,7 +64,7 @@ class StateOperationMetadataTest extends TestCase
         self::assertSame("is_granted('ROLE_CMS_ADMIN')", $operation->getSecurity());
         self::assertInstanceOf(Get::class, $operation);
         self::assertSame(['id'], $operation->getUriVariables());
-        self::assertSame([ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true], $operation->getExtraProperties());
+        self::assertSame([ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true, ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true], $operation->getExtraProperties());
         self::assertSame(['class' => ComponentUsageMetadata::class], $operation->getOutput());
         self::assertSame(['groups' => ['AbstractComponent:cwa_resource:read']], $operation->getNormalizationContext());
         self::assertNull($operation->getOpenapi());
@@ -154,8 +154,8 @@ class StateOperationMetadataTest extends TestCase
         self::assertSame(['in' => ['application/in']], $move->getInputFormats());
         self::assertSame('get', $move->getSecurity());
         self::assertSame('get message', $move->getSecurityMessage());
-        self::assertSame(['resource' => 1], $move->getExtraProperties());
-        self::assertSame(['resource' => 1, ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true], $usage->getExtraProperties());
+        self::assertSame(['resource' => 1, ComponentMoveStateProcessor::OPERATION_EXTRA_PROPERTY => true], $move->getExtraProperties());
+        self::assertSame(['resource' => 1, ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true, ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true], $usage->getExtraProperties());
     }
 
     public function test_a_component_with_no_get_takes_its_usage_and_move_from_its_first_item_operation(): void

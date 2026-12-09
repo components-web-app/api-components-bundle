@@ -121,7 +121,7 @@ class ComponentResourceMetadataFactory implements ResourceMetadataCollectionFact
             name: '_api_' . $path . '_get_usage',
             provider: $itemOperation->getProvider(),
             stateOptions: $itemOperation->getStateOptions(),
-            extraProperties: [...$resource->getExtraProperties(), ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true],
+            extraProperties: [...$resource->getExtraProperties(), ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true, ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true],
         );
     }
 
@@ -159,7 +159,7 @@ class ComponentResourceMetadataFactory implements ResourceMetadataCollectionFact
             provider: $itemOperation->getProvider(),
             processor: ComponentMoveStateProcessor::class,
             stateOptions: $itemOperation->getStateOptions(),
-            extraProperties: $resource->getExtraProperties(),
+            extraProperties: [...$resource->getExtraProperties(), ComponentMoveStateProcessor::OPERATION_EXTRA_PROPERTY => true],
         );
     }
 

@@ -38,7 +38,7 @@ final readonly class LiveChangesGrant
 
     public function isOffered(): bool
     {
-        return $this->isEnabled && $this->publishableStatusChecker->isGranted(Page::class);
+        return $this->isEnabled && $this->publishableStatusChecker->isPublishGranted(Page::class);
     }
 
     public function isOn(AssistantConnection $connection): bool
@@ -68,7 +68,7 @@ final readonly class LiveChangesGrant
         if (!$this->isEnabled) {
             return self::violation('liveChanges', 'Live changes by assistants are switched off for this site.');
         }
-        if (!$this->publishableStatusChecker->isGranted(Page::class)) {
+        if (!$this->publishableStatusChecker->isPublishGranted(Page::class)) {
             return SignedInAdmin::forbidden(SignedInAdmin::CANNOT_PUBLISH, 'Only an admin who can publish can let an assistant make live changes.');
         }
         if ($user->isSsoOnly()) {
