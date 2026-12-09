@@ -90,11 +90,16 @@ final readonly class PersonalDataExport
      */
     private static function auditEntry(array $entry, string $userIri): array
     {
-        if ($userIri === ($entry['actor']['@id'] ?? null)) {
+        $impersonator = $entry['impersonatedBy']['@id'] ?? null;
+        if ($userIri === $impersonator) {
+            return [...$entry, 'actor' => ['source' => $entry['source']]];
+        }
+        if ($userIri === ($entry['actor']['@id'] ?? null) && null === $entry['impersonatedBy']) {
             return $entry;
         }
+        $hidden = ['assistant' => null, 'clientAddress' => null, 'userAgent' => null, 'attemptFingerprint' => null, 'impersonatedBy' => null === $entry['impersonatedBy'] ? null : ['source' => $entry['source']]];
 
-        return [...$entry, 'actor' => ['source' => $entry['source']], 'assistant' => null, 'clientAddress' => null, 'userAgent' => null, 'attemptFingerprint' => null];
+        return $userIri === ($entry['actor']['@id'] ?? null) ? [...$entry, ...$hidden] : [...$entry, ...$hidden, 'actor' => ['source' => $entry['source']]];
     }
 
     /**

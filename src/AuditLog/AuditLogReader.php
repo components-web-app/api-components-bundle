@@ -67,7 +67,7 @@ final class AuditLogReader
         $rows = $connection->createQueryBuilder()
             ->select('*')
             ->from($table)
-            ->where($columns['actorId'] . ' = :id OR ' . $columns['targetIri'] . ' = :iri')
+            ->where($columns['actorId'] . ' = :id OR ' . $columns['impersonatorId'] . ' = :id OR ' . $columns['targetIri'] . ' = :iri')
             ->setParameter('id', strtolower($userId))
             ->setParameter('iri', $userIri)
             ->orderBy($columns['sequence'], 'DESC')

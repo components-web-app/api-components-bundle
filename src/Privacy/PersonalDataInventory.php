@@ -105,6 +105,8 @@ final class PersonalDataInventory
             'clientAddress' => ['The network address it came from.', 'audit_log.client_address_max_age_days (90 days by default), then cleared.', 'auditLog[].clientAddress', self::CLEARED],
             'userAgent' => ['The browser or client it came from.', self::AUDIT, 'auditLog[].userAgent', self::CLEARED],
             'attemptFingerprint' => ['Keyed hash of the username tried in a failed sign-in.', self::AUDIT, 'auditLog[].attemptFingerprint', self::CLEARED],
+            'impersonatorId' => ['Who was acting as the actor (switch_user).', self::AUDIT, 'auditLog[].impersonatedBy', self::CLEARED],
+            'impersonatorUsername' => ['Who was acting as the actor, as they were named then.', self::AUDIT, 'auditLog[].impersonatedBy', self::PSEUDONYMISED],
         ],
         ChangeHistoryEntry::class => [
             'id' => ['Identifies the entry.', self::HISTORY, self::NEVER, self::KEPT_HISTORY],

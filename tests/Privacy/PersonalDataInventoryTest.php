@@ -77,6 +77,17 @@ final class PersonalDataInventoryTest extends TestCase
         self::assertNull(PersonalDataInventory::ENTRIES[$class][$field][2]);
     }
 
+    public function test_who_acted_as_someone_is_exported_and_erased_as_the_actor_is(): void
+    {
+        self::assertSame(
+            [['auditLog[].impersonatedBy', PersonalDataInventory::CLEARED], ['auditLog[].impersonatedBy', PersonalDataInventory::PSEUDONYMISED]],
+            [
+                \array_slice(PersonalDataInventory::ENTRIES[AuditLogEntry::class]['impersonatorId'], 2),
+                \array_slice(PersonalDataInventory::ENTRIES[AuditLogEntry::class]['impersonatorUsername'], 2),
+            ],
+        );
+    }
+
     public function test_the_columns_that_identify_a_person_are_exported(): void
     {
         self::assertSame(

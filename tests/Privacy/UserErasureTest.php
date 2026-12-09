@@ -86,6 +86,44 @@ final class UserErasureTest extends TestCase
         self::assertSame(['secret-before' => 1], json_decode((string) $change['before_data'], true));
     }
 
+    public function test_deleting_a_user_pseudonymises_them_where_they_acted_as_someone_and_keeps_who_they_acted_as(): void
+    {
+        $this->listenForDeletions();
+        $user = $this->persistUser();
+        $bob = $this->persistUser('bob');
+        $admin = $this->persistUser('admin');
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_DISABLED, actorId: strtolower((string) $bob->getId()), actorUsername: 'bob', clientAddress: '192.0.2.7', impersonatorId: strtolower((string) $user->getId()), impersonatorUsername: 'user'));
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_ENABLED, actorId: strtolower((string) $bob->getId()), actorUsername: 'bob', clientAddress: '192.0.2.8', impersonatorId: strtolower((string) $admin->getId()), impersonatorUsername: 'admin'));
+
+        $pseudonym = $this->erasure()->pseudonym((string) $user->getId());
+
+        self::assertTrue($this->deleter()->delete($user));
+
+        $rows = $this->auditRows();
+        self::assertSame(['bob', null, $pseudonym, null], [$rows[0]['actorUsername'], $rows[0]['impersonatorId'], $rows[0]['impersonatorUsername'], $rows[0]['clientAddress']]);
+        self::assertSame(['bob', strtolower((string) $admin->getId()), 'admin', '192.0.2.8'], [$rows[1]['actorUsername'], $rows[1]['impersonatorId'], $rows[1]['impersonatorUsername'], $rows[1]['clientAddress']]);
+    }
+
+    public function test_forgetting_by_name_pseudonymises_them_where_they_acted_as_someone(): void
+    {
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_DISABLED, actorUsername: 'bob', impersonatorId: '0b5b8a6e-6d6f-4e43-9b1c-6f1f2a3b4c5d', impersonatorUsername: 'Gone', clientAddress: '192.0.2.7'));
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_ENABLED, actorUsername: 'bob', impersonatorUsername: 'kept', clientAddress: '192.0.2.8'));
+
+        $this->erasure()->forget(new ErasedUser(null, null, ['gone']));
+
+        $rows = $this->auditRows();
+        self::assertSame(['bob', null, UserErasure::FORGOTTEN, null], [$rows[0]['actorUsername'], $rows[0]['impersonatorId'], $rows[0]['impersonatorUsername'], $rows[0]['clientAddress']]);
+        self::assertSame(['kept', '192.0.2.8'], [$rows[1]['impersonatorUsername'], $rows[1]['clientAddress']]);
+    }
+
+    public function test_a_deleted_user_is_found_with_the_names_they_acted_as_someone_under(): void
+    {
+        $id = '0b5b8a6e-6d6f-4e43-9b1c-6f1f2a3b4c5d';
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_DISABLED, actorUsername: 'bob', impersonatorId: $id, impersonatorUsername: 'switcher'));
+
+        self::assertSame(['switcher'], $this->erasure()->deletedUser($id)->names);
+    }
+
     public function test_the_last_super_admin_is_neither_deleted_nor_signed_out(): void
     {
         $this->listenForDeletions();
@@ -215,6 +253,7 @@ final class UserErasureTest extends TestCase
         $user = $this->userWithEverything();
         $admin = $this->persistUser('admin');
         $this->writeAudit(AuditLog::USER_ROLES_CHANGED, $admin, $user, '198.51.100.2');
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_ENABLED, actorId: strtolower((string) $admin->getId()), actorUsername: 'admin', clientAddress: '198.51.100.4', userAgent: 'Agent', impersonatorId: strtolower((string) $user->getId()), impersonatorUsername: 'user'));
         $entry = $this->persistChange($user, '/page/9', 9);
         $entry->before = ['author' => 'user'];
         $entry->after = ['email' => 'user@example.com'];
@@ -240,13 +279,17 @@ final class UserErasureTest extends TestCase
                 $column = $metadata->hasAssociation($field) ? $metadata->getSingleAssociationJoinColumnName($field) : $metadata->getColumnName($field);
                 $table = $metadata->getTableName();
                 $connection = $this->entityManager->getConnection();
-                $about = ChangeHistoryEntry::class === $class ? '1 = 1' : "(actor_id = '" . $id . "' OR target_iri = '" . $iri . "')";
+                $about = ChangeHistoryEntry::class === $class || str_starts_with($field, 'impersonator') ? '1 = 1' : "(actor_id = '" . $id . "' OR target_iri = '" . $iri . "' OR impersonator_username = '" . $pseudonym . "')";
+                $pseudonymised = match (true) {
+                    ChangeHistoryEntry::class === $class => \sprintf('SELECT %s FROM %s', $column, $table),
+                    'impersonatorUsername' === $field => \sprintf('SELECT %s FROM %s WHERE %s IS NOT NULL', $column, $table, $column),
+                    'actorUsername' === $field => \sprintf("SELECT %s FROM %s WHERE actor_id = '%s'", $column, $table, $id),
+                    default => \sprintf("SELECT %s FROM %s WHERE target_iri = '%s'", $column, $table, $iri),
+                };
                 match ($erasure) {
                     PersonalDataInventory::DELETED => self::assertSame(0, (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $table)) - (User::class === $metadata->getName() ? 1 : 0), $class . '::' . $field),
                     PersonalDataInventory::CLEARED => self::assertSame(0, (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s WHERE %s IS NOT NULL AND %s', $table, $column, $about)), $class . '::' . $field),
-                    PersonalDataInventory::PSEUDONYMISED => self::assertSame([$pseudonym], array_values(array_unique(ChangeHistoryEntry::class === $class
-                        ? $connection->fetchFirstColumn(\sprintf('SELECT %s FROM %s', $column, $table))
-                        : $connection->fetchFirstColumn(\sprintf('SELECT %s FROM %s WHERE %s = ?', $column, $table, 'actorUsername' === $field ? 'actor_id' : 'target_iri'), ['actorUsername' === $field ? $id : $iri]))), $class . '::' . $field),
+                    PersonalDataInventory::PSEUDONYMISED => self::assertSame([$pseudonym], array_values(array_unique($connection->fetchFirstColumn($pseudonymised))), $class . '::' . $field),
                     PersonalDataInventory::SCRUBBED => self::assertDoesNotMatchRegularExpression('/"(?:user|user@example\.com|\/users\/[^"]+)"/i', implode(' ', array_map(strval(...), $connection->fetchFirstColumn(\sprintf('SELECT %s FROM %s WHERE %s IS NOT NULL', $column, $table, $column)))), $class . '::' . $field),
                 };
             }
