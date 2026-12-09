@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 
 class SignInFlowTest extends FunctionalTestCase
 {
@@ -167,6 +168,41 @@ class SignInFlowTest extends FunctionalTestCase
         self::assertSame(401, self::callEndpoint($client, $tokens['access_token'])->getStatusCode());
         self::assertSame(0, self::countEntities(AssistantConnection::class));
         self::assertSame(0, self::countEntities(AssistantCredential::class));
+    }
+
+    public function test_turning_two_factor_on_or_off_disconnects_every_assistant(): void
+    {
+        $client = self::createSignInClient();
+        $user = self::signIn($client);
+        $tokens = self::connect($client);
+        $store = static::getContainer()->get(TwoFactorStore::class);
+        $manager = self::getEntityManager();
+        $managed = $manager->find(User::class, $user->getId());
+        $store->startEnrolment($managed);
+        $store->enable($managed);
+
+        self::assertSame(401, self::callEndpoint($client, $tokens['access_token'])->getStatusCode());
+        self::assertSame(0, self::countEntities(AssistantConnection::class));
+        self::assertSame(0, self::countEntities(AssistantCredential::class));
+
+        $tokens = self::connect($client);
+        $store->disable($manager->find(User::class, $user->getId()));
+
+        self::assertSame(401, self::callEndpoint($client, $tokens['access_token'])->getStatusCode());
+        self::assertSame(0, self::countEntities(AssistantConnection::class));
+    }
+
+    public function test_an_assistant_of_a_user_who_must_set_up_two_factor_is_refused(): void
+    {
+        $client = self::createSignInClient('', ['two_factor' => ['required_roles' => ['ROLE_SUPER_ADMIN']]]);
+        $user = self::signIn($client);
+        $tokens = self::connect($client);
+        self::assertSame(200, self::callEndpoint($client, $tokens['access_token'])->getStatusCode());
+        $manager = self::getEntityManager();
+        $manager->find(User::class, $user->getId())->setRoles(['ROLE_SUPER_ADMIN']);
+        $manager->flush();
+
+        self::assertSame(401, self::callEndpoint($client, $tokens['access_token'])->getStatusCode());
     }
 
     public function test_the_tables_have_the_prefix_and_exist_only_when_sign_in_is_enabled(): void

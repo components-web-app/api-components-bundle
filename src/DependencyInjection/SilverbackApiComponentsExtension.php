@@ -485,6 +485,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition($id . 'requests')->replaceArgument(4, $config['user']['class_name']);
         $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
         $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
+        $container->getDefinition($id . 'session_cookie_guard')->replaceArgument(0, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_issuer')->replaceArgument(2, new Reference($config['refresh_token']['handler_id']));
         $container->getDefinition(ManageAction::class)->replaceArgument(7, $config['website_name']);
     }

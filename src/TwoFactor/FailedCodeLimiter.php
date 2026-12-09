@@ -55,10 +55,14 @@ final readonly class FailedCodeLimiter
         $this->refuseUnlessAccepted($network, AttemptLimitException::TOO_MANY_REQUESTS, 'Too many requests. Try again shortly.');
         [$userKey, $dayKey] = self::userKeys($user);
         $attempts = $this->counter->consume($userKey, self::USER_LIMIT, self::USER_WINDOW_SECONDS);
-        $this->refuseUnlessAccepted($attempts, AttemptLimitException::TOO_MANY_ATTEMPTS, 'Too many two-factor attempts. Try again later.');
+        if (!$attempts->isAccepted()) {
+            $this->counter->refund($networkKey, $network->getWindowStart());
+            $this->refuseUnlessAccepted($attempts, AttemptLimitException::TOO_MANY_ATTEMPTS, 'Too many two-factor attempts. Try again later.');
+        }
         $day = $this->counter->consume($dayKey, self::DAY_LIMIT, self::DAY_WINDOW_SECONDS);
         if (!$day->isAccepted()) {
             $this->counter->refund($userKey, $attempts->getWindowStart());
+            $this->counter->refund($networkKey, $network->getWindowStart());
             $this->refuseUnlessAccepted($day, AttemptLimitException::LOCKED, self::BLOCKED_MESSAGE, true);
         }
         if (!$isValid()) {

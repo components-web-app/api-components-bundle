@@ -21,7 +21,9 @@ use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ResetAction;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\SignInAction;
+use Silverback\ApiComponentsBundle\TwoFactor\EventListener\CrossSiteRequestListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\PasswordChangeListener;
+use Silverback\ApiComponentsBundle\TwoFactor\EventListener\SessionCookieGuardListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorSessionListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
@@ -131,6 +133,11 @@ return static function (ContainerConfigurator $configurator): void {
     ]);
     $services->set($id . 'limit_exception_listener', AttemptLimitExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => KernelEvents::EXCEPTION, 'method' => 'onKernelException', 'priority' => 10]);
+    $services->set($id . 'session_cookie_guard', SessionCookieGuardListener::class)
+        ->args([service('lexik_jwt_authentication.cookie_provider.api_component'), service($id . 'requests')])
+        ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse', 'priority' => -20]);
+    $services->set($id . 'cross_site_listener', CrossSiteRequestListener::class)
+        ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 30]);
     $services->set($id . 'session_listener', TwoFactorSessionListener::class)
         ->args([service('security.token_storage'), service($id . 'policy'), service($id . 'requests')])
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 7]);
@@ -163,6 +170,7 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'requests'),
         service('security.authorization_checker'),
         service($id . 'reset'),
+        service($id . 'step_up'),
     ])->tag('controller.service_arguments');
 
     $services->set($id . 'command.reset', UserResetTwoFactorCommand::class)

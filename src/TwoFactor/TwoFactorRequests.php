@@ -46,12 +46,17 @@ final readonly class TwoFactorRequests
         if ('' === $request->getContent()) {
             return [];
         }
-        if (1 !== preg_match('~\Aapplication/(?:ld\+)?json\s*(?:;|\z)~i', (string) $request->headers->get('Content-Type'))) {
+        if (!self::isJsonContentType($request)) {
             throw new UnsupportedMediaTypeHttpException('The content type must be application/json.');
         }
         $body = json_decode($request->getContent(), true);
 
         return \is_array($body) ? $body : throw new UnprocessableEntityHttpException('The body must be a JSON object.');
+    }
+
+    public static function isJsonContentType(Request $request): bool
+    {
+        return 1 === preg_match('~\Aapplication/(?:ld\+)?json\s*(?:;|\z)~i', (string) $request->headers->get('Content-Type'));
     }
 
     public function signedInUser(): ?AbstractUser

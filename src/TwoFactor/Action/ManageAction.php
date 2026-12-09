@@ -70,7 +70,7 @@ final readonly class ManageAction
                 return self::signIn();
             }
             if (!$this->requests->isPasswordValid($user, $body['password'] ?? null)) {
-                return self::passwordViolation($body);
+                return TwoFactorResponses::passwordViolation($body['password'] ?? null);
             }
         }
         if ($user->isTwoFactorEnabled()) {
@@ -228,7 +228,7 @@ final readonly class ManageAction
     private function refuse(AbstractUser $user, array $body, Request $request): ?JsonResponse
     {
         if (!$this->requests->isPasswordValid($user, $body['password'] ?? null)) {
-            return self::passwordViolation($body);
+            return TwoFactorResponses::passwordViolation($body['password'] ?? null);
         }
         $factor = $body['code'] ?? null;
         $methods = $this->secondFactor->methods($user);
@@ -270,16 +270,6 @@ final readonly class ManageAction
             'createdAt' => $passkey->createdAt->format(\DATE_ATOM),
             'lastUsedAt' => $passkey->lastUsedAt?->format(\DATE_ATOM),
         ];
-    }
-
-    /**
-     * @param array<array-key, mixed> $body
-     */
-    private static function passwordViolation(array $body): JsonResponse
-    {
-        $password = $body['password'] ?? null;
-
-        return TwoFactorResponses::violation('password', \is_string($password) && '' !== $password ? 'The password is not correct.' : 'Enter your current password.');
     }
 
     private static function signIn(): JsonResponse

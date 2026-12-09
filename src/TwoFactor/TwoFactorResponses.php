@@ -17,6 +17,8 @@ final class TwoFactorResponses
 {
     public const string ENROLMENT_REQUIRED = 'two_factor_enrolment_required';
     public const string REQUIRED = 'two_factor_required';
+    public const string CROSS_SITE = 'cross_site';
+    public const string USE_DISABLE = 'use_disable';
     public const string CODE_REQUIRED = '3c9a6a40-5f7e-4f4b-9d1e-2f6c1d0b8a17';
     public const string CODE_PROPERTY = 'twoFactorCode';
     public const string METHODS_PAYLOAD = 'methods';
@@ -61,9 +63,11 @@ final class TwoFactorResponses
         return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 422, 'detail' => $propertyPath . ': ' . $message, 'violations' => [$violation]], 422, ['Content-Type' => 'application/problem+json']));
     }
 
-    /**
-     * @param list<string> $methods
-     */
+    public static function passwordViolation(#[\SensitiveParameter] mixed $password): JsonResponse
+    {
+        return self::violation('password', \is_string($password) && '' !== $password ? 'The password is not correct.' : 'Enter your current password.');
+    }
+
     public static function codeViolation(array $methods, bool $wasSent, string $propertyPath = self::CODE_PROPERTY): JsonResponse
     {
         return self::violation($propertyPath, self::codeMessage($methods, $wasSent), self::CODE_REQUIRED, implode(',', $methods), [self::METHODS_PAYLOAD => $methods]);

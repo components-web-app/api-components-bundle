@@ -252,6 +252,7 @@ use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
+use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUpValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AcyclicComponentGroupOwnersValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AddedComponentPositionsValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedComponentUiValidator;
@@ -999,11 +1000,22 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference(ManagerRegistry::class),
-                new Reference(StepUp::class),
             ]
         )
         ->tag('validator.constraint_validator');
     $services->alias(NewEmailAddressRequiresPasswordValidator::class, 'silverback.api_components.validator.new_email_address_requires_password');
+
+    $services
+        ->set('silverback.api_components.validator.account_change_step_up')
+        ->class(AccountChangeStepUpValidator::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+                new Reference(StepUp::class),
+            ]
+        )
+        ->tag('validator.constraint_validator');
+    $services->alias(AccountChangeStepUpValidator::class, 'silverback.api_components.validator.account_change_step_up');
 
     $services
         ->set('silverback.api_components.validator.assignable_roles')

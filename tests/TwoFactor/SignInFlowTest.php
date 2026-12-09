@@ -236,13 +236,11 @@ final class SignInFlowTest extends TestCase
 
     public function test_the_network_limit_counts_every_attempt_by_address(): void
     {
-        [$user] = $this->enrolledUser();
         $request = self::jsonRequest();
-        for ($attempt = 0; $attempt < 30; ++$attempt) {
-            try {
-                $this->secondFactor->verify($user, '123456', 'b', $request);
-            } catch (TooManyRequestsHttpException) {
-                [$user] = $this->enrolledUser('user' . $attempt);
+        for ($user = 0; $user < 6; ++$user) {
+            [$enrolled] = $this->enrolledUser('user' . $user);
+            for ($attempt = 0; $attempt < 5; ++$attempt) {
+                self::assertNull($this->secondFactor->verify($enrolled, '123456', 'b', $request));
             }
         }
 

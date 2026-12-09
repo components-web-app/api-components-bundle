@@ -138,7 +138,7 @@ final class ConnectionsTest extends SignInTestCase
         self::assertSame(0, $this->rows(AssistantCredential::class));
     }
 
-    public function test_a_new_password_or_a_disabled_account_disconnects_everything_and_other_changes_do_not(): void
+    public function test_a_new_password_a_disabled_account_or_two_factor_turned_on_or_off_disconnects_everything_and_other_changes_do_not(): void
     {
         $this->entityManager->getEventManager()->addEventListener('postUpdate', new AccountChangeListener(new ServiceLocator(['connections' => fn () => $this->connections()])));
         $change = function (\Closure $change): int {
@@ -153,6 +153,9 @@ final class ConnectionsTest extends SignInTestCase
         self::assertSame(0, $change(fn () => $this->user->setPassword('changed')));
         self::assertSame(0, $change(fn () => $this->user->setEnabled(false)));
         self::assertSame(1, $change(fn () => $this->user->setEnabled(true)));
+        self::assertSame(0, $change(fn () => $this->user->setTwoFactorEnabled(true)));
+        self::assertSame(0, $change(fn () => $this->user->setTwoFactorEnabled(false)));
+        self::assertSame(1, $change(fn () => $this->user->bumpTwoFactorStamp()));
     }
 
     public function test_the_clean_up_removes_only_what_nothing_can_use(): void

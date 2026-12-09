@@ -119,7 +119,7 @@ return static function (ContainerConfigurator $configurator) {
     ]);
 
     $services->set($id . 'challenge', SignInChallenge::class)->args([service($id . 'urls')]);
-    $services->set($id . 'authenticator', AssistantAuthenticator::class)->args([service($id . 'connections'), service($id . 'challenge')]);
+    $services->set($id . 'authenticator', AssistantAuthenticator::class)->args([service($id . 'connections'), service($id . 'challenge'), service('silverback.api_components.two_factor.policy')]);
     $services->set($id . 'request_listener', SignInRequestListener::class)
         ->args([service('security.token_storage'), service('security.authorization_checker'), service($id . 'challenge')])
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 5])

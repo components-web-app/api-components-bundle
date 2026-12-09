@@ -168,6 +168,7 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
 
     #[ApiProperty(readable: false)]
     #[Groups(['User:input'])]
+    #[AcbAssert\AccountChangeStepUp(groups: ['User:emailAddress', 'Default'])]
     protected mixed $twoFactorCode = null;
 
     /**

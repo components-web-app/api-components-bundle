@@ -212,6 +212,35 @@ final class FailedCodeLimiterTest extends TestCase
         self::assertTrue($limiter->verify(self::user(), self::request('2001:db8:1:1::ff'), static fn (): bool => true));
     }
 
+    public function test_a_code_refused_by_a_user_limit_gives_back_its_network_attempt(): void
+    {
+        $limiter = $this->limiter();
+        $user = self::user();
+        $locked = self::user();
+        for ($window = 0; $window < 4; ++$window) {
+            for ($attempt = 0; $attempt < 5; ++$attempt) {
+                $limiter->verify($locked, self::request('192.0.2.9'), static fn (): bool => false);
+            }
+            $this->clock->modify('+900 seconds');
+        }
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            $limiter->verify($user, self::request(), static fn (): bool => false);
+        }
+
+        for ($attempt = 0; $attempt < 40; ++$attempt) {
+            foreach ([$user, $locked] as $refused) {
+                try {
+                    $limiter->verify($refused, self::request('192.0.2.7'), static fn (): bool => true);
+                    self::fail('A refused code was checked.');
+                } catch (AttemptLimitException $exception) {
+                    self::assertNotSame(AttemptLimitException::TOO_MANY_REQUESTS, $exception->reason);
+                }
+            }
+        }
+
+        self::assertTrue($limiter->verify(self::user(), self::request('192.0.2.7'), static fn (): bool => true));
+    }
+
     public function test_requests_with_an_address_that_cannot_be_read_share_one_network(): void
     {
         $limiter = $this->limiter();
