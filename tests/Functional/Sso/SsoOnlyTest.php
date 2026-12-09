@@ -43,6 +43,23 @@ final class SsoOnlyTest extends FunctionalTestCase
         self::assertTrue(self::reloadUser($user)->isSsoOnly());
     }
 
+    public function test_an_sso_only_user_whose_accounts_were_linked_automatically_is_never_made_an_admin(): void
+    {
+        $client = self::ssoClient();
+        $user = self::createUser(['ROLE_USER'], 'member', 'member@example.com');
+        self::linkIdentity($user, 'google', 'google-subject');
+        self::updateUser($user, ['ssoOnly' => true]);
+        static::getEntityManager()->createQuery(\sprintf('UPDATE %s i SET i.autoLinked = true', SsoIdentity::class))->execute();
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN']);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['roles' => ['ROLE_CMS_ADMIN']]);
+
+        self::assertResponseStatusCodeSame(422);
+        $violation = $client->getResponse()->toArray(false)['violations'][0];
+        self::assertSame(['roles', SsoOnlyRequiresIdentity::ADMIN_CODE, SsoOnlyRequiresIdentity::ADMIN_MESSAGE], [$violation['propertyPath'], $violation['code'], $violation['message']]);
+        self::assertSame(['ROLE_USER'], self::reloadUser($user)->getRoles());
+    }
+
     public function test_a_user_with_no_linked_account_cannot_be_made_sso_only(): void
     {
         $client = self::ssoClient();

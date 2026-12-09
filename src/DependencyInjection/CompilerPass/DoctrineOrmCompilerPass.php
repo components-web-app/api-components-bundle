@@ -14,7 +14,6 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -44,6 +43,11 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
             ['api_components.orm.manager_name.default']
         )->process($container);
         DoctrineOrmMappingsPass::createAttributeMappingDriver(
+            ['Silverback\ApiComponentsBundle\Sso\Entity'],
+            [$bundleRoot . '/Sso/Entity'],
+            ['api_components.orm.manager_name.default']
+        )->process($container);
+        DoctrineOrmMappingsPass::createAttributeMappingDriver(
             ['Silverback\ApiComponentsBundle\AuditLog\Entity'],
             [$bundleRoot . '/AuditLog/Entity'],
             ['api_components.orm.manager_name.default']
@@ -53,13 +57,6 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
             DoctrineOrmMappingsPass::createAttributeMappingDriver(
                 ['Silverback\ApiComponentsBundle\Mcp\SignIn\Entity'],
                 [$bundleRoot . '/Mcp/SignIn/Entity'],
-                ['api_components.orm.manager_name.default']
-            )->process($container);
-        }
-        if ($container->hasParameter(SsoRouteLoader::ENABLED_PARAMETER) && $container->getParameter(SsoRouteLoader::ENABLED_PARAMETER)) {
-            DoctrineOrmMappingsPass::createAttributeMappingDriver(
-                ['Silverback\ApiComponentsBundle\Sso\Entity'],
-                [$bundleRoot . '/Sso/Entity'],
                 ['api_components.orm.manager_name.default']
             )->process($container);
         }

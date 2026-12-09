@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
@@ -104,6 +105,75 @@ final class SsoOnlyRequiresIdentityValidatorTest extends ConstraintValidatorTest
         self::assertCount(1, $this->context->getViolations());
     }
 
+    /**
+     * @return iterable<string, array{list<string>, list<bool>, bool, bool}>
+     */
+    public static function promotions(): iterable
+    {
+        yield 'an sso-only user whose only account was linked automatically' => [['ROLE_CMS_ADMIN'], [true], true, true];
+        yield 'an sso-only user whose accounts were all linked automatically, made a user admin' => [['ROLE_USER_ADMIN'], [true, true], true, true];
+        yield 'an sso-only user who linked one account themself' => [['ROLE_CMS_ADMIN'], [true, false], true, false];
+        yield 'a user who is not sso-only' => [['ROLE_CMS_ADMIN'], [true], false, false];
+        yield 'a role that reaches no admin role' => [['ROLE_USER', 'ROLE_EDITOR'], [true], true, false];
+    }
+
+    /**
+     * @param list<string> $roles
+     * @param list<bool>   $autoLinked
+     */
+    #[DataProvider('promotions')]
+    public function test_an_sso_only_user_is_never_made_an_admin_while_every_account_was_linked_automatically(array $roles, array $autoLinked, bool $isSsoOnly, bool $isRefused): void
+    {
+        $user = $this->user($isSsoOnly);
+        foreach ($autoLinked as $i => $isAutoLinked) {
+            $identity = new SsoIdentity($user, ['google', 'github'][$i], 'subject', null, new \DateTimeImmutable());
+            $identity->autoLinked = $isAutoLinked;
+            $this->entityManager->persist($identity);
+        }
+        $this->entityManager->flush();
+
+        $this->validator->validate($user->setRoles($roles), new SsoOnlyRequiresIdentity());
+
+        if (!$isRefused) {
+            $this->assertNoViolation();
+
+            return;
+        }
+        $this->buildViolation(SsoOnlyRequiresIdentity::ADMIN_MESSAGE)
+            ->atPath('property.path.roles')
+            ->setCode(SsoOnlyRequiresIdentity::ADMIN_CODE)
+            ->assertRaised();
+    }
+
+    public function test_an_admin_whose_accounts_were_all_linked_automatically_is_never_made_sso_only(): void
+    {
+        $user = $this->user(false, ['ROLE_CMS_ADMIN']);
+        $identity = new SsoIdentity($user, 'google', 'subject', null, new \DateTimeImmutable());
+        $identity->autoLinked = true;
+        $this->entityManager->persist($identity);
+        $this->entityManager->flush();
+
+        $this->validator->validate($user->setSsoOnly(true), new SsoOnlyRequiresIdentity());
+
+        $this->buildViolation(SsoOnlyRequiresIdentity::ADMIN_MESSAGE)
+            ->atPath('property.path.ssoOnly')
+            ->setCode(SsoOnlyRequiresIdentity::ADMIN_CODE)
+            ->assertRaised();
+    }
+
+    public function test_an_sso_only_admin_whose_roles_are_unchanged_stays_editable(): void
+    {
+        $user = $this->user(true, ['ROLE_CMS_ADMIN']);
+        $identity = new SsoIdentity($user, 'google', 'subject', null, new \DateTimeImmutable());
+        $identity->autoLinked = true;
+        $this->entityManager->persist($identity);
+        $this->entityManager->flush();
+
+        $this->validator->validate($user->setRoles(['ROLE_CMS_ADMIN', 'ROLE_EDITOR']), new SsoOnlyRequiresIdentity());
+
+        $this->assertNoViolation();
+    }
+
     public function test_only_a_user_is_validated(): void
     {
         $this->expectException(UnexpectedTypeException::class);
@@ -118,9 +188,12 @@ final class SsoOnlyRequiresIdentityValidatorTest extends ConstraintValidatorTest
         $this->validator->validate($this->user(), new NewEmailAddress());
     }
 
-    private function user(bool $isSsoOnly = false): User
+    /**
+     * @param list<string> $roles
+     */
+    private function user(bool $isSsoOnly = false, array $roles = ['ROLE_USER']): User
     {
-        $user = new User('user', 'user@example.com', true, ['ROLE_USER'], 'hash');
+        $user = new User('user', 'user@example.com', true, $roles, 'hash');
         $user->setSsoOnly($isSsoOnly)->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
         $this->entityManager->persist($user);
         $this->entityManager->flush();

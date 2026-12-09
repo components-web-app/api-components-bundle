@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -35,26 +36,45 @@ final class SsoOnlyRequiresIdentityValidator extends ConstraintValidator
         if (!$user instanceof AbstractUser) {
             throw new UnexpectedTypeException($user, AbstractUser::class);
         }
-        if (!$user->isSsoOnly() || true === $this->storedSsoOnly($user)) {
+        if (!$user->isSsoOnly()) {
             return;
         }
-        if (null !== $user->getId() && null !== $this->accounts && [] !== $this->accounts->identities($user)) {
-            return;
-        }
+        $identities = null !== $user->getId() && null !== $this->accounts ? $this->accounts->identities($user) : [];
+        if (true !== $this->stored($user, 'ssoOnly') && [] === $identities) {
+            $this->context->buildViolation($constraint->message)
+                ->atPath('ssoOnly')
+                ->setCode(SsoOnlyRequiresIdentity::CODE)
+                ->addViolation();
 
-        $this->context->buildViolation($constraint->message)
-            ->atPath('ssoOnly')
-            ->setCode(SsoOnlyRequiresIdentity::CODE)
-            ->addViolation();
+            return;
+        }
+        if (null === $this->accounts || [] === $identities || [] !== array_filter($identities, static fn (SsoIdentity $identity): bool => !$identity->autoLinked)) {
+            return;
+        }
+        if (!$this->accounts->reachesAdmin($user->getRoles())) {
+            return;
+        }
+        $storedRoles = $this->stored($user, 'roles');
+        $path = match (true) {
+            !$this->accounts->reachesAdmin(\is_array($storedRoles) ? $storedRoles : []) => 'roles',
+            true !== $this->stored($user, 'ssoOnly') => 'ssoOnly',
+            default => null,
+        };
+        if (null !== $path) {
+            $this->context->buildViolation(SsoOnlyRequiresIdentity::ADMIN_MESSAGE)
+                ->atPath($path)
+                ->setCode(SsoOnlyRequiresIdentity::ADMIN_CODE)
+                ->addViolation();
+        }
     }
 
-    private function storedSsoOnly(AbstractUser $user): mixed
+    private function stored(AbstractUser $user, string $field): mixed
     {
         $manager = $this->registry?->getManagerForClass($user::class);
         if (!$manager instanceof EntityManagerInterface) {
             return null;
         }
 
-        return $manager->getUnitOfWork()->getOriginalEntityData($user)['ssoOnly'] ?? null;
+        return $manager->getUnitOfWork()->getOriginalEntityData($user)[$field] ?? null;
     }
 }

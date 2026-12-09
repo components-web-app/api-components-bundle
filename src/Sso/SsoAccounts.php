@@ -88,7 +88,15 @@ final readonly class SsoAccounts
 
     public function isAdmin(AbstractUser $user): bool
     {
-        return [] !== array_intersect([AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN], $this->roleHierarchy->getReachableRoleNames($user->getRoles()));
+        return $this->reachesAdmin($user->getRoles());
+    }
+
+    /**
+     * @param array<array-key, mixed> $roles
+     */
+    public function reachesAdmin(array $roles): bool
+    {
+        return [] !== array_intersect([AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN], $this->roleHierarchy->getReachableRoleNames(array_values(array_filter($roles, \is_string(...)))));
     }
 
     public function link(AbstractUser $user, string $provider, ProviderIdentity $identity, bool $isAutoLinked = false): string
