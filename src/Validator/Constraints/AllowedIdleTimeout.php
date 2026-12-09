@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraint;
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final class AllowedIdleTimeout extends Constraint
 {
-    public string $message = 'Choose {{ limit }} minutes or fewer. Only a user admin can set a longer limit.';
+    public string $message = 'Choose {{ limit }} minutes or fewer. Only a user admin can give you a longer limit.';
 
     public function getTargets(): string
     {

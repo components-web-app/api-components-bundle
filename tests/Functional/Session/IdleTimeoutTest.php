@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhere;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
@@ -326,7 +327,9 @@ final class IdleTimeoutTest extends FunctionalTestCase
         yield 'a content admin choosing 30' => [['ROLE_CMS_ADMIN'], 30, 200];
         yield 'a content admin choosing 31' => [['ROLE_CMS_ADMIN'], 31, 422];
         yield 'a plain user choosing a day' => [['ROLE_USER'], 1440, 200];
-        yield 'a user admin choosing a day' => [['ROLE_USER_ADMIN'], 1440, 200];
+        yield 'a user admin choosing 30 for themselves' => [['ROLE_USER_ADMIN'], 30, 200];
+        yield 'a user admin choosing a day for themselves' => [['ROLE_USER_ADMIN'], 1440, 422];
+        yield 'a super admin choosing a day for themselves' => [['ROLE_SUPER_ADMIN'], 1440, 422];
         yield 'four minutes' => [['ROLE_USER'], 4, 422];
         yield 'more than a day' => [['ROLE_USER'], 1441, 422];
     }
@@ -380,7 +383,7 @@ final class IdleTimeoutTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(401);
         self::assertSame(['application/problem+json', 'no-store, private'], [$response->getHeaders(false)['content-type'][0], $response->getHeaders(false)['cache-control'][0]]);
-        self::assertSame(['status' => 401, 'reason' => $reason], array_intersect_key($response->toArray(false), ['status' => true, 'reason' => true]));
+        self::assertSame(['title' => 'An error occurred', 'status' => 401, 'detail' => SessionEndedException::DETAILS[$reason], 'reason' => $reason], $response->toArray(false));
         self::assertJwtCookieCleared();
         self::assertMercureCookieCleared();
     }

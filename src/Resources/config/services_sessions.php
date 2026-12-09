@@ -71,7 +71,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->tag('controller.service_arguments');
 
     $services->set('silverback.api_components.validator.allowed_idle_timeout', AllowedIdleTimeoutValidator::class)
-        ->args([service('doctrine'), service('security.token_storage'), service('security.role_hierarchy'), service($id . 'idle_timeout')])
+        ->args([service('doctrine'), service('security.token_storage'), service($id . 'idle_timeout')])
         ->tag('validator.constraint_validator');
     $services->alias(AllowedIdleTimeoutValidator::class, 'silverback.api_components.validator.allowed_idle_timeout');
 };

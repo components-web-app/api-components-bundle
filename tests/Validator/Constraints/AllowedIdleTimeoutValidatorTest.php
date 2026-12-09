@@ -45,7 +45,7 @@ final class AllowedIdleTimeoutValidatorTest extends ConstraintValidatorTestCase
         $registry->method('getManagerForClass')->willReturn($manager);
         $roleHierarchy = new RoleHierarchy(AdminRoles::HIERARCHY);
 
-        return new AllowedIdleTimeoutValidator($registry, $this->tokenStorage, $roleHierarchy, new IdleTimeout($roleHierarchy));
+        return new AllowedIdleTimeoutValidator($registry, $this->tokenStorage, new IdleTimeout($roleHierarchy));
     }
 
     public function test_your_own_limit_longer_than_your_default_is_refused_on_idle_timeout_minutes(): void
@@ -54,7 +54,7 @@ final class AllowedIdleTimeoutValidatorTest extends ConstraintValidatorTestCase
 
         $this->validator->validate($user, new AllowedIdleTimeout());
 
-        $this->buildViolation('Choose {{ limit }} minutes or fewer. Only a user admin can set a longer limit.')
+        $this->buildViolation('Choose {{ limit }} minutes or fewer. Only a user admin can give you a longer limit.')
             ->setParameter('{{ limit }}', '30')
             ->atPath('property.path.idleTimeoutMinutes')
             ->assertRaised();
@@ -74,11 +74,14 @@ final class AllowedIdleTimeoutValidatorTest extends ConstraintValidatorTestCase
         $this->assertNoViolation();
     }
 
-    public function test_a_user_admin_chooses_any_limit_for_themselves(): void
+    public function test_a_user_admin_may_only_shorten_their_own_limit(): void
     {
         $this->validator->validate($this->signedIn(['ROLE_USER_ADMIN'], 1440), new AllowedIdleTimeout());
 
-        $this->assertNoViolation();
+        $this->buildViolation('Choose {{ limit }} minutes or fewer. Only a user admin can give you a longer limit.')
+            ->setParameter('{{ limit }}', '30')
+            ->atPath('property.path.idleTimeoutMinutes')
+            ->assertRaised();
     }
 
     public function test_an_unchanged_limit_is_never_refused(): void

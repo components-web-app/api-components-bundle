@@ -137,6 +137,29 @@ final class IdleTimeoutSettingTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(201);
     }
 
+    /**
+     * @return iterable<string, array{string, ?array<string, null>, int}>
+     */
+    public static function clearings(): iterable
+    {
+        yield 'a delete' => ['DELETE', null, 204];
+        yield 'a patch to null' => ['PATCH', ['value' => null], 200];
+    }
+
+    #[DataProvider('clearings')]
+    public function test_a_user_admin_clears_the_admins_idle_limit_back_to_the_configured_default(string $method, ?array $body, int $status): void
+    {
+        $client = static::createClient();
+        static::persistAndFlush((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('10'));
+        self::loginWithRoles($client, ['ROLE_USER_ADMIN', 'ROLE_CMS_ADMIN']);
+        self::assertSame(10, self::requestJsonLd($client, 'GET', '/me')->toArray()['defaultIdleTimeoutMinutes']);
+
+        self::requestJsonLd($client, $method, self::IRI, $body);
+
+        self::assertResponseStatusCodeSame($status);
+        self::assertSame(IdleTimeout::DEFAULT_MINUTES, self::requestJsonLd($client, 'GET', '/me')->toArray()['defaultIdleTimeoutMinutes']);
+    }
+
     public function test_the_admins_idle_limit_is_published_only_privately(): void
     {
         $client = static::createClient();
