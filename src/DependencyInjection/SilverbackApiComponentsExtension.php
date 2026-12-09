@@ -195,6 +195,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition(UserDeletionAction::class)
             ->setArgument(7, $cookieProvider)
             ->setArgument(8, $config['user']['self_delete']['enabled']);
+        $container->getDefinition('silverback.api_components.serializer.normalizer.user')
+            ->setArgument('$selfDeleteEnabled', $config['user']['self_delete']['enabled']);
         $container->getDefinition('silverback.api_components.privacy.erasure')
             ->setArgument(4, $config['user']['class_name'])
             ->setArgument(6, $config['change_history']['enabled']);

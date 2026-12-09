@@ -81,8 +81,10 @@ final readonly class UserErasure
         if (!$this->changeHistoryEnabled) {
             return;
         }
+        $pseudonym = null === $user->id ? self::FORGOTTEN : $this->pseudonym($user->id);
         foreach (array_chunk($changeHistoryIds, self::BATCH) as $ids) {
-            $this->entityManager->createQuery(\sprintf('UPDATE %s e SET e.username = NULL, e.agentName = NULL WHERE e.id IN (:ids)', ChangeHistoryEntry::class))
+            $this->entityManager->createQuery(\sprintf('UPDATE %s e SET e.username = :pseudonym, e.agentName = NULL WHERE e.id IN (:ids)', ChangeHistoryEntry::class))
+                ->setParameter('pseudonym', $pseudonym)
                 ->setParameter('ids', $ids)
                 ->execute();
         }
@@ -133,7 +135,7 @@ final readonly class UserErasure
             $this->updateAudit([], 'attemptFingerprint', array_map($this->auditLog->fingerprint(...), $user->names), false);
         }
         if ($this->changeHistoryEnabled) {
-            $this->forgetInChangeHistory($user);
+            $this->forgetInChangeHistory($user, $pseudonym);
         }
     }
 
@@ -164,14 +166,15 @@ final readonly class UserErasure
         $query->executeStatement();
     }
 
-    private function forgetInChangeHistory(ErasedUser $user): void
+    private function forgetInChangeHistory(ErasedUser $user, string $pseudonym): void
     {
         if ([] !== $user->names) {
             $placeholders = [];
             $query = $this->entityManager->createQueryBuilder()
                 ->update(ChangeHistoryEntry::class, 'e')
-                ->set('e.username', 'NULL')
-                ->set('e.agentName', 'NULL');
+                ->set('e.username', ':pseudonym')
+                ->set('e.agentName', 'NULL')
+                ->setParameter('pseudonym', $pseudonym);
             foreach ($user->names as $index => $name) {
                 $placeholders[] = 'LOWER(:name_' . $index . ')';
                 $query->setParameter('name_' . $index, $name);

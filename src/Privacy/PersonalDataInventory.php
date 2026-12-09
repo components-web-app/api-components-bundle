@@ -109,7 +109,7 @@ final class PersonalDataInventory
         ChangeHistoryEntry::class => [
             'id' => ['Identifies the entry.', self::HISTORY, self::NEVER, self::KEPT_HISTORY],
             'user' => ['Who made the change.', self::HISTORY, 'changeHistory', self::CLEARED],
-            'username' => ['Who made the change, as they were named then.', self::HISTORY, 'changeHistory[].username', self::CLEARED],
+            'username' => ['Who made the change, as they were named then.', self::HISTORY, 'changeHistory[].username', self::PSEUDONYMISED],
             'agentId' => ['The assistant connection that made it.', self::HISTORY, 'changeHistory[].assistant', self::KEPT_HISTORY],
             'agentName' => ['The assistant that made it.', self::HISTORY, 'changeHistory[].assistant', self::CLEARED],
             'resourceIri' => ['What was changed.', self::HISTORY, 'changeHistory[].resource', self::KEPT_HISTORY],
