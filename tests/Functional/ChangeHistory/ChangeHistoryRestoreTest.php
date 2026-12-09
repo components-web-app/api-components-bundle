@@ -136,6 +136,29 @@ final class ChangeHistoryRestoreTest extends FunctionalTestCase
         self::assertSame(['fourth', 'second'], [$live->reference, $live->getDraftResource()?->reference]);
     }
 
+    public function test_restoring_a_route_schedule_puts_back_the_end_it_set_with_its_live_at(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $route = self::iriOf(self::createRoutedPageWithComponent('/window')['route']);
+        self::clearHistory();
+        static::rebootKernel();
+        [$firstAt, $firstUntil, $laterAt] = [gmdate(\DATE_ATOM, time() + 86400), gmdate(\DATE_ATOM, time() + 2 * 86400), gmdate(\DATE_ATOM, time() + 3 * 86400)];
+        self::requestJsonLd($client, 'PATCH', $route, ['liveAt' => $firstAt, 'liveUntil' => $firstUntil]);
+        self::assertResponseIsSuccessful();
+        $first = self::entriesFor($client, $route)[0];
+        self::assertSame(['schedule', ['liveAt' => $firstAt, 'liveUntil' => $firstUntil]], [$first['kind'], $first['after']]);
+        self::requestJsonLd($client, 'PATCH', $route, ['liveAt' => $laterAt, 'liveUntil' => null]);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(['liveAt' => ['now' => $laterAt, 'restored' => $firstAt], 'liveUntil' => ['now' => null, 'restored' => $firstUntil]], self::previewRestore($client, $first['id'])->toArray()['changes']);
+        $response = self::restore($client, $first['id']);
+
+        self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
+        $restored = self::findByIri($route);
+        self::assertSame([$firstAt, $firstUntil], [$restored->getLiveAt()?->format(\DATE_ATOM), $restored->getLiveUntil()?->format(\DATE_ATOM)]);
+    }
+
     public function test_a_reorder_puts_back_that_order_live(): void
     {
         $client = self::createHistoryClient();

@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -254,8 +255,8 @@ final class ChangeHistoryRecorder implements ResetInterface
                 $date = self::SCHEDULE === $kind ? [$field => array_map(Snapshots::value(...), $changeSet[$field])] : [];
             }
         }
-        if ($entity instanceof Route && \array_key_exists('liveAt', $changeSet)) {
-            $kind = $this->publicationKind($entity, $changeSet['liveAt'][1]);
+        if ($entity instanceof Route && (\array_key_exists('liveAt', $changeSet) || \array_key_exists('liveUntil', $changeSet))) {
+            $kind = $this->routeKind($entity, $changeSet);
         }
         if ($entity instanceof ComponentPosition && isset($changeSet['componentGroup'])) {
             $kind = self::MOVE;
@@ -330,6 +331,22 @@ final class ChangeHistoryRecorder implements ResetInterface
         $date = PropertyAccess::createPropertyAccessor()->getValue($entity, $this->publishableAttributeReader->getConfiguration($entity)->fieldName);
 
         return $date instanceof \DateTimeInterface ? $date : null;
+    }
+
+    /**
+     * @param array<string, array{mixed, mixed}> $changeSet
+     */
+    private function routeKind(Route $route, array $changeSet): string
+    {
+        $isLiveAtChanged = \array_key_exists('liveAt', $changeSet);
+        if ($isLiveAtChanged && self::SCHEDULE === $this->publicationKind($route, $route->getLiveAt())) {
+            return self::SCHEDULE;
+        }
+        $liveAt = $isLiveAtChanged ? $changeSet['liveAt'][0] : $route->getLiveAt();
+        $liveUntil = \array_key_exists('liveUntil', $changeSet) ? $changeSet['liveUntil'][0] : $route->getLiveUntil();
+        $wasLive = PublicationDate::isWithin($liveAt instanceof \DateTimeInterface ? $liveAt : null, $liveUntil instanceof \DateTimeInterface ? $liveUntil : null);
+
+        return PublicationDate::isWithin($route->getLiveAt(), $route->getLiveUntil()) && ($isLiveAtChanged || !$wasLive) ? self::PUBLISH : self::UPDATE;
     }
 
     private function publicationKind(object $entity, ?\DateTimeInterface $date): string

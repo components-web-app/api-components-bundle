@@ -188,6 +188,12 @@ class LiveChangesTest extends FunctionalTestCase
         self::callToolSuccessfully($client, 'set_route_live_at', ['iri' => $site['hiddenRoute'], 'liveAt' => 'now']);
         self::assertNotNull(self::routeAt('/hidden')->getLiveAt());
 
+        $liveRoute = self::iriOf(self::routeAt('/live'));
+        self::callToolSuccessfully($client, 'set_route_live_until', ['iri' => $liveRoute, 'liveUntil' => 'now']);
+        self::assertLessThanOrEqual(new \DateTimeImmutable(), self::routeAt('/live')->getLiveUntil());
+        self::callToolSuccessfully($client, 'set_route_live_until', ['iri' => $liveRoute, 'liveUntil' => null]);
+        self::assertNull(self::routeAt('/live')->getLiveUntil());
+
         self::callToolSuccessfully($client, 'publish_component', ['iri' => $publishedIri]);
         $live = self::findByIri($publishedIri);
         self::assertSame('is_draft', $live->reference);
@@ -305,6 +311,7 @@ class LiveChangesTest extends FunctionalTestCase
         $component = self::iriOf(self::findByIri($position)->component);
         foreach ([
             ['set_route_live_at', ['iri' => $site['hiddenRoute'], 'liveAt' => 'now']],
+            ['set_route_live_until', ['iri' => self::iriOf(self::routeAt('/live')), 'liveUntil' => 'now']],
             ['publish_component', ['iri' => self::iriOf($published)]],
             ['publish_component', ['iri' => self::iriOf($published), 'at' => (new \DateTimeImmutable('+1 day'))->format(\DATE_ATOM)]],
             ['reorder_component_group', ['group' => $site['group'], 'componentPositions' => array_reverse(self::positionsOf($site['group']))]],
@@ -316,6 +323,7 @@ class LiveChangesTest extends FunctionalTestCase
         self::assertToolRefuses('Visitors can see this place', $client, 'add_component', ['group' => $site['group'], 'type' => 'DummyHtmlContent', 'fields' => ['html' => '<p>New</p>']]);
         self::assertSame($position, self::positionsOf($site['group'])[0]);
         self::assertCount(0, self::positionsOf($site['otherGroup']));
+        self::assertNull(self::routeAt('/live')->getLiveUntil());
     }
 
     /**

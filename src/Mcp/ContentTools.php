@@ -31,6 +31,7 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,6 +48,7 @@ final readonly class ContentTools
         UpdateComponent::TOOL,
         PublishComponent::TOOL,
         SetRouteLiveAt::TOOL,
+        SetRouteLiveUntil::TOOL,
         MoveComponent::TOOL,
         ReorderComponentGroup::TOOL,
         ListChanges::TOOL,
@@ -112,7 +114,8 @@ final readonly class ContentTools
             $tool instanceof AddComponent => $this->addComponent($tool),
             $tool instanceof UpdateComponent => $this->updateComponent($tool),
             $tool instanceof PublishComponent => $this->publishComponent($tool),
-            $tool instanceof SetRouteLiveAt => $this->setRouteLiveAt($tool),
+            $tool instanceof SetRouteLiveAt => $this->setRouteDate($tool->iri, 'liveAt', $tool->liveAt),
+            $tool instanceof SetRouteLiveUntil => $this->setRouteDate($tool->iri, 'liveUntil', $tool->liveUntil),
             $tool instanceof MoveComponent => $this->moveComponent($tool),
             $tool instanceof ReorderComponentGroup => $this->reorderComponentGroup($tool),
             $tool instanceof ListChanges => $this->listChanges($tool),
@@ -222,12 +225,12 @@ final readonly class ContentTools
         return $this->contentApi->patch($this->iriResolver->iri($draft), [$this->publishableComponents->publicationField($draft::class) => $tool->at ?? PublishableNormalizer::PUBLISH_NOW]);
     }
 
-    private function setRouteLiveAt(SetRouteLiveAt $tool): ToolResponse
+    private function setRouteDate(string $iri, string $field, ?string $date): ToolResponse
     {
         $this->liveChanges->assertAllowed();
-        $this->iriResolver->assertItem($tool->iri, Route::class);
+        $this->iriResolver->assertItem($iri, Route::class);
 
-        return $this->contentApi->patch($tool->iri, ['liveAt' => self::NOW === $tool->liveAt ? new \DateTimeImmutable()->format(\DATE_ATOM) : $tool->liveAt]);
+        return $this->contentApi->patch($iri, [$field => self::NOW === $date ? new \DateTimeImmutable()->format(\DATE_ATOM) : $date]);
     }
 
     private function moveComponent(MoveComponent $tool): ToolResponse
