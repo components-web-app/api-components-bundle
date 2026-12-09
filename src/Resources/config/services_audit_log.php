@@ -122,6 +122,6 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'onLogout', 'priority' => 64]);
 
     $services->set($id . 'impersonation_listener', ImpersonationAuditListener::class)
-        ->args([service('silverback.api_components.audit_log'), service('security.token_storage')])
+        ->args([service('silverback.api_components.audit_log'), service('security.token_storage'), service('silverback.api_components.security.attempt_counter'), 15])
         ->tag('kernel.event_listener', ['event' => SecurityEvents::SWITCH_USER, 'method' => 'onSwitchUser']);
 };

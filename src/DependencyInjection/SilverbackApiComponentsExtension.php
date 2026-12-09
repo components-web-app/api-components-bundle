@@ -162,6 +162,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->loadSso($container, $config);
         $alerts = $config['audit_log']['alerts'];
         $container->getDefinition('silverback.api_components.audit_log.alerter')->setArgument(3, array_intersect_key($alerts, array_flip(AuditLogAlerter::RULES)));
+        $container->getDefinition('silverback.api_components.audit_log.impersonation_listener')->setArgument(3, $alerts[AuditLogAlerter::IMPERSONATION_STARTED]['window_minutes']);
         $container->getDefinition('silverback.api_components.audit_log.alert_mailer')
             ->setArgument(5, $alerts['recipients'])
             ->setArgument(6, $alerts['admin_page_path']);

@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
 use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlertMailer;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogDispatcher;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\ImpersonationAuditListener;
 use Silverback\ApiComponentsBundle\AuditLog\Forwarding\AuditLogForwarder;
 use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Symfony\Component\Config\FileLocator;
@@ -26,6 +27,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
+use Symfony\Component\Security\Http\SecurityEvents;
 
 final class AuditLogServicesTest extends TestCase
 {
@@ -71,6 +73,16 @@ final class AuditLogServicesTest extends TestCase
         self::assertSame([null, AuditLogAlertMailer::DEFAULT_ADMIN_PAGE_PATH], \array_slice($mailer->getArguments(), 5, 2));
         self::assertSame(AuditLogAlertEmailFactory::class, $factory->getClass());
         self::assertSame(['twig', AuditLogAlertEmailFactory::DEFAULT_SUBJECT, []], [(string) $factory->getArgument(0), $factory->getArgument(1), $factory->getArgument(2)]);
+    }
+
+    public function test_impersonation_is_counted_in_the_attempt_counter_on_the_switch_user_event(): void
+    {
+        $listener = self::container()->getDefinition(self::ID . 'impersonation_listener');
+
+        self::assertSame(ImpersonationAuditListener::class, $listener->getClass());
+        self::assertSame(['silverback.api_components.audit_log', 'security.token_storage', 'silverback.api_components.security.attempt_counter'], array_map('strval', \array_slice($listener->getArguments(), 0, 3)));
+        self::assertSame(15, $listener->getArgument(3));
+        self::assertSame([['event' => SecurityEvents::SWITCH_USER, 'method' => 'onSwitchUser']], $listener->getTag('kernel.event_listener'));
     }
 
     private static function container(): ContainerBuilder

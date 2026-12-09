@@ -63,6 +63,26 @@ final class ImpersonationAuditTest extends FunctionalTestCase
         self::assertSame([null, null], [$row['impersonator_id'], $row['impersonator_username']]);
     }
 
+    public function test_switching_on_every_request_of_one_session_records_one_start(): void
+    {
+        $client = static::createClient();
+        self::createUserWithRole('bob', self::generatedSecret(), 'ROLE_USER', 'bob@example.com');
+        self::createUserWithRole('carol', self::generatedSecret(), 'ROLE_USER', 'carol@example.com');
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN'], 'super_admin', 'super@example.com');
+
+        $client->request('GET', '/me', ['query' => ['_switch_user' => 'bob']]);
+        $client->request('GET', '/me', ['query' => ['_switch_user' => 'bob']]);
+        $client->request('GET', '/me', ['query' => ['_switch_user' => 'carol']]);
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN'], 'super_admin_2', 'super2@example.com');
+        $client->request('GET', '/me', ['query' => ['_switch_user' => 'bob']]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            [['super_admin', 'bob'], ['super_admin', 'carol'], ['super_admin_2', 'bob']],
+            array_map(static fn (array $row): array => [$row['actor_username'], $row['target_label']], self::auditRows(AuditLog::IMPERSONATION_STARTED)),
+        );
+    }
+
     public function test_an_entry_recorded_while_impersonating_names_the_admin_as_impersonated_by(): void
     {
         $client = static::createClient();
