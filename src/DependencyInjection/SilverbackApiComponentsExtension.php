@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSec
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
@@ -161,6 +162,15 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')
             ->setArgument(1, $config['user']['class_name']);
         $this->loadSso($container, $config);
+        $alerts = $config['audit_log']['alerts'];
+        $container->getDefinition('silverback.api_components.audit_log.alerter')->setArgument(3, array_intersect_key($alerts, array_flip(AuditLogAlerter::RULES)));
+        $container->getDefinition('silverback.api_components.audit_log.impersonation_listener')->setArgument(3, $alerts[AuditLogAlerter::IMPERSONATION_STARTED]['window_minutes']);
+        $container->getDefinition('silverback.api_components.audit_log.alert_mailer')
+            ->setArgument(5, $alerts['recipients'])
+            ->setArgument(6, $alerts['admin_page_path']);
+        $container->getDefinition('silverback.api_components.audit_log.alert_email_factory')
+            ->setArgument(1, $alerts['subject'])
+            ->setArgument(2, self::emailContext($config));
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);

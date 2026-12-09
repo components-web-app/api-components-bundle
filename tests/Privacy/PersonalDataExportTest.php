@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Privacy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataExport;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataInventory;
 
@@ -167,6 +168,25 @@ final class PersonalDataExportTest extends TestCase
         ], array_map(static fn (array $entry): array => [$entry['event'], $entry['actor'], $entry['assistant'], $entry['target'], $entry['clientAddress'], $entry['userAgent'], $entry['attemptFingerprint']], $entries));
         self::assertSame([AuditLog::SOURCE_USER, AuditLog::SOURCE_ANONYMOUS, AuditLog::SOURCE_USER, AuditLog::SOURCE_USER], array_column($entries, 'source'));
         self::assertStringNotContainsString('admin', (string) json_encode(\array_slice($entries, 1)));
+    }
+
+    public function test_the_entries_a_user_made_acting_as_someone_are_theirs_and_those_made_as_them_name_no_one(): void
+    {
+        $user = $this->persistUser();
+        $bob = $this->persistUser('bob');
+        $admin = $this->persistUser('admin');
+        $userId = strtolower((string) $user->getId());
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USER_DISABLED, actorId: strtolower((string) $bob->getId()), actorUsername: 'bob', targetIri: '/users/' . $admin->getId(), targetType: 'User', clientAddress: '192.0.2.20', userAgent: 'Agent 20', targetLabel: 'admin', source: AuditLog::SOURCE_USER, impersonatorId: $userId, impersonatorUsername: 'user'));
+        $this->auditWriter->write(new AuditLogRecord(AuditLog::USERNAME_CHANGED, actorId: $userId, actorUsername: 'user', clientAddress: '198.51.100.21', userAgent: 'Agent 21', source: AuditLog::SOURCE_USER, impersonatorId: strtolower((string) $admin->getId()), impersonatorUsername: 'admin'));
+
+        $entries = $this->export()->export($user, true)['auditLog'];
+
+        self::assertSame([
+            [AuditLog::USERNAME_CHANGED, ['@id' => '/users/' . $user->getId(), 'username' => 'user'], ['source' => AuditLog::SOURCE_USER], null, null],
+            [AuditLog::USER_DISABLED, ['source' => AuditLog::SOURCE_USER], ['@id' => '/users/' . $user->getId(), 'label' => 'user'], '192.0.2.20', 'Agent 20'],
+        ], array_map(static fn (array $entry): array => [$entry['event'], $entry['actor'], $entry['impersonatedBy'], $entry['clientAddress'], $entry['userAgent']], $entries));
+        self::assertStringNotContainsString('bob', (string) json_encode($entries));
+        self::assertStringNotContainsString('admin', (string) json_encode($entries[0]));
     }
 
     public function test_a_list_cut_at_the_limit_says_so(): void

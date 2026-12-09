@@ -74,4 +74,10 @@ class AuditLogEntry
 
     #[ORM\Column(length: 16)]
     public string $source = '';
+
+    #[ORM\Column(name: 'impersonator_id', length: 36, nullable: true)]
+    public ?string $impersonatorId = null;
+
+    #[ORM\Column(name: 'impersonator_username', length: 255, nullable: true)]
+    public ?string $impersonatorUsername = null;
 }

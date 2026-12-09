@@ -20,12 +20,13 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 /**
- * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string}
+ * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string, impersonatedBy: ?array{'@id': ?string, label: ?string}}
  */
 final class AuditLogReader
 {
     public const int PER_PAGE = 50;
     public const int EXPORT_LIMIT = 10000;
+    private const array OPTIONAL_FIELDS = ['reason', 'actorId', 'actorUsername', 'assistantId', 'assistantName', 'targetIri', 'targetType', 'targetLabel', 'clientAddress', 'userAgent', 'attemptFingerprint', 'impersonatorId', 'impersonatorUsername'];
 
     /**
      * @param class-string<AbstractUser> $userClass
@@ -66,7 +67,7 @@ final class AuditLogReader
         $rows = $connection->createQueryBuilder()
             ->select('*')
             ->from($table)
-            ->where($columns['actorId'] . ' = :id OR ' . $columns['targetIri'] . ' = :iri')
+            ->where($columns['actorId'] . ' = :id OR ' . $columns['impersonatorId'] . ' = :id OR ' . $columns['targetIri'] . ' = :iri')
             ->setParameter('id', strtolower($userId))
             ->setParameter('iri', $userIri)
             ->orderBy($columns['sequence'], 'DESC')
@@ -108,6 +109,30 @@ final class AuditLogReader
     }
 
     /**
+     * @return Entry
+     */
+    public function normalize(WrittenAuditLogEntry $written): array
+    {
+        $record = $written->record;
+
+        return $this->shape($written->id, $written->createdAt, $record->event, $record->outcome, $record->source, [
+            'reason' => $record->reason,
+            'actorId' => $record->actorId,
+            'actorUsername' => $record->actorUsername,
+            'assistantId' => $record->assistantId,
+            'assistantName' => $record->assistantName,
+            'targetIri' => $record->targetIri,
+            'targetType' => $record->targetType,
+            'targetLabel' => $record->targetLabel,
+            'clientAddress' => $record->clientAddress,
+            'userAgent' => $record->userAgent,
+            'attemptFingerprint' => $record->attemptFingerprint,
+            'impersonatorId' => $record->impersonatorId,
+            'impersonatorUsername' => $record->impersonatorUsername,
+        ]);
+    }
+
+    /**
      * @param array<string, mixed>  $row
      * @param array<string, string> $columns
      *
@@ -118,23 +143,38 @@ final class AuditLogReader
         [$connection] = $this->writer->table();
         $stored = $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE);
         \assert($stored instanceof \DateTimeImmutable);
+        $values = [];
+        foreach (self::OPTIONAL_FIELDS as $field) {
+            $values[$field] = null === $row[$columns[$field]] ? null : (string) $row[$columns[$field]];
+        }
+
+        return $this->shape((string) $row[$columns['id']], $stored, (string) $row[$columns['event']], (string) $row[$columns['outcome']], (string) $row[$columns['source']], $values);
+    }
+
+    /**
+     * @param array<string, ?string> $value
+     *
+     * @return Entry
+     */
+    private function shape(string $id, \DateTimeImmutable $stored, string $event, string $outcome, string $source, array $value): array
+    {
         $createdAt = new \DateTimeImmutable($stored->format('Y-m-d H:i:s'), new \DateTimeZone('UTC'));
-        $value = static fn (string $field): ?string => null === $row[$columns[$field]] ? null : (string) $row[$columns[$field]];
-        $actorId = $value('actorId');
+        $actorId = $value['actorId'];
 
         return [
-            'id' => (string) $row[$columns['id']],
+            'id' => $id,
             'createdAt' => $createdAt->format(\DateTimeInterface::RFC3339),
-            'event' => (string) $row[$columns['event']],
-            'outcome' => (string) $row[$columns['outcome']],
-            'reason' => $value('reason'),
-            'source' => (string) $row[$columns['source']],
-            'actor' => null === $actorId && null === $value('actorUsername') ? null : ['@id' => null === $actorId ? null : $this->userIri($actorId), 'username' => $value('actorUsername')],
-            'assistant' => null === $value('assistantId') ? null : ['id' => $value('assistantId'), 'name' => $value('assistantName')],
-            'target' => null === $value('targetIri') && null === $value('targetType') ? null : ['@id' => $value('targetIri'), 'type' => $value('targetType'), 'label' => $value('targetLabel')],
-            'clientAddress' => $value('clientAddress'),
-            'userAgent' => $value('userAgent'),
-            'attemptFingerprint' => $value('attemptFingerprint'),
+            'event' => $event,
+            'outcome' => $outcome,
+            'reason' => $value['reason'],
+            'source' => $source,
+            'actor' => null === $actorId && null === $value['actorUsername'] ? null : ['@id' => null === $actorId ? null : $this->userIri($actorId), 'username' => $value['actorUsername']],
+            'assistant' => null === $value['assistantId'] ? null : ['id' => $value['assistantId'], 'name' => $value['assistantName']],
+            'target' => null === $value['targetIri'] && null === $value['targetType'] ? null : ['@id' => $value['targetIri'], 'type' => $value['targetType'], 'label' => $value['targetLabel']],
+            'clientAddress' => $value['clientAddress'],
+            'userAgent' => $value['userAgent'],
+            'attemptFingerprint' => $value['attemptFingerprint'],
+            'impersonatedBy' => null === $value['impersonatorId'] && null === $value['impersonatorUsername'] ? null : ['@id' => null === $value['impersonatorId'] ? null : $this->userIri($value['impersonatorId']), 'label' => $value['impersonatorUsername']],
         ];
     }
 

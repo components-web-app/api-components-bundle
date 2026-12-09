@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface as SymfonyUserInterface;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
@@ -48,6 +49,7 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     use TimestampedTrait;
 
     public const string SELF_GROUP = 'User:self';
+    private const array PAYLOAD_CLAIMS = ['id', 'emailAddress', 'emailAddressVerified', 'roles', 'newEmailAddress'];
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: 'Please enter a username.', allowNull: false, groups: ['Default'])]
@@ -494,6 +496,12 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
 
     public static function createFromPayload($username, array $payload): JWTUserInterface
     {
+        if ([] !== array_diff(self::PAYLOAD_CLAIMS, array_keys($payload))) {
+            $exception = new UserNotFoundException(\sprintf('The token payload for "%s" does not describe a user.', $username));
+            $exception->setUserIdentifier((string) $username);
+
+            throw $exception;
+        }
         $newUser = new static(
             $username,
             $payload['emailAddress'],

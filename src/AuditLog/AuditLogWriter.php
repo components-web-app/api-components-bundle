@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\AuditLog;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\ParameterType;
@@ -31,37 +32,67 @@ final readonly class AuditLogWriter
     ) {
     }
 
-    public function write(AuditLogRecord $record): void
+    public function write(AuditLogRecord $record): ?WrittenAuditLogEntry
     {
         try {
             [$connection, $table, $columns] = $this->table();
             $now = self::utc($this->clock->now());
+            $id = Uuid::uuid4()->toString();
+            $record = self::stored($record);
             $insert = static fn (Connection $connection): int|string => $connection->insert($table, [
-                $columns['id'] => Uuid::uuid4()->toString(),
+                $columns['id'] => $id,
                 $columns['sequence'] => self::sequence($now),
                 $columns['createdAt'] => $now,
                 $columns['event'] => $record->event,
                 $columns['outcome'] => $record->outcome,
                 $columns['reason'] => $record->reason,
                 $columns['actorId'] => $record->actorId,
-                $columns['actorUsername'] => self::cut($record->actorUsername, 255),
+                $columns['actorUsername'] => $record->actorUsername,
                 $columns['assistantId'] => $record->assistantId,
-                $columns['assistantName'] => self::cut($record->assistantName, 100),
-                $columns['targetIri'] => self::cut($record->targetIri, 500),
-                $columns['targetType'] => self::cut($record->targetType, 100),
-                $columns['clientAddress'] => self::cut($record->clientAddress, 45),
-                $columns['userAgent'] => self::cut($record->userAgent, 255),
+                $columns['assistantName'] => $record->assistantName,
+                $columns['targetIri'] => $record->targetIri,
+                $columns['targetType'] => $record->targetType,
+                $columns['clientAddress'] => $record->clientAddress,
+                $columns['userAgent'] => $record->userAgent,
                 $columns['attemptFingerprint'] => $record->attemptFingerprint,
-                $columns['targetLabel'] => self::cut($record->targetLabel, 255),
+                $columns['targetLabel'] => $record->targetLabel,
                 $columns['source'] => $record->source,
+                $columns['impersonatorId'] => $record->impersonatorId,
+                $columns['impersonatorUsername'] => $record->impersonatorUsername,
             ], [
                 $columns['sequence'] => ParameterType::INTEGER,
                 $columns['createdAt'] => Types::DATETIME_IMMUTABLE,
             ]);
-            $connection->isTransactionActive() ? $connection->transactional($insert) : $insert($connection);
+            $inTransaction = $connection->isTransactionActive();
+            $inTransaction ? $connection->transactional($insert) : $insert($connection);
         } catch (DBALException $exception) {
             $this->logger?->error('The audit log entry {event} could not be written: {message}', ['event' => $record->event, 'message' => $exception->getMessage(), 'exception' => $exception]);
+
+            return null;
         }
+
+        return new WrittenAuditLogEntry($id, $now, $record, $inTransaction);
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    public function existingIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+        [$connection, $table, $columns] = $this->table();
+
+        return array_map(strval(...), $connection->createQueryBuilder()
+            ->select($columns['id'])
+            ->from($table)
+            ->where($columns['id'] . ' IN (:ids)')
+            ->setParameter('ids', $ids, ArrayParameterType::STRING)
+            ->executeQuery()
+            ->fetchFirstColumn());
     }
 
     /**
@@ -83,6 +114,29 @@ final readonly class AuditLogWriter
     public static function utc(\DateTimeImmutable $time): \DateTimeImmutable
     {
         return $time->setTimezone(new \DateTimeZone('UTC'));
+    }
+
+    private static function stored(AuditLogRecord $record): AuditLogRecord
+    {
+        return new AuditLogRecord(
+            event: $record->event,
+            outcome: $record->outcome,
+            reason: $record->reason,
+            actorId: $record->actorId,
+            actorUsername: self::cut($record->actorUsername, 255),
+            assistantId: $record->assistantId,
+            assistantName: self::cut($record->assistantName, 100),
+            targetIri: self::cut($record->targetIri, 500),
+            targetType: self::cut($record->targetType, 100),
+            clientAddress: self::cut($record->clientAddress, 45),
+            userAgent: self::cut($record->userAgent, 255),
+            attemptFingerprint: $record->attemptFingerprint,
+            targetLabel: self::cut($record->targetLabel, 255),
+            source: $record->source,
+            roles: $record->roles,
+            impersonatorId: $record->impersonatorId,
+            impersonatorUsername: self::cut($record->impersonatorUsername, 255),
+        );
     }
 
     private static function cut(?string $value, int $length): ?string

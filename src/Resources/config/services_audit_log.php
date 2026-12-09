@@ -15,16 +15,30 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\ORM\Events;
 use Lexik\Bundle\JWTAuthenticationBundle\Events as JwtEvents;
 use Silverback\ApiComponentsBundle\AuditLog\Action\AuditLogAction;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
+use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlertMailer;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLogDispatcher;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogPurger;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogWriter;
 use Silverback\ApiComponentsBundle\AuditLog\EventListener\AccountAuditListener;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\ImpersonationAuditListener;
 use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
+use Silverback\ApiComponentsBundle\AuditLog\Forwarding\AuditLogForwarder;
 use Silverback\ApiComponentsBundle\Command\PurgeAuditLogCommand;
+use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
+use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
+use Symfony\Component\Security\Http\SecurityEvents;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
@@ -40,8 +54,48 @@ return static function (ContainerConfigurator $configurator) {
             service(ClientAddressResolverInterface::SERVICE_ID),
             service(IriConverterInterface::class),
             param('kernel.secret'),
+            service($id . 'dispatcher'),
         ]);
     $services->alias(AuditLog::class, 'silverback.api_components.audit_log');
+    $services->set($id . 'forwarder', AuditLogForwarder::class)
+        ->args([service('logger')->nullOnInvalid(), service('monolog.logger')->nullOnInvalid()])
+        ->tag('monolog.logger', ['channel' => AuditLogForwarder::CHANNEL]);
+    $services->set($id . 'alert_email_factory', AuditLogAlertEmailFactory::class)
+        ->args([service('twig'), AuditLogAlertEmailFactory::DEFAULT_SUBJECT, []]);
+    $services->alias(AuditLogAlertEmailFactory::class, $id . 'alert_email_factory');
+    $services->set($id . 'alert_mailer', AuditLogAlertMailer::class)
+        ->args([
+            service(MailerInterface::class),
+            service($id . 'alert_email_factory'),
+            service(RefererUrlResolver::class),
+            service(UserRepositoryInterface::class),
+            service('security.role_hierarchy'),
+            null,
+            AuditLogAlertMailer::DEFAULT_ADMIN_PAGE_PATH,
+            service('logger')->nullOnInvalid(),
+        ]);
+    $services->set($id . 'alerter', AuditLogAlerter::class)
+        ->args([
+            service('silverback.api_components.security.attempt_counter'),
+            service('security.role_hierarchy'),
+            service($id . 'alert_mailer'),
+            [],
+            service('logger')->nullOnInvalid(),
+        ]);
+    $services->set($id . 'dispatcher', AuditLogDispatcher::class)
+        ->args([
+            service($id . 'writer'),
+            service($id . 'reader'),
+            service($id . 'forwarder'),
+            service($id . 'alerter'),
+            service('logger')->nullOnInvalid(),
+        ])
+        ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE, 'method' => 'dispatch'])
+        ->tag('kernel.event_listener', ['event' => ConsoleEvents::TERMINATE, 'method' => 'dispatch'])
+        ->tag('kernel.event_listener', ['event' => WorkerMessageHandledEvent::class, 'method' => 'dispatch'])
+        ->tag('kernel.event_listener', ['event' => WorkerMessageFailedEvent::class, 'method' => 'dispatch'])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(AuditLogDispatcher::class, $id . 'dispatcher');
     $services->set($id . 'reader', AuditLogReader::class)
         ->args([service($id . 'writer'), service(IriConverterInterface::class), null]);
     $services->set($id . 'purger', AuditLogPurger::class)
@@ -66,4 +120,8 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => JwtEvents::AUTHENTICATION_SUCCESS, 'method' => 'onAuthenticationSuccess'])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure'])
         ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'onLogout', 'priority' => 64]);
+
+    $services->set($id . 'impersonation_listener', ImpersonationAuditListener::class)
+        ->args([service('silverback.api_components.audit_log'), service('security.token_storage'), service('silverback.api_components.security.attempt_counter'), 15])
+        ->tag('kernel.event_listener', ['event' => SecurityEvents::SWITCH_USER, 'method' => 'onSwitchUser']);
 };

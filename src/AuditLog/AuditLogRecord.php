@@ -13,6 +13,9 @@ namespace Silverback\ApiComponentsBundle\AuditLog;
 
 final readonly class AuditLogRecord
 {
+    /**
+     * @param array{list<string>, list<string>}|null $roles
+     */
     public function __construct(
         public string $event,
         public string $outcome = AuditLog::SUCCESS,
@@ -28,6 +31,9 @@ final readonly class AuditLogRecord
         public ?string $attemptFingerprint = null,
         public ?string $targetLabel = null,
         public string $source = AuditLog::SOURCE_ANONYMOUS,
+        public ?array $roles = null,
+        public ?string $impersonatorId = null,
+        public ?string $impersonatorUsername = null,
     ) {
     }
 }

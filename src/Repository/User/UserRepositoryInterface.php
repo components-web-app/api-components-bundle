@@ -35,14 +35,14 @@ interface UserRepositoryInterface extends UserLoaderInterface
     public function findExistingUserByNewEmail(AbstractUser $user): ?AbstractUser;
 
     /**
-     * @return iterable<array{id: mixed, roles: array<string>, enabled: bool, emailAddressVerified: bool}>
+     * @return iterable<array{id: mixed, roles: array<string>, enabled: bool, emailAddressVerified: bool, emailAddress: ?string}>
      */
     public function findEnabledAccountStates(): iterable;
 
     /**
      * @param list<string> $ids
      *
-     * @return list<array{id: mixed, roles: array<string>, enabled: bool, emailAddressVerified: bool}>
+     * @return list<array{id: mixed, roles: array<string>, enabled: bool, emailAddressVerified: bool, emailAddress: ?string}>
      */
     public function lockAccountStates(array $ids): array;
 

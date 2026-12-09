@@ -52,6 +52,30 @@ final readonly class UserErasure
         return self::PSEUDONYM_PREFIX . substr(hash_hmac('sha256', strtolower($userId), $this->pseudonymKey), 0, 16);
     }
 
+    public function auditEntriesLabelled(string $label): int
+    {
+        [$connection, $table, $columns] = $this->auditLogWriter->table();
+
+        return (int) $connection->createQueryBuilder()
+            ->select('COUNT(*)')
+            ->from($table)
+            ->where($columns['actorUsername'] . ' = :label OR ' . $columns['targetLabel'] . ' = :label OR ' . $columns['impersonatorUsername'] . ' = :label')
+            ->setParameter('label', $label)
+            ->executeQuery()
+            ->fetchOne();
+    }
+
+    public function changeHistoryEntriesLabelled(string $label): ?int
+    {
+        if (!$this->changeHistoryEnabled) {
+            return null;
+        }
+
+        return (int) $this->entityManager->createQuery(\sprintf('SELECT COUNT(e.id) FROM %s e WHERE e.username = :label', ChangeHistoryEntry::class))
+            ->setParameter('label', $label)
+            ->getSingleScalarResult();
+    }
+
     /**
      * @return list<string>
      */
@@ -74,6 +98,7 @@ final readonly class UserErasure
         if (null !== $user->id) {
             $pseudonym = $this->pseudonym($user->id);
             $this->updateAudit(['actorUsername' => $pseudonym], 'actorId', [$user->id], false);
+            $this->updateAudit(['impersonatorUsername' => $pseudonym, 'impersonatorId' => null], 'impersonatorId', [$user->id], false);
             if (null !== $user->iri) {
                 $this->updateAudit(['targetLabel' => $pseudonym], 'targetIri', [$user->iri], false);
             }
@@ -97,14 +122,17 @@ final readonly class UserErasure
     {
         $id = strtolower($id);
         [$connection, $table, $columns] = $this->auditLogWriter->table();
-        $recorded = $connection->createQueryBuilder()
-            ->select('DISTINCT ' . $columns['actorUsername'])
-            ->from($table)
-            ->where($columns['actorId'] . ' = :id')
-            ->andWhere($columns['actorUsername'] . ' IS NOT NULL')
-            ->setParameter('id', $id)
-            ->executeQuery()
-            ->fetchFirstColumn();
+        $recorded = [];
+        foreach (['actorId' => 'actorUsername', 'impersonatorId' => 'impersonatorUsername'] as $idField => $nameField) {
+            $recorded = [...$recorded, ...$connection->createQueryBuilder()
+                ->select('DISTINCT ' . $columns[$nameField])
+                ->from($table)
+                ->where($columns[$idField] . ' = :id')
+                ->andWhere($columns[$nameField] . ' IS NOT NULL')
+                ->setParameter('id', $id)
+                ->executeQuery()
+                ->fetchFirstColumn()];
+        }
         $recorded = array_values(array_filter(array_map(strval(...), $recorded), static fn (string $name): bool => !str_starts_with($name, self::PSEUDONYM_PREFIX)));
 
         return new ErasedUser($id, $this->userIri($id), ErasedUser::names([...$names, ...$recorded]));
@@ -131,6 +159,7 @@ final readonly class UserErasure
         $pseudonym = null === $user->id ? self::FORGOTTEN : $this->pseudonym($user->id);
         if ([] !== $user->names) {
             $this->updateAudit(['actorUsername' => $pseudonym], 'actorUsername', $user->names, true);
+            $this->updateAudit(['impersonatorUsername' => $pseudonym, 'impersonatorId' => null], 'impersonatorUsername', $user->names, true);
             $this->updateAudit(['targetLabel' => $pseudonym], 'targetLabel', $user->names, true);
             $this->updateAudit([], 'attemptFingerprint', array_map($this->auditLog->fingerprint(...), $user->names), false);
         }
@@ -140,15 +169,15 @@ final readonly class UserErasure
     }
 
     /**
-     * @param array<string, string> $set
-     * @param list<string>          $values
+     * @param array<string, ?string> $set
+     * @param list<string>           $values
      */
     private function updateAudit(array $set, string $field, array $values, bool $caseInsensitive): void
     {
         [$connection, $table, $columns] = $this->auditLogWriter->table();
         $query = $connection->createQueryBuilder()->update($table);
         foreach ($set as $column => $value) {
-            $query->set($columns[$column], ':set_' . $column)->setParameter('set_' . $column, $value);
+            null === $value ? $query->set($columns[$column], 'NULL') : $query->set($columns[$column], ':set_' . $column)->setParameter('set_' . $column, $value);
         }
         foreach (['clientAddress', 'userAgent', 'attemptFingerprint'] as $column) {
             $query->set($columns[$column], 'NULL');

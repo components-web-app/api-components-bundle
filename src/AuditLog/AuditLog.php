@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final readonly class AuditLog
@@ -63,6 +64,8 @@ final readonly class AuditLog
     public const string SITE_SETTING_CHANGED = 'site_setting_changed';
     public const string SSO_LINKED = 'sso_linked';
     public const string SSO_UNLINKED = 'sso_unlinked';
+    public const string IMPERSONATION_STARTED = 'impersonation_started';
+    public const string IMPERSONATION_ENDED = 'impersonation_ended';
 
     public const array EVENTS = [
         self::SIGN_IN, self::SIGN_OUT, self::STEP_UP, self::SIGN_OUT_EVERYWHERE, self::SESSION_REFRESH,
@@ -72,6 +75,7 @@ final readonly class AuditLog
         self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
         self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED, self::PERSONAL_DATA_EXPORTED, self::USER_FORGOTTEN,
+        self::IMPERSONATION_STARTED, self::IMPERSONATION_ENDED,
     ];
 
     private const string FINGERPRINT_PURPOSE = 'cwa audit log attempted identifier';
@@ -86,22 +90,25 @@ final readonly class AuditLog
         private IriConverterInterface $iriConverter,
         #[\SensitiveParameter]
         string $secret,
+        private ?AuditLogDispatcher $dispatcher = null,
     ) {
         $this->fingerprintKey = DerivedKey::from($secret, self::FINGERPRINT_PURPOSE);
     }
 
     /**
-     * @param array{?string, ?string}|null $assistant
+     * @param array{?string, ?string}|null           $assistant
+     * @param array{list<string>, list<string>}|null $roles
      */
-    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null): void
+    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null, ?array $roles = null): void
     {
         $token = $this->tokenStorage->getToken();
         $actor ??= $token?->getUser();
         $request = $this->requestStack->getMainRequest();
         $assistant ??= $token instanceof AssistantToken ? [self::attribute($token, AssistantToken::CONNECTION), self::attribute($token, AssistantToken::CLIENT_NAME)] : [null, null];
         $userAgent = $request?->headers->get('User-Agent');
+        $impersonator = $token instanceof SwitchUserToken && $actor === $token->getUser() ? $token->getOriginalToken()->getUser() : null;
 
-        $this->writer->write(new AuditLogRecord(
+        $written = $this->writer->write(new AuditLogRecord(
             event: $event,
             outcome: $outcome,
             reason: $reason,
@@ -121,7 +128,11 @@ final readonly class AuditLog
                 null !== $actor => self::SOURCE_USER,
                 default => self::SOURCE_ANONYMOUS,
             },
+            roles: $roles,
+            impersonatorId: $impersonator instanceof AbstractUser && null !== $impersonator->getId() ? strtolower((string) $impersonator->getId()) : null,
+            impersonatorUsername: $impersonator instanceof AbstractUser ? $impersonator->getUsername() : $impersonator?->getUserIdentifier(),
         ));
+        null === $written || $this->dispatcher?->queue($written);
     }
 
     public function fingerprint(#[\SensitiveParameter] string $identifier): string

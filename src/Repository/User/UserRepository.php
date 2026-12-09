@@ -157,7 +157,7 @@ class UserRepository extends ServiceEntityRepository implements UserRepositoryIn
     private function createAccountStateQueryBuilder(): QueryBuilder
     {
         return $this->getEntityManager()->createQueryBuilder()
-            ->select('u.id', 'u.roles', 'u.enabled', 'u.emailAddressVerified')
+            ->select('u.id', 'u.roles', 'u.enabled', 'u.emailAddressVerified', 'u.emailAddress')
             ->from($this->getClassMetadata()->rootEntityName, 'u');
     }
 

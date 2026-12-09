@@ -42,6 +42,21 @@ final class PersonalDataInventoryTest extends TestCase
         }
     }
 
+    public function test_audit_entries_kept_or_pseudonymised_after_deletion_name_their_legal_basis(): void
+    {
+        $checked = 0;
+        foreach (PersonalDataInventory::ENTRIES[AuditLogEntry::class] as $field => [, $retention, , $erasure]) {
+            if (PersonalDataInventory::PSEUDONYMISED !== $erasure && !str_starts_with($erasure, PersonalDataInventory::KEPT)) {
+                continue;
+            }
+            ++$checked;
+            $reason = $retention . ' ' . $erasure;
+            self::assertStringContainsString('audit_log.max_age_days', $reason, $field);
+            self::assertStringContainsString('GDPR Art. 17(3)(e) and Recital 49', $reason, $field);
+        }
+        self::assertGreaterThan(10, $checked);
+    }
+
     /**
      * @return iterable<string, array{class-string, string}>
      */
@@ -75,6 +90,17 @@ final class PersonalDataInventoryTest extends TestCase
     public function test_a_secret_is_marked_never_exported(string $class, string $field): void
     {
         self::assertNull(PersonalDataInventory::ENTRIES[$class][$field][2]);
+    }
+
+    public function test_who_acted_as_someone_is_exported_and_erased_as_the_actor_is(): void
+    {
+        self::assertSame(
+            [['auditLog[].impersonatedBy', PersonalDataInventory::CLEARED], ['auditLog[].impersonatedBy', PersonalDataInventory::PSEUDONYMISED]],
+            [
+                \array_slice(PersonalDataInventory::ENTRIES[AuditLogEntry::class]['impersonatorId'], 2),
+                \array_slice(PersonalDataInventory::ENTRIES[AuditLogEntry::class]['impersonatorUsername'], 2),
+            ],
+        );
     }
 
     public function test_the_columns_that_identify_a_person_are_exported(): void
