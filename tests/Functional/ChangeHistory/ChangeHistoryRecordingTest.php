@@ -38,7 +38,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
 
     public function test_nothing_is_recorded_or_routed_when_the_history_is_off(): void
     {
-        $client = static::createClient();
+        $client = self::createHistoryClient(['change_history' => ['enabled' => false]]);
         self::loginAsAdmin($client);
 
         self::assertSame(404, $client->request('GET', '/_/change_history_entries')->getStatusCode());
@@ -132,7 +132,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         self::requestJsonLd($client, 'DELETE', self::iriOf($site['group']));
         self::assertResponseStatusCodeSame(204);
 
-        self::assertSame([[self::iriOf($site['group']), 'delete', 'manifest-tag-group']], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['label']], self::historyEntries($client)));
+        self::assertSame([[self::iriOf($site['group']), 'delete', null]], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['label']], self::historyEntries($client)));
     }
 
     public function test_an_orphan_deleted_from_the_report_is_recorded_as_a_delete(): void

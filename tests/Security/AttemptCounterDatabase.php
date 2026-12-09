@@ -18,8 +18,10 @@ use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\AbstractManagerRegistry;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\Persistence\Proxy;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Symfony\Component\Clock\NativeClock;
 
 final class AttemptCounterDatabase
@@ -31,6 +33,7 @@ final class AttemptCounterDatabase
     {
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Security/Entity'], true);
         $configuration->enableNativeLazyObjects(true);
+        $configuration->setMiddlewares([new QueryCountingMiddleware()]);
         $entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);
         $entityManager->getEventManager()->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));
 
@@ -59,7 +62,7 @@ final class AttemptCounterDatabase
         return new class($entityManager) extends AbstractManagerRegistry {
             public function __construct(private readonly EntityManager $entityManager)
             {
-                parent::__construct('test', ['default' => 'connection'], ['default' => 'manager'], 'default', 'default');
+                parent::__construct('test', ['default' => 'connection'], ['default' => 'manager'], 'default', 'default', Proxy::class);
             }
 
             protected function getService(string $name): object

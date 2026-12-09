@@ -18,11 +18,12 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'attempt_counter')]
+#[ORM\Index(name: 'attempt_counter_window_start', columns: ['window_start'])]
 class AttemptCount
 {
     public function __construct(
         #[ORM\Id]
-        #[ORM\Column(name: 'attempt_key', length: 255)]
+        #[ORM\Column(name: 'attempt_key', length: 64)]
         public private(set) string $key,
         #[ORM\Column(name: 'attempt_count', type: 'integer')]
         public private(set) int $count,

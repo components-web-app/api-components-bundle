@@ -96,7 +96,9 @@ final readonly class ChangeHistoryReader
             ->executeQuery()
             ->fetchAllAssociative();
 
-        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection, false, $isReadByTool), $rows)];
+        $missing = $this->missing($rows, $columns);
+
+        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection, false, $isReadByTool, $missing), $rows)];
     }
 
     /**
@@ -111,7 +113,7 @@ final readonly class ChangeHistoryReader
             return null;
         }
 
-        return $this->entry($row, $columns, $connection, $unfiltered, $isReadByTool);
+        return $this->entry($row, $columns, $connection, $unfiltered, $isReadByTool, $this->missing([$row], $columns));
     }
 
     /**
@@ -122,7 +124,7 @@ final readonly class ChangeHistoryReader
         [$connection, $table, $columns] = $this->writer->table();
         $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
 
-        return false === $row ? null : $this->entry($row, $columns, $connection, false, $isReadByTool);
+        return false === $row ? null : $this->entry($row, $columns, $connection, false, $isReadByTool, $this->missing([$row], $columns));
     }
 
     /**
@@ -198,10 +200,11 @@ final readonly class ChangeHistoryReader
     /**
      * @param array<string, mixed>  $row
      * @param array<string, string> $columns
+     * @param array<string, true>   $missing
      *
      * @return array<string, mixed>
      */
-    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered, bool $isReadByTool): array
+    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered, bool $isReadByTool, array $missing): array
     {
         $userId = $row[$columns['user']];
         $agentId = $row[$columns['agentId']];
@@ -237,7 +240,7 @@ final readonly class ChangeHistoryReader
             'before' => self::object($before),
             'after' => self::object($after),
             'restoredFrom' => $connection->convertToPHPValue($row[$columns['restoredFrom']], Types::JSON),
-            'canRestore' => \in_array($kind, self::RESTORABLE, true),
+            'canRestore' => \in_array($kind, self::RESTORABLE, true) && !isset($missing[$row[$columns['resourceClass']] . ' ' . strtolower((string) $row[$columns['resourceId']])]),
         ];
 
         return $unfiltered ? $entry + ['withheld' => $withheld, 'sequence' => (int) $row[$columns['sequence']], 'resourceId' => $row[$columns['resourceId']]] : $entry;
@@ -285,6 +288,45 @@ final readonly class ChangeHistoryReader
         } catch (ExceptionInterface) {
             return null;
         }
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param array<string, string>      $columns
+     *
+     * @return array<string, true>
+     */
+    private function missing(array $rows, array $columns): array
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            if (null !== $row[$columns['resourceId']]) {
+                $ids[(string) $row[$columns['resourceClass']]][strtolower((string) $row[$columns['resourceId']])] = true;
+            }
+        }
+        $missing = [];
+        foreach ($ids as $class => $classIds) {
+            $entityManager = class_exists($class) ? $this->registry->getManagerForClass($class) : null;
+            if (!$entityManager instanceof EntityManagerInterface || $entityManager->getMetadataFactory()->isTransient($class)) {
+                continue;
+            }
+            $identifier = $entityManager->getClassMetadata($class)->getIdentifierFieldNames();
+            if (1 !== \count($identifier)) {
+                continue;
+            }
+            $found = $entityManager->createQueryBuilder()
+                ->select(\sprintf('entity.%s', $identifier[0]))
+                ->from($class, 'entity')
+                ->where(\sprintf('entity.%s IN (:ids)', $identifier[0]))
+                ->setParameter('ids', array_keys($classIds))
+                ->getQuery()
+                ->getSingleColumnResult();
+            foreach (array_diff_key($classIds, array_flip(array_map(static fn (mixed $id): string => strtolower((string) $id), $found))) as $id => $true) {
+                $missing[$class . ' ' . $id] = true;
+            }
+        }
+
+        return $missing;
     }
 
     private function resourceId(string $iri): ?string

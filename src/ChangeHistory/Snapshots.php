@@ -16,6 +16,8 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Symfony\Component\Uid\AbstractUid;
 
 final readonly class Snapshots
@@ -90,9 +92,12 @@ final readonly class Snapshots
         return $this->metadata($entity)?->getName() ?? $entity::class;
     }
 
-    public function label(object $entity): ?string
+    /**
+     * @param array<string, mixed> $values
+     */
+    public function label(object $entity, array $values = []): ?string
     {
-        $metadata = $this->metadata($entity);
+        $metadata = $entity instanceof ComponentGroup || $entity instanceof ComponentPosition ? null : $this->metadata($entity);
         if (null === $metadata) {
             return null;
         }
@@ -102,7 +107,7 @@ final readonly class Snapshots
             if (!\in_array($field, $recorded['fields'], true) || \array_key_exists($field, $recorded['secured'])) {
                 continue;
             }
-            $value = $metadata->getFieldValue($entity, $field);
+            $value = \array_key_exists($field, $values) ? $values[$field] : $metadata->getFieldValue($entity, $field);
             if (\is_string($value) && '' !== trim($value)) {
                 return mb_substr(trim($value), 0, 255);
             }

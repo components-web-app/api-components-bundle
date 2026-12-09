@@ -322,7 +322,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
     public function test_the_tools_refuse_when_the_history_is_off(): void
     {
-        $client = self::createSignInClient();
+        $client = self::createSignInClient(bundleConfig: ['change_history' => ['enabled' => false]]);
         self::signIn($client);
         self::connectAssistant($client);
 
@@ -332,8 +332,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
     public function test_with_sign_in_off_a_tool_call_is_held_to_the_assistant_rules(): void
     {
-        $client = self::createMcpClient(['change_history' => ['enabled' => true]]);
-        self::createHistoryTable();
+        $client = self::createMcpClient();
         static::rebootKernel();
         $components = self::buildPages();
         [$groups, $positions] = self::groupsAndPositions();
@@ -361,8 +360,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
     public function test_a_restore_by_a_tool_never_puts_back_or_returns_a_listing_of_users(): void
     {
-        $client = self::createMcpClient(['change_history' => ['enabled' => true]]);
-        self::createHistoryTable();
+        $client = self::createMcpClient();
         static::rebootKernel();
         self::buildSite(static function (CwaFixtureBuilder $cwa): void {
             $cwa->layout('main', 'Main');
@@ -394,11 +392,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
     private static function createToolsClient(): Client
     {
-        $client = self::createSignInClient(bundleConfig: ['change_history' => ['enabled' => true], 'mcp' => ['sign_in' => ['live_changes' => true]]]);
-        self::createHistoryTable();
-        static::rebootKernel();
-
-        return $client;
+        return self::createSignInClient(bundleConfig: ['mcp' => ['sign_in' => ['live_changes' => true]]]);
     }
 
     /**

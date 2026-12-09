@@ -180,7 +180,7 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->entityManager->flush();
 
         self::assertSame([
-            ['reorder', 'main', '{"componentPositions":["\/componentposition\/' . $first->getId() . '","\/componentposition\/' . $second->getId() . '"]}', '{"componentPositions":["\/componentposition\/' . $second->getId() . '","\/componentposition\/' . $first->getId() . '"]}'],
+            ['reorder', null, '{"componentPositions":["\/componentposition\/' . $first->getId() . '","\/componentposition\/' . $second->getId() . '"]}', '{"componentPositions":["\/componentposition\/' . $second->getId() . '","\/componentposition\/' . $first->getId() . '"]}'],
             ['move', null, '{"componentGroup":"\/componentgroup\/' . $group->getId() . '"}', '{"componentGroup":"\/componentgroup\/' . $other->getId() . '"}'],
         ], $this->summary());
     }
@@ -250,11 +250,11 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->entityManager->flush();
         $version = ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b', 'createdAt' => '2026-12-01T12:00:00+00:00'];
 
-        $this->recorder->recordRestore($component, $iri, $version, function () use ($component): void {
+        $this->recorder->recordRestore($component, $iri, $version, null, function () use ($component): void {
             $component->html = '<p>Two</p>';
             $this->entityManager->flush();
         });
-        $this->recorder->recordRestore($component, $iri, $version, static fn () => null);
+        $this->recorder->recordRestore($component, $iri, $version, null, static fn () => null);
         $component->html = '<p>Three</p>';
         $this->entityManager->flush();
 

@@ -12,8 +12,6 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
 use ApiPlatform\Test\Client;
-use Doctrine\ORM\Tools\SchemaTool;
-use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait ChangeHistoryTrait
@@ -23,17 +21,9 @@ trait ChangeHistoryTrait
      */
     protected static function createHistoryClient(array $bundleConfig = []): Client
     {
-        static::bootKernel(['bundleConfig' => array_replace_recursive(['change_history' => ['enabled' => true]], $bundleConfig)]);
-        self::createHistoryTable();
-        static::rebootKernel();
+        static::bootKernel([] === $bundleConfig ? [] : ['bundleConfig' => $bundleConfig]);
 
         return static::createClient();
-    }
-
-    protected static function createHistoryTable(): void
-    {
-        $manager = static::getEntityManager();
-        (new SchemaTool($manager))->createSchema([$manager->getClassMetadata(ChangeHistoryEntry::class)]);
     }
 
     protected static function clearHistory(): void

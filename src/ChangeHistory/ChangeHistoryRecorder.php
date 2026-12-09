@@ -51,7 +51,7 @@ final class ChangeHistoryRecorder implements ResetInterface
     private int $separate = 0;
 
     /**
-     * @var array{iri: string, restoredFrom: array{id: string, createdAt: string}, isRecorded: bool}|null
+     * @var array{iri: string, restoredFrom: array{id: string, createdAt: string}, label: ?string, isRecorded: bool}|null
      */
     private ?array $restoring = null;
 
@@ -87,13 +87,13 @@ final class ChangeHistoryRecorder implements ResetInterface
     /**
      * @param array{id: string, createdAt: string} $restoredFrom
      */
-    public function recordRestore(object $resource, string $iri, array $restoredFrom, \Closure $write): mixed
+    public function recordRestore(object $resource, string $iri, array $restoredFrom, ?string $label, \Closure $write): mixed
     {
-        $this->restoring = ['iri' => $iri, 'restoredFrom' => $restoredFrom, 'isRecorded' => false];
+        $this->restoring = ['iri' => $iri, 'restoredFrom' => $restoredFrom, 'label' => $label, 'isRecorded' => false];
         try {
             $result = $this->recordSeparately($write);
             if (false !== $result && !$this->isRestoreRecorded()) {
-                $this->writer->write([['resourceIri' => $iri, 'resourceId' => $this->snapshots->id($resource), 'resourceClass' => $this->snapshots->className($resource), 'kind' => self::RESTORE, 'label' => $this->snapshots->label($resource), 'before' => [], 'after' => [], 'restoredFrom' => $restoredFrom]], $this->author(), false);
+                $this->writer->write([['resourceIri' => $iri, 'resourceId' => $this->snapshots->id($resource), 'resourceClass' => $this->snapshots->className($resource), 'kind' => self::RESTORE, 'label' => $label ?? $this->snapshots->label($resource), 'before' => [], 'after' => [], 'restoredFrom' => $restoredFrom]], $this->author(), false);
             }
 
             return $result;
@@ -161,7 +161,7 @@ final class ChangeHistoryRecorder implements ResetInterface
         }
         $this->restoring['isRecorded'] = true;
 
-        return ['kind' => self::RESTORE, 'restoredFrom' => $this->restoring['restoredFrom']] + $change;
+        return ['kind' => self::RESTORE, 'restoredFrom' => $this->restoring['restoredFrom'], 'label' => $this->restoring['label'] ?? $change['label']] + $change;
     }
 
     public function postFlush(PostFlushEventArgs $eventArgs): void

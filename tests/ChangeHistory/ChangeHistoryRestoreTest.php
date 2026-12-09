@@ -810,13 +810,28 @@ final class ChangeHistoryRestoreTest extends TestCase
         return [$published, $draft];
     }
 
+    public function test_a_restore_is_labelled_with_the_name_it_restores(): void
+    {
+        $page = $this->hiddenPage('trial');
+        $page->setTitle('Trial B');
+        $this->entityManager->flush();
+        $iri = '/page/' . $page->getId();
+        $version = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['title' => null], ['title' => 'Trial A'], class: Page::class);
+        $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['title' => 'Trial A'], ['title' => 'Trial B'], class: Page::class);
+        $this->entityManager->clear();
+
+        $body = json_decode((string) $this->restore()->restore($version)->getContent(), true);
+
+        self::assertSame(['restore', 'Trial A'], [$body['entry']['kind'], $body['entry']['label']]);
+    }
+
     /**
      * @param array<string, mixed>|null $before
      * @param array<string, mixed>|null $after
      */
-    private function entry(string $iri, string $kind, ?array $before, ?array $after, ?string $resourceId = null): string
+    private function entry(string $iri, string $kind, ?array $before, ?array $after, ?string $resourceId = null, string $class = DummyHtmlContent::class): string
     {
-        $this->writer()->write([['resourceIri' => $iri, 'resourceClass' => DummyHtmlContent::class, 'kind' => $kind, 'label' => null, 'before' => $before, 'after' => $after, 'resourceId' => $resourceId]], self::CONSOLE, false);
+        $this->writer()->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => $before, 'after' => $after, 'resourceId' => $resourceId]], self::CONSOLE, false);
         [$connection, $table, $columns] = $this->writer()->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['sequence'])));

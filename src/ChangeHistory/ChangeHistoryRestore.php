@@ -107,7 +107,7 @@ final readonly class ChangeHistoryRestore
 
         $response = null;
         try {
-            $this->recorder->recordRestore($plan['resource'], (string) $entry['resource'], ['id' => (string) $entry['id'], 'createdAt' => (string) $entry['createdAt']], function () use ($plan, $write, &$response): bool {
+            $this->recorder->recordRestore($plan['resource'], (string) $entry['resource'], ['id' => (string) $entry['id'], 'createdAt' => (string) $entry['createdAt']], $this->snapshots->label($plan['target'], $write), function () use ($plan, $write, &$response): bool {
                 if ([] === $write) {
                     return true;
                 }

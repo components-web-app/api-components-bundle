@@ -131,6 +131,16 @@ final class SnapshotsTest extends TestCase
         self::assertSame('Home', $this->snapshots()->label($reference));
     }
 
+    public function test_a_group_or_a_position_has_no_label_so_the_module_names_it_by_type(): void
+    {
+        $group = new ComponentGroup();
+        $group->reference = 'primary_/_api/_/pages/1';
+        $position = new ComponentPosition();
+        $position->componentGroup = $group;
+
+        self::assertSame([null, null], [$this->snapshots()->label($group), $this->snapshots()->label($position)]);
+    }
+
     public function test_a_resource_with_no_iri_is_recorded_as_null(): void
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);

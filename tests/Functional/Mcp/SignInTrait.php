@@ -18,7 +18,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationReque
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
-use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Symfony\Component\BrowserKit\Cookie;
@@ -44,7 +43,7 @@ trait SignInTrait
             'routePrefix' => $routePrefix,
         ]);
         $manager = static::getEntityManager();
-        (new SchemaTool($manager))->createSchema(array_map($manager->getClassMetadata(...), [AssistantAuthorizationRequest::class, AssistantConnection::class, AssistantCredential::class, AssistantAllowedHost::class, AttemptCount::class]));
+        (new SchemaTool($manager))->createSchema(array_map($manager->getClassMetadata(...), [AssistantAuthorizationRequest::class, AssistantConnection::class, AssistantCredential::class, AssistantAllowedHost::class]));
         static::getContainer()->get(RequestLimiter::POOL)->clear();
         static::rebootKernel();
 

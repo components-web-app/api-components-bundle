@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -218,6 +219,36 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame([['v' => 'current'], ['v' => 'unknown']], array_column($this->reader(reused: $current)->list('/reused', null, null, 1)['entries'], 'before'));
         self::assertSame(2, $this->reader(reused: $current)->list('/reused', null, null, 1, true)['totalItems']);
         self::assertSame([['v' => 'gone']], array_column($this->reader(reused: $current)->list('/gone', null, null, 1)['entries'], 'before'));
+    }
+
+    public function test_an_entry_whose_item_no_longer_exists_cannot_be_restored_and_a_page_checks_each_class_once(): void
+    {
+        $components = [];
+        for ($i = 0; $i < 2; ++$i) {
+            $component = new DummyHtmlContent();
+            $component->html = '<p>' . $i . '</p>';
+            $this->entityManager->persist($component);
+            $components[] = $component;
+        }
+        $user = $this->user();
+        $this->entityManager->flush();
+        $gone = (string) Uuid::uuid4();
+        $this->writer()->write([
+            ['resourceId' => (string) $components[0]->getId()] + self::change('/kept', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], []),
+            ['resourceId' => (string) $components[1]->getId()] + self::change('/also-kept', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], []),
+            ['resourceId' => $gone] + self::change('/gone', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], []),
+            ['resourceId' => (string) $user->getId()] + self::change('/user', ChangeHistoryRecorder::UPDATE, User::class, [], []),
+            ['resourceId' => $gone] + self::change('/gone-user', ChangeHistoryRecorder::UPDATE, User::class, [], []),
+            self::change('/unknown', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], []),
+        ], self::CONSOLE, false);
+        $reader = $this->reader();
+        QueryCountingMiddleware::reset();
+
+        $entries = $reader->list(null, null, null, 1)['entries'];
+
+        self::assertSame(['/unknown' => true, '/gone-user' => false, '/user' => true, '/gone' => false, '/also-kept' => true, '/kept' => true], array_column($entries, 'canRestore', 'resource'));
+        self::assertCount(2, array_filter(QueryCountingMiddleware::queries(), static fn (string $sql): bool => !str_contains($sql, '_acb_change_history')));
+        self::assertFalse($reader->find(array_column($entries, 'id', 'resource')['/gone'])['canRestore'] ?? null);
     }
 
     private function reader(?FieldAccess $fieldAccess = null, ?TokenStorage $tokenStorage = null, array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER'], ?string $reused = null): ChangeHistoryReader

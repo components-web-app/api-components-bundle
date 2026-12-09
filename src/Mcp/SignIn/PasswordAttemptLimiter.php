@@ -30,15 +30,15 @@ final readonly class PasswordAttemptLimiter
      */
     public function verify(AbstractUser $user, \Closure $isPasswordValid): bool
     {
-        $key = self::KEY_PREFIX . hash('sha256', (string) ($user->getId() ?? $user->getUserIdentifier()));
-        $limit = $this->counter->consume($key, self::LIMIT, self::WINDOW_SECONDS);
-        if (!$limit->isAccepted()) {
-            throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
+        $key = self::KEY_PREFIX . ($user->getId() ?? $user->getUserIdentifier());
+        $attempt = $this->counter->consume($key, self::LIMIT, self::WINDOW_SECONDS);
+        if (!$attempt->isAccepted()) {
+            throw new TooManyRequestsHttpException(max(1, $attempt->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
         }
         if (!$isPasswordValid()) {
             return false;
         }
-        $this->counter->refund($key);
+        $this->counter->refund($key, $attempt->getWindowStart());
 
         return true;
     }

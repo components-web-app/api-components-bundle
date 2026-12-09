@@ -14,51 +14,57 @@ namespace Silverback\ApiComponentsBundle\Security;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
-use Symfony\Component\RateLimiter\RateLimit;
 
 final readonly class AttemptCounter
 {
+    public const int KEEP_SECONDS = 86400;
+    private const string FORMAT = 'Y-m-d H:i:s';
+
     public function __construct(
         private ManagerRegistry $registry,
         private ClockInterface $clock,
     ) {
     }
 
-    public function consume(string $key, int $limit, int $windowSeconds): RateLimit
+    public function consume(string $key, int $limit, int $windowSeconds): AttemptLimit
     {
+        if ($limit < 1 || $windowSeconds < 1 || $windowSeconds > self::KEEP_SECONDS) {
+            throw new \InvalidArgumentException(\sprintf('An attempt limit needs a limit of at least 1 and a window of 1 to %d seconds.', self::KEEP_SECONDS));
+        }
         [$connection, $table, $columns] = $this->table();
+        $hash = hash('sha256', $key);
         $now = $this->now();
         $expired = $now->modify(\sprintf('-%d seconds', $windowSeconds));
 
-        if ($this->increment($connection, $table, $columns, $key, $limit, $now, $expired) || $this->insertOrIncrement($connection, $table, $columns, $key, $limit, $now, $expired)) {
-            $row = $this->row($connection, $table, $columns, $key);
-
-            return new RateLimit(max(0, $limit - $row['count']), $now, true, $limit);
+        if ($this->increment($connection, $table, $columns, $hash, $limit, $now, $expired)) {
+            return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
         }
+        $row = $this->row($connection, $table, $columns, $hash);
+        if (null === $row && $this->insertOrIncrement($connection, $table, $columns, $hash, $limit, $now, $expired)) {
+            return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
+        }
+        $row ??= $this->existingRow($connection, $table, $columns, $hash);
 
-        $row = $this->row($connection, $table, $columns, $key);
-
-        return new RateLimit(0, $row['windowStart']->modify(\sprintf('+%d seconds', $windowSeconds)), false, $limit);
+        return new AttemptLimit(false, 0, $row['windowStart'], $row['windowStart']->modify(\sprintf('+%d seconds', $windowSeconds)));
     }
 
-    public function refund(string $key): void
+    public function refund(string $key, \DateTimeImmutable $windowStart): void
     {
         [$connection, $table, $columns] = $this->table();
         $connection->executeStatement(
-            \sprintf('UPDATE %1$s SET %2$s = %2$s - 1 WHERE %3$s = ? AND %2$s > 0', $table, $columns['count'], $columns['key']),
-            [$key],
+            \sprintf('UPDATE %1$s SET %2$s = %2$s - 1 WHERE %3$s = ? AND %4$s = ? AND %2$s > 0', $table, $columns['count'], $columns['key'], $columns['windowStart']),
+            [hash('sha256', $key), self::utc($windowStart)],
         );
     }
 
     /**
      * @param array{key: string, count: string, windowStart: string} $columns
      */
-    private function increment(Connection $connection, string $table, array $columns, string $key, int $limit, \DateTimeImmutable $now, \DateTimeImmutable $expired): bool
+    private function increment(Connection $connection, string $table, array $columns, string $hash, int $limit, \DateTimeImmutable $now, \DateTimeImmutable $expired): bool
     {
         return 1 === (int) $connection->executeStatement(
             \sprintf(
@@ -68,35 +74,34 @@ final readonly class AttemptCounter
                 $columns['windowStart'],
                 $columns['key'],
             ),
-            [$expired, $expired, $now, $key, $expired, $limit],
-            [Types::DATETIME_IMMUTABLE, Types::DATETIME_IMMUTABLE, Types::DATETIME_IMMUTABLE, ParameterType::STRING, Types::DATETIME_IMMUTABLE, ParameterType::INTEGER],
+            [self::utc($expired), self::utc($expired), self::utc($now), $hash, self::utc($expired), $limit],
+            [ParameterType::STRING, ParameterType::STRING, ParameterType::STRING, ParameterType::STRING, ParameterType::STRING, ParameterType::INTEGER],
         );
     }
 
     /**
      * @param array{key: string, count: string, windowStart: string} $columns
      */
-    private function insertOrIncrement(Connection $connection, string $table, array $columns, string $key, int $limit, \DateTimeImmutable $now, \DateTimeImmutable $expired): bool
+    private function insertOrIncrement(Connection $connection, string $table, array $columns, string $hash, int $limit, \DateTimeImmutable $now, \DateTimeImmutable $expired): bool
     {
-        return $this->insert($connection, $table, $columns, $key, $now) || $this->increment($connection, $table, $columns, $key, $limit, $now, $expired);
+        try {
+            $connection->insert($table, [$columns['key'] => $hash, $columns['count'] => 1, $columns['windowStart'] => self::utc($now)], [ParameterType::STRING, ParameterType::INTEGER, ParameterType::STRING]);
+        } catch (UniqueConstraintViolationException) {
+            return $this->increment($connection, $table, $columns, $hash, $limit, $now, $expired);
+        }
+        $connection->executeStatement(\sprintf('DELETE FROM %s WHERE %s < ?', $table, $columns['windowStart']), [self::utc($now->modify(\sprintf('-%d seconds', self::KEEP_SECONDS)))]);
+
+        return true;
     }
 
     /**
      * @param array{key: string, count: string, windowStart: string} $columns
      */
-    private function insert(Connection $connection, string $table, array $columns, string $key, \DateTimeImmutable $now): bool
+    private function accepted(Connection $connection, string $table, array $columns, string $hash, int $limit, \DateTimeImmutable $now): AttemptLimit
     {
-        try {
-            $connection->transactional(static fn (Connection $connection): int|string => $connection->insert(
-                $table,
-                [$columns['key'] => $key, $columns['count'] => 1, $columns['windowStart'] => $now],
-                [$columns['key'] => ParameterType::STRING, $columns['count'] => ParameterType::INTEGER, $columns['windowStart'] => Types::DATETIME_IMMUTABLE],
-            ));
-        } catch (UniqueConstraintViolationException) {
-            return false;
-        }
+        $row = $this->existingRow($connection, $table, $columns, $hash);
 
-        return true;
+        return new AttemptLimit(true, max(0, $limit - $row['count']), $row['windowStart'], $now);
     }
 
     /**
@@ -104,14 +109,26 @@ final readonly class AttemptCounter
      *
      * @return array{count: int, windowStart: \DateTimeImmutable}
      */
-    private function row(Connection $connection, string $table, array $columns, string $key): array
+    private function existingRow(Connection $connection, string $table, array $columns, string $hash): array
+    {
+        return $this->row($connection, $table, $columns, $hash) ?? throw new \LogicException('The attempt counter row is missing.');
+    }
+
+    /**
+     * @param array{key: string, count: string, windowStart: string} $columns
+     *
+     * @return array{count: int, windowStart: \DateTimeImmutable}|null
+     */
+    private function row(Connection $connection, string $table, array $columns, string $hash): ?array
     {
         $row = $connection->fetchAssociative(
             \sprintf('SELECT %s, %s FROM %s WHERE %s = ?', $columns['count'], $columns['windowStart'], $table, $columns['key']),
-            [$key],
+            [$hash],
         );
-        \assert(\is_array($row));
-        $windowStart = $connection->convertToPHPValue($row[$columns['windowStart']], Types::DATETIME_IMMUTABLE);
+        if (false === $row) {
+            return null;
+        }
+        $windowStart = \DateTimeImmutable::createFromFormat('!' . self::FORMAT, substr((string) $row[$columns['windowStart']], 0, 19), new \DateTimeZone('UTC'));
         \assert($windowStart instanceof \DateTimeImmutable);
 
         return ['count' => (int) $row[$columns['count']], 'windowStart' => $windowStart];
@@ -124,9 +141,13 @@ final readonly class AttemptCounter
     {
         $entityManager = $this->registry->getManagerForClass(AttemptCount::class);
         \assert($entityManager instanceof EntityManagerInterface);
+        $connection = $entityManager->getConnection();
+        if ($connection->isTransactionActive()) {
+            throw new \LogicException('The attempt counter must not run inside a transaction, which could roll the attempt back.');
+        }
         $metadata = $entityManager->getClassMetadata(AttemptCount::class);
 
-        return [$entityManager->getConnection(), $metadata->getTableName(), [
+        return [$connection, $metadata->getTableName(), [
             'key' => $metadata->getColumnName('key'),
             'count' => $metadata->getColumnName('count'),
             'windowStart' => $metadata->getColumnName('windowStart'),
@@ -135,8 +156,13 @@ final readonly class AttemptCounter
 
     private function now(): \DateTimeImmutable
     {
-        $now = $this->clock->now();
+        $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
 
         return $now->setTime((int) $now->format('H'), (int) $now->format('i'), (int) $now->format('s'));
+    }
+
+    private static function utc(\DateTimeImmutable $time): string
+    {
+        return $time->setTimezone(new \DateTimeZone('UTC'))->format(self::FORMAT);
     }
 }
