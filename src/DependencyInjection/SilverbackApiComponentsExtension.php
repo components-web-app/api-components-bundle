@@ -479,7 +479,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
     private function prependMcpConfiguration(ContainerBuilder $container, bool $isSignInEnabled): void
     {
-        McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'), $isSignInEnabled);
+        McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'), $isSignInEnabled, InstalledVersions::getVersion('api-platform/core'));
 
         if ($isSignInEnabled) {
             $container->prependExtensionConfig('framework', ['cache' => ['pools' => [RequestLimiter::POOL => ['adapter' => 'cache.app']]]]);

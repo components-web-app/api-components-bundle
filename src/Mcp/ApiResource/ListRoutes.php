@@ -15,7 +15,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 
 #[ApiResource(
     operations: [],
@@ -28,7 +28,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
             description: 'List the URLs of the site, live and draft, with the page or page data each one shows.',
             structuredContent: false,
             annotations: ['readOnlyHint' => true, 'openWorldHint' => false],
-            security: AdminRoles::CMS_ADMIN_SECURITY,
+            security: ToolGate::SECURITY,
             processor: ToolStateProcessor::class,
         ),
     ],

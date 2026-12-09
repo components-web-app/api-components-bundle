@@ -109,16 +109,22 @@ final class AssistantOAuthServer
             return $this->server;
         }
 
-        $server = new AuthorizationServer($this->storage, $this->storage, $this->storage, new UnusedSigningKey(), bin2hex(hash_hkdf('sha256', $this->secret, 32, 'cwa-assistant-encryption')), new TokenResponse());
+        $server = new AuthorizationServer($this->storage, $this->storage, $this->storage, new UnusedSigningKey(), $this->encryptionKey('cwa-assistant-encryption'), new TokenResponse());
         $accessTokenLifetime = new \DateInterval(self::ACCESS_TOKEN_LIFETIME);
         $refreshTokenLifetime = new \DateInterval(self::REFRESH_TOKEN_LIFETIME);
         $codeGrant = new AuthCodeGrant($this->storage, $this->storage, new \DateInterval(self::CODE_LIFETIME));
         $codeGrant->setRefreshTokenTTL($refreshTokenLifetime);
         $server->enableGrantType($codeGrant, $accessTokenLifetime);
+        $codeGrant->setEncryptionKey($this->encryptionKey('cwa-assistant-code'));
         $refreshGrant = new RefreshTokenGrant($this->storage);
         $refreshGrant->setRefreshTokenTTL($refreshTokenLifetime);
         $server->enableGrantType($refreshGrant, $accessTokenLifetime);
 
         return $this->server = $server;
+    }
+
+    private function encryptionKey(string $purpose): string
+    {
+        return bin2hex(hash_hkdf('sha256', $this->secret, 32, $purpose));
     }
 }

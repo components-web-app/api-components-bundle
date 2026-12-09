@@ -12,13 +12,14 @@
 namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
 
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class SignInUrls
 {
-    public const string ENDPOINT_ROUTE = '_mcp_endpoint_cwa';
+    public const string ENDPOINT_ROUTE = ToolGate::ENDPOINT_ROUTE;
     public const string ROLE = AdminRoles::CMS_ADMIN;
     public const array PERMISSIONS = ['content:read', 'content:draft'];
 

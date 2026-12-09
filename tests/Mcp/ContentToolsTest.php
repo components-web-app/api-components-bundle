@@ -33,6 +33,7 @@ use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentTools;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
@@ -44,6 +45,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 #[CoversClass(ContentTools::class)]
 #[CoversClass(ToolStateProcessor::class)]
@@ -225,6 +227,16 @@ final class ContentToolsTest extends ContentToolsTestCase
         self::assertNull($this->sent);
     }
 
+    public function test_a_tool_called_through_another_server_is_refused_before_it_runs(): void
+    {
+        $result = $this->process(new ListPages(), route: '_mcp_endpoint_default');
+
+        self::assertTrue($result->isError);
+        self::assertSame('This tool runs only at the MCP endpoint of the site.', $result->content[0]->text);
+        self::assertSame(403, $result->meta['cwa.rocks/status']);
+        self::assertNull($this->sent);
+    }
+
     public function test_the_api_request_is_the_main_request_unless_a_tool_is_called(): void
     {
         [$main, $sub] = [Request::create('/a'), Request::create('/b')];
@@ -249,9 +261,11 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->requestStack->push(Request::create($uri, 'POST'));
     }
 
-    private function process(object $tool, array $arguments = []): CallToolResult
+    private function process(object $tool, array $arguments = [], string $route = ToolGate::ENDPOINT_ROUTE): CallToolResult
     {
-        return (new ToolStateProcessor($this->tools(), $this->requestStack))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
+        $this->requestStack->getMainRequest()?->attributes->set('_route', $route);
+
+        return (new ToolStateProcessor($this->tools(), $this->requestStack, new ToolGate($this->requestStack, new TokenStorage(), false)))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
     }
 
     private function tools(): ContentTools

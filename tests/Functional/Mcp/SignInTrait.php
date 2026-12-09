@@ -19,11 +19,14 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait SignInTrait
 {
+    use ApiPlatformMcpSupportTrait;
+
     private const string ORIGIN = 'https://example.com';
     private const string VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
     private const string CLAUDE = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
@@ -31,6 +34,7 @@ trait SignInTrait
 
     protected static function createSignInClient(string $routePrefix = ''): Client
     {
+        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
         static::bootKernel([
             'bundleConfig' => ['mcp' => ['enabled' => true, 'api_origin' => self::ORIGIN, 'front_end_origin' => 'https://www.example.com', 'sign_in' => ['enabled' => true]]],
             'routePrefix' => $routePrefix,

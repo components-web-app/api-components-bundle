@@ -11,7 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 
+use ApiPlatform\Mcp\Capability\Registry\Loader;
 use ApiPlatform\Metadata\McpTool;
+use Composer\InstalledVersions;
 use League\OAuth2\Server\AuthorizationServer;
 use Mcp\Server;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -53,6 +55,44 @@ final class McpRequirementsTest extends TestCase
             $isBundleRegistered,
             $isSignInEnabled,
         );
+    }
+
+    public static function apiPlatformVersions(): iterable
+    {
+        $loads = static fn (): bool => true;
+        $needsAnotherSdk = static fn (string $class): bool => Loader::class !== $class || throw new \Error('Interface "Mcp\Server\Capability\Registry\Loader\LoaderInterface" not found');
+
+        yield 'the first 4.4 without the registry method of mcp/sdk 0.9' => ['4.4.5.0', $loads, false];
+        yield 'the last 4.4 without it' => ['4.4.7.0', $loads, false];
+        yield 'the first 4.4 with it' => ['4.4.8.0', $loads, true];
+        yield 'a later 4.4' => ['4.4.11.0', $loads, true];
+        yield 'the 4.4 branch' => ['4.4.9999999.9999999-dev', $loads, true];
+        yield 'the lowest 5.0 the bundle allows' => ['5.0.7.0', $loads, true];
+        yield 'the 5.0 made for mcp/sdk 0.10' => ['5.0.12.0', $needsAnotherSdk, false];
+        yield 'the main branch made for mcp/sdk 0.10' => ['dev-main', $needsAnotherSdk, false];
+        yield 'the main branch with the mcp/sdk it was made for' => ['dev-main', $loads, true];
+        yield 'an unknown version' => [null, $loads, true];
+    }
+
+    #[DataProvider('apiPlatformVersions')]
+    public function test_an_api_platform_version_that_does_not_fit_the_mcp_sdk_is_named_before_it_can_crash(?string $version, \Closure $classExists, bool $isSupported): void
+    {
+        self::assertSame($isSupported, McpRequirements::supportsApiPlatform($classExists, $version));
+        if (!$isSupported) {
+            $this->expectExceptionObject(new LogicException('silverback_api_components.mcp.enabled needs an api-platform/core version that works with the installed mcp/sdk (with mcp/sdk 0.9, from 4.4.8 or 5.0.7, except 5.0.12).'));
+        }
+
+        McpRequirements::assertMet($classExists, static fn (): bool => true, true, apiPlatformVersion: $version);
+    }
+
+    public function test_the_mcp_tests_are_skipped_for_no_released_api_platform_version_that_works(): void
+    {
+        $version = (string) InstalledVersions::getVersion('api-platform/core');
+        if (!ctype_digit($version[0])) {
+            self::markTestSkipped('A development branch of API Platform may need another mcp/sdk.');
+        }
+
+        self::assertSame(version_compare($version, '4.4.8', '>=') && '5.0.12.0' !== $version, McpRequirements::supportsApiPlatform(class_exists(...), $version));
     }
 
     public function test_the_tools_alone_need_neither_package_of_the_sign_in(): void

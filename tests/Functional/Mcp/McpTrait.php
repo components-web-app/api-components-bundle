@@ -12,14 +12,18 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Mcp;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 
 trait McpTrait
 {
+    use ApiPlatformMcpSupportTrait;
+
     /**
      * @param array<string, mixed> $bundleConfig
      */
     protected static function createMcpClient(array $bundleConfig = [], string $routePrefix = ''): Client
     {
+        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
         static::bootKernel(['bundleConfig' => ['mcp' => ['enabled' => true]] + $bundleConfig, 'routePrefix' => $routePrefix]);
 
         return static::createClient();

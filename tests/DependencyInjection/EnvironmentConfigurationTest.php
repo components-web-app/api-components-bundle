@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
+use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -45,6 +46,8 @@ use Symfony\Component\DependencyInjection\Extension\Extension;
 #[CoversClass(SilverbackApiComponentsExtension::class)]
 final class EnvironmentConfigurationTest extends TestCase
 {
+    use ApiPlatformMcpSupportTrait;
+
     private const string ENV = 'CWA_CONFIG_TEST';
     private const string WARM_HANDLER = 'silverback.api_components.message_handler.warm_http_cache';
 
@@ -172,6 +175,7 @@ final class EnvironmentConfigurationTest extends TestCase
 
     public function test_the_assistant_sign_in_takes_its_origins_from_the_environment(): void
     {
+        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
         $origin = '%env(CWA_CONFIG_TEST)%';
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => $origin, 'sign_in' => true], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
         $_ENV[self::ENV] = 'https://a.test';
@@ -188,6 +192,7 @@ final class EnvironmentConfigurationTest extends TestCase
 
     public function test_the_mcp_tools_keep_images_of_the_configured_hosts_only(): void
     {
+        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test', 'image_hosts' => ['%env(CWA_CONFIG_TEST)%', 'cdn.b.test']], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
         $_ENV[self::ENV] = 'cdn.a.test';
 

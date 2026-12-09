@@ -29,7 +29,9 @@ use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\LoggedToolHandler;
 use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 
 return static function (ContainerConfigurator $configurator) {
@@ -124,11 +126,21 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('mcp.tool');
 
     $services
+        ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)
+        ->autoconfigure(false)
+        ->args([
+            service('request_stack'),
+            service('security.token_storage'),
+            param(SignInRouteLoader::ENABLED_PARAMETER),
+        ]);
+
+    $services
         ->set(ToolStateProcessor::class)
         ->autoconfigure(false)
         ->args([
             service(McpCompilerPass::TOOLS_ID),
             service('request_stack'),
+            service('silverback.api_components.mcp.tool_gate'),
         ])
         ->tag('api_platform.state_processor');
 

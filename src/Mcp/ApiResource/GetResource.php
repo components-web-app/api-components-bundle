@@ -15,7 +15,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 
 #[ApiResource(
     operations: [],
@@ -28,7 +28,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
             description: 'Read one page, page data, layout, component group, component position, component or route by its @id. A page lists its componentGroups, a group its componentPositions, a position its component. A published component that has a draft is returned as its draft.',
             structuredContent: false,
             annotations: ['readOnlyHint' => true, 'openWorldHint' => false],
-            security: AdminRoles::CMS_ADMIN_SECURITY,
+            security: ToolGate::SECURITY,
             processor: ToolStateProcessor::class,
         ),
     ],

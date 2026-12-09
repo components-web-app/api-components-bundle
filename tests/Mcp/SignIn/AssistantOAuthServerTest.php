@@ -83,6 +83,19 @@ final class AssistantOAuthServerTest extends SignInTestCase
         self::assertNull($this->connections()->findByAccessToken($tokens['access_token']));
     }
 
+    public function test_a_code_is_not_a_refresh_token_nor_a_refresh_token_a_code(): void
+    {
+        $code = $this->createCode();
+        $asRefreshToken = $this->server()->issueTokens(['grant_type' => 'refresh_token', 'refresh_token' => $code, 'client_id' => 'https://claude.ai/client.json']);
+        self::assertSame([400, 'invalid_grant'], [$asRefreshToken->getStatusCode(), self::decode($asRefreshToken)['error']]);
+
+        $tokens = $this->redeem($code);
+        self::assertSame('invalid_grant', $this->redeem($tokens['refresh_token'])['error']);
+
+        $refreshed = $this->server()->issueTokens(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => 'https://claude.ai/client.json']);
+        self::assertSame(200, $refreshed->getStatusCode());
+    }
+
     public function test_every_client_is_public_and_only_the_two_permissions_exist(): void
     {
         $storage = new OAuthStorage($this->connections());

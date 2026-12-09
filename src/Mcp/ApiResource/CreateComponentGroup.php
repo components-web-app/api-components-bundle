@@ -15,7 +15,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 
 #[ApiResource(
     operations: [],
@@ -28,7 +28,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
             description: 'Create an empty component group in a hidden page, or in a component that is only on hidden pages. Refused where visitors could see it.',
             structuredContent: false,
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'openWorldHint' => false],
-            security: AdminRoles::CMS_ADMIN_SECURITY,
+            security: ToolGate::SECURITY,
             processor: ToolStateProcessor::class,
         ),
     ],

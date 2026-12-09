@@ -16,6 +16,7 @@ use ApiPlatform\State\ProcessorInterface;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Silverback\ApiComponentsBundle\Mcp\ContentTools;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -30,12 +31,14 @@ final readonly class ToolStateProcessor implements ProcessorInterface
     public function __construct(
         private ContentTools $contentTools,
         private RequestStack $requestStack,
+        private ToolGate $gate,
     ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): CallToolResult
     {
         try {
+            $this->gate->assertOpen();
             $this->refuseQueryString();
             $this->refuseUnknownArguments($data, $context['mcp_data'] ?? []);
             $toolResponse = $this->contentTools->call($data);

@@ -212,7 +212,13 @@ class AppKernel extends Kernel
         }
 
         if ($this->isMcpEnabled()) {
-            $container->extension('mcp', ['servers' => ['cwa' => ['http' => ['allowed_hosts' => ['example.com', 'locked.example.com']]]]]);
+            $container->extension('mcp', ['servers' => [
+                'cwa' => ['http' => ['allowed_hosts' => ['example.com', 'locked.example.com']]],
+                'default' => ['http' => ['path' => '/other-mcp', 'allowed_hosts' => ['example.com']], 'registry' => '*'],
+            ]]);
+            $container->services()
+                ->set(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Mcp\ApplicationTool::class)
+                ->tag('mcp.tool', ['method' => 'greet']);
         }
 
         if (!$this->httpCacheInvalidation) {
