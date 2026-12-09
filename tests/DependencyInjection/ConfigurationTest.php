@@ -1258,7 +1258,74 @@ class ConfigurationTest extends TestCase
         self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => []], $sso['google']);
         self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null], $sso['github']);
         self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => [], 'tenant' => 'organizations', 'allowed_tenants' => []], $sso['microsoft']);
+        self::assertSame([], $sso['oidc']);
         self::assertFalse(Configuration::isSsoEnabled($sso));
+    }
+
+    public function test_an_oidc_provider_takes_the_documented_defaults_and_turns_sso_on(): void
+    {
+        $sso = $this->process(['sso' => ['api_origin' => 'https://api.a.test', 'oidc' => ['my-idp_2' => ['label' => 'Company', 'issuer' => 'https://idp.a.test', 'client_id' => 'id', 'client_secret' => 'key']]]] + self::minimalConfig())['sso'];
+
+        self::assertSame(['my-idp_2' => [
+            'label' => 'Company',
+            'issuer' => 'https://idp.a.test',
+            'client_id' => 'id',
+            'client_secret' => 'key',
+            'enabled' => true,
+            'scopes' => ['openid', 'email', 'profile'],
+            'claims' => ['subject' => 'sub', 'email' => 'email', 'email_verified' => 'email_verified'],
+            'allowed_domains' => [],
+            'auto_link' => true,
+            'trust_email_without_verified_claim' => false,
+        ]], $sso['oidc']);
+        self::assertTrue(Configuration::isSsoEnabled($sso));
+    }
+
+    public function test_a_disabled_oidc_provider_needs_nothing_and_leaves_sso_off(): void
+    {
+        $sso = $this->process(['sso' => ['oidc' => ['okta' => false]]] + self::minimalConfig())['sso'];
+
+        self::assertFalse($sso['oidc']['okta']['enabled']);
+        self::assertFalse(Configuration::isSsoEnabled($sso));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidOidc(): iterable
+    {
+        $complete = ['label' => 'Company', 'issuer' => 'https://idp.a.test', 'client_id' => 'id', 'client_secret' => 'key'];
+        yield 'a preset name' => [['google' => $complete], 'sso.oidc.google: a provider name must match ^[a-z][a-z0-9_-]{0,31}$ and must not be google, microsoft or github.'];
+        yield 'an upper case name' => [['Okta' => $complete], 'sso.oidc.Okta: a provider name'];
+        yield 'a name starting with a digit' => [['1okta' => $complete], 'sso.oidc.1okta: a provider name'];
+        yield 'a name of 33 characters' => [[str_repeat('a', 33) => $complete], 'a provider name must match'];
+        yield 'no label' => [['okta' => array_diff_key($complete, ['label' => true])], 'An sso.oidc provider needs label, issuer, client_id and client_secret.'];
+        yield 'no issuer' => [['okta' => array_diff_key($complete, ['issuer' => true])], 'An sso.oidc provider needs label, issuer, client_id and client_secret.'];
+        yield 'no client id' => [['okta' => array_diff_key($complete, ['client_id' => true])], 'An sso.oidc provider needs label, issuer, client_id and client_secret.'];
+        yield 'no client secret' => [['okta' => array_diff_key($complete, ['client_secret' => true])], 'An sso.oidc provider needs label, issuer, client_id and client_secret.'];
+        yield 'a plain http issuer' => [['okta' => ['issuer' => 'http://idp.a.test'] + $complete], 'sso.oidc.okta.issuer": "http:\\/\\/idp.a.test" is not an https URL.'];
+        yield 'scopes without openid' => [['okta' => ['scopes' => ['email']] + $complete], 'The scopes of an sso.oidc provider must include openid.'];
+        yield 'an enabled switch from the environment' => [['okta' => ['enabled' => '%env(bool:X)%'] + $complete], 'sso.oidc.<name>.enabled is fixed when the container is compiled'];
+        yield 'a provider switched from the environment' => [['okta' => '%env(bool:X)%'], 'sso.oidc.<name>.enabled is fixed when the container is compiled'];
+    }
+
+    /**
+     * @param array<string, mixed> $oidc
+     */
+    #[DataProvider('invalidOidc')]
+    public function test_an_invalid_oidc_provider_is_refused(array $oidc, string $message): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->process(['sso' => ['api_origin' => 'https://api.a.test', 'oidc' => $oidc]] + self::minimalConfig());
+    }
+
+    public function test_a_name_of_32_characters_is_accepted(): void
+    {
+        $name = 'a' . str_repeat('-', 30) . '9';
+
+        self::assertSame([$name], array_keys($this->process(['sso' => ['oidc' => [$name => false]]] + self::minimalConfig())['sso']['oidc']));
     }
 
     public function test_an_enabled_provider_turns_sso_on(): void

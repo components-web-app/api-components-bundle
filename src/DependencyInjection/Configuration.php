@@ -35,7 +35,9 @@ use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
 use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
+use Silverback\ApiComponentsBundle\Sso\Oidc\OidcConfiguration;
 use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
+use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
@@ -536,7 +538,7 @@ class Configuration implements ConfigurationInterface
         $sso = $rootNode
             ->children()
                 ->arrayNode('sso')
-                    ->info('Sign-in with Google, Microsoft or GitHub for users who already have an account. It never creates one. Needs symfony/http-client and a migration.')
+                    ->info('Sign-in with Google, Microsoft, GitHub or any OpenID Connect provider for users who already have an account. It never creates one. Needs symfony/http-client.')
                     ->addDefaultsIfNotSet()
                     ->validate()
                         ->ifTrue(static fn (array $sso): bool => self::isSsoEnabled($sso) && null === $sso['api_origin'])
@@ -611,6 +613,86 @@ class Configuration implements ConfigurationInterface
                     ->end();
             }
         }
+        self::addOidcNode($sso);
+    }
+
+    private static function addOidcNode(ArrayNodeDefinition $sso): void
+    {
+        $provider = $sso->children()
+            ->arrayNode('oidc')
+                ->info('Sign-in with any OpenID Connect provider (Okta, a single Entra tenant, Keycloak, Authentik), keyed by its name, which is stored with each linked account and appears in the provider routes. A name matches `^[a-z][a-z0-9_-]{0,31}$` and is never a preset\'s.')
+                ->useAttributeAsKey('name')
+                ->normalizeKeys(false)
+                ->validate()
+                    ->always(static function (array $providers): array {
+                        foreach (array_keys($providers) as $name) {
+                            if (!OidcProvider::isName($name)) {
+                                throw new InvalidConfigurationException(\sprintf('sso.oidc.%s: a provider name must match ^[a-z][a-z0-9_-]{0,31}$ and must not be google, microsoft or github.', $name));
+                            }
+                        }
+
+                        return $providers;
+                    })
+                ->end()
+                ->arrayPrototype();
+        $provider
+            ->canBeDisabled()
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                ->then(self::refuseEnvironmentVariable('sso.oidc.<name>.enabled'))
+            ->end()
+            ->validate()
+                ->ifTrue(static fn (array $config): bool => $config['enabled'] && (null === $config['label'] || null === $config['issuer'] || null === $config['client_id'] || null === $config['client_secret']))
+                ->thenInvalid('An sso.oidc provider needs label, issuer, client_id and client_secret.')
+            ->end()
+            ->children()
+                ->scalarNode('label')
+                    ->info('The name the sign-in button and the account emails show.')
+                    ->defaultNull()
+                ->end()
+                ->scalarNode('issuer')
+                    ->info('The issuer, exactly as the provider\'s ID tokens state it. The endpoints and signing keys come from `<issuer>/.well-known/openid-configuration`, whose `issuer` must be the same string; it is cached for an hour, and a failed fetch for a minute.')
+                    ->defaultNull()
+                    ->validate()
+                        ->ifTrue(static fn (mixed $issuer): bool => null !== $issuer && !EnvPlaceholder::isIn($issuer) && !OidcConfiguration::isHttpsUrl($issuer))
+                        ->thenInvalid('%s is not an https URL.')
+                    ->end()
+                ->end()
+                ->scalarNode('client_id')->defaultNull()->end()
+                ->scalarNode('client_secret')->defaultNull()->end()
+                ->arrayNode('scopes')
+                    ->performNoDeepMerging()
+                    ->scalarPrototype()->end()
+                    ->defaultValue(OidcProvider::DEFAULT_SCOPES)
+                    ->validate()
+                        ->ifTrue(static fn (array $scopes): bool => !\in_array('openid', $scopes, true))
+                        ->thenInvalid('The scopes of an sso.oidc provider must include openid.')
+                    ->end()
+                ->end()
+                ->arrayNode('claims')
+                    ->info('The ID token claims that hold the account\'s stable subject, its email address and whether that address is verified.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('subject')->cannotBeEmpty()->defaultValue(OidcProvider::DEFAULT_CLAIMS['subject'])->end()
+                        ->scalarNode('email')->cannotBeEmpty()->defaultValue(OidcProvider::DEFAULT_CLAIMS['email'])->end()
+                        ->scalarNode('email_verified')->cannotBeEmpty()->defaultValue(OidcProvider::DEFAULT_CLAIMS['email_verified'])->end()
+                    ->end()
+                ->end()
+                ->arrayNode('allowed_domains')
+                    ->info('Email domains whose users may link this provider on their first sign-in with it, when the provider vouches for the address and it is the verified email address of a user who reaches no admin role. Empty links nobody automatically.')
+                    ->performNoDeepMerging()
+                    ->scalarPrototype()->end()
+                    ->defaultValue([])
+                ->end()
+                ->booleanNode('auto_link')
+                    ->info('Whether a first sign-in may link an account by its email address at all. False leaves linking to the user while signed in.')
+                    ->defaultTrue()
+                ->end()
+                ->booleanNode('trust_email_without_verified_claim')
+                    ->info('Treat the email address as verified when the ID token has no `email_verified` claim, for a provider whose administrators control every address it issues. An explicit `email_verified: false` is never trusted.')
+                    ->defaultFalse()
+                ->end()
+            ->end();
     }
 
     /**
@@ -618,7 +700,8 @@ class Configuration implements ConfigurationInterface
      */
     public static function isSsoEnabled(array $sso): bool
     {
-        return array_any(array_keys(SsoProviders::PRESETS), static fn (string $preset): bool => true === ($sso[$preset]['enabled'] ?? false));
+        return array_any(array_keys(SsoProviders::PRESETS), static fn (string $preset): bool => true === ($sso[$preset]['enabled'] ?? false))
+            || array_any($sso['oidc'] ?? [], static fn (mixed $provider): bool => \is_array($provider) && true === ($provider['enabled'] ?? false));
     }
 
     private function addTwoFactorNode(ArrayNodeDefinition $rootNode): void

@@ -27,7 +27,7 @@ final readonly class ProvidersAction
     {
         $providers = [];
         foreach ($this->providers->all() as $provider) {
-            $providers[] = ['id' => $provider->id(), 'name' => SsoProviders::name($provider->id()), 'preset' => $provider->id(), 'startUrl' => $this->urls->start($provider->id())];
+            $providers[] = ['id' => $provider->id(), 'name' => $provider->label(), 'preset' => SsoProviders::preset($provider->id()), 'startUrl' => $this->urls->start($provider->id())];
         }
         $response = new JsonResponse(['providers' => $providers]);
         $response->setPublic();

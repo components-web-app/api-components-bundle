@@ -40,6 +40,11 @@ final readonly class GoogleProvider implements SsoProviderInterface
         return SsoProviders::GOOGLE;
     }
 
+    public function label(): string
+    {
+        return SsoProviders::PRESETS[SsoProviders::GOOGLE];
+    }
+
     public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
         return self::AUTHORIZE_URL . '?' . http_build_query([

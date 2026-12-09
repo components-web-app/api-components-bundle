@@ -94,10 +94,12 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Sso\IdToken\IdTokenValidator;
 use Silverback\ApiComponentsBundle\Sso\IdToken\JwksProvider;
+use Silverback\ApiComponentsBundle\Sso\Oidc\OidcDiscovery;
 use Silverback\ApiComponentsBundle\Sso\Provider\GitHubProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\GoogleProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\OAuthHttp;
+use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
@@ -541,6 +543,28 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             };
             $container->register($id . 'provider.' . $preset, $arguments[0])->setArguments($arguments[1]);
             $providers[] = new Reference($id . 'provider.' . $preset);
+        }
+        $container->register($id . 'oidc_discovery', OidcDiscovery::class)->setArguments([new Reference($id . 'http_client'), new Reference(JwksProvider::POOL), new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)]);
+        foreach ($sso['oidc'] as $name => $provider) {
+            if (!$provider['enabled']) {
+                continue;
+            }
+            $container->register($id . 'provider.oidc.' . $name, OidcProvider::class)->setArguments([
+                $name,
+                $provider['label'],
+                new Reference($id . 'oidc_discovery'),
+                new Reference($id . 'http'),
+                new Reference($id . 'id_tokens'),
+                $provider['issuer'],
+                $provider['client_id'],
+                $provider['client_secret'],
+                array_values(array_unique($provider['scopes'])),
+                $provider['claims'],
+                array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains']))),
+                $provider['auto_link'],
+                $provider['trust_email_without_verified_claim'],
+            ]);
+            $providers[] = new Reference($id . 'provider.oidc.' . $name);
         }
         $container->getDefinition($id . 'providers')->replaceArgument(0, $providers);
     }

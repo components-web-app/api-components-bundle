@@ -31,6 +31,7 @@ use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
+use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
@@ -181,6 +182,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'change history' => [['change_history', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'change_history.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
         yield 'sign-in with a provider' => [['sso', 'google', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'sso.google.enabled'];
+        yield 'sign-in with an OpenID Connect provider' => [['sso', 'oidc', 'okta', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'sso.oidc.<name>.enabled'];
     }
 
     /**
@@ -242,6 +244,33 @@ final class EnvironmentConfigurationTest extends TestCase
         self::assertFalse($container->hasDefinition('silverback.api_components.sso.provider.github'));
         $urls = $container->getDefinition('silverback.api_components.sso.urls');
         self::assertSame(['https://api.a.test', 'https://www.a.test', '/login', '/'], $container->resolveEnvPlaceholders(\array_slice($urls->getArguments(), 1), true));
+        self::assertTrue($container->getParameter('silverback.api_components.sso.enabled'));
+    }
+
+    public function test_an_oidc_provider_takes_its_issuer_and_client_from_the_environment(): void
+    {
+        $env = '%env(CWA_CONFIG_TEST)%';
+        $container = self::compileConfiguration([
+            'sso' => [
+                'api_origin' => 'https://api.a.test',
+                'oidc' => [
+                    'okta' => ['label' => 'Company', 'issuer' => $env, 'client_id' => $env, 'client_secret' => $env, 'scopes' => ['openid', 'email', 'openid'], 'allowed_domains' => ['A.test', 'a.test'], 'auto_link' => false, 'trust_email_without_verified_claim' => true, 'claims' => ['subject' => 'oid']],
+                    'off' => false,
+                ],
+            ],
+            'user' => ['email_links' => ['default_origin' => 'https://www.a.test']],
+        ]);
+        $_ENV[self::ENV] = 'https://idp.a.test';
+
+        $okta = $container->getDefinition('silverback.api_components.sso.provider.oidc.okta');
+        self::assertSame(OidcProvider::class, $okta->getClass());
+        self::assertSame(
+            ['okta', 'Company', 'https://idp.a.test', 'https://idp.a.test', 'https://idp.a.test', ['openid', 'email'], ['subject' => 'oid', 'email' => 'email', 'email_verified' => 'email_verified'], ['a.test'], false, true],
+            $container->resolveEnvPlaceholders([$okta->getArgument(0), $okta->getArgument(1), $okta->getArgument(5), $okta->getArgument(6), $okta->getArgument(7), $okta->getArgument(8), $okta->getArgument(9), $okta->getArgument(10), $okta->getArgument(11), $okta->getArgument(12)], true),
+        );
+        self::assertSame(['silverback.api_components.sso.oidc_discovery', 'silverback.api_components.sso.http', 'silverback.api_components.sso.id_tokens'], array_map(strval(...), [$okta->getArgument(2), $okta->getArgument(3), $okta->getArgument(4)]));
+        self::assertFalse($container->hasDefinition('silverback.api_components.sso.provider.oidc.off'));
+        self::assertSame(['silverback.api_components.sso.provider.oidc.okta'], array_map(strval(...), $container->getDefinition('silverback.api_components.sso.providers')->getArgument(0)));
         self::assertTrue($container->getParameter('silverback.api_components.sso.enabled'));
     }
 
