@@ -198,6 +198,26 @@ class RouteNormalizerTest extends TestCase
         self::assertSame(self::FUTURE, $metadataProvider->findResourceMetadata($route)->getEffectiveLiveAt());
     }
 
+    public function test_an_admin_is_given_the_effective_end_date(): void
+    {
+        $metadataProvider = new ResourceMetadataProvider();
+        $route = $this->route('/page')->setLiveUntil(new \DateTimeImmutable(self::FUTURE));
+
+        $this->normalize($route, admin: true, metadataProvider: $metadataProvider);
+
+        self::assertSame(self::FUTURE, $metadataProvider->findResourceMetadata($route)->getEffectiveLiveUntil());
+    }
+
+    public function test_an_admin_is_given_no_effective_end_date_for_a_route_without_one(): void
+    {
+        $metadataProvider = new ResourceMetadataProvider();
+        $route = $this->route('/page');
+
+        $this->normalize($route, admin: true, metadataProvider: $metadataProvider);
+
+        self::assertNull($metadataProvider->findResourceMetadata($route)->getEffectiveLiveUntil());
+    }
+
     public function test_an_anonymous_caller_is_not_given_the_effective_go_live_date(): void
     {
         $metadataProvider = new ResourceMetadataProvider();

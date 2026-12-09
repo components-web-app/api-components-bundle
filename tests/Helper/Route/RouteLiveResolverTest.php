@@ -300,6 +300,135 @@ class RouteLiveResolverTest extends TestCase
         self::assertEquals($liveAt, $this->resolver->resolveEffectiveLiveAt($route));
     }
 
+    public function test_a_route_whose_live_until_has_passed_is_not_live(): void
+    {
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'));
+        $route->setLiveUntil(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'));
+
+        self::assertFalse($this->resolver->isLive($route));
+    }
+
+    public function test_a_route_whose_live_until_is_in_the_future_is_live(): void
+    {
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'));
+        $route->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+
+        self::assertTrue($this->resolver->isLive($route));
+    }
+
+    public function test_a_route_with_no_live_until_in_its_chain_has_no_effective_live_until(): void
+    {
+        $parent = $this->createPage();
+        $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $parent);
+        $child = $this->createPage();
+        $child->setParentPage($parent);
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $child);
+
+        self::assertNull($this->resolver->resolveEffectiveLiveUntil($route));
+    }
+
+    public function test_the_earliest_live_until_in_the_chain_wins_across_an_unrouted_ancestor(): void
+    {
+        $grandParent = $this->createPage();
+        $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $grandParent)->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+        $unroutedParent = $this->createPage();
+        $unroutedParent->setParentPage($grandParent);
+        $child = $this->createPage();
+        $child->setParentPage($unroutedParent);
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $child);
+        $route->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
+
+        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), $this->resolver->resolveEffectiveLiveUntil($route));
+    }
+
+    public function test_the_route_own_live_until_wins_when_it_is_earlier_than_its_parent(): void
+    {
+        $parent = $this->createPage();
+        $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $parent)->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
+        $child = $this->createPage();
+        $child->setParentPage($parent);
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $child);
+        $route->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+
+        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), $this->resolver->resolveEffectiveLiveUntil($route));
+    }
+
+    public function test_a_route_under_a_parent_whose_live_until_has_passed_is_not_live(): void
+    {
+        $parent = $this->createPage();
+        $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $parent)->setLiveUntil(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'));
+        $child = $this->createPage();
+        $child->setParentPage($parent);
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $child);
+
+        self::assertFalse($this->resolver->isLive($route));
+    }
+
+    public function test_the_effective_live_until_is_resolved_whatever_the_live_at(): void
+    {
+        $parent = $this->createPage();
+        $this->createRoute(null, $parent)->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+        $child = $this->createPage();
+        $child->setParentPage($parent);
+        $route = $this->createRoute(null, $child);
+
+        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), $this->resolver->resolveEffectiveLiveUntil($route));
+    }
+
+    public function test_a_memoised_answer_is_recomputed_when_the_route_own_live_until_changes(): void
+    {
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'));
+        self::assertTrue($this->resolver->isLive($route));
+
+        $route->setLiveUntil(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'));
+
+        self::assertFalse($this->resolver->isLive($route));
+        self::assertEquals(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'), $this->resolver->resolveEffectiveLiveUntil($route));
+    }
+
+    public function test_the_earliest_live_until_of_the_live_routes_it_was_asked_about_is_remembered(): void
+    {
+        $later = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
+        $sooner = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+        $expired = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'));
+        $open = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'));
+        self::assertNull($this->resolver->getNextLiveUntil());
+
+        $this->resolver->isLive($later);
+        $this->resolver->isLive($expired);
+        $this->resolver->isLive($open);
+        self::assertEquals(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'), $this->resolver->getNextLiveUntil());
+
+        $this->resolver->isLive($sooner);
+        $this->resolver->isLive($later);
+        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), $this->resolver->getNextLiveUntil());
+    }
+
+    public function test_a_route_that_is_not_live_yet_leaves_no_live_until_to_remember(): void
+    {
+        $route = $this->createRoute(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
+
+        self::assertFalse($this->resolver->isLive($route));
+        self::assertNull($this->resolver->getNextLiveUntil());
+    }
+
+    public function test_reset_forgets_the_remembered_live_until_and_the_memo(): void
+    {
+        $parent = $this->createPage();
+        $parentRoute = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $parent);
+        $child = $this->createPage();
+        $child->setParentPage($parent);
+        $route = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $child)->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+        self::assertTrue($this->resolver->isLive($route));
+        $parentRoute->setLiveAt(null);
+
+        $this->resolver->reset();
+
+        self::assertNull($this->resolver->getNextLiveUntil());
+        self::assertFalse($this->resolver->isLive($route));
+        self::assertNull($this->resolver->getNextLiveUntil());
+    }
+
     private function createPage(): Page
     {
         $page = new Page();

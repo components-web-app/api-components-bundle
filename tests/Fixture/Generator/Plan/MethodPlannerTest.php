@@ -111,6 +111,26 @@ class MethodPlannerTest extends TestCase
         self::assertSame(["liveAt(new \\DateTimeImmutable('2050-01-01T00:00:00+00:00'))"], $kept[1]);
     }
 
+    public function test_an_end_date_is_always_written_exactly_after_the_go_live_date(): void
+    {
+        $ended = $this->route('/ended', 'ended');
+        $ended->setLiveAt(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'));
+        $ended->setLiveUntil(new \DateTimeImmutable('2001-02-03T04:05:06+00:00'));
+        $ending = $this->route('/ending', 'ending');
+        $ending->setLiveAt(null);
+        $ending->setLiveUntil(new \DateTimeImmutable('2050-01-01T00:00:01+00:00'));
+        $open = $this->route('/open', 'open');
+        $site = new SiteSnapshot(pages: [$this->page('ended', null, $ended), $this->page('ending', null, $ending), $this->page('open', null, $open)]);
+
+        $calls = array_map(static fn (MethodPlan $method): array => $method->calls, $this->methods($site));
+
+        self::assertSame([
+            ["liveUntil(new \\DateTimeImmutable('2001-02-03T04:05:06+00:00'))"],
+            ['liveAt(null)', "liveUntil(new \\DateTimeImmutable('2050-01-01T00:00:01+00:00'))"],
+            [],
+        ], $calls);
+    }
+
     public function test_page_data_is_passed_as_its_imported_class_with_its_template_and_route(): void
     {
         $event = new PageData();
@@ -195,16 +215,20 @@ class MethodPlannerTest extends TestCase
         $current = $this->route('/current', 'current');
         $current->setRedirect($about);
         $current->setLiveAt(new \DateTimeImmutable(self::NOW));
+        $ending = $this->route('/ending', 'ending');
+        $ending->setRedirect($about);
+        $ending->setLiveUntil(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'));
         $unresolved = $this->route('/orphan', 'orphan');
         $unresolved->setRedirect($this->route('/nowhere', 'nowhere'));
         $unreached = new Page();
         $unreached->reference = 'loop';
 
-        $this->methods(new SiteSnapshot(routes: [$about], redirects: [$draft, $scheduled, $live, $current], unresolvedRedirects: [$unresolved], unreached: [$unreached]));
+        $this->methods(new SiteSnapshot(routes: [$about], redirects: [$draft, $scheduled, $live, $current, $ending], unresolvedRedirects: [$unresolved], unreached: [$unreached]));
 
         self::assertSame([
             'The redirect from "/old" goes live at no date (a draft), but a fixture redirect is always live.',
             'The redirect from "/older" goes live at 2099-01-01T00:00:00+00:00, but a fixture redirect is always live.',
+            'The redirect from "/ending" stops being live at 2001-01-01T00:00:00+00:00, but a fixture redirect is always live.',
             'The redirect from "/orphan" to "/nowhere", whose target has no page.',
             '/_/pages/loop is nested under a page that is itself nested under it, so it has no top-level page to be built from.',
         ], $this->report->all());

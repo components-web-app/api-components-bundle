@@ -84,6 +84,28 @@ final class EmbeddedRouteCreateTest extends FunctionalTestCase
     }
 
     #[DataProvider('routables')]
+    public function test_an_embedded_route_is_created_with_its_end_date(string $collection, string $class): void
+    {
+        $client = self::adminClient();
+
+        self::requestJsonLd($client, 'POST', $collection, self::body($collection, ['path' => '/offer', 'liveUntil' => '2999-01-01T00:00:00+00:00']));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), self::routeOfCreated($class)->getLiveUntil());
+    }
+
+    #[DataProvider('collections')]
+    public function test_an_end_date_before_the_go_live_date_is_a_violation_on_the_route_end_date(string $collection): void
+    {
+        $client = self::adminClient();
+
+        self::requestJsonLd($client, 'POST', $collection, self::body($collection, ['path' => '/offer', 'liveAt' => '2999-01-01T00:00:00+00:00', 'liveUntil' => '2998-01-01T00:00:00+00:00']));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertViolation('route.liveUntil', 'The route must stop being live after it goes live.');
+    }
+
+    #[DataProvider('routables')]
     public function test_a_taken_path_is_a_violation_on_the_route_path_and_creates_nothing(string $collection, string $class): void
     {
         self::createRouteWithPage('/taken');

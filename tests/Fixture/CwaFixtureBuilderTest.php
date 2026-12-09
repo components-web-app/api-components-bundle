@@ -2533,6 +2533,49 @@ class CwaFixtureBuilderTest extends TestCase
         $this->assertNull($generated->getRoute()->getLiveAt());
     }
 
+    public function test_page_live_until_is_set_on_explicit_and_generated_routes(): void
+    {
+        $persisted = [];
+        $builder = $this->makeBuilder($this->collectingEm($persisted), routeGenerator: $this->autoRouteGenerator());
+        $liveUntil = new \DateTimeImmutable('2999-01-01');
+
+        $builder->layout('main', 'Primary');
+        $builder->page('offer', 'Primary', layout: 'main', route: '/offer')->liveUntil($liveUntil);
+        $builder->page('generated', 'Primary', layout: 'main')->title('Generated')->liveUntil($liveUntil);
+        $builder->page('open', 'Primary', layout: 'main', route: '/open');
+        $builder->flush();
+
+        $pages = array_values(array_filter($persisted, static fn ($e) => $e instanceof Page));
+        $this->assertSame($liveUntil, $pages[0]->getRoute()?->getLiveUntil());
+        $this->assertSame($liveUntil, $pages[1]->getRoute()?->getLiveUntil());
+        $this->assertNull($pages[2]->getRoute()?->getLiveUntil());
+        $this->assertNotNull($pages[0]->getRoute()?->getLiveAt());
+    }
+
+    public function test_page_data_live_until_is_set_on_its_route(): void
+    {
+        $builder = $this->makeBuilder($this->collectingEm(), routeGenerator: $this->autoRouteGenerator());
+        $liveUntil = new \DateTimeImmutable('2999-01-01');
+        $pageData = self::titled(new class extends AbstractPageData {});
+
+        $builder->pageData($pageData, route: '/offer')->liveUntil($liveUntil);
+        $builder->flush();
+
+        $this->assertSame($liveUntil, $pageData->getRoute()?->getLiveUntil());
+    }
+
+    public function test_live_until_on_a_page_with_no_route_sets_nothing(): void
+    {
+        $persisted = [];
+        $builder = $this->makeBuilder($this->collectingEm($persisted));
+
+        $builder->layout('main', 'Primary');
+        $builder->page('template', 'Primary', layout: 'main', isTemplate: true)->liveUntil(new \DateTimeImmutable('2999-01-01'));
+        $builder->flush();
+
+        $this->assertSame([], array_values(array_filter($persisted, static fn ($e) => $e instanceof Route)));
+    }
+
     public function test_redirects_are_created_to_named_routes_in_order_and_are_named(): void
     {
         $persisted = [];

@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\EventListener\Api;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +39,7 @@ final class CacheHeadersEventListener
         private readonly TokenStorageInterface $tokenStorage,
         PublishableStatusChecker $publishableStatusChecker,
         private readonly RouteRepository $routeRepository,
+        private readonly RouteLiveResolver $routeLiveResolver,
         private readonly array $personalisedResourceClasses = [],
         private readonly array $scheduledExpiryResourceClasses = [],
     ) {
@@ -91,7 +93,8 @@ final class CacheHeadersEventListener
             return;
         }
 
-        $this->expireAtNextHiddenPublication($request, $response);
+        $this->expireAt($response, $request->attributes->get(self::NEXT_PUBLICATION_ATTRIBUTE));
+        $this->expireAt($response, $this->routeLiveResolver->getNextLiveUntil());
 
         $sharedMaxAge = $response->headers->getCacheControlDirective('s-maxage');
         $maxAge = $response->headers->getCacheControlDirective('max-age');
@@ -115,16 +118,15 @@ final class CacheHeadersEventListener
         }
     }
 
-    private function expireAtNextHiddenPublication(Request $request, Response $response): void
+    private function expireAt(Response $response, mixed $moment): void
     {
-        $publishedAt = $request->attributes->get(self::NEXT_PUBLICATION_ATTRIBUTE);
-        if (!$publishedAt instanceof \DateTimeInterface) {
+        if (!$moment instanceof \DateTimeInterface) {
             return;
         }
 
         $expires = $response->getExpires();
-        if (null === $expires || $expires > $publishedAt) {
-            $response->setExpires($publishedAt);
+        if (null === $expires || $expires > $moment) {
+            $response->setExpires($moment);
         }
     }
 
@@ -138,9 +140,9 @@ final class CacheHeadersEventListener
         }
 
         if ($this->isScheduledExpiryResource($resourceClass)) {
-            $nextLiveAt = $this->routeRepository->findNextLiveAt($now);
-            if (null !== $nextLiveAt) {
-                $transitions[] = $nextLiveAt;
+            $nextScheduledChange = $this->routeRepository->findNextScheduledChange($now);
+            if (null !== $nextScheduledChange) {
+                $transitions[] = $nextScheduledChange;
             }
         }
 

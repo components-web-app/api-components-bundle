@@ -32,6 +32,7 @@ class ServicesResetterTest extends TestCase
             'silverback.api_components.doctrine.event_listener.uploadable_file_deletion',
             'silverback.api_components.helper.uploadable.cache_control',
             'silverback.api_components.helper.page.template_page_data_counter',
+            'silverback.api_components.helper.route.live_resolver',
         ],
         'services_change_history.php' => ['silverback.api_components.change_history.recorder', 'silverback.api_components.change_history.requested_deletions'],
         'services_doctrine_orm_mercure_publisher.php' => ['silverback.api_components.mercure.resource_publisher'],

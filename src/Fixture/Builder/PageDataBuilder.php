@@ -22,6 +22,7 @@ class PageDataBuilder
     private array $childPageRefs = [];
     private bool $hasLiveAt = false;
     private ?\DateTimeImmutable $liveAt = null;
+    private ?\DateTimeImmutable $liveUntil = null;
     private bool $withoutRoute = false;
     private ?string $redirectTo = null;
     private ?AbstractPageData $existingPageData = null;
@@ -65,6 +66,18 @@ class PageDataBuilder
     public function getLiveAt(): ?\DateTimeImmutable
     {
         return $this->liveAt;
+    }
+
+    public function liveUntil(?\DateTimeImmutable $liveUntil): self
+    {
+        $this->liveUntil = $liveUntil;
+
+        return $this;
+    }
+
+    public function getLiveUntil(): ?\DateTimeImmutable
+    {
+        return $this->liveUntil;
     }
 
     public function redirectTo(string $routeName): self

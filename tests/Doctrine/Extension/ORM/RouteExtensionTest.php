@@ -114,6 +114,22 @@ class RouteExtensionTest extends TestCase
         self::assertContains(false, $granted);
     }
 
+    public function test_an_anonymous_caller_lists_no_ended_route_and_no_route_below_one(): void
+    {
+        $this->entityManager->createQuery(\sprintf('DELETE FROM %s r', Route::class))->execute();
+        $endedParent = $this->routedPage('/ended');
+        $unrouted = $this->routedPage(null, $endedParent);
+        $this->routedPage('/ended/below', $unrouted);
+        $this->routedPage('/own-end')->getRoute()?->setLiveUntil(new \DateTimeImmutable('-1 hour'));
+        $this->routedPage('/ending-later')->getRoute()?->setLiveUntil(new \DateTimeImmutable('+1 hour'));
+        $this->routedPage('/open');
+        $endedParent->getRoute()?->setLiveUntil(new \DateTimeImmutable('-1 hour'));
+        $this->entityManager->flush();
+
+        self::assertSame(['/ending-later', '/open'], $this->paths(null, []));
+        self::assertSame(['/ended', '/ended/below', '/ending-later', '/open', '/own-end'], $this->paths(null, [self::ADMIN]));
+    }
+
     public function test_an_anonymous_caller_lists_every_live_route_when_no_route_matches_a_rule(): void
     {
         $config = [['route' => '/nothing-here*', 'security' => self::USER]];
@@ -155,6 +171,21 @@ class RouteExtensionTest extends TestCase
         $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression): bool => \in_array($expression, $grantedExpressions, true));
 
         return new RouteExtension($config, $accessChecker, new RouteAncestorGateResolver($this->registry));
+    }
+
+    private function routedPage(?string $path, ?Page $parent = null): Page
+    {
+        $page = new Page();
+        $page->reference = 'page-' . bin2hex(random_bytes(8));
+        $page->isTemplate = false;
+        $page->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $page->setParentPage($parent);
+        if (null !== $path) {
+            $page->setRoute($this->persistRoute($path, new \DateTimeImmutable('2000-01-01T00:00:00+00:00')));
+        }
+        $this->entityManager->persist($page);
+
+        return $page;
     }
 
     private function persistRoute(string $path, ?\DateTimeImmutable $liveAt): Route

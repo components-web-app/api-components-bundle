@@ -146,6 +146,13 @@ trait SiteTrait
         static::rebootKernel();
     }
 
+    protected static function setRouteLiveUntil(string $path, ?\DateTimeImmutable $liveUntil): void
+    {
+        static::routeAt($path)->setLiveUntil($liveUntil);
+        static::getEntityManager()->flush();
+        static::rebootKernel();
+    }
+
     protected static function assertRouteRedirectsTo(string $path, string $redirectPath): void
     {
         self::assertSame($redirectPath, static::routeAt($path)->getRedirect()?->getPath(), \sprintf('The Route "%s" does not redirect to "%s".', $path, $redirectPath));

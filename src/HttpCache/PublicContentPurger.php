@@ -139,7 +139,8 @@ final class PublicContentPurger implements ResetInterface
         }
 
         return (isset($changeSet['path']) && $this->reader->dependsOnRoutePaths())
-            || (isset($changeSet['liveAt']) && PublicationDate::isActive($changeSet['liveAt'][0]) !== PublicationDate::isActive($changeSet['liveAt'][1]));
+            || (isset($changeSet['liveAt']) && PublicationDate::isActive($changeSet['liveAt'][0]) !== PublicationDate::isActive($changeSet['liveAt'][1]))
+            || (isset($changeSet['liveUntil']) && PublicationDate::hasEnded($changeSet['liveUntil'][0]) !== PublicationDate::hasEnded($changeSet['liveUntil'][1]));
     }
 
     private function isRouteOfAPage(object $entity): bool

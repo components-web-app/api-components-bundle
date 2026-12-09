@@ -46,6 +46,7 @@ final class RouteExtension implements QueryCollectionExtensionInterface
 
         if (!$this->resourceAccessChecker->isGranted($resourceClass, $this->publicationPermission)) {
             PublicationDate::andWhereActive($queryBuilder, $alias, 'liveAt');
+            PublicationDate::andWhereNotEnded($queryBuilder, $alias, 'liveUntil');
             $this->routeAncestorGateResolver->andWhereNotGated($queryBuilder, $queryNameGenerator, $alias);
         }
 

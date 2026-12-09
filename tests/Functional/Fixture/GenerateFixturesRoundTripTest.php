@@ -237,6 +237,17 @@ final class GenerateFixturesRoundTripTest extends FunctionalTestCase
         self::assertRouteRedirectsTo('/old-about', '/about');
     }
 
+    public function test_a_routes_end_date_survives_and_a_route_without_one_gets_none(): void
+    {
+        $this->siteHasAPageThatStopsBeingLiveAt('offer', '/offer', '2999-01-01T00:00:00+00:00');
+        $this->siteHasAPageWithNoGoLiveDate('hidden', '/hidden');
+        $this->generateSiteAndReload();
+
+        $this->assertRouteStopsBeingLiveAt('/offer', '2999-01-01T00:00:00+00:00');
+        $this->assertRouteStopsBeingLiveAt('/hidden', null);
+        $this->assertGeneratedFixturesContain("->liveUntil(new \\DateTimeImmutable('2999-01-01T00:00:00+00:00'))");
+    }
+
     public function test_a_page_data_property_holding_a_component_keeps_it(): void
     {
         $this->siteHasAPageDataWithComponent('Conference', 'Intro');

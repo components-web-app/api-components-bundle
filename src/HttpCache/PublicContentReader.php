@@ -163,7 +163,7 @@ final class PublicContentReader
     private function selectPages(EntityManagerInterface $entityManager, string $class): QueryBuilder
     {
         return $entityManager->createQueryBuilder()
-            ->select('p.id AS id', 'IDENTITY(p.parentPage) AS parentPage', 'IDENTITY(p.parentPageData) AS parentPageData', 'p.isReachableWithoutRoute AS isReachableWithoutRoute', 'r.path AS routePath', 'r.liveAt AS liveAt')
+            ->select('p.id AS id', 'IDENTITY(p.parentPage) AS parentPage', 'IDENTITY(p.parentPageData) AS parentPageData', 'p.isReachableWithoutRoute AS isReachableWithoutRoute', 'r.path AS routePath', 'r.liveAt AS liveAt', 'r.liveUntil AS liveUntil')
             ->from($class, 'p')
             ->leftJoin('p.route', 'r');
     }
@@ -185,7 +185,7 @@ final class PublicContentReader
             'template' => $row['template'] ?? null,
             'layout' => $row['layout'] ?? null,
             'routePath' => $path,
-            'routeIsLive' => PublicationDate::isActive($row['liveAt']),
+            'routeIsLive' => PublicationDate::isWithin($row['liveAt'], $row['liveUntil']),
             'routeIsRestricted' => null !== $path && array_any($restrictedPatterns, static fn (string $pattern): bool => RouteSecurityPattern::matches($pattern, $path)),
             'isReachableWithoutRoute' => $row['isReachableWithoutRoute'],
         ];

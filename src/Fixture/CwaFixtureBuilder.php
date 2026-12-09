@@ -999,6 +999,9 @@ class CwaFixtureBuilder implements ResetInterface
         if ($builder->hasLiveAt()) {
             $page->getRoute()?->setLiveAt($builder->getLiveAt());
         }
+        if (null !== $builder->getLiveUntil()) {
+            $page->getRoute()?->setLiveUntil($builder->getLiveUntil());
+        }
     }
 
     private function phaseThreePointFive(): void

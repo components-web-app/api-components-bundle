@@ -69,9 +69,9 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         $mayReadUnpublished = $this->mayReadUnpublished();
 
         if ($mayReadUnpublished && $this->resourceMetadataProvider) {
-            $this->resourceMetadataProvider
-                ->findResourceMetadata($object)
-                ->setEffectiveLiveAt($this->routeLiveResolver->resolveEffectiveLiveAt($object)?->format(\DateTimeInterface::ATOM));
+            $resourceMetadata = $this->resourceMetadataProvider->findResourceMetadata($object);
+            $resourceMetadata->setEffectiveLiveAt($this->routeLiveResolver->resolveEffectiveLiveAt($object)?->format(\DateTimeInterface::ATOM));
+            $resourceMetadata->setEffectiveLiveUntil($this->routeLiveResolver->resolveEffectiveLiveUntil($object)?->format(\DateTimeInterface::ATOM));
         }
         $propagateTarget = $isRedirect && ($mayReadUnpublished || $this->mayRead($finalRoute));
 
