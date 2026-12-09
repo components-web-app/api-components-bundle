@@ -52,6 +52,8 @@ final readonly class AuditLogWriter
                 $columns['clientAddress'] => self::cut($record->clientAddress, 45),
                 $columns['userAgent'] => self::cut($record->userAgent, 255),
                 $columns['attemptFingerprint'] => $record->attemptFingerprint,
+                $columns['targetLabel'] => self::cut($record->targetLabel, 255),
+                $columns['source'] => $record->source,
             ], [
                 $columns['sequence'] => ParameterType::INTEGER,
                 $columns['createdAt'] => Types::DATETIME_IMMUTABLE,

@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\AuditLog;
 
+use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -23,8 +24,16 @@ use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogWriter;
 use Silverback\ApiComponentsBundle\AuditLog\Entity\AuditLogEntry;
 use Silverback\ApiComponentsBundle\Command\PurgeAuditLogCommand;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class AuditLogStoreTest extends TestCase
 {
@@ -53,9 +62,13 @@ final class AuditLogStoreTest extends TestCase
             '2001:db8::1',
             str_repeat('u', 400),
             str_repeat('f', 64),
+            str_repeat('l', 300),
+            AuditLog::SOURCE_USER,
         ));
 
         $row = $this->rows()[0];
+        self::assertSame(255, \strlen($row['target_label']));
+        self::assertSame('user', $row['source']);
         self::assertSame('sign_in', $row['event']);
         self::assertSame('failure', $row['outcome']);
         self::assertSame('invalid_credentials', $row['reason']);
@@ -65,6 +78,33 @@ final class AuditLogStoreTest extends TestCase
         self::assertSame(255, \strlen($row['user_agent']));
         self::assertSame('2001:db8::1', $row['client_address']);
         self::assertSame('2026-12-01 12:00:00', substr((string) $row['created_at'], 0, 19));
+    }
+
+    public function test_the_source_is_the_console_an_assistant_a_user_or_anonymous_and_the_label_the_target_name(): void
+    {
+        $tokens = new TokenStorage();
+        $requests = new RequestStack();
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturn('/users/' . self::ALICE);
+        $log = new AuditLog($this->writer(), $tokens, $requests, new ClientIpAddressResolver(), $iriConverter, bin2hex(random_bytes(16)));
+        $user = new User();
+        $user->setUsername('alice');
+        $parameter = new SiteConfigParameter()->setKey('siteTitle');
+
+        $log->record(AuditLog::USER_CREATED, $user);
+        $requests->push(Request::create('/'));
+        $log->record(AuditLog::SIGN_IN, $user, AuditLog::FAILURE);
+        $tokens->setToken(new UsernamePasswordToken($user, 'main', ['ROLE_USER']));
+        $log->record(AuditLog::SITE_SETTING_CHANGED, $parameter);
+        $tokens->setToken(new AssistantToken($user, 'assistant', ['ROLE_USER']));
+        $log->record(AuditLog::SIGN_OUT, new \stdClass());
+
+        self::assertSame([
+            ['user_created', 'console', 'alice'],
+            ['sign_in', 'anonymous', 'alice'],
+            ['site_setting_changed', 'user', 'siteTitle'],
+            ['sign_out', 'assistant', null],
+        ], array_map(static fn (array $row): array => [$row['event'], $row['source'], $row['target_label']], $this->rows()));
     }
 
     public function test_a_failed_write_is_logged_and_never_thrown(): void
@@ -106,7 +146,7 @@ final class AuditLogStoreTest extends TestCase
 
     public function test_an_entry_names_its_actor_assistant_and_target(): void
     {
-        $this->writer()->write(new AuditLogRecord(AuditLog::ASSISTANT_CONNECTED, actorId: self::ALICE, actorUsername: 'alice', assistantId: 'c0ffee00-0000-4000-8000-000000000001', assistantName: 'Claude', targetIri: '/users/' . self::ALICE, targetType: 'User', clientAddress: '192.0.2.1', userAgent: 'Browser'));
+        $this->writer()->write(new AuditLogRecord(AuditLog::ASSISTANT_CONNECTED, actorId: self::ALICE, actorUsername: 'alice', assistantId: 'c0ffee00-0000-4000-8000-000000000001', assistantName: 'Claude', targetIri: '/users/' . self::ALICE, targetType: 'User', clientAddress: '192.0.2.1', userAgent: 'Browser', targetLabel: 'alice', source: AuditLog::SOURCE_ASSISTANT));
 
         $entry = $this->reader()->list(new AuditLogFilters(), 1)['entries'][0];
         unset($entry['id']);
@@ -116,9 +156,10 @@ final class AuditLogStoreTest extends TestCase
             'event' => 'assistant_connected',
             'outcome' => 'success',
             'reason' => null,
+            'source' => 'assistant',
             'actor' => ['@id' => '/users/' . self::ALICE, 'username' => 'alice'],
             'assistant' => ['id' => 'c0ffee00-0000-4000-8000-000000000001', 'name' => 'Claude'],
-            'target' => ['@id' => '/users/' . self::ALICE, 'type' => 'User'],
+            'target' => ['@id' => '/users/' . self::ALICE, 'type' => 'User', 'label' => 'alice'],
             'clientAddress' => '192.0.2.1',
             'userAgent' => 'Browser',
             'attemptFingerprint' => null,
@@ -134,6 +175,7 @@ final class AuditLogStoreTest extends TestCase
         self::assertNull($entry['actor']);
         self::assertNull($entry['assistant']);
         self::assertNull($entry['target']);
+        self::assertSame('anonymous', $entry['source']);
         self::assertSame(str_repeat('f', 64), $entry['attemptFingerprint']);
     }
 

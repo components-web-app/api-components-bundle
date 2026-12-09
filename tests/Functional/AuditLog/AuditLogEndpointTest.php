@@ -29,7 +29,7 @@ final class AuditLogEndpointTest extends FunctionalTestCase
     {
         $client = static::createClient();
         $admin = self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
-        self::write(new AuditLogRecord(AuditLog::SIGN_IN, actorId: (string) $admin->getId(), actorUsername: 'new_user', targetIri: self::iriOf($admin), targetType: 'User', clientAddress: '192.0.2.10', userAgent: 'Browser'));
+        self::write(new AuditLogRecord(AuditLog::SIGN_IN, actorId: (string) $admin->getId(), actorUsername: 'new_user', targetIri: self::iriOf($admin), targetType: 'User', clientAddress: '192.0.2.10', userAgent: 'Browser', targetLabel: 'new_user', source: AuditLog::SOURCE_USER));
         self::write(new AuditLogRecord(AuditLog::SIGN_OUT, actorId: (string) $admin->getId(), actorUsername: 'new_user'));
 
         $response = $client->request('GET', '/_/audit_log_entries');
@@ -44,7 +44,8 @@ final class AuditLogEndpointTest extends FunctionalTestCase
         self::assertSame(['sign_out', 'sign_in'], \array_slice(array_column($body['entries'], 'event'), 0, 2));
         $signIn = $body['entries'][1];
         self::assertSame(['@id' => self::iriOf($admin), 'username' => 'new_user'], $signIn['actor']);
-        self::assertSame(['@id' => self::iriOf($admin), 'type' => 'User'], $signIn['target']);
+        self::assertSame(['@id' => self::iriOf($admin), 'type' => 'User', 'label' => 'new_user'], $signIn['target']);
+        self::assertSame('user', $signIn['source']);
         self::assertSame('192.0.2.10', $signIn['clientAddress']);
         self::assertSame('Browser', $signIn['userAgent']);
         self::assertSame('success', $signIn['outcome']);
@@ -106,29 +107,35 @@ final class AuditLogEndpointTest extends FunctionalTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string, string, string}>
      */
     public static function badQueries(): iterable
     {
-        yield 'a page of zero' => ['page=0', 'page must be a positive integer.'];
-        yield 'an unknown event' => ['event=coffee', 'event must be one of'];
-        yield 'an unknown outcome' => ['outcome=maybe', 'outcome must be one of success, failure.'];
-        yield 'an actor that is not a user' => ['actor=/_/pages/1', 'actor must be the IRI of a user.'];
-        yield 'a date that is not RFC 3339' => ['createdAt[after]=yesterday', 'createdAt[after] must be an RFC 3339 date and time.'];
-        yield 'an unknown date bound' => ['createdAt[on]=2026-01-01T00:00:00Z', 'createdAt takes only after and before.'];
-        yield 'a filter given twice' => ['event[]=sign_in', 'event must be a single value.'];
+        yield 'a page of zero' => ['page=0', 'page', 'page must be a positive integer.'];
+        yield 'an unknown event' => ['event=coffee', 'event', 'event must be one of'];
+        yield 'an unknown outcome' => ['outcome=maybe', 'outcome', 'outcome must be one of success, failure.'];
+        yield 'an actor that is not a user' => ['actor=/_/pages/1', 'actor', 'actor must be the IRI of a user.'];
+        yield 'a date that is not RFC 3339' => ['createdAt[after]=yesterday', 'createdAt[after]', 'createdAt[after] must be an RFC 3339 date and time.'];
+        yield 'an unknown date bound' => ['createdAt[on]=2026-01-01T00:00:00Z', 'createdAt', 'createdAt takes only after and before.'];
+        yield 'a filter given twice' => ['event[]=sign_in', 'event', 'event must be a single value.'];
+        yield 'a date bound given twice' => ['createdAt[before][]=2026-01-01T00:00:00Z', 'createdAt[before]', 'createdAt[before] must be a single value.'];
     }
 
     #[DataProvider('badQueries')]
-    public function test_a_bad_filter_is_a_400_naming_it(string $query, string $detail): void
+    public function test_a_bad_filter_is_a_problem_naming_the_parameter_with_debug_off(string $query, string $parameter, string $detail): void
     {
         $client = static::createClient();
+        self::assertFalse(static::$kernel->isDebug());
         self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
 
         $response = $client->request('GET', '/_/audit_log_entries?' . $query);
 
         self::assertResponseStatusCodeSame(400);
-        self::assertStringContainsString($detail, $response->getContent(false));
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        $body = $response->toArray(false);
+        self::assertSame([400, 'Bad Request', $parameter], [$body['status'], $body['title'], $body['parameter']]);
+        self::assertStringStartsWith($detail, $body['detail']);
     }
 
     /**

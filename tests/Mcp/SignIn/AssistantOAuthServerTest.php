@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
 
 use PHPUnit\Framework\Attributes\CoversNamespace;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\CredentialType;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\Client;
@@ -65,7 +66,7 @@ final class AssistantOAuthServerTest extends SignInTestCase
     {
         $request = $this->createRequest();
         $connection = $this->connections()->create($this->user, $request);
-        $this->connections()->end((string) $connection->getId());
+        $this->connections()->end((string) $connection->getId(), Connections::REASON_REFRESH_REFUSED);
         $this->entityManager->clear();
 
         $this->expectException(\League\OAuth2\Server\Exception\OAuthServerException::class);

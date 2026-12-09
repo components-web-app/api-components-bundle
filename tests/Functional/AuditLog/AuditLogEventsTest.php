@@ -54,6 +54,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertSame(self::ADDRESS, $row['client_address']);
         self::assertSame('Audit browser', $row['user_agent']);
         self::assertNull($row['attempt_fingerprint']);
+        self::assertSame(['alice', AuditLog::SOURCE_USER], [$row['target_label'], $row['source']]);
     }
 
     public function test_a_wrong_password_for_a_known_user_names_the_user_as_its_target(): void
@@ -71,6 +72,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertNull($row['actor_id']);
         self::assertSame(self::iriOf($user), $row['target_iri']);
         self::assertNull($row['attempt_fingerprint']);
+        self::assertSame(['alice', AuditLog::SOURCE_ANONYMOUS], [$row['target_label'], $row['source']]);
     }
 
     public function test_an_unknown_username_is_kept_only_as_a_fingerprint_that_matches_however_it_was_typed(): void
@@ -85,6 +87,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertSame('failure', $rows[0]['outcome']);
         self::assertNull($rows[0]['target_iri']);
         self::assertNull($rows[0]['actor_username']);
+        self::assertSame([null, AuditLog::SOURCE_ANONYMOUS], [$rows[0]['target_label'], $rows[0]['source']]);
         self::assertMatchesRegularExpression('/\A[0-9a-f]{64}\z/', (string) $rows[0]['attempt_fingerprint']);
         self::assertSame($rows[0]['attempt_fingerprint'], $rows[1]['attempt_fingerprint']);
         self::assertStringNotContainsStringIgnoringCase('ghost', (string) json_encode($rows));
@@ -204,6 +207,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
         self::assertSame(self::iriOf($user), self::assertOneAuditRow(AuditLog::TWO_FACTOR_RESET)['target_iri']);
         self::assertSame([], self::auditRows(AuditLog::TWO_FACTOR_DISABLED));
+        self::assertSame([], self::auditRows(AuditLog::STEP_UP));
     }
 
     public function test_the_wrong_code_that_locks_two_factor_sign_in_is_recorded_once(): void
@@ -235,6 +239,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertSame(strtolower((string) $admin->getId()), $row['actor_id']);
         self::assertSame('SiteConfigParameter', $row['target_type']);
         self::assertSame('/_/site_config_parameters/siteTitle', $row['target_iri']);
+        self::assertSame(['siteTitle', AuditLog::SOURCE_USER], [$row['target_label'], $row['source']]);
         self::assertSame(1, self::countEntities(SiteConfigParameter::class));
     }
 
@@ -248,6 +253,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertNull($row['actor_id']);
         self::assertNull($row['client_address']);
         self::assertNull($row['user_agent']);
+        self::assertSame(['console_user', AuditLog::SOURCE_CONSOLE], [$row['target_label'], $row['source']]);
     }
 
     public function test_no_entry_holds_a_password_token_or_code(): void
@@ -318,7 +324,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::assertSame([AuditLog::SUCCESS, self::iriOf($user)], [$row['outcome'], $row['target_iri']]);
     }
 
-    public function test_each_wrong_two_factor_code_is_a_failed_sign_in_including_a_step_up(): void
+    public function test_a_wrong_sign_in_code_is_a_failed_sign_in_and_a_wrong_step_up_code_a_failed_step_up(): void
     {
         $client = static::createClient();
         $user = self::createUser(['ROLE_USER']);
@@ -335,8 +341,24 @@ final class AuditLogEventsTest extends FunctionalTestCase
         self::postJson($client, '/2fa/disable', ['password' => 'password', 'code' => 'WRONGCODE0']);
 
         self::assertResponseStatusCodeSame(422);
-        $row = self::assertOneAuditRow(AuditLog::SIGN_IN);
-        self::assertSame([AuditLog::FAILURE, SignInAuditListener::INVALID_CODE, strtolower((string) $user->getId())], [$row['outcome'], $row['reason'], $row['actor_id']]);
+        self::assertSame([], self::auditRows(AuditLog::SIGN_IN));
+        $row = self::assertOneAuditRow(AuditLog::STEP_UP);
+        self::assertSame([AuditLog::FAILURE, SignInAuditListener::INVALID_CODE, strtolower((string) $user->getId()), AuditLog::SOURCE_USER], [$row['outcome'], $row['reason'], $row['actor_id'], $row['source']]);
+    }
+
+    public function test_a_right_step_up_code_is_not_recorded(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        $secret = self::enableTotp($user)['secret'];
+        self::signInWithCode($client, $secret);
+        self::deleteAuditRows();
+
+        self::postJson($client, '/2fa/disable', ['password' => 'password', 'code' => self::totpCode($secret, 1)]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], self::auditRows(AuditLog::STEP_UP));
+        self::assertSame([], self::auditRows(AuditLog::SIGN_IN));
     }
 
     public function test_a_username_change_is_recorded_against_the_user(): void

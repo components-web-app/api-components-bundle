@@ -27,6 +27,14 @@ use Symfony\Component\Security\Core\User\UserCheckerInterface;
 
 final readonly class Connections
 {
+    public const string REASON_USER = 'user';
+    public const string REASON_HOST_REMOVED = 'host_removed';
+    public const string REASON_PASSWORD_CHANGED = 'password_changed';
+    public const string REASON_ACCOUNT_DISABLED = 'account_disabled';
+    public const string REASON_REFRESH_REFUSED = 'refresh_refused';
+    public const string REASON_TOKEN_REUSED = 'token_reused';
+    public const string REASON_TWO_FACTOR_CHANGED = 'two_factor_changed';
+
     private const int LAST_USED_PRECISION_SECONDS = 60;
 
     public function __construct(
@@ -108,7 +116,7 @@ final readonly class Connections
             ->execute();
         if (!$isFirstUse) {
             $connection = $this->findCredential($type, $identifier)?->connection;
-            null !== $connection && $this->end((string) $connection->getId());
+            null !== $connection && $this->end((string) $connection->getId(), self::REASON_TOKEN_REUSED);
         }
 
         return $isFirstUse;
@@ -151,24 +159,24 @@ final readonly class Connections
             ->execute();
     }
 
-    public function end(string $connectionId): void
+    public function end(string $connectionId, string $reason): void
     {
-        $this->delete('c.id = :id', ['id' => $connectionId]);
+        $this->delete($reason, 'c.id = :id', ['id' => $connectionId]);
     }
 
     public function disconnect(AbstractUser $user, string $id): bool
     {
-        return 1 === $this->delete('c.id = :id AND c.user = :user', ['id' => $id, 'user' => $user->getId()]);
+        return 1 === $this->delete(self::REASON_USER, 'c.id = :id AND c.user = :user', ['id' => $id, 'user' => $user->getId()]);
     }
 
     public function disconnectHost(AbstractUser $user, string $host): void
     {
-        $this->delete('c.user = :user AND c.redirectHost = :host', ['user' => $user->getId()], $host);
+        $this->delete(self::REASON_HOST_REMOVED, 'c.user = :user AND c.redirectHost = :host', ['user' => $user->getId()], $host);
     }
 
-    public function disconnectAll(AbstractUser $user): void
+    public function disconnectAll(AbstractUser $user, string $reason): void
     {
-        $this->delete('c.user = :user', ['user' => $user->getId()]);
+        $this->delete($reason, 'c.user = :user', ['user' => $user->getId()]);
     }
 
     public function purgeExpired(): int
@@ -209,7 +217,7 @@ final readonly class Connections
     /**
      * @param array<string, mixed> $ids
      */
-    private function delete(string $condition, array $ids, ?string $host = null): int
+    private function delete(string $reason, string $condition, array $ids, ?string $host = null): int
     {
         $bind = static function (Query $query) use ($ids, $host): Query {
             foreach ($ids as $name => $id) {
@@ -224,7 +232,7 @@ final readonly class Connections
         if ($deleted > 0 && null !== $this->auditLog) {
             $userClass = $this->entityManager->getClassMetadata(AssistantConnection::class)->getAssociationTargetClass('user');
             foreach ($disconnected as $connection) {
-                $this->auditLog->record(AuditLog::ASSISTANT_DISCONNECTED, $this->entityManager->find($userClass, $connection['user']), assistant: [(string) $connection['id'], $connection['clientName']]);
+                $this->auditLog->record(AuditLog::ASSISTANT_DISCONNECTED, $this->entityManager->find($userClass, $connection['user']), reason: $reason, assistant: [(string) $connection['id'], $connection['clientName']]);
             }
         }
 

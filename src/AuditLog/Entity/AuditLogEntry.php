@@ -68,4 +68,10 @@ class AuditLogEntry
 
     #[ORM\Column(name: 'attempt_fingerprint', length: 64, nullable: true)]
     public ?string $attemptFingerprint = null;
+
+    #[ORM\Column(name: 'target_label', length: 255, nullable: true)]
+    public ?string $targetLabel = null;
+
+    #[ORM\Column(length: 16)]
+    public string $source = '';
 }

@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
 
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Command\PurgeAssistantConnectionsCommand;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
@@ -48,6 +49,7 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
         self::assertSame('Claude', $row['assistant_name']);
         self::assertSame(strtolower((string) $user->getId()), $row['actor_id']);
         self::assertSame(self::iriOf($user), $row['target_iri']);
+        self::assertSame([Connections::REASON_USER, 'new_user'], [$row['reason'], $row['target_label']]);
     }
 
     public function test_removing_an_allowed_host_records_each_assistant_it_disconnects(): void
@@ -61,7 +63,7 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
 
         self::assertSame(204, $client->request('DELETE', $host['@id'])->getStatusCode());
 
-        self::assertCount(1, self::auditRows(AuditLog::ASSISTANT_DISCONNECTED));
+        self::assertSame([Connections::REASON_HOST_REMOVED], array_column(self::auditRows(AuditLog::ASSISTANT_DISCONNECTED), 'reason'));
     }
 
     public function test_a_new_password_records_every_assistant_it_disconnects(): void
@@ -78,6 +80,7 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
         $rows = self::auditRows(AuditLog::ASSISTANT_DISCONNECTED);
         self::assertCount(2, $rows);
         self::assertSame([self::iriOf($user)], array_values(array_unique(array_column($rows, 'target_iri'))));
+        self::assertSame([Connections::REASON_PASSWORD_CHANGED, Connections::REASON_PASSWORD_CHANGED], array_column($rows, 'reason'));
         self::assertSame(0, self::countEntities(AssistantConnection::class));
     }
 
@@ -92,12 +95,12 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
         $store->startEnrolment($managed);
         $store->enable($managed);
 
-        self::assertSame([self::iriOf($user)], array_column(self::auditRows(AuditLog::ASSISTANT_DISCONNECTED), 'target_iri'));
+        self::assertSame([[self::iriOf($user), Connections::REASON_TWO_FACTOR_CHANGED]], array_map(static fn (array $row): array => [$row['target_iri'], $row['reason']], self::auditRows(AuditLog::ASSISTANT_DISCONNECTED)));
 
         self::connect($client);
         $store->disable($manager->find(User::class, $user->getId()));
 
-        self::assertCount(2, self::auditRows(AuditLog::ASSISTANT_DISCONNECTED));
+        self::assertSame([Connections::REASON_TWO_FACTOR_CHANGED, Connections::REASON_TWO_FACTOR_CHANGED], array_column(self::auditRows(AuditLog::ASSISTANT_DISCONNECTED), 'reason'));
     }
 
     public function test_a_two_factor_reset_records_every_assistant_it_disconnects(): void
@@ -114,8 +117,7 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
 
         static::getContainer()->get('silverback.api_components.two_factor.reset')->reset(self::getEntityManager()->find(User::class, $user->getId()), 'console');
 
-        $rows = self::auditRows(AuditLog::ASSISTANT_DISCONNECTED);
-        self::assertCount(2, $rows);
+        self::assertSame([Connections::REASON_TWO_FACTOR_CHANGED, Connections::REASON_TWO_FACTOR_CHANGED], array_column(self::auditRows(AuditLog::ASSISTANT_DISCONNECTED), 'reason'));
         self::assertSame(0, self::countEntities(AssistantConnection::class));
     }
 
@@ -132,7 +134,32 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
         self::assertOAuthError('invalid_grant', self::requestToken($client, ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]));
 
         $row = self::assertOneAuditRow(AuditLog::ASSISTANT_DISCONNECTED);
-        self::assertSame([self::iriOf($user), 'Claude'], [$row['target_iri'], $row['assistant_name']]);
+        self::assertSame([self::iriOf($user), 'Claude', Connections::REASON_REFRESH_REFUSED], [$row['target_iri'], $row['assistant_name'], $row['reason']]);
+    }
+
+    public function test_disabling_the_account_records_every_assistant_it_disconnects(): void
+    {
+        $client = self::createSignInClient();
+        $user = self::signIn($client);
+        self::connect($client);
+
+        $manager = self::getEntityManager();
+        $manager->find(User::class, $user->getId())->setEnabled(false);
+        $manager->flush();
+
+        self::assertSame(Connections::REASON_ACCOUNT_DISABLED, self::assertOneAuditRow(AuditLog::ASSISTANT_DISCONNECTED)['reason']);
+    }
+
+    public function test_a_reused_refresh_token_records_the_disconnect(): void
+    {
+        $client = self::createSignInClient();
+        self::signIn($client);
+        $tokens = self::connect($client);
+        self::assertSame(200, self::refresh($client, $tokens['refresh_token'])->getStatusCode());
+
+        self::refresh($client, $tokens['refresh_token']);
+
+        self::assertSame(Connections::REASON_TOKEN_REUSED, self::assertOneAuditRow(AuditLog::ASSISTANT_DISCONNECTED)['reason']);
     }
 
     public function test_the_housekeeping_purge_is_not_recorded(): void

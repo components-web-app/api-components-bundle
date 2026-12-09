@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\AuditLog;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
@@ -27,8 +28,15 @@ final readonly class AuditLog
     public const string FAILURE = 'failure';
     public const array OUTCOMES = [self::SUCCESS, self::FAILURE];
 
+    public const string SOURCE_CONSOLE = 'console';
+    public const string SOURCE_ANONYMOUS = 'anonymous';
+    public const string SOURCE_USER = 'user';
+    public const string SOURCE_ASSISTANT = 'assistant';
+    public const array SOURCES = [self::SOURCE_CONSOLE, self::SOURCE_ANONYMOUS, self::SOURCE_USER, self::SOURCE_ASSISTANT];
+
     public const string SIGN_IN = 'sign_in';
     public const string SIGN_OUT = 'sign_out';
+    public const string STEP_UP = 'step_up';
     public const string PASSWORD_CHANGED = 'password_changed';
     public const string PASSWORD_RESET_REQUESTED = 'password_reset_requested';
     public const string PASSWORD_RESET_COMPLETED = 'password_reset_completed';
@@ -51,7 +59,7 @@ final readonly class AuditLog
     public const string SITE_SETTING_CHANGED = 'site_setting_changed';
 
     public const array EVENTS = [
-        self::SIGN_IN, self::SIGN_OUT,
+        self::SIGN_IN, self::SIGN_OUT, self::STEP_UP,
         self::PASSWORD_CHANGED, self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED,
         self::EMAIL_ADDRESS_CHANGE_REQUESTED, self::EMAIL_ADDRESS_CHANGED, self::USERNAME_CHANGED,
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
@@ -100,6 +108,13 @@ final readonly class AuditLog
             clientAddress: null === $request ? null : $this->clientAddresses->resolve($request),
             userAgent: '' === $userAgent ? null : $userAgent,
             attemptFingerprint: null === $attemptedIdentifier ? null : $this->fingerprint($attemptedIdentifier),
+            targetLabel: null === $target ? null : self::label($target),
+            source: match (true) {
+                null === $request => self::SOURCE_CONSOLE,
+                $token instanceof AssistantToken => self::SOURCE_ASSISTANT,
+                null !== $actor => self::SOURCE_USER,
+                default => self::SOURCE_ANONYMOUS,
+            },
         ));
     }
 
@@ -117,6 +132,15 @@ final readonly class AuditLog
         }
 
         return null === $iri || str_starts_with($iri, '/.well-known/genid/') ? null : $iri;
+    }
+
+    private static function label(object $target): ?string
+    {
+        return match (true) {
+            $target instanceof AbstractUser => $target->getUsername(),
+            $target instanceof SiteConfigParameter => $target->getKey(),
+            default => null,
+        };
     }
 
     private static function type(object $target): string

@@ -26,6 +26,8 @@ final readonly class AuditLogRecord
         public ?string $clientAddress = null,
         public ?string $userAgent = null,
         public ?string $attemptFingerprint = null,
+        public ?string $targetLabel = null,
+        public string $source = AuditLog::SOURCE_ANONYMOUS,
     ) {
     }
 }

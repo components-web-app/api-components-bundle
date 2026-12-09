@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\TwoFactor\Action;
 
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\TwoFactor\SecondFactor;
@@ -46,7 +47,7 @@ final readonly class SignInAction
         if (null === $factor || '' === $factor) {
             return TwoFactorResponses::codeViolation($this->secondFactor->methods($user), false, 'code');
         }
-        if (null === $this->secondFactor->verify($user, $factor, $binding, $request)) {
+        if (null === $this->secondFactor->verify($user, $factor, $binding, $request, AuditLog::SIGN_IN)) {
             return TwoFactorResponses::codeViolation($this->secondFactor->methods($user), true, 'code');
         }
         $response = $this->sessions->issue($user, true);

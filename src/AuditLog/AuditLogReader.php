@@ -20,7 +20,7 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 /**
- * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string}
+ * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string}
  */
 final class AuditLogReader
 {
@@ -128,9 +128,10 @@ final class AuditLogReader
             'event' => (string) $row[$columns['event']],
             'outcome' => (string) $row[$columns['outcome']],
             'reason' => $value('reason'),
+            'source' => (string) $row[$columns['source']],
             'actor' => null === $actorId && null === $value('actorUsername') ? null : ['@id' => null === $actorId ? null : $this->userIri($actorId), 'username' => $value('actorUsername')],
             'assistant' => null === $value('assistantId') ? null : ['id' => $value('assistantId'), 'name' => $value('assistantName')],
-            'target' => null === $value('targetIri') && null === $value('targetType') ? null : ['@id' => $value('targetIri'), 'type' => $value('targetType')],
+            'target' => null === $value('targetIri') && null === $value('targetType') ? null : ['@id' => $value('targetIri'), 'type' => $value('targetType'), 'label' => $value('targetLabel')],
             'clientAddress' => $value('clientAddress'),
             'userAgent' => $value('userAgent'),
             'attemptFingerprint' => $value('attemptFingerprint'),

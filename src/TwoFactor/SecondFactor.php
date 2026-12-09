@@ -40,13 +40,13 @@ final readonly class SecondFactor
         return $this->store->methods($user, $this->passkeys->isEnabled());
     }
 
-    public function verify(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding, Request $request): ?string
+    public function verify(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding, Request $request, string $auditEvent = AuditLog::STEP_UP): ?string
     {
         $method = null;
-        $this->limiter->verify($user, $request, function () use ($user, $factor, $binding, &$method): bool {
+        $this->limiter->verify($user, $request, function () use ($user, $factor, $binding, $auditEvent, &$method): bool {
             $method = $this->check($user, $factor, $binding);
             if (null === $method) {
-                $this->auditLog?->record(AuditLog::SIGN_IN, $user, AuditLog::FAILURE, SignInAuditListener::INVALID_CODE);
+                $this->auditLog?->record($auditEvent, $user, AuditLog::FAILURE, SignInAuditListener::INVALID_CODE);
             }
 
             return null !== $method;
