@@ -35,7 +35,7 @@ final class MicrosoftProviderTest extends TestCase
 
     public function test_the_subject_is_the_tenant_and_the_lower_cased_object_id(): void
     {
-        SsoProviderStub::willIssue('microsoft', ['oid' => 'AAAAAAAA-0000-4000-8000-000000000000', 'email' => 'user@example.com'] + self::claims(self::TENANT));
+        SsoProviderStub::willIssue('microsoft', ['oid' => 'AAAAAAAA-0000-4000-8000-000000000000', 'email' => 'user@example.com', 'xms_edov' => true] + self::claims(self::TENANT));
 
         $identity = self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI);
 
@@ -50,18 +50,21 @@ final class MicrosoftProviderTest extends TestCase
      */
     public static function emails(): iterable
     {
-        yield 'a listed tenant in an allowed domain' => [['email' => 'user@example.com'], 'user@example.com', 'user@example.com', true];
-        yield 'a listed tenant in another domain' => [['email' => 'user@other.com'], 'user@other.com', 'user@other.com', false];
-        yield 'the preferred username' => [['preferred_username' => 'user@example.com'], 'user@example.com', 'user@example.com', true];
-        yield 'a preferred username that is not an address' => [['preferred_username' => '+441234'], null, null, false];
-        yield 'the email before the preferred username' => [['email' => 'a@example.com', 'preferred_username' => 'b@example.com'], 'a@example.com', 'a@example.com', true];
+        yield 'a listed tenant in an allowed domain' => [['email' => 'user@example.com', 'xms_edov' => true], 'user@example.com', 'user@example.com', true];
+        yield 'a listed tenant in another domain' => [['email' => 'user@other.com', 'xms_edov' => true], 'user@other.com', 'user@other.com', false];
+        yield 'no domain verification claim' => [['email' => 'user@example.com'], 'user@example.com', null, false];
+        yield 'an unverified domain' => [['email' => 'user@example.com', 'xms_edov' => false], 'user@example.com', null, false];
+        yield 'a domain verification claim that is not a boolean' => [['email' => 'user@example.com', 'xms_edov' => 'true'], 'user@example.com', null, false];
+        yield 'the preferred username is shown but never verified' => [['preferred_username' => 'user@example.com', 'xms_edov' => true], 'user@example.com', null, false];
+        yield 'a preferred username that is not an address' => [['preferred_username' => '+441234', 'xms_edov' => true], null, null, false];
+        yield 'the email before the preferred username' => [['email' => 'a@example.com', 'preferred_username' => 'b@example.com', 'xms_edov' => true], 'a@example.com', 'a@example.com', true];
     }
 
     /**
      * @param array<string, mixed> $claims
      */
     #[DataProvider('emails')]
-    public function test_an_email_of_a_listed_tenant_is_verified(array $claims, ?string $email, ?string $verifiedEmail, bool $isAutoLinkAllowed): void
+    public function test_only_the_email_claim_of_a_listed_tenant_with_a_verified_domain_is_verified(array $claims, ?string $email, ?string $verifiedEmail, bool $isAutoLinkAllowed): void
     {
         SsoProviderStub::willIssue('microsoft', $claims + self::claims(self::TENANT));
 
@@ -72,7 +75,7 @@ final class MicrosoftProviderTest extends TestCase
 
     public function test_an_email_of_a_tenant_that_is_not_listed_is_never_verified(): void
     {
-        SsoProviderStub::willIssue('microsoft', ['email' => 'user@example.com'] + self::claims(self::OTHER_TENANT));
+        SsoProviderStub::willIssue('microsoft', ['email' => 'user@example.com', 'xms_edov' => true] + self::claims(self::OTHER_TENANT));
 
         $identity = self::provider('organizations', [])->identify('code', 'verifier', 'nonce', self::REDIRECT_URI);
 
@@ -147,6 +150,16 @@ final class MicrosoftProviderTest extends TestCase
         $this->expectExceptionMessage('Microsoft returned no ID token.');
 
         self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI);
+    }
+
+    public function test_a_reauthentication_asks_microsoft_for_a_fresh_sign_in_and_reads_when_it_happened(): void
+    {
+        $url = self::provider()->authorizationUrl(self::REDIRECT_URI, 'state', 'challenge', 'nonce', true);
+        SsoProviderStub::willIssue('microsoft', ['auth_time' => 1765281600] + self::claims(self::TENANT));
+
+        self::assertSame(['prompt' => 'login', 'max_age' => '0'], array_intersect_key(self::query($url), ['prompt' => true, 'max_age' => true]));
+        self::assertTrue(self::provider()->reportsAuthenticationTime());
+        self::assertSame(1765281600, self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI)->authenticatedAt);
     }
 
     /**

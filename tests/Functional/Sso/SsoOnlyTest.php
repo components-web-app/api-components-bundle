@@ -100,4 +100,22 @@ final class SsoOnlyTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(1, self::refreshSessions($user));
     }
+
+    public function test_turning_sso_only_on_makes_the_old_password_unusable_even_after_it_is_turned_off_again(): void
+    {
+        $client = self::ssoClient();
+        $user = self::createUser(['ROLE_USER'], 'member', 'member@example.com');
+        self::linkIdentity($user, 'google', 'google-subject');
+        $admin = self::ssoClient();
+        self::loginWithRoles($admin, ['ROLE_USER_ADMIN']);
+
+        self::requestJsonLd($admin, 'PATCH', self::iriOf($user), ['ssoOnly' => true]);
+        self::assertResponseIsSuccessful();
+        self::requestJsonLd($admin, 'PATCH', self::iriOf($user), ['ssoOnly' => false]);
+        self::assertResponseIsSuccessful();
+
+        self::signIn($client, 'member');
+        self::assertSame(401, $client->getResponse()->getStatusCode());
+        self::assertFalse(self::reloadUser($user)->isSsoOnly());
+    }
 }

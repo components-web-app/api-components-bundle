@@ -32,6 +32,9 @@ class SsoIdentity implements SsoEntityInterface
     #[ORM\Column(name: 'last_used_at', type: 'datetime_immutable', nullable: true)]
     public ?\DateTimeImmutable $lastUsedAt = null;
 
+    #[ORM\Column(name: 'auto_linked', options: ['default' => false])]
+    public bool $autoLinked = false;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: AbstractUser::class)]
         #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]

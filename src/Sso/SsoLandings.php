@@ -17,6 +17,7 @@ final class SsoLandings
 {
     public const string ERROR = 'sso_error';
     public const string LINKED = 'sso_linked';
+    public const string REAUTHENTICATED = 'sso_reauthenticated';
     public const string TWO_FACTOR = 'two_factor';
     public const string TWO_FACTOR_ENROLMENT = 'two_factor_enrolment';
     public const string CANCELLED = 'cancelled';
@@ -28,6 +29,8 @@ final class SsoLandings
     public const string EMAIL_NOT_VERIFIED = 'email_not_verified';
     public const string ALREADY_LINKED = 'already_linked';
     public const string TOO_MANY_REQUESTS = 'too_many_requests';
+    public const string WRONG_ACCOUNT = 'wrong_account';
+    public const string REAUTHENTICATION_REQUIRED = 'reauthentication_required';
 
     public static function redirect(string $url): RedirectResponse
     {

@@ -70,7 +70,7 @@ final readonly class ManageAction
                 return self::signIn();
             }
             if (!$this->requests->isPasswordValid($user, $body['password'] ?? null)) {
-                return TwoFactorResponses::passwordViolation($body['password'] ?? null);
+                return TwoFactorRequests::passwordViolation($user, $body['password'] ?? null);
             }
         }
         if ($user->isTwoFactorEnabled()) {
@@ -228,7 +228,7 @@ final readonly class ManageAction
     private function refuse(AbstractUser $user, array $body, Request $request): ?JsonResponse
     {
         if (!$this->requests->isPasswordValid($user, $body['password'] ?? null)) {
-            return TwoFactorResponses::passwordViolation($body['password'] ?? null);
+            return TwoFactorRequests::passwordViolation($user, $body['password'] ?? null);
         }
         $factor = $body['code'] ?? null;
         $methods = $this->secondFactor->methods($user);

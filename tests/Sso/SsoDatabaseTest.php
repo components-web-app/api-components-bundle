@@ -11,18 +11,25 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Sso;
 
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Sso\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
+use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 final class SsoDatabaseTest extends TestCase
 {
@@ -118,6 +125,82 @@ final class SsoDatabaseTest extends TestCase
         $this->entityManager->getConnection()->executeStatement('DELETE FROM ' . $this->entityManager->getConnection()->quoteSingleIdentifier($this->entityManager->getClassMetadata(User::class)->getTableName()));
 
         self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM _acb_sso_identity'));
+    }
+
+    public function test_a_second_unlink_waits_for_the_first_then_sees_that_it_took_the_other_way_to_sign_in(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $platform = $connection->getDatabasePlatform();
+        if ($platform instanceof SQLitePlatform) {
+            self::markTestSkipped('SQLite has no row locks.');
+        }
+        $user = $this->persistUser()->setSsoOnly(true);
+        $this->entityManager->persist(new SsoIdentity($user, 'google', 'google-subject', null, $this->clock->now()));
+        $this->entityManager->persist(new SsoIdentity($user, 'github', 'github-subject', null, $this->clock->now()));
+        $this->entityManager->flush();
+        $other = $this->otherEntityManager;
+        $other->getConnection()->executeStatement($platform instanceof PostgreSQLPlatform ? "SET lock_timeout = '1s'" : 'SET SESSION innodb_lock_wait_timeout = 1');
+        $otherUser = $other->find(User::class, $user->getId());
+        \assert($otherUser instanceof User);
+
+        $connection->beginTransaction();
+        self::assertTrue($this->accounts($this->entityManager)->lockAndHasOtherWayToSignIn($user, 'google'));
+
+        $other->getConnection()->beginTransaction();
+        $waited = false;
+        try {
+            $this->accounts($other)->lockAndHasOtherWayToSignIn($otherUser, 'github');
+        } catch (DriverException) {
+            $waited = true;
+        }
+        self::assertTrue($waited);
+        $other->getConnection()->rollBack();
+
+        $this->entityManager->createQuery(\sprintf("DELETE FROM %s i WHERE i.provider = 'google'", SsoIdentity::class))->execute();
+        $connection->commit();
+
+        $other->getConnection()->beginTransaction();
+        self::assertFalse($this->accounts($other)->lockAndHasOtherWayToSignIn($otherUser, 'github'));
+        $other->getConnection()->rollBack();
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, list<string>, bool}>
+     */
+    public static function waysToSignIn(): iterable
+    {
+        yield 'a password' => [false, 'hash', [], true];
+        yield 'an empty password' => [false, '', [], false];
+        yield 'sso only' => [true, 'hash', [], false];
+        yield 'sso only with another account' => [true, 'hash', ['github'], true];
+        yield 'an empty password with another account' => [false, '', ['github'], true];
+    }
+
+    /**
+     * @param list<string> $others
+     */
+    #[DataProvider('waysToSignIn')]
+    public function test_another_way_to_sign_in_is_read_from_the_locked_rows(bool $isSsoOnly, string $password, array $others, bool $hasOtherWay): void
+    {
+        $user = $this->persistUser()->setSsoOnly($isSsoOnly);
+        $this->entityManager->persist(new SsoIdentity($user, 'google', 'google-subject', null, $this->clock->now()));
+        foreach ($others as $provider) {
+            $this->entityManager->persist(new SsoIdentity($user, $provider, $provider . '-subject', null, $this->clock->now()));
+        }
+        $this->entityManager->flush();
+        $this->entityManager->getConnection()->update($this->entityManager->getClassMetadata(User::class)->getTableName(), ['password' => $password], ['id' => (string) $user->getId()]);
+        $stale = $this->otherEntityManager === $this->entityManager ? $user : $this->otherEntityManager->find(User::class, $user->getId());
+        \assert($stale instanceof User);
+        $stale->setSsoOnly(false)->setPassword('hash');
+
+        self::assertSame($hasOtherWay, $this->otherEntityManager->getConnection()->transactional(fn (): bool => $this->accounts($this->otherEntityManager)->lockAndHasOtherWayToSignIn($stale, 'google')));
+    }
+
+    private function accounts(EntityManager $manager): SsoAccounts
+    {
+        $registry = AttemptCounterDatabase::registry($manager);
+
+        return new SsoAccounts($registry, new UserRepository($registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY), $this->clock);
     }
 
     private function requests(EntityManager $manager): AuthorizationRequests

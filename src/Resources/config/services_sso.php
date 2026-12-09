@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Sso\EventListener\PasswordLoginListener;
 use Silverback\ApiComponentsBundle\Sso\EventListener\SsoOnlyListener;
 use Silverback\ApiComponentsBundle\Sso\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
@@ -30,6 +31,7 @@ use Silverback\ApiComponentsBundle\Sso\SsoSessionStarter;
 use Silverback\ApiComponentsBundle\Sso\SsoUrls;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Validator\Constraints\SsoOnlyRequiresIdentityValidator;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 
 return static function (ContainerConfigurator $configurator): void {
@@ -49,6 +51,14 @@ return static function (ContainerConfigurator $configurator): void {
     ]);
     $services->alias(SsoAccounts::class, $id . 'accounts');
     $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('doctrine'), service('clock'), param('kernel.secret')]);
+    $services->set($id . 'proof', SsoProof::class)->args([
+        service('silverback.api_components.two_factor.signed_tokens'),
+        service('router'),
+        service('lexik_jwt_authentication.cookie_provider.api_component'),
+        service('clock'),
+        service('request_stack'),
+    ]);
+    $services->alias(SsoProof::class, $id . 'proof');
     $services->set($id . 'state_cookie', StateCookie::class)->args([
         service($id . 'urls'),
         service('lexik_jwt_authentication.cookie_provider.api_component'),
@@ -68,10 +78,11 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([''])
         ->tag('doctrine.event_listener', ['event' => Events::loadClassMetadata]);
     $services->set($id . 'sso_only_listener', SsoOnlyListener::class)
-        ->args([service('silverback.api_components.refresh_token.storage.doctrine')])
+        ->args([service('silverback.api_components.refresh_token.storage.doctrine'), service(UserPasswordHasherInterface::class)])
+        ->tag('doctrine.event_listener', ['event' => Events::onFlush])
         ->tag('doctrine.event_listener', ['event' => Events::postUpdate]);
     $services->set($id . 'password_login_listener', PasswordLoginListener::class)
-        ->tag('kernel.event_listener', ['event' => CheckPassportEvent::class, 'priority' => 1024]);
+        ->tag('kernel.event_listener', ['event' => CheckPassportEvent::class, 'priority' => PasswordLoginListener::PRIORITY]);
     $services->set('silverback.api_components.validator.sso_only_requires_identity', SsoOnlyRequiresIdentityValidator::class)
         ->args([service('doctrine'), service($id . 'accounts')])
         ->tag('validator.constraint_validator');
@@ -99,6 +110,7 @@ return static function (ContainerConfigurator $configurator): void {
         service('silverback.api_components.two_factor.requests'),
         service('doctrine.orm.entity_manager'),
         service('silverback.api_components.helper.user.mailer'),
+        service($id . 'proof'),
         $logger,
     ])->tag('controller.service_arguments');
     $services->set(IdentitiesAction::class)->args([
@@ -106,6 +118,7 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'accounts'),
         service('doctrine.orm.entity_manager'),
         service('silverback.api_components.helper.user.mailer'),
+        service('silverback.api_components.two_factor.step_up'),
         $logger,
     ])->tag('controller.service_arguments');
 };

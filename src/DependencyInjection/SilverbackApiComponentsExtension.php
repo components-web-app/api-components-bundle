@@ -517,6 +517,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->replaceArgument(4, $sso['default_redirect_path']);
         $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
         $container->getDefinition($id . 'state_cookie')->replaceArgument(1, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
+        $container->getDefinition($id . 'proof')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'sso_only_listener')->replaceArgument(0, new Reference($config['refresh_token']['handler_id']));
         if (!$isEnabled) {
             return;
@@ -532,11 +533,11 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             if (!$provider['enabled']) {
                 continue;
             }
-            $domains = array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains'])));
+            $domains = array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains'] ?? [])));
             $arguments = match ($preset) {
                 SsoProviders::GOOGLE => [GoogleProvider::class, [new Reference($id . 'http'), new Reference($id . 'id_tokens'), $provider['client_id'], $provider['client_secret'], $domains]],
                 SsoProviders::MICROSOFT => [MicrosoftProvider::class, [new Reference($id . 'http'), new Reference($id . 'id_tokens'), $provider['client_id'], $provider['client_secret'], $provider['tenant'], array_values(array_unique(array_map(strtolower(...), $provider['allowed_tenants']))), $domains]],
-                default => [GitHubProvider::class, [new Reference($id . 'http'), $provider['client_id'], $provider['client_secret'], $domains]],
+                default => [GitHubProvider::class, [new Reference($id . 'http'), $provider['client_id'], $provider['client_secret']]],
             };
             $container->register($id . 'provider.' . $preset, $arguments[0])->setArguments($arguments[1]);
             $providers[] = new Reference($id . 'provider.' . $preset);

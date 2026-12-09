@@ -17,8 +17,10 @@ use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\Provider\ProviderIdentity;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -232,7 +234,7 @@ final class SsoCallbackFlowTest extends TestCase
         self::assertNotNull(self::cookie($response, 'api_components'));
         $this->entityManager->clear();
         $identity = $this->entityManager->getRepository(SsoIdentity::class)->findAll()[0];
-        self::assertSame(['google', 'subject', 'User@Example.com'], [$identity->provider, $identity->subject, $identity->emailAddress]);
+        self::assertSame(['google', 'subject', 'User@Example.com', true], [$identity->provider, $identity->subject, $identity->emailAddress, $identity->autoLinked]);
         self::assertSame([['notice', 'A google account was linked to user.']], $this->logs);
     }
 
@@ -393,7 +395,57 @@ final class SsoCallbackFlowTest extends TestCase
 
         self::assertSame('https://app.example.com/account?sso_linked=google', $response->headers->get('Location'));
         self::assertNull(self::cookie($response, 'api_components'));
-        self::assertSame(1, $this->entityManager->getRepository(SsoIdentity::class)->count([]));
+        self::assertSame([false], array_map(static fn (SsoIdentity $identity): bool => $identity->autoLinked, $this->entityManager->getRepository(SsoIdentity::class)->findAll()));
+    }
+
+    public function test_a_user_who_reaches_an_admin_role_after_an_auto_link_must_link_the_account_again_while_signed_in(): void
+    {
+        $user = $this->persistUser()->setRoles(['ROLE_CMS_ADMIN']);
+        $this->link($user)->autoLinked = true;
+        $this->entityManager->flush();
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false);
+
+        $signIn = $this->start(SsoAuthorizationRequest::SIGN_IN);
+        $refused = $this->returnFrom(['code' => 'code', 'state' => $signIn], $signIn);
+        $link = $this->start(SsoAuthorizationRequest::LINK, '/account', $user);
+        $relinked = $this->returnFrom(['code' => 'code', 'state' => $link], $link);
+        $signIn = $this->start(SsoAuthorizationRequest::SIGN_IN);
+        $signedIn = $this->returnFrom(['code' => 'code', 'state' => $signIn], $signIn);
+
+        self::assertSame('https://app.example.com/login?sso_error=link_required', $refused->headers->get('Location'));
+        self::assertNull(self::cookie($refused, 'api_components'));
+        self::assertSame('https://app.example.com/account?sso_linked=google', $relinked->headers->get('Location'));
+        self::assertSame('https://app.example.com/', $signedIn->headers->get('Location'));
+        $this->entityManager->clear();
+        self::assertFalse($this->entityManager->getRepository(SsoIdentity::class)->findAll()[0]->autoLinked);
+    }
+
+    public function test_an_auto_linked_user_who_reaches_no_admin_role_keeps_signing_in(): void
+    {
+        $user = $this->persistUser();
+        $this->link($user)->autoLinked = true;
+        $this->entityManager->flush();
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false);
+        $state = $this->start(SsoAuthorizationRequest::SIGN_IN);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/', $response->headers->get('Location'));
+    }
+
+    public function test_linking_another_account_of_the_provider_never_replaces_an_auto_linked_one(): void
+    {
+        $user = $this->persistUser();
+        $this->link($user)->autoLinked = true;
+        $this->entityManager->flush();
+        $this->provider->identity = new ProviderIdentity('another-subject', null, null, false);
+        $state = $this->start(SsoAuthorizationRequest::LINK, '/account', $user);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/account?sso_error=already_linked', $response->headers->get('Location'));
+        $this->entityManager->clear();
+        self::assertSame([['subject', true]], array_map(static fn (SsoIdentity $identity): array => [$identity->subject, $identity->autoLinked], $this->entityManager->getRepository(SsoIdentity::class)->findAll()));
     }
 
     public function test_a_link_to_an_account_already_linked_to_the_same_user_sends_no_email(): void
@@ -444,6 +496,93 @@ final class SsoCallbackFlowTest extends TestCase
         $this->returnFrom(['code' => 'code', 'state' => $state], $state);
 
         self::assertTrue($user->isEmailAddressVerified());
+    }
+
+    public function test_a_reauthentication_with_the_linked_account_proves_the_user_and_lands_on_its_redirect_path(): void
+    {
+        $user = $this->persistUser()->setSsoOnly(true);
+        $this->link($user);
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false, $this->clock->now()->getTimestamp() - 10);
+        $this->expectMailer()->expects(self::never())->method('sendSsoAccountLinkedEmail');
+        $state = $this->start(SsoAuthorizationRequest::REAUTHENTICATE, '/account', $user);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/account?sso_reauthenticated=google', $response->headers->get('Location'));
+        self::assertNull(self::cookie($response, 'api_components'));
+        $proof = self::cookie($response, SsoProof::COOKIE);
+        self::assertSame(['/_api/', $this->clock->now()->getTimestamp() + 300], [$proof?->getPath(), $proof?->getExpiresTime()]);
+        $request = self::jsonRequest();
+        $request->cookies->set(SsoProof::COOKIE, $proof->getValue());
+        $this->requestStack->push($request);
+        self::assertTrue($this->ssoProof->isProvenFor($this->entityManager->find(User::class, $user->getId())));
+    }
+
+    /**
+     * @return iterable<string, array{string, ?int, bool, string}>
+     */
+    public static function reauthentications(): iterable
+    {
+        yield 'another account of the provider' => ['other-subject', 0, true, 'wrong_account'];
+        yield 'another account of a provider that reports no time' => ['other-subject', null, false, 'wrong_account'];
+        yield 'a sign-in more than five minutes ago' => ['subject', -301, true, 'reauthentication_required'];
+        yield 'no time of sign-in' => ['subject', null, true, 'reauthentication_required'];
+        yield 'a sign-in too far in the future' => ['subject', 61, true, 'reauthentication_required'];
+    }
+
+    #[DataProvider('reauthentications')]
+    public function test_a_reauthentication_must_be_a_recent_sign_in_to_the_linked_account(string $subject, ?int $age, bool $reportsTime, string $error): void
+    {
+        $user = $this->persistUser()->setSsoOnly(true);
+        $this->link($user);
+        $this->provider->reportsAuthenticationTime = $reportsTime;
+        $this->provider->identity = new ProviderIdentity($subject, null, null, false, null === $age ? null : $this->clock->now()->getTimestamp() + $age);
+        $state = $this->start(SsoAuthorizationRequest::REAUTHENTICATE, '/account', $user);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/account?sso_error=' . $error, $response->headers->get('Location'));
+        self::assertNull(self::cookie($response, SsoProof::COOKIE));
+    }
+
+    public function test_a_provider_that_never_reports_when_it_authenticated_is_trusted_to_have_asked(): void
+    {
+        $user = $this->persistUser()->setSsoOnly(true);
+        $this->link($user, 'google', 'subject');
+        $this->provider->reportsAuthenticationTime = false;
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false);
+        $state = $this->start(SsoAuthorizationRequest::REAUTHENTICATE, '/account', $user);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/account?sso_reauthenticated=google', $response->headers->get('Location'));
+    }
+
+    public function test_a_reauthentication_through_an_auto_linked_account_of_an_admin_needs_a_link_first(): void
+    {
+        $user = $this->persistUser()->setRoles(['ROLE_CMS_ADMIN']);
+        $this->link($user)->autoLinked = true;
+        $this->entityManager->flush();
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false, $this->clock->now()->getTimestamp());
+        $state = $this->start(SsoAuthorizationRequest::REAUTHENTICATE, '/account', $user);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/account?sso_error=link_required', $response->headers->get('Location'));
+        self::assertNull(self::cookie($response, SsoProof::COOKIE));
+    }
+
+    public function test_a_reauthentication_for_a_user_who_has_gone_is_refused(): void
+    {
+        $user = $this->persistUser();
+        $state = $this->start(SsoAuthorizationRequest::REAUTHENTICATE, '/account', $user);
+        $this->entityManager->remove($user);
+        $this->entityManager->flush();
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false, $this->clock->now()->getTimestamp());
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/account?sso_error=invalid_state', $response->headers->get('Location'));
     }
 
     private function start(string $purpose, string $redirectPath = '/', ?AbstractUser $user = null): string

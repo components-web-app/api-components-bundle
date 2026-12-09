@@ -1256,7 +1256,7 @@ class ConfigurationTest extends TestCase
 
         self::assertSame([null, null, '/login', '/'], [$sso['api_origin'], $sso['front_end_origin'], $sso['login_path'], $sso['default_redirect_path']]);
         self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => []], $sso['google']);
-        self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => []], $sso['github']);
+        self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null], $sso['github']);
         self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => [], 'tenant' => 'organizations', 'allowed_tenants' => []], $sso['microsoft']);
         self::assertFalse(Configuration::isSsoEnabled($sso));
     }
@@ -1279,6 +1279,8 @@ class ConfigurationTest extends TestCase
         yield 'no client secret' => [['api_origin' => 'https://a.test', 'microsoft' => ['client_id' => 'id']], 'sso.microsoft needs client_id and client_secret.'];
         yield 'an unknown tenant' => [['microsoft' => ['tenant' => 'contoso.com']], 'is not `organizations`, `common`, `consumers` or a tenant id.'];
         yield 'an enabled switch from the environment' => [['github' => ['enabled' => '%env(bool:X)%']], 'sso.github.enabled is fixed when the container is compiled'];
+        yield 'github domains, even empty' => [['github' => ['allowed_domains' => []]], 'sso.github.allowed_domains is not supported'];
+        yield 'github domains' => [['github' => ['allowed_domains' => ['example.com']]], 'sso.github.allowed_domains is not supported: GitHub can still call an email address verified after its owner has lost it, so a GitHub account is only ever linked by its user while signed in.'];
         yield 'a provider switched from the environment' => [['github' => '%env(bool:X)%'], 'sso.github.enabled is fixed when the container is compiled'];
     }
 

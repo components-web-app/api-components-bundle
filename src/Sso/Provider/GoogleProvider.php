@@ -40,7 +40,7 @@ final readonly class GoogleProvider implements SsoProviderInterface
         return SsoProviders::GOOGLE;
     }
 
-    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce): string
+    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
         return self::AUTHORIZE_URL . '?' . http_build_query([
             'response_type' => 'code',
@@ -51,8 +51,12 @@ final readonly class GoogleProvider implements SsoProviderInterface
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',
             'nonce' => $nonce,
-            'prompt' => 'select_account',
-        ], '', '&', \PHP_QUERY_RFC3986);
+        ] + ($isReauthentication ? ['prompt' => 'login', 'max_age' => '0'] : ['prompt' => 'select_account']), '', '&', \PHP_QUERY_RFC3986);
+    }
+
+    public function reportsAuthenticationTime(): bool
+    {
+        return true;
     }
 
     public function identify(string $code, #[\SensitiveParameter] string $codeVerifier, string $nonce, string $redirectUri): ProviderIdentity
@@ -78,6 +82,7 @@ final readonly class GoogleProvider implements SsoProviderInterface
             $email,
             $verifiedEmail,
             null !== $hostedDomain && EmailDomain::of($verifiedEmail) === $hostedDomain && EmailDomain::isIn($verifiedEmail, $this->allowedDomains),
+            \is_int($claims['auth_time'] ?? null) ? $claims['auth_time'] : null,
         );
     }
 }

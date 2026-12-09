@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\TwoFactor;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -26,7 +27,7 @@ final readonly class TwoFactorCookies
     public const int LIFETIME = 300;
     public const string VERIFY_ROUTE = 'api_components_two_factor_verify';
     public const string LOGIN_ROUTE = 'api_components_login_check';
-    private const string STAMP = 's';
+    public const string STAMP = 's';
 
     public function __construct(
         private SignedTokens $tokens,
@@ -46,9 +47,14 @@ final readonly class TwoFactorCookies
         return $this->create(self::ENROLMENT, $this->tokens->issue(self::ENROLMENT, (string) $user->getId(), self::LIFETIME, [self::STAMP => $user->getTwoFactorStamp()]), self::LIFETIME, $this->twoFactorPath());
     }
 
-    public function trustedDevice(AbstractUser $user, int $lifetime): Cookie
+    /**
+     * @return list<Cookie>
+     */
+    public function trustedDevices(AbstractUser $user, int $lifetime): array
     {
-        return $this->create(self::TRUSTED_DEVICE, $this->tokens->issue(self::TRUSTED_DEVICE, (string) $user->getId(), $lifetime, [self::STAMP => $user->getTwoFactorStamp()]), $lifetime, $this->trustedDevicePath());
+        $value = $this->tokens->issue(self::TRUSTED_DEVICE, (string) $user->getId(), $lifetime, [self::STAMP => $user->getTwoFactorStamp()]);
+
+        return array_map(fn (string $path): Cookie => $this->create(self::TRUSTED_DEVICE, $value, $lifetime, $path), $this->trustedDevicePaths());
     }
 
     public function clearChallenge(): Cookie
@@ -107,10 +113,16 @@ final readonly class TwoFactorCookies
         return substr($path, 0, (int) strrpos($path, '/'));
     }
 
-    private function trustedDevicePath(): string
+    /**
+     * @return list<string>
+     */
+    private function trustedDevicePaths(): array
     {
-        $path = $this->urlGenerator->generate(self::LOGIN_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_PATH);
+        $providers = $this->urlGenerator->generate(SsoRouteLoader::PROVIDERS, [], UrlGeneratorInterface::ABSOLUTE_PATH);
 
-        return substr($path, 0, (int) strrpos($path, '/') + 1);
+        return [
+            $this->urlGenerator->generate(self::LOGIN_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_PATH),
+            substr($providers, 0, (int) strrpos($providers, '/') + 1),
+        ];
     }
 }

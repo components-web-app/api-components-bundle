@@ -30,7 +30,6 @@ silverback_api_components:
             enabled: true
             client_id: github-client-id
             client_secret: github-client-secret
-            allowed_domains: [example.com]
     emails:
         logo: emails/logo.png
         logo_width: 200

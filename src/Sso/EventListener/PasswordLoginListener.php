@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 
 final readonly class PasswordLoginListener
 {
+    public const int PRIORITY = -16;
+
     public function __invoke(CheckPassportEvent $event): void
     {
         $passport = $event->getPassport();

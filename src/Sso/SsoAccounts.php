@@ -11,8 +11,10 @@
 
 namespace Silverback\ApiComponentsBundle\Sso;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
@@ -54,7 +56,7 @@ final readonly class SsoAccounts
         return $this->manager()?->getRepository(SsoIdentity::class)->findOneBy(['user' => $user, 'provider' => $provider]);
     }
 
-    public function userFor(string $provider, ProviderIdentity $identity): ?AbstractUser
+    public function linkFor(string $provider, ProviderIdentity $identity): ?SsoIdentity
     {
         $link = $this->manager()?->getRepository(SsoIdentity::class)->findOneBy(['provider' => $provider, 'subject' => $identity->subject]);
         if (!$link instanceof SsoIdentity) {
@@ -64,7 +66,7 @@ final readonly class SsoAccounts
         $link->lastUsedAt = $this->clock->now();
         $this->trustVerifiedEmail($link->user, $identity);
 
-        return $link->user;
+        return $link;
     }
 
     public function autoLinkCandidate(ProviderIdentity $identity): ?AbstractUser
@@ -89,19 +91,25 @@ final readonly class SsoAccounts
         return [] !== array_intersect([AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN], $this->roleHierarchy->getReachableRoleNames($user->getRoles()));
     }
 
-    public function link(AbstractUser $user, string $provider, ProviderIdentity $identity): string
+    public function link(AbstractUser $user, string $provider, ProviderIdentity $identity, bool $isAutoLinked = false): string
     {
         $manager = $this->manager();
         \assert(null !== $manager);
         $existing = $manager->getRepository(SsoIdentity::class)->findOneBy(['provider' => $provider, 'subject' => $identity->subject]);
         if ($existing instanceof SsoIdentity) {
-            return $existing->user->getId()?->equals($user->getId()) ? self::LINKED : self::ALREADY_LINKED;
+            if (!$existing->user->getId()?->equals($user->getId())) {
+                return self::ALREADY_LINKED;
+            }
+            $existing->autoLinked = $existing->autoLinked && $isAutoLinked;
+
+            return self::LINKED;
         }
         if (null !== $this->identity($user, $provider)) {
             return self::PROVIDER_LINKED;
         }
         $link = new SsoIdentity($user, $provider, $identity->subject, $identity->email, $this->clock->now());
         $link->lastUsedAt = $this->clock->now();
+        $link->autoLinked = $isAutoLinked;
         $manager->persist($link);
         $this->trustVerifiedEmail($user, $identity);
 
@@ -113,13 +121,37 @@ final readonly class SsoAccounts
         $this->manager()?->remove($identity);
     }
 
-    public function hasOtherWayToSignIn(AbstractUser $user, string $provider): bool
+    public function lockAndHasOtherWayToSignIn(AbstractUser $user, string $provider): bool
     {
-        if (!$user->isSsoOnly() && !\in_array($user->getPassword(), [null, ''], true)) {
+        $manager = $this->manager();
+        \assert(null !== $manager);
+        $accounts = $manager->createQueryBuilder()
+            ->select('u.ssoOnly', 'u.password')
+            ->from($manager->getClassMetadata($user::class)->rootEntityName, 'u')
+            ->where('u.id = :id')
+            ->setParameter('id', (string) $user->getId())
+            ->getQuery()
+            ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+        $providers = $manager->createQueryBuilder()
+            ->select('i.provider')
+            ->from(SsoIdentity::class, 'i')
+            ->where('IDENTITY(i.user) = :id')
+            ->setParameter('id', (string) $user->getId())
+            ->orderBy('i.id')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getSingleColumnResult();
+        $account = $accounts[0] ?? null;
+        if (null === $account) {
+            return false;
+        }
+        if (true !== $account['ssoOnly'] && !\in_array($account['password'], [null, ''], true)) {
             return true;
         }
 
-        return array_any($this->identities($user), static fn (SsoIdentity $identity): bool => $identity->provider !== $provider);
+        return array_any($providers, static fn (mixed $linked): bool => $linked !== $provider);
     }
 
     private function trustVerifiedEmail(AbstractUser $user, ProviderIdentity $identity): void

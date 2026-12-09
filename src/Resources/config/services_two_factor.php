@@ -98,6 +98,7 @@ return static function (ContainerConfigurator $configurator): void {
         service('security.user_password_hasher'),
         service($id . 'password_limiter'),
         '',
+        service('silverback.api_components.sso.proof'),
     ]);
     $services->set($id . 'cookies', TwoFactorCookies::class)->args([
         service($id . 'signed_tokens'),

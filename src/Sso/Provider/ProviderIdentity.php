@@ -18,6 +18,7 @@ final readonly class ProviderIdentity
         public ?string $email,
         public ?string $verifiedEmail,
         public bool $isAutoLinkAllowed,
+        public ?int $authenticatedAt = null,
     ) {
     }
 }

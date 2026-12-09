@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\Sso\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
@@ -112,12 +113,12 @@ trait SsoHarnessTrait
 
     private function callbackAction(): CallbackAction
     {
-        return new CallbackAction($this->providers, $this->authorizationRequests, $this->stateCookie, $this->urls, $this->limiter, $this->accounts, $this->sessionStarter, $this->requests, $this->entityManager, $this->mailer, $this->logger());
+        return new CallbackAction($this->providers, $this->authorizationRequests, $this->stateCookie, $this->urls, $this->limiter, $this->accounts, $this->sessionStarter, $this->requests, $this->entityManager, $this->mailer, $this->ssoProof, $this->logger());
     }
 
     private function identitiesAction(): IdentitiesAction
     {
-        return new IdentitiesAction($this->requests, $this->accounts, $this->entityManager, $this->mailer, $this->logger());
+        return new IdentitiesAction($this->requests, $this->accounts, $this->entityManager, $this->mailer, new StepUp($this->secondFactor, $this->requests, new RequestStack()), $this->logger());
     }
 
     private function logger(): AbstractLogger
@@ -135,6 +136,13 @@ trait SsoHarnessTrait
                 $this->logs[] = [(string) $level, strtr((string) $message, array_map(strval(...), array_filter(array_combine(array_map(static fn (string $key): string => '{' . $key . '}', array_keys($context)), $context), is_scalar(...))))];
             }
         };
+    }
+
+    private function proveWithProvider(AbstractUser $user): void
+    {
+        $request = self::jsonRequest();
+        $request->cookies->set(SsoProof::COOKIE, $this->ssoProof->issue($user, 'google')->getValue());
+        $this->requestStack->push($request);
     }
 
     private function link(AbstractUser $user, string $provider = 'google', string $subject = 'subject'): SsoIdentity

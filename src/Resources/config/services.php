@@ -2319,6 +2319,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(TokenStorageInterface::class),
             new Reference(PasswordHasherFactoryInterface::class),
             new Reference('silverback.repository.user'),
+            new Reference('silverback.api_components.sso.proof'),
         ])
         ->decorate('security.validator.user_password');
     $services->alias(UserPasswordValidator::class, 'silverback.api_components.validator.user_password');

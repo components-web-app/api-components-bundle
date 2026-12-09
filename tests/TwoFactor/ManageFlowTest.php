@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\TwoFactor;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorSessionListener;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
@@ -119,6 +120,25 @@ final class ManageFlowTest extends TestCase
         [$required] = $this->enrolledUser('required');
         $this->signInWithSession($required);
         self::assertSame(TwoFactorResponses::REQUIRED, self::body($this->action()->disable(self::jsonRequest(['password' => 'password'])))['reason']);
+    }
+
+    public function test_an_sso_only_user_confirms_with_a_recent_sign_in_at_their_provider_and_still_needs_a_code(): void
+    {
+        [$user, $secret] = $this->enrolledUser();
+        $user->setSsoOnly(true);
+        $this->entityManager->flush();
+        $this->signInWithSession($user);
+
+        $withPassword = $this->action()->disable(self::jsonRequest(['password' => 'password', 'code' => $this->code($secret)]));
+        $request = self::jsonRequest();
+        $request->cookies->set(SsoProof::COOKIE, $this->ssoProof->issue($user, 'google')->getValue());
+        $this->requestStack->push($request);
+        $noCode = $this->action()->disable(self::jsonRequest([]));
+        $disabled = $this->action()->disable(self::jsonRequest(['code' => $this->code($secret)]));
+
+        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($withPassword)['violations'][0]);
+        self::assertSame('code', self::body($noCode)['violations'][0]['propertyPath']);
+        self::assertSame(204, $disabled->getStatusCode());
     }
 
     public function test_turning_it_off_expires_every_session_and_issues_one_without_the_proof(): void

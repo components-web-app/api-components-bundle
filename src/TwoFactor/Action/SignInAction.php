@@ -54,7 +54,9 @@ final readonly class SignInAction
         $response->headers->setCookie($this->cookies->clearChallenge());
         $lifetime = $this->policy->trustedDeviceLifetime($user);
         if (true === ($body['trustDevice'] ?? false) && null !== $lifetime) {
-            $response->headers->setCookie($this->cookies->trustedDevice($user, $lifetime));
+            foreach ($this->cookies->trustedDevices($user, $lifetime) as $cookie) {
+                $response->headers->setCookie($cookie);
+            }
         }
 
         return $response;

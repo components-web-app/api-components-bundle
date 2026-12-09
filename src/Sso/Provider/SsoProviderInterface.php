@@ -15,7 +15,9 @@ interface SsoProviderInterface
 {
     public function id(): string;
 
-    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce): string;
+    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string;
+
+    public function reportsAuthenticationTime(): bool;
 
     /**
      * @throws ProviderException

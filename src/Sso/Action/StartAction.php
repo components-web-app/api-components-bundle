@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
 use Silverback\ApiComponentsBundle\Sso\SsoLandings;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
+use Silverback\ApiComponentsBundle\Sso\SsoRequests;
 use Silverback\ApiComponentsBundle\Sso\SsoUrls;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
@@ -59,31 +60,71 @@ final readonly class StartAction
 
     public function link(Request $request, string $provider): Response
     {
-        $sso = $this->providers->get($provider);
-        if (null === $sso) {
-            return TwoFactorResponses::private(new JsonResponse(['title' => 'An error occurred', 'status' => 404, 'detail' => 'This sign-in provider is not available.'], 404, ['Content-Type' => 'application/problem+json']));
-        }
-        $user = $this->twoFactorRequests->signedInUser();
-        if (null === $user) {
-            return TwoFactorResponses::unauthorized('Sign in to link an account.');
-        }
-        $retryAfter = $this->limiter->retryAfter($request);
-        if (null !== $retryAfter) {
-            throw new AttemptLimitException(AttemptLimitException::TOO_MANY_REQUESTS, $retryAfter, 'Too many requests. Try again shortly.');
+        [$sso, $user, $refusal] = $this->signedInStart($request, $provider, 'Sign in to link an account.');
+        if (null !== $refusal) {
+            return $refusal;
         }
         $body = TwoFactorRequests::json($request);
-        if (null !== $this->accounts->identity($user, $sso->id())) {
+        if (false === $this->accounts->identity($user, $sso->id())?->autoLinked) {
             return TwoFactorResponses::violation('provider', \sprintf('A %s account is already linked. Remove it before linking another.', SsoProviders::name($sso->id())));
         }
         $password = $body['password'] ?? null;
-        if (!$user->isSsoOnly() && !$this->twoFactorRequests->isPasswordValid($user, $password)) {
-            return TwoFactorResponses::violation('password', \is_string($password) && '' !== $password ? 'The password is not correct.' : 'Enter your current password.');
+        if (!$this->twoFactorRequests->isPasswordValid($user, $password)) {
+            return TwoFactorRequests::passwordViolation($user, $password);
         }
         $refusal = $this->stepUp->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null);
         if (null !== $refusal) {
             return $refusal;
         }
-        [$url, $state] = $this->authorize($sso, SsoAuthorizationRequest::LINK, $this->urls->redirectPath($body['redirect'] ?? null), $user);
+
+        return $this->started($sso, SsoAuthorizationRequest::LINK, $body, $user);
+    }
+
+    public function reauthenticate(Request $request, string $provider): Response
+    {
+        [$sso, $user, $refusal] = $this->signedInStart($request, $provider, 'Sign in to confirm it is you.');
+        if (null !== $refusal) {
+            return $refusal;
+        }
+        $body = TwoFactorRequests::json($request);
+        if (null === $this->accounts->identity($user, $sso->id())) {
+            return TwoFactorResponses::violation('provider', \sprintf('No %s account is linked.', SsoProviders::name($sso->id())));
+        }
+
+        return $this->started($sso, SsoAuthorizationRequest::REAUTHENTICATE, $body, $user);
+    }
+
+    /**
+     * @return array{SsoProviderInterface, AbstractUser, null}|array{null, null, JsonResponse}
+     */
+    private function signedInStart(Request $request, string $provider, string $signIn): array
+    {
+        $refusal = SsoRequests::refusal($request);
+        if (null !== $refusal) {
+            return [null, null, $refusal];
+        }
+        $sso = $this->providers->get($provider);
+        if (null === $sso) {
+            return [null, null, TwoFactorResponses::private(new JsonResponse(['title' => 'An error occurred', 'status' => 404, 'detail' => 'This sign-in provider is not available.'], 404, ['Content-Type' => 'application/problem+json']))];
+        }
+        $user = $this->twoFactorRequests->signedInUser();
+        if (null === $user) {
+            return [null, null, TwoFactorResponses::unauthorized($signIn)];
+        }
+        $retryAfter = $this->limiter->retryAfter($request);
+        if (null !== $retryAfter) {
+            throw new AttemptLimitException(AttemptLimitException::TOO_MANY_REQUESTS, $retryAfter, 'Too many requests. Try again shortly.');
+        }
+
+        return [$sso, $user, null];
+    }
+
+    /**
+     * @param array<array-key, mixed> $body
+     */
+    private function started(SsoProviderInterface $sso, string $purpose, array $body, AbstractUser $user): JsonResponse
+    {
+        [$url, $state] = $this->authorize($sso, $purpose, $this->urls->redirectPath($body['redirect'] ?? null), $user);
         $response = TwoFactorResponses::private(new JsonResponse(['authorizationUrl' => $url]));
         $response->headers->setCookie($this->stateCookie->create($state));
 
@@ -97,6 +138,6 @@ final readonly class StartAction
     {
         $started = $this->requests->start($sso->id(), $purpose, $redirectPath, $user);
 
-        return [$sso->authorizationUrl($this->urls->callback($sso->id()), $started['state'], $started['codeChallenge'], $started['nonce']), $started['state']];
+        return [$sso->authorizationUrl($this->urls->callback($sso->id()), $started['state'], $started['codeChallenge'], $started['nonce'], SsoAuthorizationRequest::REAUTHENTICATE === $purpose), $started['state']];
     }
 }

@@ -117,6 +117,7 @@ return static function (ContainerConfigurator $configurator) {
         service($id . 'password_attempt_limiter'),
         param(LiveChanges::PARAMETER),
         service(StepUp::class),
+        service('silverback.api_components.sso.proof'),
     ]);
 
     $services->set($id . 'challenge', SignInChallenge::class)->args([service($id . 'urls')]);

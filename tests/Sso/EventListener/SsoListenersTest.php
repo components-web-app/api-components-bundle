@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Sso\EventListener;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
@@ -22,6 +23,10 @@ use Silverback\ApiComponentsBundle\Sso\EventListener\PasswordLoginListener;
 use Silverback\ApiComponentsBundle\Sso\EventListener\SsoOnlyListener;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Sso\SsoDatabaseTrait;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher;
+use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -32,6 +37,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordC
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
+use Symfony\Component\Security\Http\EventListener\CheckCredentialsListener;
 
 final class SsoListenersTest extends TestCase
 {
@@ -63,6 +69,56 @@ final class SsoListenersTest extends TestCase
         $this->expectNotToPerformAssertions();
     }
 
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function passwordOutcomes(): iterable
+    {
+        yield 'the right password' => [true, 'This account signs in only with a linked provider.'];
+        yield 'a wrong password' => [false, 'The presented password is invalid.'];
+    }
+
+    #[DataProvider('passwordOutcomes')]
+    public function test_an_sso_only_user_is_refused_only_after_the_password_has_been_hashed(bool $isRight, string $message): void
+    {
+        $hasher = new class($isRight) implements PasswordHasherInterface {
+            /** @var list<string> */
+            public array $verified = [];
+
+            public function __construct(private readonly bool $isRight)
+            {
+            }
+
+            public function hash(#[\SensitiveParameter] string $plainPassword): string
+            {
+                return 'hash';
+            }
+
+            public function verify(string $hashedPassword, #[\SensitiveParameter] string $plainPassword): bool
+            {
+                $this->verified[] = $plainPassword;
+
+                return $this->isRight;
+            }
+
+            public function needsRehash(string $hashedPassword): bool
+            {
+                return false;
+            }
+        };
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new CheckCredentialsListener(new PasswordHasherFactory([User::class => $hasher])));
+        $dispatcher->addListener(CheckPassportEvent::class, new PasswordLoginListener(), PasswordLoginListener::PRIORITY);
+        $user = new User('user', 'user@example.com', true, ['ROLE_USER'], 'stored-hash');
+
+        try {
+            $dispatcher->dispatch($this->event(new Passport(self::badge($user->setSsoOnly(true)), new PasswordCredentials('password'))));
+            self::fail('The sign-in was not refused.');
+        } catch (BadCredentialsException $exception) {
+            self::assertSame([$message, ['password']], [$exception->getMessage(), $hasher->verified]);
+        }
+    }
+
     public function test_turning_sso_only_on_expires_every_session_once(): void
     {
         $expired = [];
@@ -76,6 +132,39 @@ final class SsoListenersTest extends TestCase
         $manager->flush();
 
         self::assertSame(['user'], $expired);
+    }
+
+    public function test_turning_sso_only_on_replaces_the_password_with_a_hash_of_a_secret_nobody_knows_and_revokes_second_factor_tokens(): void
+    {
+        $expired = [];
+        [$manager, $user] = $this->managerWithListener($expired);
+        $stamp = $user->getTwoFactorStamp();
+
+        $user->setSsoOnly(true);
+        $manager->flush();
+        $manager->clear();
+        $stored = $manager->find(User::class, $user->getId());
+
+        self::assertNotSame('hash', $stored?->getPassword());
+        self::assertMatchesRegularExpression('/\A\$2y\$04\$/', (string) $stored?->getPassword());
+        self::assertFalse(self::hasher()->isPasswordValid($stored, 'password'));
+        self::assertNotSame($stamp, $stored?->getTwoFactorStamp());
+    }
+
+    public function test_turning_sso_only_off_keeps_the_unusable_password(): void
+    {
+        $expired = [];
+        [$manager, $user] = $this->managerWithListener($expired);
+        $user->setSsoOnly(true);
+        $manager->flush();
+        $unusable = $user->getPassword();
+
+        $user->setSsoOnly(false);
+        $manager->flush();
+        $user->setUsername('renamed');
+        $manager->flush();
+
+        self::assertSame($unusable, $user->getPassword());
     }
 
     public function test_other_changes_expire_nothing(): void
@@ -108,13 +197,19 @@ final class SsoListenersTest extends TestCase
             \assert($user instanceof AbstractUser);
             $expired[] = $user->getUsername();
         });
-        $manager->getEventManager()->addEventListener(Events::postUpdate, new SsoOnlyListener($refreshTokens));
+        $listener = new SsoOnlyListener($refreshTokens, self::hasher());
+        $manager->getEventManager()->addEventListener([Events::onFlush, Events::postUpdate], $listener);
         $user = new User('user', 'user@example.com', true, ['ROLE_USER'], 'hash');
         $user->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
         $manager->persist($user);
         $manager->flush();
 
         return [$manager, $user];
+    }
+
+    private static function hasher(): UserPasswordHasher
+    {
+        return new UserPasswordHasher(new PasswordHasherFactory([User::class => ['algorithm' => 'bcrypt', 'cost' => 4]]));
     }
 
     private function event(Passport $passport): CheckPassportEvent

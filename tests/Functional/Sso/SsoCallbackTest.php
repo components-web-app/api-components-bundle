@@ -219,6 +219,19 @@ final class SsoCallbackTest extends FunctionalTestCase
         self::assertSame(self::FRONT_END . '/', self::location());
     }
 
+    public function test_microsoft_links_a_first_sign_in_only_when_the_token_says_the_email_domain_is_verified(): void
+    {
+        $client = self::ssoClient();
+        $user = self::createUser(['ROLE_USER']);
+
+        self::signInWith($client, 'microsoft');
+        self::assertLandedOnLogin(['sso_error' => 'unknown_account']);
+
+        self::signInWith($client, 'microsoft', ['xms_edov' => true]);
+        self::assertSame(self::FRONT_END . '/', self::location());
+        self::assertSame([['microsoft', self::TENANT . ':' . self::OBJECT_ID]], array_map(static fn ($identity): array => [$identity->provider, $identity->subject], self::identities($user)));
+    }
+
     public function test_microsoft_refuses_a_tenant_outside_the_allowed_tenants(): void
     {
         $client = self::ssoClient();

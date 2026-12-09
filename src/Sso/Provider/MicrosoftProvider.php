@@ -48,7 +48,7 @@ final readonly class MicrosoftProvider implements SsoProviderInterface
         return SsoProviders::MICROSOFT;
     }
 
-    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce): string
+    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
         return $this->endpoint('oauth2/v2.0/authorize') . '?' . http_build_query([
             'response_type' => 'code',
@@ -60,8 +60,12 @@ final readonly class MicrosoftProvider implements SsoProviderInterface
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',
             'nonce' => $nonce,
-            'prompt' => 'select_account',
-        ], '', '&', \PHP_QUERY_RFC3986);
+        ] + ($isReauthentication ? ['prompt' => 'login', 'max_age' => '0'] : ['prompt' => 'select_account']), '', '&', \PHP_QUERY_RFC3986);
+    }
+
+    public function reportsAuthenticationTime(): bool
+    {
+        return true;
     }
 
     public function identify(string $code, #[\SensitiveParameter] string $codeVerifier, string $nonce, string $redirectUri): ProviderIdentity
@@ -83,10 +87,11 @@ final readonly class MicrosoftProvider implements SsoProviderInterface
             throw new ProviderException('The Microsoft ID token has no object id.');
         }
         $tenantId = (string) $claims['tid'];
-        $email = \is_string($claims['email'] ?? null) ? $claims['email'] : (\is_string($claims['preferred_username'] ?? null) && str_contains($claims['preferred_username'], '@') ? $claims['preferred_username'] : null);
-        $verifiedEmail = \in_array($tenantId, $this->allowedTenants, true) ? $email : null;
+        $claimedEmail = \is_string($claims['email'] ?? null) ? $claims['email'] : null;
+        $email = $claimedEmail ?? (\is_string($claims['preferred_username'] ?? null) && str_contains($claims['preferred_username'], '@') ? $claims['preferred_username'] : null);
+        $verifiedEmail = true === ($claims['xms_edov'] ?? null) && \in_array($tenantId, $this->allowedTenants, true) ? $claimedEmail : null;
 
-        return new ProviderIdentity($tenantId . ':' . mb_strtolower($claims['oid']), $email, $verifiedEmail, EmailDomain::isIn($verifiedEmail, $this->allowedDomains));
+        return new ProviderIdentity($tenantId . ':' . mb_strtolower($claims['oid']), $email, $verifiedEmail, EmailDomain::isIn($verifiedEmail, $this->allowedDomains), \is_int($claims['auth_time'] ?? null) ? $claims['auth_time'] : null);
     }
 
     /**

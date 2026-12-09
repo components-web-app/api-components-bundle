@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,6 +32,7 @@ final readonly class LiveChangesGrant
         private PasswordAttemptLimiter $limiter,
         private bool $isEnabled,
         private ?StepUp $stepUp = null,
+        private ?SsoProof $ssoProof = null,
     ) {
     }
 
@@ -68,6 +70,9 @@ final readonly class LiveChangesGrant
         }
         if (!$this->publishableStatusChecker->isGranted(Page::class)) {
             return SignedInAdmin::forbidden(SignedInAdmin::CANNOT_PUBLISH, 'Only an admin who can publish can let an assistant make live changes.');
+        }
+        if ($user->isSsoOnly()) {
+            return $this->ssoProof?->isProvenFor($user) ? $this->stepUp?->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null) : SsoProof::violation();
         }
         $password = $body['password'] ?? null;
         if (!\is_string($password) || '' === $password) {

@@ -30,22 +30,25 @@ final class GitHubProviderTest extends TestCase
         self::assertSame('github', self::provider()->id());
     }
 
-    public function test_the_user_is_its_numeric_id_with_its_primary_verified_email(): void
+    public function test_a_reauthentication_can_only_ask_github_to_show_its_account_picker(): void
+    {
+        $url = self::provider()->authorizationUrl(self::REDIRECT_URI, 'state', 'challenge', 'nonce', true);
+        SsoProviderStub::gitHubAccount(['id' => 42], []);
+
+        self::assertSame(['client_id' => 'client', 'redirect_uri' => self::REDIRECT_URI, 'scope' => 'read:user user:email', 'state' => 'state', 'code_challenge' => 'challenge', 'code_challenge_method' => 'S256', 'allow_signup' => 'false', 'prompt' => 'select_account'], self::query($url));
+        self::assertFalse(self::provider()->reportsAuthenticationTime());
+        self::assertNull(self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI)->authenticatedAt);
+    }
+
+    public function test_the_user_is_its_numeric_id_with_its_primary_verified_email_which_vouches_for_nothing(): void
     {
         SsoProviderStub::gitHubAccount(['id' => 42, 'login' => 'octocat'], [['email' => 'user@example.com', 'primary' => true, 'verified' => true]]);
 
         $identity = self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI);
 
-        self::assertSame(['42', 'user@example.com', 'user@example.com', true], [$identity->subject, $identity->email, $identity->verifiedEmail, $identity->isAutoLinkAllowed]);
+        self::assertSame(['42', 'user@example.com', null, false], [$identity->subject, $identity->email, $identity->verifiedEmail, $identity->isAutoLinkAllowed]);
         self::assertSame(['client_id' => 'client', 'client_secret' => 'secret', 'code' => 'code', 'redirect_uri' => self::REDIRECT_URI, 'code_verifier' => 'verifier'], SsoProviderStub::requests()[0]['body']);
         self::assertSame([GitHubProvider::TOKEN_URL, GitHubProvider::USER_URL, GitHubProvider::EMAILS_URL], array_column(SsoProviderStub::requests(), 'url'));
-    }
-
-    public function test_an_email_outside_the_allowed_domains_does_not_link(): void
-    {
-        SsoProviderStub::gitHubAccount(['id' => 42], [['email' => 'user@other.com', 'primary' => true, 'verified' => true]]);
-
-        self::assertFalse(self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI)->isAutoLinkAllowed);
     }
 
     /**
@@ -109,6 +112,6 @@ final class GitHubProviderTest extends TestCase
 
     private static function provider(): GitHubProvider
     {
-        return new GitHubProvider(self::http(), 'client', 'secret', ['example.com']);
+        return new GitHubProvider(self::http(), 'client', 'secret');
     }
 }

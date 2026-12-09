@@ -27,6 +27,7 @@ final readonly class SsoRouteLoader
     public const string START = 'api_components_sso_start';
     public const string CALLBACK = 'api_components_sso_callback';
     public const string LINK = 'api_components_sso_link';
+    public const string REAUTHENTICATE = 'api_components_sso_reauthenticate';
     public const string IDENTITIES = 'api_components_sso_identities';
     public const string UNLINK = 'api_components_sso_unlink';
 
@@ -46,6 +47,7 @@ final readonly class SsoRouteLoader
                 self::START => ['GET', '/sso/{provider}/start', StartAction::class, self::PROVIDER],
                 self::CALLBACK => ['GET', '/sso/{provider}/callback', CallbackAction::class, self::PROVIDER],
                 self::LINK => ['POST', '/sso/{provider}/link', StartAction::class . '::link', self::PROVIDER],
+                self::REAUTHENTICATE => ['POST', '/sso/{provider}/reauthenticate', StartAction::class . '::reauthenticate', self::PROVIDER],
                 self::IDENTITIES => ['GET', '/sso/identities', IdentitiesAction::class . '::list', []],
                 self::UNLINK => ['DELETE', '/sso/identities/{provider}', IdentitiesAction::class . '::unlink', self::PROVIDER],
             ];

@@ -17,9 +17,11 @@ use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
+use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final readonly class IdentitiesAction
@@ -31,6 +33,7 @@ final readonly class IdentitiesAction
         private SsoAccounts $accounts,
         private EntityManagerInterface $entityManager,
         private UserMailer $mailer,
+        private StepUp $stepUp,
         private ?LoggerInterface $logger = null,
     ) {
     }
@@ -51,7 +54,7 @@ final readonly class IdentitiesAction
         ], $this->accounts->identities($user))]));
     }
 
-    public function unlink(string $provider): Response
+    public function unlink(Request $request, string $provider): Response
     {
         $user = $this->requests->signedInUser();
         if (null === $user) {
@@ -61,12 +64,27 @@ final readonly class IdentitiesAction
         if (null === $identity) {
             return TwoFactorResponses::private(new JsonResponse(['title' => 'An error occurred', 'status' => 404, 'detail' => 'Not Found'], 404, ['Content-Type' => 'application/problem+json']));
         }
-        if (!$this->accounts->hasOtherWayToSignIn($user, $provider)) {
-            return TwoFactorResponses::violation('provider', 'This is the only way left to sign in to your account, so it cannot be removed.', self::LAST_WAY_CODE);
+        $body = TwoFactorRequests::json($request);
+        $password = $body['password'] ?? null;
+        if (!$this->requests->isPasswordValid($user, $password)) {
+            return TwoFactorRequests::passwordViolation($user, $password);
+        }
+        $refusal = $this->stepUp->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null);
+        if (null !== $refusal) {
+            return $refusal;
         }
         $email = $identity->emailAddress;
-        $this->accounts->unlink($identity);
-        $this->entityManager->flush();
+        $isUnlinked = $this->entityManager->wrapInTransaction(function () use ($user, $provider, $identity): bool {
+            if (!$this->accounts->lockAndHasOtherWayToSignIn($user, $provider)) {
+                return false;
+            }
+            $this->accounts->unlink($identity);
+
+            return true;
+        });
+        if (!$isUnlinked) {
+            return TwoFactorResponses::violation('provider', 'This is the only way left to sign in to your account, so it cannot be removed.', self::LAST_WAY_CODE);
+        }
         $this->logger?->notice('A {provider} account was unlinked from {username}.', ['provider' => $provider, 'username' => $user->getUsername()]);
         $this->mailer->sendSsoAccountUnlinkedEmail($user, SsoProviders::name($provider), $email);
 

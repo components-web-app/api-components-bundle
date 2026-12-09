@@ -99,6 +99,35 @@ final class GoogleProviderTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    public function test_a_reauthentication_asks_google_for_a_fresh_sign_in(): void
+    {
+        $url = self::provider()->authorizationUrl(self::REDIRECT_URI, 'state', 'challenge', 'nonce', true);
+
+        self::assertSame(['response_type' => 'code', 'client_id' => 'client', 'redirect_uri' => self::REDIRECT_URI, 'scope' => 'openid email', 'state' => 'state', 'code_challenge' => 'challenge', 'code_challenge_method' => 'S256', 'nonce' => 'nonce', 'prompt' => 'login', 'max_age' => '0'], self::query($url));
+        self::assertTrue(self::provider()->reportsAuthenticationTime());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, ?int}>
+     */
+    public static function authenticationTimes(): iterable
+    {
+        yield 'a time' => [['auth_time' => 1765281600], 1765281600];
+        yield 'none' => [[], null];
+        yield 'a string' => [['auth_time' => '1765281600'], null];
+    }
+
+    /**
+     * @param array<string, mixed> $claims
+     */
+    #[DataProvider('authenticationTimes')]
+    public function test_the_time_google_last_authenticated_the_user_is_read_from_auth_time(array $claims, ?int $authenticatedAt): void
+    {
+        SsoProviderStub::willIssue('google', $claims + self::claims());
+
+        self::assertSame($authenticatedAt, self::provider()->identify('code', 'verifier', 'nonce', self::REDIRECT_URI)->authenticatedAt);
+    }
+
     private static function claims(): array
     {
         return self::baseClaims('https://accounts.google.com', 'client');

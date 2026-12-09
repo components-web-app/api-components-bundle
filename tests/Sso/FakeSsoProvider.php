@@ -19,6 +19,8 @@ final class FakeSsoProvider implements SsoProviderInterface
 {
     public ?ProviderIdentity $identity = null;
 
+    public bool $reportsAuthenticationTime = true;
+
     /** @var list<array{string, string, string, string}> */
     public array $identified = [];
 
@@ -31,9 +33,14 @@ final class FakeSsoProvider implements SsoProviderInterface
         return $this->id;
     }
 
-    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce): string
+    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
-        return 'https://provider.example/authorize?' . http_build_query(['redirect_uri' => $redirectUri, 'state' => $state, 'code_challenge' => $codeChallenge, 'nonce' => $nonce]);
+        return 'https://provider.example/authorize?' . http_build_query(['redirect_uri' => $redirectUri, 'state' => $state, 'code_challenge' => $codeChallenge, 'nonce' => $nonce] + ($isReauthentication ? ['reauthenticate' => '1'] : []));
+    }
+
+    public function reportsAuthenticationTime(): bool
+    {
+        return $this->reportsAuthenticationTime;
     }
 
     public function identify(string $code, string $codeVerifier, string $nonce, string $redirectUri): ProviderIdentity

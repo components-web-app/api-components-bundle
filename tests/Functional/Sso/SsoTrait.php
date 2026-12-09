@@ -47,6 +47,18 @@ trait SsoTrait
         return static::locationQuery();
     }
 
+    /**
+     * @param array<string, mixed> $claims
+     */
+    protected static function reauthenticate(Client $client, string $provider, array $claims = [], string $redirect = '/account'): void
+    {
+        $client->request('POST', self::API . '/sso/' . $provider . '/reauthenticate', ['json' => ['redirect' => $redirect]]);
+        self::assertResponseIsSuccessful();
+        parse_str((string) parse_url($client->getResponse()->toArray()['authorizationUrl'], \PHP_URL_QUERY), $authorization);
+        static::provide($provider, array_map(strval(...), $authorization), $claims + ['auth_time' => time()]);
+        static::returnFrom($client, $provider, ['code' => 'provider-code', 'state' => (string) $authorization['state']]);
+    }
+
     protected static function location(): string
     {
         return (string) static::getClient()->getResponse()->headers->get('location');

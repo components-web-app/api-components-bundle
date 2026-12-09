@@ -11,14 +11,32 @@
 
 namespace Silverback\ApiComponentsBundle\Sso\EventListener;
 
+use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final readonly class SsoOnlyListener
 {
-    public function __construct(private RefreshTokenStorageInterface $refreshTokens)
+    public function __construct(
+        private RefreshTokenStorageInterface $refreshTokens,
+        private UserPasswordHasherInterface $passwordHasher,
+    ) {
+    }
+
+    public function onFlush(OnFlushEventArgs $eventArgs): void
     {
+        $manager = $eventArgs->getObjectManager();
+        $unitOfWork = $manager->getUnitOfWork();
+        foreach ($unitOfWork->getScheduledEntityUpdates() as $user) {
+            if (!$user instanceof AbstractUser || !$user->isSsoOnly() || !isset($unitOfWork->getEntityChangeSet($user)['ssoOnly'])) {
+                continue;
+            }
+            $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
+            $user->bumpTwoFactorStamp();
+            $unitOfWork->recomputeSingleEntityChangeSet($manager->getClassMetadata($user::class), $user);
+        }
     }
 
     public function postUpdate(PostUpdateEventArgs $eventArgs): void

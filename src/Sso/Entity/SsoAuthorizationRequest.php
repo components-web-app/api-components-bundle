@@ -23,6 +23,7 @@ class SsoAuthorizationRequest implements SsoEntityInterface
 {
     public const string SIGN_IN = 'sign_in';
     public const string LINK = 'link';
+    public const string REAUTHENTICATE = 'reauthenticate';
 
     public function __construct(
         #[ORM\Id]

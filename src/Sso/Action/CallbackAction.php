@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Sso\Provider\ProviderIdentity;
 use Silverback\ApiComponentsBundle\Sso\Provider\SsoProviderInterface;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
 use Silverback\ApiComponentsBundle\Sso\SsoLandings;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\SsoSessionStarter;
@@ -48,6 +49,7 @@ final readonly class CallbackAction
         private TwoFactorRequests $twoFactorRequests,
         private EntityManagerInterface $entityManager,
         private UserMailer $mailer,
+        private SsoProof $proof,
         private ?LoggerInterface $logger = null,
     ) {
     }
@@ -87,7 +89,11 @@ final readonly class CallbackAction
             return $this->failed($pending, SsoLandings::PROVIDER_ERROR);
         }
 
-        return SsoAuthorizationRequest::LINK === $pending->purpose ? $this->link($pending, $identity) : $this->signIn($request, $pending, $identity);
+        return match ($pending->purpose) {
+            SsoAuthorizationRequest::LINK => $this->link($pending, $identity),
+            SsoAuthorizationRequest::REAUTHENTICATE => $this->reauthenticate($sso, $pending, $identity),
+            default => $this->signIn($request, $pending, $identity),
+        };
     }
 
     private function link(PendingAuthorization $pending, ProviderIdentity $identity): RedirectResponse
@@ -109,10 +115,38 @@ final readonly class CallbackAction
         return SsoLandings::redirect($this->urls->land($pending->redirectPath, [SsoLandings::LINKED => $pending->provider]));
     }
 
+    private function reauthenticate(SsoProviderInterface $sso, PendingAuthorization $pending, ProviderIdentity $identity): RedirectResponse
+    {
+        $user = null === $pending->userId ? null : $this->twoFactorRequests->find($pending->userId);
+        if (null === $user) {
+            return $this->failed($pending, SsoLandings::INVALID_STATE);
+        }
+        $link = $this->accounts->identity($user, $pending->provider);
+        if (null === $link || $link->subject !== $identity->subject) {
+            return $this->failed($pending, SsoLandings::WRONG_ACCOUNT);
+        }
+        if ($link->autoLinked && $this->accounts->isAdmin($user)) {
+            return $this->failed($pending, SsoLandings::LINK_REQUIRED);
+        }
+        if ($sso->reportsAuthenticationTime() && !$this->proof->isRecent($identity->authenticatedAt)) {
+            return $this->failed($pending, SsoLandings::REAUTHENTICATION_REQUIRED);
+        }
+        $this->accounts->linkFor($pending->provider, $identity);
+        $this->entityManager->flush();
+        $response = SsoLandings::redirect($this->urls->land($pending->redirectPath, [SsoLandings::REAUTHENTICATED => $pending->provider]));
+        $response->headers->setCookie($this->proof->issue($user, $pending->provider));
+
+        return $response;
+    }
+
     private function signIn(Request $request, PendingAuthorization $pending, ProviderIdentity $identity): RedirectResponse
     {
-        $user = $this->accounts->userFor($pending->provider, $identity);
+        $link = $this->accounts->linkFor($pending->provider, $identity);
+        $user = $link?->user;
         $isAutoLinked = false;
+        if (null !== $link && $link->autoLinked && $this->accounts->isAdmin($link->user)) {
+            return $this->failed($pending, SsoLandings::LINK_REQUIRED);
+        }
         if (null === $user) {
             $user = $this->accounts->autoLinkCandidate($identity);
             if (null === $user) {
@@ -124,7 +158,7 @@ final readonly class CallbackAction
             if (!$user->isEnabled()) {
                 return $this->failed($pending, SsoLandings::ACCOUNT_DISABLED);
             }
-            if (SsoAccounts::LINKED !== $this->accounts->link($user, $pending->provider, $identity)) {
+            if (SsoAccounts::LINKED !== $this->accounts->link($user, $pending->provider, $identity, true)) {
                 return $this->failed($pending, SsoLandings::UNKNOWN_ACCOUNT);
             }
             $isAutoLinked = true;
@@ -158,7 +192,7 @@ final readonly class CallbackAction
 
     private function failed(PendingAuthorization $pending, string $error): RedirectResponse
     {
-        return SsoLandings::redirect(SsoAuthorizationRequest::LINK === $pending->purpose
+        return SsoLandings::redirect(SsoAuthorizationRequest::SIGN_IN !== $pending->purpose
             ? $this->urls->land($pending->redirectPath, [SsoLandings::ERROR => $error])
             : $this->urls->login([SsoLandings::ERROR => $error]));
     }

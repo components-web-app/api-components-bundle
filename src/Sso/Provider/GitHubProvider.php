@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Sso\Provider;
 
-use Silverback\ApiComponentsBundle\Sso\EmailDomain;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 
 final readonly class GitHubProvider implements SsoProviderInterface
@@ -22,15 +21,11 @@ final readonly class GitHubProvider implements SsoProviderInterface
     public const string EMAILS_URL = 'https://api.github.com/user/emails';
     public const array API_HEADERS = ['X-GitHub-Api-Version' => '2022-11-28', 'User-Agent' => 'CWA-API-Components'];
 
-    /**
-     * @param list<string> $allowedDomains
-     */
     public function __construct(
         private OAuthHttp $http,
         private string $clientId,
         #[\SensitiveParameter]
         private string $clientSecret,
-        private array $allowedDomains,
     ) {
     }
 
@@ -39,7 +34,7 @@ final readonly class GitHubProvider implements SsoProviderInterface
         return SsoProviders::GITHUB;
     }
 
-    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce): string
+    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
         return self::AUTHORIZE_URL . '?' . http_build_query([
             'client_id' => $this->clientId,
@@ -49,7 +44,12 @@ final readonly class GitHubProvider implements SsoProviderInterface
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',
             'allow_signup' => 'false',
-        ], '', '&', \PHP_QUERY_RFC3986);
+        ] + ($isReauthentication ? ['prompt' => 'select_account'] : []), '', '&', \PHP_QUERY_RFC3986);
+    }
+
+    public function reportsAuthenticationTime(): bool
+    {
+        return false;
     }
 
     public function identify(string $code, #[\SensitiveParameter] string $codeVerifier, string $nonce, string $redirectUri): ProviderIdentity
@@ -71,7 +71,7 @@ final readonly class GitHubProvider implements SsoProviderInterface
         }
         $email = self::primaryVerifiedEmail($this->http->get(self::EMAILS_URL, $accessToken, self::API_HEADERS));
 
-        return new ProviderIdentity((string) $user['id'], $email, $email, EmailDomain::isIn($email, $this->allowedDomains));
+        return new ProviderIdentity((string) $user['id'], $email, null, false);
     }
 
     /**

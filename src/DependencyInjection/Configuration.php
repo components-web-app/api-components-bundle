@@ -571,6 +571,10 @@ class Configuration implements ConfigurationInterface
                     ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                     ->then(self::refuseEnvironmentVariable(\sprintf('sso.%s.enabled', $preset)))
                 ->end()
+                ->beforeNormalization()
+                    ->ifTrue(static fn (mixed $value): bool => SsoProviders::GITHUB === $preset && \is_array($value) && \array_key_exists('allowed_domains', $value))
+                    ->then(static fn (): never => throw new InvalidConfigurationException('sso.github.allowed_domains is not supported: GitHub can still call an email address verified after its owner has lost it, so a GitHub account is only ever linked by its user while signed in.'))
+                ->end()
                 ->validate()
                     ->ifTrue(static fn (array $config): bool => $config['enabled'] && (null === $config['client_id'] || null === $config['client_secret']))
                     ->thenInvalid(\sprintf('sso.%s needs client_id and client_secret.', $preset))
@@ -578,7 +582,11 @@ class Configuration implements ConfigurationInterface
             $children = $provider->children();
             $children
                 ->scalarNode('client_id')->defaultNull()->end()
-                ->scalarNode('client_secret')->defaultNull()->end()
+                ->scalarNode('client_secret')->defaultNull()->end();
+            if (SsoProviders::GITHUB === $preset) {
+                continue;
+            }
+            $children
                 ->arrayNode('allowed_domains')
                     ->info('Email domains whose users may link this provider on their first sign-in with it, when the provider vouches for the address and it is the verified email address of a user who reaches no admin role. Empty links nobody automatically.')
                     ->performNoDeepMerging()
@@ -588,7 +596,7 @@ class Configuration implements ConfigurationInterface
             if (SsoProviders::MICROSOFT === $preset) {
                 $children
                     ->scalarNode('tenant')
-                        ->info('The Microsoft identity platform tenant: `organizations` (any work or school account), `common`, `consumers`, or one tenant id.')
+                        ->info('The Microsoft identity platform tenant: `organizations` (any work or school account), `common`, `consumers`, or one tenant id. Add the `auth_time` optional claim to the app registration: reauthenticating an SSO-only user needs it.')
                         ->defaultValue('organizations')
                         ->validate()
                             ->ifTrue(static fn (mixed $tenant): bool => !EnvPlaceholder::isIn($tenant) && !MicrosoftProvider::isTenant($tenant))
@@ -596,7 +604,7 @@ class Configuration implements ConfigurationInterface
                         ->end()
                     ->end()
                     ->arrayNode('allowed_tenants')
-                        ->info('Tenant ids whose accounts may sign in. Empty allows every tenant `tenant` allows. Only accounts of a listed tenant can be linked automatically through `allowed_domains`.')
+                        ->info('Tenant ids whose accounts may sign in. Empty allows every tenant `tenant` allows. Listing a tenant trusts its administrators, who control the email addresses of its accounts: only an account of a listed tenant whose ID token carries `xms_edov: true` has its `email` treated as verified, so add the `xms_edov` optional claim to the app registration.')
                         ->performNoDeepMerging()
                         ->scalarPrototype()->end()
                         ->defaultValue([])

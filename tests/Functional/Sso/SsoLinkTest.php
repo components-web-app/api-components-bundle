@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 use ApiPlatform\Test\Client;
 use Silverback\ApiComponentsBundle\Sso\Action\IdentitiesAction;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
@@ -125,12 +126,16 @@ final class SsoLinkTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function test_an_sso_only_user_links_without_a_password(): void
+    public function test_an_sso_only_user_links_after_a_fresh_sign_in_at_a_provider_they_have_linked(): void
     {
         [$client, $user] = self::signedInClient();
         self::linkIdentity($user, 'google', 'google-subject');
         self::updateUser($user, ['ssoOnly' => true]);
 
+        self::postJson($client, '/sso/github/link', ['password' => 'password']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(SsoProof::REQUIRED_CODE, $client->getResponse()->toArray(false)['violations'][0]['code']);
+        self::reauthenticate($client, 'google');
         self::postJson($client, '/sso/github/link', []);
 
         self::assertResponseIsSuccessful();
@@ -212,7 +217,7 @@ final class SsoLinkTest extends FunctionalTestCase
         [$client, $user] = self::signedInClient();
         self::linkIdentity($user, 'google', 'google-subject', 'user@gmail.com');
 
-        $client->request('DELETE', self::API . '/sso/identities/google');
+        $client->request('DELETE', self::API . '/sso/identities/google', ['json' => ['password' => 'password']]);
 
         self::assertResponseStatusCodeSame(204);
         self::assertSame([], self::identities($user));
@@ -226,8 +231,9 @@ final class SsoLinkTest extends FunctionalTestCase
         [$client, $user] = self::signedInClient();
         self::linkIdentity($user, 'google', 'google-subject');
         self::updateUser($user, ['ssoOnly' => true]);
+        self::reauthenticate($client, 'google');
 
-        $client->request('DELETE', self::API . '/sso/identities/google');
+        $client->request('DELETE', self::API . '/sso/identities/google', ['json' => []]);
 
         self::assertResponseStatusCodeSame(422);
         $violation = $client->getResponse()->toArray(false)['violations'][0];
@@ -243,8 +249,9 @@ final class SsoLinkTest extends FunctionalTestCase
         self::linkIdentity($user, 'google', 'google-subject');
         self::linkIdentity($user, 'github', '583231');
         self::updateUser($user, ['ssoOnly' => true]);
+        self::reauthenticate($client, 'google');
 
-        $client->request('DELETE', self::API . '/sso/identities/google');
+        $client->request('DELETE', self::API . '/sso/identities/google', ['json' => []]);
 
         self::assertResponseStatusCodeSame(204);
         self::assertSame(['github'], array_map(static fn ($identity): string => $identity->provider, self::identities($user)));
@@ -254,7 +261,7 @@ final class SsoLinkTest extends FunctionalTestCase
     {
         [$client] = self::signedInClient();
 
-        $client->request('DELETE', self::API . '/sso/identities/google');
+        $client->request('DELETE', self::API . '/sso/identities/google', ['json' => ['password' => 'password']]);
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -269,7 +276,7 @@ final class SsoLinkTest extends FunctionalTestCase
         self::returnFrom($client, 'google', ['code' => 'provider-code', 'state' => $query['state']]);
         self::assertSame(self::FRONT_END . '/?sso_linked=google', self::location());
         self::assertNoEmailSent();
-        $client->request('DELETE', self::API . '/sso/identities/google');
+        $client->request('DELETE', self::API . '/sso/identities/google', ['json' => ['password' => 'password']]);
         self::assertResponseStatusCodeSame(204);
         self::assertNoEmailSent();
     }

@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Sso\Action\ProvidersAction;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\Pkce;
+use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
@@ -103,6 +104,51 @@ final class SsoAccountFlowTest extends TestCase
         self::assertSame(['github', SsoAuthorizationRequest::LINK, '/account', (string) $user->getId()], [$stored->provider, $stored->purpose, $stored->redirectPath, $stored->userId]);
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>, int, ?string}>
+     */
+    public static function linkRequests(): iterable
+    {
+        yield 'a cross-site request' => [['HTTP_SEC_FETCH_SITE' => 'cross-site'], 403, 'cross_site'];
+        yield 'a cross-site request in capitals' => [['HTTP_SEC_FETCH_SITE' => 'Cross-Site'], 403, 'cross_site'];
+        yield 'no content type' => [['CONTENT_TYPE' => ''], 415, null];
+        yield 'a form' => [['CONTENT_TYPE' => 'application/x-www-form-urlencoded'], 415, null];
+        yield 'plain text' => [['CONTENT_TYPE' => 'text/plain'], 415, null];
+        yield 'a same-site request' => [['HTTP_SEC_FETCH_SITE' => 'same-site'], 200, null];
+        yield 'a same-origin request' => [['HTTP_SEC_FETCH_SITE' => 'same-origin'], 200, null];
+        yield 'JSON with a charset' => [['CONTENT_TYPE' => 'application/json; charset=utf-8'], 200, null];
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('linkRequests')]
+    public function test_a_link_must_be_a_json_request_from_the_site_itself(array $server, int $status, ?string $reason): void
+    {
+        $this->signInWithSession($this->persistUser());
+        $request = self::jsonRequest(['password' => 'password']);
+        $request->headers->add(array_combine(array_map(static fn (string $key): string => str_replace('_', '-', substr($key, str_starts_with($key, 'HTTP_') ? 5 : 0)), array_keys($server)), $server));
+
+        $response = $this->startAction()->link($request, 'google');
+
+        self::assertSame($status, $response->getStatusCode());
+        if (200 !== $status) {
+            self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
+            self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
+            self::assertSame($reason, self::body($response)['reason'] ?? null);
+            self::assertSame(0, $this->entityManager->getRepository(SsoAuthorizationRequest::class)->count([]));
+        }
+    }
+
+    public function test_a_link_with_no_body_still_needs_the_json_content_type(): void
+    {
+        $this->signInWithSession($this->persistUser());
+        $request = self::jsonRequest();
+        $request->headers->remove('Content-Type');
+
+        self::assertSame(415, $this->startAction()->link($request, 'google')->getStatusCode());
+    }
+
     public function test_a_link_for_an_unknown_provider_is_not_found(): void
     {
         $response = $this->startAction()->link(self::jsonRequest([]), 'okta');
@@ -159,12 +205,82 @@ final class SsoAccountFlowTest extends TestCase
         self::assertSame(0, $this->entityManager->getRepository(SsoAuthorizationRequest::class)->count([]));
     }
 
-    public function test_an_sso_only_user_links_without_a_password(): void
+    public function test_an_sso_only_user_links_with_a_recent_sign_in_at_their_provider_instead_of_a_password(): void
     {
         $user = $this->persistUser()->setSsoOnly(true);
+        $this->entityManager->flush();
         $this->signInWithSession($user);
 
-        self::assertSame(200, $this->startAction()->link(self::jsonRequest([]), 'google')->getStatusCode());
+        $refused = $this->startAction()->link(self::jsonRequest(['password' => 'password']), 'github');
+        $this->proveWithProvider($user);
+        $accepted = $this->startAction()->link(self::jsonRequest([]), 'github');
+
+        self::assertSame(422, $refused->getStatusCode());
+        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($refused)['violations'][0]);
+        self::assertSame(200, $accepted->getStatusCode());
+    }
+
+    public function test_a_signed_in_user_starts_a_reauthentication_with_a_provider_they_have_linked(): void
+    {
+        $user = $this->persistUser()->setSsoOnly(true);
+        $this->link($user);
+        $this->signInWithSession($user);
+
+        $response = $this->startAction()->reauthenticate(self::jsonRequest(['redirect' => '/account']), 'google');
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
+        $query = self::queryOf(self::body($response)['authorizationUrl']);
+        self::assertSame('1', $query['reauthenticate']);
+        self::assertSame($query['state'], self::cookie($response, StateCookie::NAME)?->getValue());
+        $stored = $this->entityManager->getRepository(SsoAuthorizationRequest::class)->findAll();
+        self::assertSame([[SsoAuthorizationRequest::REAUTHENTICATE, '/account', (string) $user->getId()]], array_map(static fn (SsoAuthorizationRequest $request): array => [$request->purpose, $request->redirectPath, $request->userId], $stored));
+    }
+
+    public function test_a_reauthentication_needs_a_signed_in_user_and_a_linked_provider(): void
+    {
+        $user = $this->persistUser();
+        $this->link($user, 'github');
+
+        $anonymous = $this->startAction()->reauthenticate(self::jsonRequest([]), 'google');
+        $this->signInWithSession($user);
+        $unlinked = $this->startAction()->reauthenticate(self::jsonRequest([]), 'google');
+        $unknown = $this->startAction()->reauthenticate(self::jsonRequest([]), 'unknown');
+
+        self::assertSame(401, $anonymous->getStatusCode());
+        self::assertSame(422, $unlinked->getStatusCode());
+        self::assertSame(['provider', 'No Google account is linked.'], [self::body($unlinked)['violations'][0]['propertyPath'], self::body($unlinked)['violations'][0]['message']]);
+        self::assertSame(404, $unknown->getStatusCode());
+        self::assertSame(0, $this->entityManager->getRepository(SsoAuthorizationRequest::class)->count([]));
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('linkRequests')]
+    public function test_a_reauthentication_must_be_a_json_request_from_the_site_itself(array $server, int $status, ?string $reason): void
+    {
+        $user = $this->persistUser();
+        $this->link($user);
+        $this->signInWithSession($user);
+        $request = self::jsonRequest();
+        $request->headers->add(array_combine(array_map(static fn (string $key): string => str_replace('_', '-', substr($key, str_starts_with($key, 'HTTP_') ? 5 : 0)), array_keys($server)), $server));
+
+        $response = $this->startAction()->reauthenticate($request, 'google');
+
+        self::assertSame($status, $response->getStatusCode());
+        self::assertSame($reason, self::body($response)['reason'] ?? null);
+    }
+
+    public function test_reauthentications_are_limited_per_network(): void
+    {
+        $user = $this->persistUser();
+        $this->link($user);
+        $this->signInWithSession($user);
+        $this->exhaustLimit();
+
+        $this->expectException(AttemptLimitException::class);
+        $this->startAction()->reauthenticate(self::jsonRequest([]), 'google');
     }
 
     public function test_a_link_needs_a_second_factor_when_the_user_has_one(): void
@@ -178,6 +294,19 @@ final class SsoAccountFlowTest extends TestCase
 
         $response = $this->startAction()->link(self::jsonRequest(['password' => 'password', TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]), 'google');
         self::assertSame(200, $response->getStatusCode());
+    }
+
+    public function test_an_auto_linked_account_of_the_provider_can_be_linked_again_while_signed_in(): void
+    {
+        $user = $this->persistUser();
+        $this->link($user)->autoLinked = true;
+        $this->entityManager->flush();
+        $this->signInWithSession($user);
+
+        $response = $this->startAction()->link(self::jsonRequest(['password' => 'password']), 'google');
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertArrayHasKey('authorizationUrl', self::body($response));
     }
 
     public function test_a_second_account_of_one_provider_is_refused(): void
@@ -229,7 +358,7 @@ final class SsoAccountFlowTest extends TestCase
         $this->signInWithSession($user);
         $this->expectMailer()->expects(self::once())->method('sendSsoAccountUnlinkedEmail')->with($user, 'Google', 'me@gmail.com');
 
-        $response = $this->identitiesAction()->unlink('google');
+        $response = $this->identitiesAction()->unlink(self::jsonRequest(['password' => 'password']), 'google');
 
         self::assertSame(204, $response->getStatusCode());
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
@@ -238,9 +367,56 @@ final class SsoAccountFlowTest extends TestCase
         self::assertSame([['notice', 'A google account was unlinked from user.']], $this->logs);
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function unlinkStepUps(): iterable
+    {
+        yield 'no password' => [[], 'password'];
+        yield 'a wrong password' => [['password' => 'wrong'], 'password'];
+        yield 'no second factor' => [['password' => 'password'], TwoFactorResponses::CODE_PROPERTY];
+        yield 'a wrong second factor' => [['password' => 'password', TwoFactorResponses::CODE_PROPERTY => '000000'], TwoFactorResponses::CODE_PROPERTY];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('unlinkStepUps')]
+    public function test_unlinking_needs_the_current_password_and_the_second_factor_as_linking_does(array $body, string $propertyPath): void
+    {
+        [$user] = $this->enrolledUser();
+        $this->link($user);
+        $this->signInWithSession($user);
+        $this->expectMailer()->expects(self::never())->method('sendSsoAccountUnlinkedEmail');
+
+        $response = $this->identitiesAction()->unlink(self::jsonRequest($body), 'google');
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame($propertyPath, self::body($response)['violations'][0]['propertyPath']);
+        self::assertSame(1, $this->entityManager->getRepository(SsoIdentity::class)->count([]));
+    }
+
+    public function test_an_sso_only_user_unlinks_with_a_recent_sign_in_at_their_provider_and_their_second_factor(): void
+    {
+        [$user, $secret] = $this->enrolledUser();
+        $user->setSsoOnly(true);
+        $this->link($user);
+        $this->link($user, 'github', 'other');
+        $this->signInWithSession($user);
+
+        $withPassword = $this->identitiesAction()->unlink(self::jsonRequest(['password' => 'password', TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]), 'google');
+        $this->proveWithProvider($user);
+        $noCode = $this->identitiesAction()->unlink(self::jsonRequest([]), 'google');
+        $unlinked = $this->identitiesAction()->unlink(self::jsonRequest([TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]), 'google');
+
+        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($withPassword)['violations'][0]);
+        self::assertSame(TwoFactorResponses::CODE_PROPERTY, self::body($noCode)['violations'][0]['propertyPath']);
+        self::assertSame(204, $unlinked->getStatusCode());
+    }
+
     public function test_unlinking_needs_a_signed_in_user(): void
     {
-        $response = $this->identitiesAction()->unlink('google');
+        $response = $this->identitiesAction()->unlink(self::jsonRequest(['password' => 'password']), 'google');
 
         self::assertSame(401, $response->getStatusCode());
         self::assertSame('Sign in to remove a linked account.', self::body($response)['detail']);
@@ -252,7 +428,7 @@ final class SsoAccountFlowTest extends TestCase
         $this->link($this->persistUser('other'));
         $this->signInWithSession($user);
 
-        $response = $this->identitiesAction()->unlink('google');
+        $response = $this->identitiesAction()->unlink(self::jsonRequest(['password' => 'password']), 'google');
 
         self::assertSame(404, $response->getStatusCode());
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
@@ -282,8 +458,11 @@ final class SsoAccountFlowTest extends TestCase
             $this->link($user, $provider, 'other');
         }
         $this->signInWithSession($user);
+        if ($isSsoOnly) {
+            $this->proveWithProvider($user);
+        }
 
-        $response = $this->identitiesAction()->unlink('google');
+        $response = $this->identitiesAction()->unlink(self::jsonRequest(['password' => 'password']), 'google');
 
         if ($isUnlinked) {
             self::assertSame(204, $response->getStatusCode());

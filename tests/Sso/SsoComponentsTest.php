@@ -43,6 +43,7 @@ final class SsoComponentsTest extends TestCase
             SsoRouteLoader::START => [['GET'], '/sso/{provider}/start', StartAction::class, '[a-z]+', 'json'],
             SsoRouteLoader::CALLBACK => [['GET'], '/sso/{provider}/callback', CallbackAction::class, '[a-z]+', 'json'],
             SsoRouteLoader::LINK => [['POST'], '/sso/{provider}/link', StartAction::class . '::link', '[a-z]+', 'json'],
+            SsoRouteLoader::REAUTHENTICATE => [['POST'], '/sso/{provider}/reauthenticate', StartAction::class . '::reauthenticate', '[a-z]+', 'json'],
             SsoRouteLoader::IDENTITIES => [['GET'], '/sso/identities', IdentitiesAction::class . '::list', null, 'json'],
             SsoRouteLoader::UNLINK => [['DELETE'], '/sso/identities/{provider}', IdentitiesAction::class . '::unlink', '[a-z]+', 'json'],
         ], $summary);

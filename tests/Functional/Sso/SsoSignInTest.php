@@ -141,34 +141,11 @@ final class SsoSignInTest extends FunctionalTestCase
         self::assertNoEmailSent();
     }
 
-    public function test_microsoft_links_a_listed_tenant_by_its_email_domain(): void
-    {
-        $client = self::ssoClient();
-        $user = self::createUser(['ROLE_USER']);
-
-        self::signInWith($client, 'microsoft');
-
-        self::assertSame(self::FRONT_END . '/', self::location());
-        self::assertSame(self::TENANT . ':' . self::OBJECT_ID, self::identities($user)[0]->subject);
-    }
-
-    public function test_github_links_by_its_primary_verified_email(): void
+    public function test_github_never_links_a_first_sign_in_because_its_verified_email_can_be_stale(): void
     {
         $client = self::ssoClient();
         $user = self::createUser(['ROLE_USER']);
         self::gitHubAccount(583231, 'user@example.com');
-
-        self::signInWith($client, 'github');
-
-        self::assertSame(self::FRONT_END . '/', self::location());
-        self::assertSame('583231', self::identities($user)[0]->subject);
-    }
-
-    public function test_github_never_links_an_unverified_primary_email(): void
-    {
-        $client = self::ssoClient();
-        $user = self::createUser(['ROLE_USER']);
-        self::gitHubAccount(583231, 'user@example.com', false);
 
         self::signInWith($client, 'github');
 
@@ -304,9 +281,9 @@ final class SsoSignInTest extends FunctionalTestCase
         self::postJson($client, '/2fa/verify', ['code' => self::totpCode($totp['secret']), 'trustDevice' => true]);
         self::assertResponseStatusCodeSame(204);
         $trusted = self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE);
-        self::assertSame('/', $trusted->getPath());
+        self::assertSame('/login', $trusted->getPath());
         $client->getKernelBrowser()->getCookieJar()->clear();
-        $client->getKernelBrowser()->getCookieJar()->set(new Cookie(TwoFactorCookies::TRUSTED_DEVICE, $trusted->getValue(), null, $trusted->getPath(), 'example.com', true));
+        $client->getKernelBrowser()->getCookieJar()->set(new Cookie(TwoFactorCookies::TRUSTED_DEVICE, $trusted->getValue(), null, '/sso/', 'example.com', true));
 
         self::signInWith($client, 'google');
 
