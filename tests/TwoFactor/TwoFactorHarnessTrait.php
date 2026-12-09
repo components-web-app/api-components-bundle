@@ -19,11 +19,13 @@ use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
@@ -44,8 +46,6 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -64,6 +64,8 @@ trait TwoFactorHarnessTrait
 
     private EntityManager $entityManager;
     private MockClock $clock;
+    private AttemptCounter $attempts;
+    private FailedCodeLimiter $codeLimiter;
     private TokenStorage $tokenStorage;
     private TwoFactorStore $store;
     private TwoFactorProof $proof;
@@ -85,8 +87,10 @@ trait TwoFactorHarnessTrait
     private function setUpTwoFactor(array $requiredRoles = [], bool $trustedDevices = true, bool $trustedDevicesForRequiredRoles = false, ?string $rpId = self::RP_ID): void
     {
         $this->entityManager = self::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
-        (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [User::class, TwoFactorRecoveryCode::class, TwoFactorPasskey::class]));
+        (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [User::class, TwoFactorRecoveryCode::class, TwoFactorPasskey::class, AttemptCount::class]));
         $this->clock = new MockClock();
+        $this->attempts = new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock);
+        $this->codeLimiter = new FailedCodeLimiter($this->attempts, new ClientIpAddressResolver(), $this->clock, AttemptCounterDatabase::registry($this->entityManager));
         $this->tokenStorage = new TokenStorage();
         $this->store = new TwoFactorStore($this->entityManager, new SecretBox(self::KERNEL_SECRET), $this->clock, self::KERNEL_SECRET);
         $this->proof = new TwoFactorProof();
@@ -100,12 +104,11 @@ trait TwoFactorHarnessTrait
             $this->store,
             new TotpAuthenticator($this->clock),
             $this->passkeys,
-            new RequestLimiter(new RateLimiterFactory(FailedCodeLimiter::NETWORK, new InMemoryStorage()), new ClientIpAddressResolver()),
-            new FailedCodeLimiter(new RateLimiterFactory(FailedCodeLimiter::CONFIG, new InMemoryStorage())),
+            $this->codeLimiter,
         );
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (mixed $user, string $password): bool => 'password' === $password);
-        $this->requests = new TwoFactorRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter(new RateLimiterFactory(TwoFactorRequests::PASSWORD_LIMIT, new InMemoryStorage())), User::class);
+        $this->requests = new TwoFactorRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter($this->attempts, TwoFactorRequests::PASSWORD_KEY_PREFIX), User::class);
         $jwt = $this->createStub(JWTTokenManagerInterface::class);
         $jwt->method('create')->willReturnCallback(function (AbstractUser $user): string {
             $this->issuedTokens[] = $user->getUsername() . ($this->proof->isProven($user) ? '+tfa' : '');

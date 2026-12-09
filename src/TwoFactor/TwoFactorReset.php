@@ -21,6 +21,7 @@ final readonly class TwoFactorReset
         private TwoFactorStore $store,
         private SessionIssuer $sessions,
         private UserMailer $mailer,
+        private FailedCodeLimiter $limiter,
         private ?LoggerInterface $logger = null,
     ) {
     }
@@ -29,6 +30,7 @@ final readonly class TwoFactorReset
     {
         $this->store->disable($user);
         $this->sessions->expireAll($user);
+        $this->limiter->clear($user);
         $this->logger?->notice('Two-factor sign-in was reset for {username} by {by}.', ['username' => $user->getUsername(), 'by' => $by]);
         $this->mailer->sendTwoFactorResetEmail($user);
     }

@@ -45,6 +45,7 @@ trait TwoFactorDatabaseTrait
         $configuration = ORMSetup::createAttributeMetadataConfig([
             __DIR__ . '/../../src/Entity',
             __DIR__ . '/../../src/TwoFactor/Entity',
+            __DIR__ . '/../../src/Security/Entity',
             __DIR__ . '/../Functional/TestBundle/Entity',
         ], true);
         $configuration->enableNativeLazyObjects(true);

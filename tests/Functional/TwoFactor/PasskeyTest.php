@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Silverback\ApiComponentsBundle\Tests\TwoFactor\SoftwareAuthenticator;
+use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 
 final class PasskeyTest extends FunctionalTestCase
@@ -105,6 +106,29 @@ final class PasskeyTest extends FunctionalTestCase
         self::requestJsonLd($client, 'PATCH', self::BASE . self::iriOf(self::reloadUser($user)), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => $assertion]);
 
         self::assertResponseIsSuccessful();
+    }
+
+    public function test_a_passkey_is_refused_at_sign_in_and_as_a_step_up_once_codes_are_blocked_for_the_day(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        $secret = self::enableTotp($user)['secret'];
+        self::signInWithCode($client, $secret);
+        $authenticator = new SoftwareAuthenticator();
+        self::addPasskey($client, $authenticator, $secret);
+        self::spendAttempts(FailedCodeLimiter::DAY_KEY_PREFIX . $user->getId(), 20, FailedCodeLimiter::DAY_WINDOW_SECONDS);
+
+        self::postJson($client, '/2fa/passkey_options');
+        $assertion = $authenticator->assert($client->getResponse()->toArray(), self::FRONT_END, (string) $user->getId());
+        self::requestJsonLd($client, 'PATCH', self::BASE . self::iriOf(self::reloadUser($user)), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => $assertion]);
+        self::assertTwoFactorLimit($client, 'two_factor_locked', 86400);
+        self::assertNull(self::reloadUser($user)->getNewEmailAddress());
+
+        $client->getKernelBrowser()->getCookieJar()->clear();
+        self::signIn($client);
+        self::postJson($client, '/2fa/passkey_options');
+        self::postJson($client, '/2fa/verify', ['code' => $authenticator->assert($client->getResponse()->toArray(), self::FRONT_END, (string) $user->getId())]);
+        self::assertTwoFactorLimit($client, 'two_factor_locked', 86400);
     }
 
     public function test_sign_in_options_are_refused_without_a_challenge_or_a_session(): void

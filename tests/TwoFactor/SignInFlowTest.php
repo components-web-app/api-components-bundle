@@ -30,8 +30,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerInterface;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
@@ -216,7 +214,7 @@ final class SignInFlowTest extends TestCase
             }
         };
         [$user, , $codes] = $this->enrolledUser();
-        $secondFactor = new SecondFactor($this->store, new TotpAuthenticator($this->clock), $this->passkeys, new \Silverback\ApiComponentsBundle\Security\RequestLimiter(new RateLimiterFactory(['id' => 'n', 'policy' => 'no_limit'], new InMemoryStorage()), new \Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver()), new \Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter(new RateLimiterFactory(['id' => 'u', 'policy' => 'no_limit'], new InMemoryStorage())), $logger);
+        $secondFactor = new SecondFactor($this->store, new TotpAuthenticator($this->clock), $this->passkeys, $this->codeLimiter, $logger);
 
         self::assertSame(TwoFactorStore::RECOVERY, $secondFactor->verify($user, strtolower(substr($codes[0], 0, 5) . '-' . substr($codes[0], 5)), 'b', new Request()));
         self::assertNull($secondFactor->verify($user, $codes[0], 'b', new Request()));

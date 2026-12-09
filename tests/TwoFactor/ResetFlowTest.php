@@ -166,6 +166,6 @@ final class ResetFlowTest extends TestCase
             }
         };
 
-        return new TwoFactorReset($this->store, $this->sessions, $mailer, $logger);
+        return new TwoFactorReset($this->store, $this->sessions, $mailer, $this->codeLimiter, $logger);
     }
 }

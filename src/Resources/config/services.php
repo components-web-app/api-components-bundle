@@ -142,6 +142,7 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
@@ -372,6 +373,13 @@ return static function (ContainerConfigurator $configurator) {
         ->parent(AbstractUserEmailFactory::class)
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(TwoFactorResetEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_reset_email');
+
+    $services
+        ->set('silverback.api_components.factory.user.mailer.two_factor_blocked_email')
+        ->class(TwoFactorBlockedEmailFactory::class)
+        ->parent(AbstractUserEmailFactory::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(TwoFactorBlockedEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_blocked_email');
 
     $services
         ->set('silverback.api_components.form.change_password_type')
@@ -2233,6 +2241,7 @@ return static function (ContainerConfigurator $configurator) {
                     ChangeEmailConfirmationEmailFactory::class => new Reference(ChangeEmailConfirmationEmailFactory::class),
                     ChangeEmailNoticeEmailFactory::class => new Reference(ChangeEmailNoticeEmailFactory::class),
                     TwoFactorResetEmailFactory::class => new Reference(TwoFactorResetEmailFactory::class),
+                    TwoFactorBlockedEmailFactory::class => new Reference(TwoFactorBlockedEmailFactory::class),
                     WelcomeEmailFactory::class => new Reference(WelcomeEmailFactory::class),
                     UserEnabledEmailFactory::class => new Reference(UserEnabledEmailFactory::class),
                     UsernameChangedEmailFactory::class => new Reference(UsernameChangedEmailFactory::class),

@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\TwoFactor;
 
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class SecondFactor
@@ -22,9 +22,9 @@ final readonly class SecondFactor
         private TwoFactorStore $store,
         private TotpAuthenticator $totp,
         private Passkeys $passkeys,
-        private RequestLimiter $networkLimiter,
-        private FailedCodeLimiter $userLimiter,
+        private FailedCodeLimiter $limiter,
         private ?LoggerInterface $logger = null,
+        private ?UserMailer $mailer = null,
     ) {
     }
 
@@ -38,13 +38,12 @@ final readonly class SecondFactor
 
     public function verify(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding, Request $request): ?string
     {
-        $this->networkLimiter->consume($request);
         $method = null;
-        $this->userLimiter->verify($user, function () use ($user, $factor, $binding, &$method): bool {
+        $this->limiter->verify($user, $request, function () use ($user, $factor, $binding, &$method): bool {
             $method = $this->check($user, $factor, $binding);
 
             return null !== $method;
-        });
+        }, $this->onBlocked($user));
         if (TwoFactorStore::RECOVERY === $method) {
             $this->logger?->notice('A two-factor recovery code was used by {username}.', ['username' => $user->getUsername(), 'remaining' => $this->store->recoveryCodeCount($user)]);
         }
@@ -54,9 +53,18 @@ final readonly class SecondFactor
 
     public function verifyTotpSecret(AbstractUser $user, #[\SensitiveParameter] string $secret, #[\SensitiveParameter] mixed $code, Request $request): bool
     {
-        $this->networkLimiter->consume($request);
+        return $this->limiter->verify($user, $request, fn (): bool => \is_string($code) && $this->claimTotp($user, $secret, $code), $this->onBlocked($user));
+    }
 
-        return $this->userLimiter->verify($user, fn (): bool => \is_string($code) && $this->claimTotp($user, $secret, $code));
+    /**
+     * @return \Closure(\DateTimeImmutable): void
+     */
+    private function onBlocked(AbstractUser $user): \Closure
+    {
+        return function (\DateTimeImmutable $until) use ($user): void {
+            $this->logger?->warning('Two-factor sign-in was blocked for {username} after too many wrong codes.', ['username' => $user->getUsername(), 'until' => $until->format(\DATE_ATOM)]);
+            $this->mailer?->sendTwoFactorBlockedEmail($user, $until);
+        };
     }
 
     private function check(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding): ?string

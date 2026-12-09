@@ -17,11 +17,11 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsSt
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ResetAction;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\SignInAction;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\PasswordChangeListener;
+use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorLimitExceptionListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorSessionListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
@@ -41,8 +41,6 @@ use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorReset;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();
@@ -52,7 +50,6 @@ return static function (ContainerConfigurator $configurator): void {
         $services->alias($class, $serviceId);
     };
 
-    $services->set($id . 'rate_limiter_storage', CacheStorage::class)->args([service(RequestLimiter::POOL)]);
     $services->set($id . 'proof', TwoFactorProof::class)->tag('kernel.reset', ['method' => 'reset']);
     $alias(TwoFactorProof::class, $id . 'proof');
     $services->set($id . 'secret_box', SecretBox::class)->args([param('kernel.secret')]);
@@ -64,20 +61,19 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'policy', TwoFactorPolicy::class)->args([service('security.role_hierarchy'), [], true, 30, false]);
     $alias(TwoFactorPolicy::class, $id . 'policy');
     $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock')]);
-    $services->set($id . 'network_limiter', RequestLimiter::class)->args([
-        inline_service(RateLimiterFactory::class)->args([FailedCodeLimiter::NETWORK, service($id . 'rate_limiter_storage')]),
-        service(ClientAddressResolverInterface::SERVICE_ID),
-    ]);
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
-        inline_service(RateLimiterFactory::class)->args([FailedCodeLimiter::CONFIG, service($id . 'rate_limiter_storage')]),
+        service('silverback.api_components.security.attempt_counter'),
+        service(ClientAddressResolverInterface::SERVICE_ID),
+        service('clock'),
+        service('doctrine'),
     ]);
     $services->set($id . 'second_factor', SecondFactor::class)->args([
         service($id . 'store'),
         service($id . 'totp'),
         service($id . 'passkeys'),
-        service($id . 'network_limiter'),
         service($id . 'code_limiter'),
         $logger,
+        service('silverback.api_components.helper.user.mailer'),
     ]);
     $alias(SecondFactor::class, $id . 'second_factor');
     $services->set($id . 'methods', TwoFactorMethods::class)
@@ -90,7 +86,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([service('silverback.api_components.api_platform.state_provider.two_factor_methods.inner'), service($id . 'methods')]);
     $alias(TwoFactorMethodsStateProvider::class, 'silverback.api_components.api_platform.state_provider.two_factor_methods');
     $services->set($id . 'password_limiter', PasswordAttemptLimiter::class)->args([
-        inline_service(RateLimiterFactory::class)->args([TwoFactorRequests::PASSWORD_LIMIT, service($id . 'rate_limiter_storage')]),
+        service('silverback.api_components.security.attempt_counter'),
+        TwoFactorRequests::PASSWORD_KEY_PREFIX,
     ]);
     $services->set($id . 'requests', TwoFactorRequests::class)->args([
         service('security.token_storage'),
@@ -129,8 +126,11 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'store'),
         service($id . 'session_issuer'),
         service('silverback.api_components.helper.user.mailer'),
+        service($id . 'code_limiter'),
         $logger,
     ]);
+    $services->set($id . 'limit_exception_listener', TwoFactorLimitExceptionListener::class)
+        ->tag('kernel.event_listener', ['event' => KernelEvents::EXCEPTION, 'method' => 'onKernelException', 'priority' => 10]);
     $services->set($id . 'session_listener', TwoFactorSessionListener::class)
         ->args([service('security.token_storage'), service($id . 'policy'), service($id . 'requests')])
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 7]);

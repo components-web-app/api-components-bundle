@@ -24,7 +24,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class TwoFactorRequests
 {
-    public const array PASSWORD_LIMIT = ['id' => 'cwa_two_factor_password'] + PasswordAttemptLimiter::CONFIG;
+    public const string PASSWORD_KEY_PREFIX = 'two_factor_password:';
 
     /**
      * @param class-string<AbstractUser> $userClass

@@ -33,7 +33,7 @@ final readonly class RequestLimiter
         }
     }
 
-    private static function network(?string $address): string
+    public static function network(?string $address): string
     {
         $bytes = @inet_pton((string) $address);
         if (false === $bytes) {

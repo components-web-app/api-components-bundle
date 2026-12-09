@@ -44,6 +44,7 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
@@ -381,6 +382,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             PasswordChangedEmailFactory::class => 'password_changed',
             ChangeEmailNoticeEmailFactory::class => 'change_email_notice',
             TwoFactorResetEmailFactory::class => 'two_factor_reset',
+            TwoFactorBlockedEmailFactory::class => 'two_factor_blocked',
             UserEnabledEmailFactory::class => 'user_enabled',
             UsernameChangedEmailFactory::class => 'username_changed',
             WelcomeEmailFactory::class => 'welcome',

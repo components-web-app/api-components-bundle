@@ -12,9 +12,16 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
+use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
+use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
+use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
+use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\TwoFactor\SignedTokens;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
@@ -23,7 +30,9 @@ use Symfony\Component\BrowserKit\Cookie;
 final class TwoFactorSignInTest extends FunctionalTestCase
 {
     use AuthenticationTrait;
+    use ConsoleTrait;
     use CookieTrait;
+    use EmailTrait;
     use TwoFactorTrait;
 
     public function test_a_user_with_two_factor_gets_a_challenge_and_no_session(): void
@@ -168,10 +177,12 @@ final class TwoFactorSignInTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
-    public function test_five_wrong_codes_are_limited_with_retry_after(): void
+    public function test_five_wrong_codes_are_limited_with_retry_after_on_a_site_without_assistant_sign_in(): void
     {
         $client = static::createClient();
-        self::enableTotp(self::createUser(['ROLE_USER'], 'limited_user', 'limited@example.com'));
+        self::assertFalse(static::getContainer()->getParameter(SignInRouteLoader::ENABLED_PARAMETER));
+        $user = self::createUser(['ROLE_USER'], 'limited_user', 'limited@example.com');
+        self::enableTotp($user);
         self::signIn($client, 'limited_user');
         for ($i = 0; $i < 5; ++$i) {
             self::postJson($client, '/2fa/verify', ['code' => 'WRONGCODE0']);
@@ -181,7 +192,88 @@ final class TwoFactorSignInTest extends FunctionalTestCase
         self::postJson($client, '/2fa/verify', ['code' => 'WRONGCODE0']);
 
         self::assertResponseStatusCodeSame(429);
-        self::assertGreaterThan(0, (int) $client->getResponse()->getHeaders(false)['retry-after'][0]);
+        self::assertEqualsWithDelta(900, (int) $client->getResponse()->getHeaders(false)['retry-after'][0], 5);
+        $manager = static::getEntityManager();
+        $table = $manager->getClassMetadata(AttemptCount::class)->getTableName();
+        self::assertSame('_acb_attempt_counter', $table);
+        self::assertSame(5, self::storedAttempts(FailedCodeLimiter::USER_KEY_PREFIX . $user->getId()));
+    }
+
+    public function test_twenty_wrong_codes_in_a_day_block_every_code_until_the_day_ends_and_email_the_user_once(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER'], 'blocked_user', 'blocked@example.com');
+        $enabled = self::enableTotp($user);
+        self::spendAttempts(FailedCodeLimiter::DAY_KEY_PREFIX . $user->getId(), 19, FailedCodeLimiter::DAY_WINDOW_SECONDS);
+        self::signIn($client, 'blocked_user');
+
+        self::postJson($client, '/2fa/verify', ['code' => 'WRONGCODE0']);
+        self::assertResponseStatusCodeSame(422);
+        $email = self::assertOneTemplatedEmailSentTo('blocked@example.com');
+        self::assertSame('Two-factor sign-in has been blocked', $email->getSubject());
+        $until = $email->getContext()['blocked_until']->format(\DATE_RFC3339);
+        self::assertEqualsWithDelta(time() + 86400, strtotime($until), 5);
+
+        foreach ([self::totpCode($enabled['secret']), $enabled['recoveryCodes'][0], 'WRONGCODE0'] as $code) {
+            self::postJson($client, '/2fa/verify', ['code' => $code]);
+            $body = self::assertTwoFactorLimit($client, 'two_factor_locked', 86400);
+            self::assertSame($until, $body['until']);
+            self::assertSame(FailedCodeLimiter::BLOCKED_MESSAGE, $body['detail']);
+            self::assertSame([], self::sentTemplatedEmails());
+        }
+    }
+
+    public function test_five_wrong_codes_in_fifteen_minutes_say_so_without_an_until(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER'], 'limited_user', 'limited@example.com');
+        self::enableTotp($user);
+        self::spendAttempts(FailedCodeLimiter::USER_KEY_PREFIX . $user->getId(), 5, FailedCodeLimiter::USER_WINDOW_SECONDS);
+        self::signIn($client, 'limited_user');
+
+        self::postJson($client, '/2fa/verify', ['code' => 'WRONGCODE0']);
+
+        self::assertArrayNotHasKey('until', self::assertTwoFactorLimit($client, 'too_many_attempts', 900));
+    }
+
+    public function test_thirty_wrong_codes_a_minute_from_one_network_say_so(): void
+    {
+        $client = static::createClient();
+        self::enableTotp(self::createUser(['ROLE_USER'], 'limited_user', 'limited@example.com'));
+        self::signIn($client, 'limited_user');
+        $remoteAddress = $client->getKernelBrowser()->getServerParameter('REMOTE_ADDR');
+        self::spendAttempts(FailedCodeLimiter::NETWORK_KEY_PREFIX . RequestLimiter::network($remoteAddress), 30, FailedCodeLimiter::NETWORK_WINDOW_SECONDS);
+
+        self::postJson($client, '/2fa/verify', ['code' => 'WRONGCODE0']);
+
+        self::assertArrayNotHasKey('until', self::assertTwoFactorLimit($client, 'too_many_requests', 60));
+    }
+
+    public function test_an_admin_reset_lifts_the_wrong_code_limits(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER'], 'blocked_user', 'blocked@example.com');
+        self::enableTotp($user);
+        self::spendAttempts(FailedCodeLimiter::USER_KEY_PREFIX . $user->getId(), 5, FailedCodeLimiter::USER_WINDOW_SECONDS);
+        self::spendAttempts(FailedCodeLimiter::DAY_KEY_PREFIX . $user->getId(), 20, FailedCodeLimiter::DAY_WINDOW_SECONDS);
+        self::addBearerToken($client, self::createUser(['ROLE_USER_ADMIN'], 'user_admin', 'user_admin@example.com'));
+
+        self::postJson($client, '/2fa/reset/' . $user->getId());
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame(0, self::wrongCodeCounts($user));
+    }
+
+    public function test_the_console_reset_lifts_the_wrong_code_limits(): void
+    {
+        $user = self::createUser(['ROLE_USER'], 'blocked_user', 'blocked@example.com');
+        self::enableTotp($user);
+        self::spendAttempts(FailedCodeLimiter::USER_KEY_PREFIX . $user->getId(), 5, FailedCodeLimiter::USER_WINDOW_SECONDS);
+        self::spendAttempts(FailedCodeLimiter::DAY_KEY_PREFIX . $user->getId(), 20, FailedCodeLimiter::DAY_WINDOW_SECONDS);
+
+        self::assertSame(0, self::runConsoleCommand(UserResetTwoFactorCommand::NAME, ['username' => 'blocked_user'])->getStatusCode());
+
+        self::assertSame(0, self::wrongCodeCounts($user));
     }
 
     public function test_a_tampered_challenge_is_refused(): void

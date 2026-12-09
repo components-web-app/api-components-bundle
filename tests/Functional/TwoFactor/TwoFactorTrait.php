@@ -12,8 +12,10 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
@@ -95,6 +97,43 @@ trait TwoFactorTrait
             }
         }
         $client->getKernelBrowser()->getCookieJar()->set(new Cookie('api_components', (string) $jwt, null, '/', 'example.com', true));
+    }
+
+    protected static function spendAttempts(string $key, int $count, int $windowSeconds): void
+    {
+        $counter = static::getContainer()->get(AttemptCounter::class);
+        for ($attempt = 0; $attempt < $count; ++$attempt) {
+            $counter->consume($key, $count, $windowSeconds);
+        }
+    }
+
+    protected static function storedAttempts(string $key): ?int
+    {
+        $count = static::getEntityManager()->getConnection()->fetchOne('SELECT attempt_count FROM _acb_attempt_counter WHERE attempt_key = ?', [hash('sha256', $key)]);
+
+        return false === $count ? null : (int) $count;
+    }
+
+    protected static function wrongCodeCounts(User $user): int
+    {
+        return \count(array_filter(array_map(self::storedAttempts(...), FailedCodeLimiter::userKeys($user)), static fn (?int $count): bool => null !== $count));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected static function assertTwoFactorLimit(Client $client, string $reason, int $retryAfter): array
+    {
+        self::assertResponseStatusCodeSame(429);
+        $response = $client->getResponse();
+        self::assertSame('application/problem+json', $response->getHeaders(false)['content-type'][0]);
+        self::assertSame('no-store, private', $response->getHeaders(false)['cache-control'][0]);
+        self::assertEqualsWithDelta($retryAfter, (int) $response->getHeaders(false)['retry-after'][0], 5);
+        $body = $response->toArray(false);
+        self::assertSame($reason, $body['reason']);
+        self::assertSame(429, $body['status']);
+
+        return $body;
     }
 
     protected static function reloadUser(User $user): User
