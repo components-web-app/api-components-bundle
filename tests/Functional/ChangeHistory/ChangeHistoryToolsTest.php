@@ -203,6 +203,26 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertNull(self::routeAt('/hidden')->getLiveAt());
     }
 
+    public function test_restoring_a_route_from_before_its_live_until_ended_it_is_refused_to_an_assistant_without_live_changes_and_done_by_one_with_them(): void
+    {
+        $client = self::createToolsClient();
+        self::buildPages();
+        self::setRouteLiveAt('/live', new \DateTimeImmutable('-1 day'));
+        $route = self::iriOf(self::routeAt('/live'));
+        self::clearHistory();
+        $beforeTheEnd = self::versionBefore($route);
+        self::signIn($client);
+        self::requestJsonLd($client, 'PATCH', $route, ['liveUntil' => gmdate(\DATE_ATOM, time() - 60)]);
+        self::assertResponseIsSuccessful();
+
+        self::connectAssistant($client);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $beforeTheEnd]);
+        self::assertNotNull(self::routeAt('/live')->getLiveUntil());
+        self::connectAssistant($client, true);
+        self::callToolSuccessfully($client, 'restore_version', ['id' => $beforeTheEnd]);
+        self::assertNull(self::routeAt('/live')->getLiveUntil());
+    }
+
     public function test_an_assistant_without_live_changes_cannot_restore_a_component_into_a_live_page_it_moved_out_of(): void
     {
         $client = self::createToolsClient();

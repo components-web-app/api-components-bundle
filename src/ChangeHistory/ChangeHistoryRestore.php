@@ -159,7 +159,7 @@ final readonly class ChangeHistoryRestore
         $isDate = !$isOrder && ChangeHistoryRecorder::SCHEDULE === $entry['kind'] && null !== $dateField;
         $restored = match (true) {
             $isOrder => [ChangeHistoryRecorder::POSITIONS => $after[ChangeHistoryRecorder::POSITIONS]],
-            $isDate => [$dateField => $after[$dateField] ?? null],
+            $isDate => [$dateField => $after[$dateField] ?? null] + ($resource instanceof Route ? array_intersect_key($after, ['liveUntil' => true]) : []),
             default => $this->restoredState((string) $entry['resource'], $resourceId, (int) $entry['sequence'], $class, [ChangeHistoryRecorder::POSITIONS, $resource instanceof Route ? null : $dateField]),
         };
         $denied = $isOrder ? [] : $this->fieldAccess->denied($class, array_keys($restored));
@@ -224,9 +224,9 @@ final readonly class ChangeHistoryRestore
         }
         $target = $this->draftOf($resource) ?? $resource;
         if ($isDate) {
-            $field = (string) $this->dateField($resource);
+            $accessor = PropertyAccess::createPropertyAccessor();
 
-            return [$field => Snapshots::value(PropertyAccess::createPropertyAccessor()->getValue($target, $field))];
+            return array_combine($fields, array_map(static fn (string $field): mixed => Snapshots::value($accessor->getValue($target, $field)), $fields));
         }
 
         return $this->snapshots->of($target, null, $fields);

@@ -39,6 +39,15 @@ final class HiddenContentCheckerTest extends ContentToolsTestCase
         self::assertSame($expected, $this->isPageHidden($page));
     }
 
+    public function test_a_page_whose_route_has_ended_still_counts_as_public(): void
+    {
+        $page = $this->page();
+        $this->routeTo($page, new \DateTimeImmutable('-1 day'));
+        $page->getRoute()->setLiveUntil(new \DateTimeImmutable('-1 hour'));
+
+        self::assertFalse($this->isPageHidden($page));
+    }
+
     public function test_a_page_is_public_when_anything_below_it_is(): void
     {
         [$top, $middle, $sibling, $bottom] = [$this->page(), $this->page(), $this->page(), $this->page()];
