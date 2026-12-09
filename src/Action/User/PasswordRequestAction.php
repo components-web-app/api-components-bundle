@@ -57,6 +57,12 @@ final class PasswordRequestAction
             return UserEmailResponse::tooManyRequests($e);
         }
 
+        if ($user->isSsoOnly()) {
+            $this->entityManager->refresh($user);
+
+            return UserEmailResponse::sent(true);
+        }
+
         try {
             $passwordResetSuccess = $this->mailer->sendPasswordResetEmail($user);
         } catch (UnparseableRequestHeaderException) {

@@ -19,12 +19,15 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
+use Silverback\ApiComponentsBundle\Utility\MaskedEmailAddress;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\RawMessage;
@@ -99,6 +102,16 @@ class UserMailer
         return $this->afterWrite($user, fn (): bool => $this->send($this->container->get(TwoFactorBlockedEmailFactory::class)->create($user, [...$this->context, 'blocked_until' => $blockedUntil])));
     }
 
+    public function sendSsoAccountLinkedEmail(AbstractUser $user, string $providerName, ?string $providerEmail): bool
+    {
+        return $this->afterWrite($user, fn (): bool => $this->send($this->container->get(SsoAccountLinkedEmailFactory::class)->create($user, $this->ssoContext($providerName, $providerEmail))));
+    }
+
+    public function sendSsoAccountUnlinkedEmail(AbstractUser $user, string $providerName, ?string $providerEmail): bool
+    {
+        return $this->afterWrite($user, fn (): bool => $this->send($this->container->get(SsoAccountUnlinkedEmailFactory::class)->create($user, $this->ssoContext($providerName, $providerEmail))));
+    }
+
     public function sendWelcomeEmail(AbstractUser $user): bool
     {
         return $this->afterWrite($user, fn (): bool => $this->send($this->container->get(WelcomeEmailFactory::class)->create($user, $this->context)));
@@ -140,6 +153,14 @@ class UserMailer
         $this->container->get('doctrine.orm.entity_manager')->flush();
 
         return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function ssoContext(string $providerName, ?string $providerEmail): array
+    {
+        return ['provider_name' => $providerName, 'masked_provider_email' => null === $providerEmail ? null : MaskedEmailAddress::of($providerEmail)] + $this->context;
     }
 
     /**

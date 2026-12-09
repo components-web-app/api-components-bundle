@@ -1,0 +1,11 @@
+{% extends "@SilverbackApiComponents/emails/_template.html.twig" %}
+
+{% block content %}
+    <h1 class="text-center">A Sign-In Account Was Linked</h1>
+
+    <spacer size="16"></spacer>
+
+    <p>Hello {{ user.username }},</p>
+    <p>A {{ provider_name }} account{% if masked_provider_email %} ({{ masked_provider_email }}){% endif %} can now be used to sign in to your account. If you did not expect this, change your password and contact the people who run this website.</p>
+    {% include "@SilverbackApiComponents/emails/_signature.html.twig" %}
+{% endblock %}

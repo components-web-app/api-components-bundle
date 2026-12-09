@@ -90,6 +90,20 @@ class PasswordRequestActionTest extends TestCase
         self::assertTrue($response->headers->hasCacheControlDirective('private'));
     }
 
+    public function test_an_sso_only_user_is_answered_as_sent_and_sent_nothing(): void
+    {
+        $user = (new User())->setSsoOnly(true);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('refresh')->with($user);
+        $mailer = $this->createMock(UserMailer::class);
+        $mailer->expects(self::never())->method('sendPasswordResetEmail');
+
+        $response = $this->createAction($user, $entityManager, $mailer)(new Request(), 'my_username');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertTrue($response->headers->hasCacheControlDirective('private'));
+    }
+
     private function createAction(User $user, EntityManagerInterface $entityManager, UserMailer $mailer): PasswordRequestAction
     {
         $userDataProcessor = $this->createStub(UserDataProcessor::class);

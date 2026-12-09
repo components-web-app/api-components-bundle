@@ -48,7 +48,7 @@ final readonly class TwoFactorCookies
 
     public function trustedDevice(AbstractUser $user, int $lifetime): Cookie
     {
-        return $this->create(self::TRUSTED_DEVICE, $this->tokens->issue(self::TRUSTED_DEVICE, (string) $user->getId(), $lifetime, [self::STAMP => $user->getTwoFactorStamp()]), $lifetime, $this->loginPath());
+        return $this->create(self::TRUSTED_DEVICE, $this->tokens->issue(self::TRUSTED_DEVICE, (string) $user->getId(), $lifetime, [self::STAMP => $user->getTwoFactorStamp()]), $lifetime, $this->trustedDevicePath());
     }
 
     public function clearChallenge(): Cookie
@@ -107,8 +107,10 @@ final readonly class TwoFactorCookies
         return substr($path, 0, (int) strrpos($path, '/'));
     }
 
-    private function loginPath(): string
+    private function trustedDevicePath(): string
     {
-        return $this->urlGenerator->generate(self::LOGIN_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_PATH);
+        $path = $this->urlGenerator->generate(self::LOGIN_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_PATH);
+
+        return substr($path, 0, (int) strrpos($path, '/') + 1);
     }
 }

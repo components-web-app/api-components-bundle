@@ -142,6 +142,8 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
@@ -381,6 +383,20 @@ return static function (ContainerConfigurator $configurator) {
         ->parent(AbstractUserEmailFactory::class)
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(TwoFactorBlockedEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_blocked_email');
+
+    $services
+        ->set('silverback.api_components.factory.user.mailer.sso_linked_email')
+        ->class(SsoAccountLinkedEmailFactory::class)
+        ->parent(AbstractUserEmailFactory::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(SsoAccountLinkedEmailFactory::class, 'silverback.api_components.factory.user.mailer.sso_linked_email');
+
+    $services
+        ->set('silverback.api_components.factory.user.mailer.sso_unlinked_email')
+        ->class(SsoAccountUnlinkedEmailFactory::class)
+        ->parent(AbstractUserEmailFactory::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(SsoAccountUnlinkedEmailFactory::class, 'silverback.api_components.factory.user.mailer.sso_unlinked_email');
 
     $services
         ->set('silverback.api_components.form.change_password_type')
@@ -2256,6 +2272,8 @@ return static function (ContainerConfigurator $configurator) {
                     ChangeEmailNoticeEmailFactory::class => new Reference(ChangeEmailNoticeEmailFactory::class),
                     TwoFactorResetEmailFactory::class => new Reference(TwoFactorResetEmailFactory::class),
                     TwoFactorBlockedEmailFactory::class => new Reference(TwoFactorBlockedEmailFactory::class),
+                    SsoAccountLinkedEmailFactory::class => new Reference(SsoAccountLinkedEmailFactory::class),
+                    SsoAccountUnlinkedEmailFactory::class => new Reference(SsoAccountUnlinkedEmailFactory::class),
                     WelcomeEmailFactory::class => new Reference(WelcomeEmailFactory::class),
                     UserEnabledEmailFactory::class => new Reference(UserEnabledEmailFactory::class),
                     UsernameChangedEmailFactory::class => new Reference(UsernameChangedEmailFactory::class),

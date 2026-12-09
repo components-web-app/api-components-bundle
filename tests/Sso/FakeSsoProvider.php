@@ -1,0 +1,45 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Sso;
+
+use Silverback\ApiComponentsBundle\Sso\Provider\ProviderException;
+use Silverback\ApiComponentsBundle\Sso\Provider\ProviderIdentity;
+use Silverback\ApiComponentsBundle\Sso\Provider\SsoProviderInterface;
+
+final class FakeSsoProvider implements SsoProviderInterface
+{
+    public ?ProviderIdentity $identity = null;
+
+    /** @var list<array{string, string, string, string}> */
+    public array $identified = [];
+
+    public function __construct(private readonly string $id = 'google')
+    {
+    }
+
+    public function id(): string
+    {
+        return $this->id;
+    }
+
+    public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce): string
+    {
+        return 'https://provider.example/authorize?' . http_build_query(['redirect_uri' => $redirectUri, 'state' => $state, 'code_challenge' => $codeChallenge, 'nonce' => $nonce]);
+    }
+
+    public function identify(string $code, string $codeVerifier, string $nonce, string $redirectUri): ProviderIdentity
+    {
+        $this->identified[] = [$code, $codeVerifier, $nonce, $redirectUri];
+
+        return $this->identity ?? throw new ProviderException('The provider refused the code.');
+    }
+}

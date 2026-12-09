@@ -12,6 +12,25 @@ silverback_api_components:
             rp_id: example.com
             allowed_origins:
                 - 'https://app.example.com'
+    sso:
+        api_origin: 'https://example.com'
+        front_end_origin: 'https://app.example.com'
+        google:
+            enabled: true
+            client_id: google-client-id
+            client_secret: google-client-secret
+            allowed_domains: [example.com]
+        microsoft:
+            enabled: true
+            client_id: microsoft-client-id
+            client_secret: microsoft-client-secret
+            allowed_tenants: ['11111111-1111-4111-8111-111111111111', '9188040d-6c67-4c5b-b112-36a304b66dad']
+            allowed_domains: [example.com]
+        github:
+            enabled: true
+            client_id: github-client-id
+            client_secret: github-client-secret
+            allowed_domains: [example.com]
     emails:
         logo: emails/logo.png
         logo_width: 200

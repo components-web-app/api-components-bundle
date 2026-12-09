@@ -145,7 +145,7 @@ final class SignInFlowTest extends TestCase
         self::assertNotNull(self::cookie($response, 'api_components'));
         self::assertSame(1, self::cookie($response, TwoFactorCookies::CHALLENGE)->getExpiresTime());
         $trusted = self::cookie($response, TwoFactorCookies::TRUSTED_DEVICE);
-        self::assertSame('/_api/login', $trusted->getPath());
+        self::assertSame('/_api/', $trusted->getPath());
         self::assertSame($this->clock->now()->getTimestamp() + 30 * 86400, $trusted->getExpiresTime());
         self::assertNull($this->tokenStorage->getToken());
     }

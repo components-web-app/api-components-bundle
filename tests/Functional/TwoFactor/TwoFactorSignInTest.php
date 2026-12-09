@@ -86,7 +86,7 @@ final class TwoFactorSignInTest extends FunctionalTestCase
 
         self::assertSame('/_api/2fa', $cookies->challenge($user)->getPath());
         self::assertSame('/_api/2fa', $cookies->enrolment($user)->getPath());
-        self::assertSame('/_api/login', $cookies->trustedDevice($user, 60)->getPath());
+        self::assertSame('/_api/', $cookies->trustedDevice($user, 60)->getPath());
     }
 
     public function test_the_challenge_cookie_alone_signs_nobody_in(): void

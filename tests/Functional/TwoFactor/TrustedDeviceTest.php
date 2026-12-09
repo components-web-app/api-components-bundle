@@ -30,7 +30,7 @@ final class TrustedDeviceTest extends FunctionalTestCase
         $client = static::createClient();
         self::trust($client, self::enableTotp(self::createUser(['ROLE_USER']))['secret']);
         $cookie = self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE);
-        self::assertSame('/login', $cookie->getPath());
+        self::assertSame('/', $cookie->getPath());
         self::assertTrue($cookie->isSecure());
         self::assertTrue($cookie->isHttpOnly());
         self::assertEqualsWithDelta(time() + 30 * 86400, $cookie->getExpiresTime(), 5);
@@ -137,7 +137,7 @@ final class TrustedDeviceTest extends FunctionalTestCase
         $client = static::createClient();
         self::trust($client, self::enableTotp(self::createUser(['ROLE_USER']))['secret']);
         $value = self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE)->getValue();
-        $client->getKernelBrowser()->getCookieJar()->set(new Cookie(TwoFactorCookies::TRUSTED_DEVICE, substr($value, 0, -2) . 'AA', null, '/login', 'example.com', true));
+        $client->getKernelBrowser()->getCookieJar()->set(new Cookie(TwoFactorCookies::TRUSTED_DEVICE, substr($value, 0, -2) . 'AA', null, '/', 'example.com', true));
 
         self::signIn($client);
 

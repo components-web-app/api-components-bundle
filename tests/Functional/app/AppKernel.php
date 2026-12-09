@@ -190,6 +190,9 @@ class AppKernel extends Kernel
                 ->set('silverback.api_components.mcp.sign_in.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
                 ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\ClientMetadataStub::class)]);
         }
+        $container->services()
+            ->set('silverback.api_components.sso.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
+            ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub::class)]);
         $container->import($confDir . '/packages/*' . self::CONFIG_EXTS);
         $container->import($confDir . '/database/' . (self::usesDatabaseUrl() ? 'url' : 'sqlite') . '.yaml');
         if (is_dir($confDir . '/packages/' . $this->environment)) {

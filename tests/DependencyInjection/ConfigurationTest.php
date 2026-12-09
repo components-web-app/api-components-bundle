@@ -1249,4 +1249,58 @@ class ConfigurationTest extends TestCase
     {
         self::assertSame($value, $this->process(['change_history' => [$key => $value]] + self::minimalConfig())['change_history'][$key]);
     }
+
+    public function test_sso_is_off_with_the_default_paths(): void
+    {
+        $sso = $this->process(self::minimalConfig())['sso'];
+
+        self::assertSame([null, null, '/login', '/'], [$sso['api_origin'], $sso['front_end_origin'], $sso['login_path'], $sso['default_redirect_path']]);
+        self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => []], $sso['google']);
+        self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => []], $sso['github']);
+        self::assertSame(['enabled' => false, 'client_id' => null, 'client_secret' => null, 'allowed_domains' => [], 'tenant' => 'organizations', 'allowed_tenants' => []], $sso['microsoft']);
+        self::assertFalse(Configuration::isSsoEnabled($sso));
+    }
+
+    public function test_an_enabled_provider_turns_sso_on(): void
+    {
+        $sso = $this->process(['sso' => ['api_origin' => 'https://api.a.test', 'github' => ['client_id' => 'id', 'client_secret' => 'secret']]] + self::minimalConfig())['sso'];
+
+        self::assertTrue($sso['github']['enabled']);
+        self::assertTrue(Configuration::isSsoEnabled($sso));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidSso(): iterable
+    {
+        yield 'no api origin' => [['google' => ['client_id' => 'id', 'client_secret' => 'secret']], 'sso needs sso.api_origin'];
+        yield 'no client id' => [['api_origin' => 'https://a.test', 'google' => ['client_secret' => 'secret']], 'sso.google needs client_id and client_secret.'];
+        yield 'no client secret' => [['api_origin' => 'https://a.test', 'microsoft' => ['client_id' => 'id']], 'sso.microsoft needs client_id and client_secret.'];
+        yield 'an unknown tenant' => [['microsoft' => ['tenant' => 'contoso.com']], 'is not `organizations`, `common`, `consumers` or a tenant id.'];
+        yield 'an enabled switch from the environment' => [['github' => ['enabled' => '%env(bool:X)%']], 'sso.github.enabled is fixed when the container is compiled'];
+        yield 'a provider switched from the environment' => [['github' => '%env(bool:X)%'], 'sso.github.enabled is fixed when the container is compiled'];
+    }
+
+    /**
+     * @param array<string, mixed> $sso
+     */
+    #[DataProvider('invalidSso')]
+    public function test_an_incomplete_sso_configuration_is_refused(array $sso, string $message): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->process(['sso' => $sso] + self::minimalConfig());
+    }
+
+    public function test_a_later_list_of_domains_or_tenants_replaces_an_earlier_one(): void
+    {
+        $sso = (new Processor())->processConfiguration(new Configuration(), [
+            self::minimalConfig() + ['sso' => ['google' => ['enabled' => false, 'allowed_domains' => ['a.test']], 'microsoft' => ['enabled' => false, 'allowed_tenants' => ['x']]]],
+            ['sso' => ['google' => ['enabled' => false, 'allowed_domains' => []], 'microsoft' => ['enabled' => false, 'allowed_tenants' => ['y']]]],
+        ])['sso'];
+
+        self::assertSame([[], ['y']], [$sso['google']['allowed_domains'], $sso['microsoft']['allowed_tenants']]);
+    }
 }

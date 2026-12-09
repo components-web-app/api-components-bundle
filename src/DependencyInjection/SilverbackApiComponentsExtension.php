@@ -44,6 +44,8 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
@@ -90,6 +92,14 @@ use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
+use Silverback\ApiComponentsBundle\Sso\IdToken\IdTokenValidator;
+use Silverback\ApiComponentsBundle\Sso\IdToken\JwksProvider;
+use Silverback\ApiComponentsBundle\Sso\Provider\GitHubProvider;
+use Silverback\ApiComponentsBundle\Sso\Provider\GoogleProvider;
+use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
+use Silverback\ApiComponentsBundle\Sso\Provider\OAuthHttp;
+use Silverback\ApiComponentsBundle\Sso\SsoProviders;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
@@ -101,6 +111,7 @@ use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
 /**
@@ -145,6 +156,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument(3, $config['user']['email_request_limit']['network_limit']);
         $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')
             ->setArgument(1, $config['user']['class_name']);
+        $this->loadSso($container, $config);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -401,6 +413,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ChangeEmailNoticeEmailFactory::class => 'change_email_notice',
             TwoFactorResetEmailFactory::class => 'two_factor_reset',
             TwoFactorBlockedEmailFactory::class => 'two_factor_blocked',
+            SsoAccountLinkedEmailFactory::class => 'sso_linked',
+            SsoAccountUnlinkedEmailFactory::class => 'sso_unlinked',
             UserEnabledEmailFactory::class => 'user_enabled',
             UsernameChangedEmailFactory::class => 'username_changed',
             WelcomeEmailFactory::class => 'welcome',
@@ -483,6 +497,51 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
     private static function frontEndOrigin(array $config): ?string
     {
         return $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'];
+    }
+
+    private function loadSso(ContainerBuilder $container, array $config): void
+    {
+        $sso = $config['sso'];
+        $isEnabled = Configuration::isSsoEnabled($sso);
+        if ($isEnabled && !class_exists(HttpClient::class)) {
+            throw new \LogicException('Sign-in with a provider (silverback_api_components.sso) needs symfony/http-client. Run `composer require symfony/http-client`.');
+        }
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_sso.php');
+        $id = 'silverback.api_components.sso.';
+        $container->setParameter(SsoRouteLoader::ENABLED_PARAMETER, $isEnabled);
+        $container->getDefinition($id . 'route_loader')->replaceArgument(0, $isEnabled);
+        $container->getDefinition($id . 'urls')
+            ->replaceArgument(1, $sso['api_origin'])
+            ->replaceArgument(2, $sso['front_end_origin'] ?? $config['user']['email_links']['default_origin'])
+            ->replaceArgument(3, $sso['login_path'])
+            ->replaceArgument(4, $sso['default_redirect_path']);
+        $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
+        $container->getDefinition($id . 'state_cookie')->replaceArgument(1, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
+        $container->getDefinition($id . 'sso_only_listener')->replaceArgument(0, new Reference($config['refresh_token']['handler_id']));
+        if (!$isEnabled) {
+            return;
+        }
+
+        $container->register($id . 'http', OAuthHttp::class)->setArguments([new Reference($id . 'http_client')]);
+        $container->setAlias($id . 'http_client', 'http_client');
+        $container->register($id . 'jwks', JwksProvider::class)->setArguments([new Reference($id . 'http_client'), new Reference(JwksProvider::POOL), new Reference('clock')]);
+        $container->register($id . 'id_tokens', IdTokenValidator::class)->setArguments([new Reference($id . 'jwks'), new Reference('clock')]);
+        $providers = [];
+        foreach (array_keys(SsoProviders::PRESETS) as $preset) {
+            $provider = $sso[$preset];
+            if (!$provider['enabled']) {
+                continue;
+            }
+            $domains = array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains'])));
+            $arguments = match ($preset) {
+                SsoProviders::GOOGLE => [GoogleProvider::class, [new Reference($id . 'http'), new Reference($id . 'id_tokens'), $provider['client_id'], $provider['client_secret'], $domains]],
+                SsoProviders::MICROSOFT => [MicrosoftProvider::class, [new Reference($id . 'http'), new Reference($id . 'id_tokens'), $provider['client_id'], $provider['client_secret'], $provider['tenant'], array_values(array_unique(array_map(strtolower(...), $provider['allowed_tenants']))), $domains]],
+                default => [GitHubProvider::class, [new Reference($id . 'http'), $provider['client_id'], $provider['client_secret'], $domains]],
+            };
+            $container->register($id . 'provider.' . $preset, $arguments[0])->setArguments($arguments[1]);
+            $providers[] = new Reference($id . 'provider.' . $preset);
+        }
+        $container->getDefinition($id . 'providers')->replaceArgument(0, $providers);
     }
 
     private function loadTwoFactor(ContainerBuilder $container, array $config): void
@@ -589,6 +648,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 'pools' => [
                     RealtimeEventStateProcessor::RATE_LIMITER_POOL => ['adapter' => 'cache.app'],
                     RequestLimiter::POOL => ['adapter' => 'cache.app'],
+                    JwksProvider::POOL => ['adapter' => 'cache.app'],
                 ],
             ],
         ]);

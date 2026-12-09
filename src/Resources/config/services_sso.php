@@ -1,0 +1,111 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use Doctrine\ORM\Events;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Sso\Action\CallbackAction;
+use Silverback\ApiComponentsBundle\Sso\Action\IdentitiesAction;
+use Silverback\ApiComponentsBundle\Sso\Action\ProvidersAction;
+use Silverback\ApiComponentsBundle\Sso\Action\StartAction;
+use Silverback\ApiComponentsBundle\Sso\AuthorizationRequests;
+use Silverback\ApiComponentsBundle\Sso\EventListener\PasswordLoginListener;
+use Silverback\ApiComponentsBundle\Sso\EventListener\SsoOnlyListener;
+use Silverback\ApiComponentsBundle\Sso\EventListener\UserAssociationListener;
+use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
+use Silverback\ApiComponentsBundle\Sso\SsoProviders;
+use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
+use Silverback\ApiComponentsBundle\Sso\SsoSessionStarter;
+use Silverback\ApiComponentsBundle\Sso\SsoUrls;
+use Silverback\ApiComponentsBundle\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Validator\Constraints\SsoOnlyRequiresIdentityValidator;
+use Symfony\Component\Security\Http\Event\CheckPassportEvent;
+
+return static function (ContainerConfigurator $configurator): void {
+    $services = $configurator->services();
+    $id = 'silverback.api_components.sso.';
+    $logger = service('logger')->nullOnInvalid();
+
+    $services->set($id . 'route_loader', SsoRouteLoader::class)->args([false])->tag('routing.route_loader');
+    $services->set($id . 'providers', SsoProviders::class)->args([[]]);
+    $services->alias(SsoProviders::class, $id . 'providers');
+    $services->set($id . 'urls', SsoUrls::class)->args([service('router'), null, null, '/login', '/']);
+    $services->set($id . 'accounts', SsoAccounts::class)->args([
+        service('doctrine'),
+        service(UserRepositoryInterface::class),
+        service('security.role_hierarchy'),
+        service('clock'),
+    ]);
+    $services->alias(SsoAccounts::class, $id . 'accounts');
+    $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('doctrine'), service('clock'), param('kernel.secret')]);
+    $services->set($id . 'state_cookie', StateCookie::class)->args([
+        service($id . 'urls'),
+        service('lexik_jwt_authentication.cookie_provider.api_component'),
+        service('clock'),
+    ]);
+    $services->set($id . 'rate_limiter', SsoRateLimiter::class)->args([
+        service('silverback.api_components.security.attempt_counter'),
+        service(ClientAddressResolverInterface::SERVICE_ID),
+        service('clock'),
+    ]);
+    $services->set($id . 'session_starter', SsoSessionStarter::class)->args([
+        service('lexik_jwt_authentication.handler.authentication_success'),
+        service('security.token_storage'),
+        service('silverback.api_components.security.user_checker'),
+    ]);
+    $services->set($id . 'user_association_listener', UserAssociationListener::class)
+        ->args([''])
+        ->tag('doctrine.event_listener', ['event' => Events::loadClassMetadata]);
+    $services->set($id . 'sso_only_listener', SsoOnlyListener::class)
+        ->args([service('silverback.api_components.refresh_token.storage.doctrine')])
+        ->tag('doctrine.event_listener', ['event' => Events::postUpdate]);
+    $services->set($id . 'password_login_listener', PasswordLoginListener::class)
+        ->tag('kernel.event_listener', ['event' => CheckPassportEvent::class, 'priority' => 1024]);
+    $services->set('silverback.api_components.validator.sso_only_requires_identity', SsoOnlyRequiresIdentityValidator::class)
+        ->args([service('doctrine'), service($id . 'accounts')])
+        ->tag('validator.constraint_validator');
+    $services->alias(SsoOnlyRequiresIdentityValidator::class, 'silverback.api_components.validator.sso_only_requires_identity');
+
+    $services->set(ProvidersAction::class)->args([service($id . 'providers'), service($id . 'urls')])->tag('controller.service_arguments');
+    $services->set(StartAction::class)->args([
+        service($id . 'providers'),
+        service($id . 'authorization_requests'),
+        service($id . 'state_cookie'),
+        service($id . 'urls'),
+        service($id . 'rate_limiter'),
+        service('silverback.api_components.two_factor.requests'),
+        service('silverback.api_components.two_factor.step_up'),
+        service($id . 'accounts'),
+    ])->tag('controller.service_arguments');
+    $services->set(CallbackAction::class)->args([
+        service($id . 'providers'),
+        service($id . 'authorization_requests'),
+        service($id . 'state_cookie'),
+        service($id . 'urls'),
+        service($id . 'rate_limiter'),
+        service($id . 'accounts'),
+        service($id . 'session_starter'),
+        service('silverback.api_components.two_factor.requests'),
+        service('doctrine.orm.entity_manager'),
+        service('silverback.api_components.helper.user.mailer'),
+        $logger,
+    ])->tag('controller.service_arguments');
+    $services->set(IdentitiesAction::class)->args([
+        service('silverback.api_components.two_factor.requests'),
+        service($id . 'accounts'),
+        service('doctrine.orm.entity_manager'),
+        service('silverback.api_components.helper.user.mailer'),
+        $logger,
+    ])->tag('controller.service_arguments');
+};
