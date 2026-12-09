@@ -245,7 +245,11 @@ final class SignInHttpTest extends SignInTestCase
         $id = (string) $connection->getId();
         self::assertSame(422, $connectionsAction->update($this->browserRequest('', ['csrfToken' => $settings['csrfToken']]), $id)->getStatusCode());
         self::assertSame(422, $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'wrong', 'csrfToken' => $settings['csrfToken']]), $id)->getStatusCode());
-        self::assertSame(403, self::statusOf(fn () => $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => 'wrong']), $id)));
+        self::assertSame([403, 'csrf'], self::refusalOf(fn () => $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => 'wrong'], method: 'PATCH'), $id)));
+        foreach (['application/merge-patch+jsonx', 'application/ld+json'] as $type) {
+            self::assertSame(415, self::statusOf(fn () => $connectionsAction->update($this->browserRequest('', ['liveChanges' => false, 'csrfToken' => $settings['csrfToken']], $type, method: 'PATCH'), $id)), $type);
+        }
+        self::assertFalse(self::json($connectionsAction->update($this->browserRequest('', ['liveChanges' => false, 'csrfToken' => $settings['csrfToken']], 'application/merge-patch+json; charset=utf-8', method: 'PATCH'), $id))['liveChanges']);
         self::assertSame(404, self::statusOf(fn () => $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => $settings['csrfToken']]), '00000000-0000-4000-8000-000000000000')));
         $on = self::json($connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => $settings['csrfToken']]), $id));
         self::assertSame([true, ['content:read', 'content:draft', 'content:live']], [$on['liveChanges'], $on['permissions']]);
@@ -281,10 +285,11 @@ final class SignInHttpTest extends SignInTestCase
         self::assertSame(422, $decide('text', $request->id));
         self::assertSame(422, $decide(['approved' => 1, 'csrfToken' => $token], $request->id));
         self::assertSame(422, $decide(['approved' => true], $request->id));
-        self::assertSame(403, $decide(['approved' => true, 'csrfToken' => 'wrong'], $request->id));
-        self::assertSame(403, $decide(['approved' => true, 'csrfToken' => (new CsrfTokens('secret'))->forRequest($request, $this->createUser('other'))], $request->id));
+        self::assertSame([403, 'csrf'], self::refusalOf(fn () => $action->decide($this->browserRequest($request->id, ['approved' => true, 'csrfToken' => 'wrong']), $request->id)));
+        self::assertSame([403, 'csrf'], self::refusalOf(fn () => $action->decide($this->browserRequest($request->id, ['approved' => true, 'csrfToken' => (new CsrfTokens('secret'))->forRequest($request, $this->createUser('other'))]), $request->id)));
         self::assertSame(404, $decide(['approved' => true, 'csrfToken' => $token], $request->id, secret: 'another'));
-        self::assertSame(403, self::statusOf(fn () => $connectionsAction->addHost($this->browserRequest('', ['host' => 'a.example', 'csrfToken' => $token]))));
+        self::assertSame([403, 'csrf'], self::refusalOf(fn () => $connectionsAction->addHost($this->browserRequest('', ['host' => 'a.example', 'csrfToken' => $token]))));
+        self::assertSame(415, self::statusOf(fn () => $connectionsAction->addHost($this->browserRequest('', ['host' => 'a.example', 'csrfToken' => (new CsrfTokens('secret'))->forSettings($this->user)], 'application/merge-patch+json'))));
         self::assertSame(422, self::statusOf(fn () => $connectionsAction->addHost($this->browserRequest('', ['host' => 'a.example']))));
         self::assertStringContainsString('error=access_denied', self::json($action->decide($this->browserRequest($request->id, ['approved' => false, 'csrfToken' => $token]), $request->id))['redirectUrl']);
         self::assertSame(0, $this->rows(AssistantConnection::class));
@@ -498,9 +503,19 @@ final class SignInHttpTest extends SignInTestCase
         return Request::create('/', parameters: array_filter($query + ['response_type' => 'code', 'client_id' => 'https://claude.ai/client.json', 'redirect_uri' => 'https://claude.ai/callback', 'code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'resource' => self::ENDPOINT, 'state' => 'state'], static fn (mixed $value): bool => null !== $value));
     }
 
-    private function browserRequest(string $id, mixed $body = null, string $contentType = 'application/json', string $secret = 'browser'): Request
+    private function browserRequest(string $id, mixed $body = null, string $contentType = 'application/json', string $secret = 'browser', string $method = 'POST'): Request
     {
-        return Request::create('/', 'POST', cookies: [AuthorizeAction::COOKIE_PREFIX . $id => $secret], server: ['CONTENT_TYPE' => $contentType], content: json_encode($body));
+        return Request::create('/', $method, cookies: [AuthorizeAction::COOKIE_PREFIX . $id => $secret], server: ['CONTENT_TYPE' => $contentType], content: json_encode($body));
+    }
+
+    /**
+     * @return array{int, mixed}
+     */
+    private static function refusalOf(\Closure $call): array
+    {
+        $response = $call();
+
+        return [$response->getStatusCode(), 'application/problem+json' === $response->headers->get('Content-Type') ? json_decode((string) $response->getContent(), true)['reason'] ?? null : null];
     }
 
     private static function statusOf(\Closure $call): int

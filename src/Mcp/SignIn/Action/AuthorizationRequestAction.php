@@ -21,7 +21,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -75,7 +74,7 @@ final readonly class AuthorizationRequestAction
             throw new UnprocessableEntityHttpException('Send approved as a boolean and csrfToken as a string.');
         }
         if (!hash_equals($this->csrfTokens->forRequest($authorizationRequest, $user), $csrfToken)) {
-            throw new AccessDeniedHttpException('The csrfToken is not valid.');
+            return SignedInAdmin::forbidden(SignedInAdmin::CSRF, 'The csrfToken is not valid.');
         }
         if ($authorizationRequest->isRefused || !$this->allowedHosts->isAllowed($user, $authorizationRequest->redirectHost)) {
             $this->requests->refuse($authorizationRequest);

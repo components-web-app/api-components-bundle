@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 final readonly class PasswordAttemptLimiter
@@ -23,11 +24,28 @@ final readonly class PasswordAttemptLimiter
     {
     }
 
-    public function consume(AbstractUser $user): void
+    /**
+     * @param \Closure(): bool $isPasswordValid
+     */
+    public function verify(AbstractUser $user, \Closure $isPasswordValid): bool
     {
-        $limit = $this->factory->create(hash('sha256', (string) ($user->getId() ?? $user->getUserIdentifier())))->consume();
-        if (!$limit->isAccepted()) {
-            throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
+        $limiter = $this->factory->create(hash('sha256', (string) ($user->getId() ?? $user->getUserIdentifier())));
+        if (0 === $limiter->consume(0)->getRemainingTokens()) {
+            self::refuse($limiter->consume());
         }
+        if ($isPasswordValid()) {
+            return true;
+        }
+        $limit = $limiter->consume();
+        if (!$limit->isAccepted()) {
+            self::refuse($limit);
+        }
+
+        return false;
+    }
+
+    private static function refuse(RateLimit $limit): never
+    {
+        throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
     }
 }

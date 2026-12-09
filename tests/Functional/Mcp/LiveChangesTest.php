@@ -99,6 +99,36 @@ class LiveChangesTest extends FunctionalTestCase
         self::assertSame(['content:read', 'content:draft', 'content:live'], $response->toArray()['permissions']);
     }
 
+    public function test_a_csrf_token_that_is_not_valid_is_refused_with_its_own_reason(): void
+    {
+        $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);
+        self::buildLiveSite();
+        self::signIn($client);
+        $id = self::startAuthorization($client);
+
+        self::assertForbidden('csrf', self::requestDecision($client, $id, ['csrfToken' => 'wrong', 'liveChanges' => true, 'password' => 'password']));
+        self::redeemUrl($client, self::decideWith($client, $id, []));
+        self::assertForbidden('csrf', self::patchConnection($client, self::settings($client)['connections'][0]['@id'], ['csrfToken' => 'wrong', 'liveChanges' => true, 'password' => 'password']));
+        self::assertFalse(self::settings($client)['connections'][0]['liveChanges']);
+    }
+
+    public function test_a_connection_is_patched_as_json_or_as_a_merge_patch(): void
+    {
+        $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);
+        self::buildLiveSite();
+        self::signIn($client);
+        self::redeemUrl($client, self::decideWith($client, self::startAuthorization($client), []));
+        $settings = self::settings($client);
+        $patch = static fn (string $type, array $body): ResponseInterface => $client->request('PATCH', $settings['connections'][0]['@id'], ['headers' => ['content-type' => $type], 'body' => json_encode(['csrfToken' => $settings['csrfToken']] + $body)]);
+
+        self::assertTrue($patch('application/merge-patch+json', ['liveChanges' => true, 'password' => 'password'])->toArray()['liveChanges']);
+        self::assertFalse($patch('application/json', ['liveChanges' => false])->toArray()['liveChanges']);
+        foreach (['text/plain', 'application/ld+json', 'application/merge-patch+jsonx'] as $type) {
+            self::assertSame(415, $patch($type, ['liveChanges' => false])->getStatusCode(), $type);
+        }
+        self::assertSame(415, $client->request('POST', '/_/assistant_allowed_hosts', ['headers' => ['content-type' => 'application/merge-patch+json'], 'body' => json_encode(['host' => 'a.example', 'csrfToken' => $settings['csrfToken']])])->getStatusCode());
+    }
+
     public function test_a_connection_approved_with_the_permission_has_it(): void
     {
         $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);
@@ -120,10 +150,10 @@ class LiveChangesTest extends FunctionalTestCase
         self::signIn($client, ['ROLE_CMS_ADMIN'], 'editor');
         $id = self::startAuthorization($client);
         self::assertFalse($client->request('GET', '/_/assistant_authorization_requests/' . $id)->toArray()['liveChangesOffered']);
-        self::assertSame(403, self::requestDecision($client, $id, ['liveChanges' => true, 'password' => 'password'])->getStatusCode());
+        self::assertForbidden('cannot_publish', self::requestDecision($client, $id, ['liveChanges' => true, 'password' => 'password']));
         self::redeemUrl($client, self::decideWith($client, $id, []));
         self::assertFalse(self::settings($client)['liveChangesOffered']);
-        self::assertSame(403, self::patchConnection($client, self::settings($client)['connections'][0]['@id'], ['liveChanges' => true, 'password' => 'password'])->getStatusCode());
+        self::assertForbidden('cannot_publish', self::patchConnection($client, self::settings($client)['connections'][0]['@id'], ['liveChanges' => true, 'password' => 'password']));
 
         $publisher = self::signIn($client, ['ROLE_CMS_ADMIN', 'ROLE_PUBLISHER'], 'publisher');
         $id = self::startAuthorization($client);
@@ -337,6 +367,11 @@ class LiveChangesTest extends FunctionalTestCase
         return $response->toArray()['redirectUrl'];
     }
 
+    private static function assertForbidden(string $reason, ResponseInterface $response): void
+    {
+        self::assertSame([403, 'application/problem+json', $reason], [$response->getStatusCode(), $response->getHeaders(false)['content-type'][0], $response->toArray(false)['reason'] ?? null], $response->getContent(false));
+    }
+
     /**
      * @param array<string, mixed> $extra
      */
@@ -346,7 +381,7 @@ class LiveChangesTest extends FunctionalTestCase
         $path = '/_/assistant_authorization_requests/' . $id;
         $csrfToken = $client->request('GET', $path)->toArray()['csrfToken'];
 
-        return $client->request('POST', $path . '/decision', self::json(['approved' => true, 'csrfToken' => $csrfToken] + $extra));
+        return $client->request('POST', $path . '/decision', self::json($extra + ['approved' => true, 'csrfToken' => $csrfToken]));
     }
 
     /**
@@ -357,7 +392,7 @@ class LiveChangesTest extends FunctionalTestCase
         $authorization = $client->getKernelBrowser()->getServerParameter('HTTP_AUTHORIZATION', '');
         $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', '');
         $csrfToken = self::settings($client)['csrfToken'];
-        $response = $client->request('PATCH', $connection, self::json(['csrfToken' => $csrfToken] + $body));
+        $response = $client->request('PATCH', $connection, self::json($body + ['csrfToken' => $csrfToken]));
         $response->getStatusCode();
         $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', $authorization);
 

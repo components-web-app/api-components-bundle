@@ -22,17 +22,17 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 #[CoversClass(PasswordAttemptLimiter::class)]
 final class PasswordAttemptLimiterTest extends TestCase
 {
-    public function test_five_attempts_per_user_are_allowed_in_fifteen_minutes(): void
+    public function test_five_wrong_passwords_per_user_are_allowed_in_fifteen_minutes_and_then_even_the_right_one_is_refused(): void
     {
         $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
         $user = self::user('editor');
         for ($attempt = 0; $attempt < 5; ++$attempt) {
-            $limiter->consume($user);
+            self::assertFalse($limiter->verify($user, static fn (): bool => false));
         }
-        $limiter->consume(self::user('other'));
+        self::assertFalse($limiter->verify(self::user('other'), static fn (): bool => false));
 
         try {
-            $limiter->consume($user);
+            $limiter->verify($user, static fn (): bool => self::fail('The password was checked.'));
             self::fail('The sixth attempt was allowed.');
         } catch (TooManyRequestsHttpException $exception) {
             self::assertSame('Too many password attempts. Try again later.', $exception->getMessage());
@@ -40,14 +40,30 @@ final class PasswordAttemptLimiterTest extends TestCase
         }
     }
 
+    public function test_a_right_password_uses_no_attempt_and_leaves_the_wrong_ones_counted(): void
+    {
+        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $user = self::user('editor');
+        self::assertFalse($limiter->verify($user, static fn (): bool => false));
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            self::assertTrue($limiter->verify($user, static fn (): bool => true));
+        }
+        for ($attempt = 0; $attempt < 4; ++$attempt) {
+            self::assertFalse($limiter->verify($user, static fn (): bool => false));
+        }
+
+        $this->expectException(TooManyRequestsHttpException::class);
+        $limiter->verify($user, static fn (): bool => true);
+    }
+
     public function test_a_user_without_an_id_is_limited_by_their_identifier(): void
     {
         $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(['limit' => 1] + PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
-        $limiter->consume((new User())->setUsername('editor'));
-        $limiter->consume((new User())->setUsername('other'));
+        $limiter->verify((new User())->setUsername('editor'), static fn (): bool => false);
+        $limiter->verify((new User())->setUsername('other'), static fn (): bool => false);
 
         $this->expectException(TooManyRequestsHttpException::class);
-        $limiter->consume((new User())->setUsername('editor'));
+        $limiter->verify((new User())->setUsername('editor'), static fn (): bool => true);
     }
 
     private static function user(string $username): User

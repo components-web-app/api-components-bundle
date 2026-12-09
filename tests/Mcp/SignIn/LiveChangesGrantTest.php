@@ -16,7 +16,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 #[CoversClass(LiveChangesGrant::class)]
@@ -51,9 +50,9 @@ final class LiveChangesGrantTest extends SignInTestCase
 
     public function test_an_admin_who_cannot_publish_is_refused_before_the_password_is_checked(): void
     {
-        $this->expectExceptionObject(new AccessDeniedHttpException('Only an admin who can publish can let an assistant make live changes.'));
+        $response = $this->liveChangesGrant(true, false)->refuse($this->user, ['liveChanges' => true, 'password' => 'wrong']);
 
-        $this->liveChangesGrant(true, false)->refuse($this->user, ['liveChanges' => true, 'password' => 'wrong']);
+        self::assertSame([403, 'application/problem+json', ['title' => 'An error occurred', 'status' => 403, 'detail' => 'Only an admin who can publish can let an assistant make live changes.', 'reason' => 'cannot_publish']], [$response?->getStatusCode(), $response?->headers->get('Content-Type'), json_decode((string) $response?->getContent(), true)]);
     }
 
     public function test_password_attempts_are_limited_per_user_to_five_in_fifteen_minutes(): void
@@ -69,6 +68,16 @@ final class LiveChangesGrantTest extends SignInTestCase
 
         $this->expectException(TooManyRequestsHttpException::class);
         $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'password']);
+    }
+
+    public function test_turning_it_on_with_the_right_password_uses_no_attempt(): void
+    {
+        $grant = $this->liveChangesGrant();
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            self::assertNull($grant->refuse($this->user, ['liveChanges' => true, 'password' => 'password']));
+        }
+
+        self::assertSame(422, $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'wrong'])?->getStatusCode());
     }
 
     public function test_it_is_offered_and_on_only_with_the_site_switch_and_the_permission(): void

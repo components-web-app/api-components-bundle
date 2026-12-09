@@ -24,7 +24,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -73,6 +72,9 @@ final readonly class ConnectionsAction
     {
         $user = $this->admin->get();
         $body = $this->settingsBody($request, $user);
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
         $connection = $this->connections->find($user, $id) ?? throw new NotFoundHttpException();
         if (!\is_bool($body['liveChanges'] ?? null)) {
             return LiveChangesGrant::violation('liveChanges', 'Send liveChanges as a boolean.');
@@ -90,6 +92,9 @@ final readonly class ConnectionsAction
     {
         $user = $this->admin->get();
         $body = $this->settingsBody($request, $user);
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
         $host = \is_string($body['host'] ?? null) ? AssistantHost::normalise($body['host']) : null;
         if (null === $host) {
             return self::hostViolation('Enter a host such as assistant.example, with no https://, path, wildcard or IP address.');
@@ -109,9 +114,9 @@ final readonly class ConnectionsAction
     }
 
     /**
-     * @return array<array-key, mixed>
+     * @return array<array-key, mixed>|JsonResponse
      */
-    private function settingsBody(Request $request, AbstractUser $user): array
+    private function settingsBody(Request $request, AbstractUser $user): array|JsonResponse
     {
         $body = SignedInAdmin::json($request);
         $csrfToken = $body['csrfToken'] ?? null;
@@ -119,7 +124,7 @@ final readonly class ConnectionsAction
             throw new UnprocessableEntityHttpException('Send csrfToken as a string.');
         }
         if (!hash_equals($this->csrfTokens->forSettings($user), $csrfToken)) {
-            throw new AccessDeniedHttpException('The csrfToken is not valid.');
+            return SignedInAdmin::forbidden(SignedInAdmin::CSRF, 'The csrfToken is not valid.');
         }
 
         return $body;
