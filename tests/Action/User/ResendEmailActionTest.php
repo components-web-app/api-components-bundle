@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Exception\RequestLimitReachedException;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class ResendEmailActionTest extends TestCase
@@ -45,7 +46,7 @@ class ResendEmailActionTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::never())->method('flush');
 
-        $response = (new $actionClass($mailer, $processor, $entityManager))('my_username');
+        $response = (new $actionClass($mailer, $processor, $entityManager))(new Request(), 'my_username');
 
         self::assertSame(Response::HTTP_TOO_MANY_REQUESTS, $response->getStatusCode());
         self::assertSame('42', $response->headers->get('Retry-After'));
@@ -58,7 +59,7 @@ class ResendEmailActionTest extends TestCase
         $processor = $this->createStub(UserDataProcessor::class);
         $processor->method($processorMethod)->willThrowException(new InvalidArgumentException('Username not found'));
 
-        $response = (new $actionClass($this->createStub(UserMailer::class), $processor, $this->createStub(EntityManagerInterface::class)))('no_user');
+        $response = (new $actionClass($this->createStub(UserMailer::class), $processor, $this->createStub(EntityManagerInterface::class)))(new Request(), 'no_user');
 
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
@@ -74,7 +75,7 @@ class ResendEmailActionTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::never())->method('refresh');
 
-        $response = (new $actionClass($mailer, $processor, $entityManager))('my_username');
+        $response = (new $actionClass($mailer, $processor, $entityManager))(new Request(), 'my_username');
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertTrue($response->headers->hasCacheControlDirective('private'));
@@ -92,7 +93,7 @@ class ResendEmailActionTest extends TestCase
         $entityManager->expects(self::never())->method('flush');
         $entityManager->expects(self::once())->method('refresh')->with($user);
 
-        $response = (new $actionClass($mailer, $processor, $entityManager))('my_username');
+        $response = (new $actionClass($mailer, $processor, $entityManager))(new Request(), 'my_username');
 
         self::assertSame(Response::HTTP_SERVICE_UNAVAILABLE, $response->getStatusCode());
     }
@@ -109,7 +110,7 @@ class ResendEmailActionTest extends TestCase
         $entityManager->expects(self::never())->method('flush');
         $entityManager->expects(self::once())->method('refresh')->with($user);
 
-        $response = (new $actionClass($mailer, $processor, $entityManager))('my_username');
+        $response = (new $actionClass($mailer, $processor, $entityManager))(new Request(), 'my_username');
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
     }

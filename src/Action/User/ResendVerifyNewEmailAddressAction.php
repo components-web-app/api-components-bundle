@@ -17,6 +17,8 @@ use Silverback\ApiComponentsBundle\Exception\RequestLimitReachedException;
 use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
+use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -28,16 +30,22 @@ final readonly class ResendVerifyNewEmailAddressAction
         private UserMailer $userMailer,
         private UserDataProcessor $userDataProcessor,
         private EntityManagerInterface $entityManager,
+        private ?EmailRequestLimiter $networkLimiter = null,
     ) {
     }
 
-    public function __invoke(string $username): Response
+    public function __invoke(Request $request, string $username): Response
     {
+        if (null !== $limit = $this->networkLimiter?->consume($request)) {
+            return UserEmailResponse::tooManyRequests($limit);
+        }
         try {
             $user = $this->userDataProcessor->updateNewEmailToken($username);
         } catch (InvalidArgumentException) {
             return new Response(null, Response::HTTP_NOT_FOUND);
         } catch (RequestLimitReachedException $exception) {
+            $this->networkLimiter?->refund($request);
+
             return UserEmailResponse::tooManyRequests($exception);
         }
 

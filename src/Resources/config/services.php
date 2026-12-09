@@ -1077,6 +1077,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UserDataProcessor::class),
                 new Reference(EntityManagerInterface::class),
                 new Reference(UserMailer::class),
+                new Reference('silverback.api_components.security.email_request_limiter'),
             ]
         )
         ->tag('controller.service_arguments');
@@ -2111,6 +2112,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference(UserFactory::class),
+                new Reference('validator'),
             ]
         );
     $services->alias(UserCreateCommand::class, 'silverback.api_components.command.user_create');
@@ -2383,6 +2385,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(UserMailer::class),
             new Reference(UserDataProcessor::class),
             new Reference(EntityManagerInterface::class),
+            new Reference('silverback.api_components.security.email_request_limiter'),
         ])
         ->tag('controller.service_arguments');
     $services->alias('silverback.api_components.action.user.resend_verify_email_address', ResendVerifyEmailAddressAction::class)->public();
@@ -2394,6 +2397,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(UserMailer::class),
             new Reference(UserDataProcessor::class),
             new Reference(EntityManagerInterface::class),
+            new Reference('silverback.api_components.security.email_request_limiter'),
         ])
         ->tag('controller.service_arguments');
     $services->alias('silverback.api_components.action.user.resend_verify_new_email_address', ResendVerifyNewEmailAddressAction::class)->public();

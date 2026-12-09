@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Command;
 
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
+use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;
@@ -21,6 +22,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * Based on FOSUserBundle: https://github.com/FriendsOfSymfony/FOSUserBundle/blob/master/Command/CreateUserCommand.php.
@@ -31,7 +33,7 @@ final class UserCreateCommand extends Command
     private UserFactory $userFactory;
     private array $questions = [];
 
-    public function __construct(UserFactory $userFactory)
+    public function __construct(UserFactory $userFactory, private readonly ?ValidatorInterface $validator = null)
     {
         parent::__construct();
         $this->userFactory = $userFactory;
@@ -100,6 +102,9 @@ final class UserCreateCommand extends Command
         }
 
         $output->writeln(\sprintf('Created user: <comment>%s</comment>', $username));
+        foreach ($this->validator?->validate($password, new PasswordPolicy()) ?? [] as $violation) {
+            $output->writeln(\sprintf('<comment>This password does not meet the password policy: %s</comment>', $violation->getMessage()));
+        }
 
         return Command::SUCCESS;
     }

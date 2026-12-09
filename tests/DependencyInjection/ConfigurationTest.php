@@ -604,6 +604,34 @@ class ConfigurationTest extends TestCase
         $this->process(['mcp' => ['sign_in' => ['built_in_hosts' => ['https://claude.ai']]]] + self::minimalConfig());
     }
 
+    #[DataProvider('requestLimits')]
+    public function test_a_request_limit_of_one_is_accepted(array $path): void
+    {
+        $config = self::minimalConfig();
+        $config['user'][$path[0]][$path[1]] = 1;
+
+        self::assertSame(1, $this->process($config)['user'][$path[0]][$path[1]]);
+    }
+
+    #[DataProvider('requestLimits')]
+    public function test_a_request_limit_of_zero_is_rejected(array $path): void
+    {
+        $config = self::minimalConfig();
+        $config['user'][$path[0]][$path[1]] = 0;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(\sprintf('silverback_api_components.user.%s.%s', ...$path));
+
+        $this->process($config);
+    }
+
+    public static function requestLimits(): iterable
+    {
+        yield 'wrong passwords per user' => [['login_throttling', 'user_limit']];
+        yield 'wrong passwords per network' => [['login_throttling', 'network_limit']];
+        yield 'email requests per network' => [['email_request_limit', 'network_limit']];
+    }
+
     public function test_a_trusted_browser_is_trusted_for_thirty_days_by_default(): void
     {
         self::assertSame(['enabled' => true, 'lifetime_days' => 30, 'required_roles' => false], $this->process(self::minimalConfig())['two_factor']['trusted_device']);
@@ -1124,6 +1152,35 @@ class ConfigurationTest extends TestCase
         $config['emails'][$key] = $value;
 
         $this->expectException(InvalidConfigurationException::class);
+        $this->process($config);
+    }
+
+    public function test_passwords_need_twelve_characters_and_no_breach_and_sign_ins_are_throttled_by_default(): void
+    {
+        $user = $this->process(self::minimalConfig())['user'];
+
+        self::assertSame(['min_length' => 12, 'not_compromised' => true], $user['password_policy']);
+        self::assertSame(['enabled' => true, 'user_limit' => 5, 'network_limit' => 50], $user['login_throttling']);
+        self::assertSame(['network_limit' => 10], $user['email_request_limit']);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function passwordMinimumsOutOfBounds(): iterable
+    {
+        yield 'seven characters' => [7];
+        yield 'more than the maximum' => [4097];
+    }
+
+    #[DataProvider('passwordMinimumsOutOfBounds')]
+    public function test_a_password_minimum_out_of_bounds_is_refused(int $minLength): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['password_policy']['min_length'] = $minLength;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.user.password_policy.min_length');
         $this->process($config);
     }
 

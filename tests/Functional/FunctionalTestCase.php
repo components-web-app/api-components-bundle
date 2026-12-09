@@ -138,6 +138,7 @@ abstract class FunctionalTestCase extends ApiTestCase
         CountingFilesystemAdapter::reset();
         MockClientCallback::setCacheUnreachable(false);
         MockClientCallback::clearPurgeRequests();
+        MockClientCallback::resetBreaches();
         SwitchableMailer::setUnreachable(false);
         KernelHttpClient::reset();
         foreach (self::RESET_ENV as $name) {

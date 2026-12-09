@@ -16,6 +16,7 @@ use Silverback\ApiComponentsBundle\Action\User\PasswordRequestAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyNewEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\VerifyEmailAddressAction;
+use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicyAction;
 
 return static function (RoutingConfigurator $routes): void {
     $routes
@@ -23,6 +24,11 @@ return static function (RoutingConfigurator $routes): void {
 
     $routes
         ->add('api_components_logout', '/logout');
+
+    $routes
+        ->add(PasswordPolicyAction::ROUTE, PasswordPolicyAction::PATH)
+        ->methods(['GET'])
+        ->controller(PasswordPolicyAction::class);
 
     $routes
         ->add('api_components_password_reset_request', '/password/reset/request/{username}')

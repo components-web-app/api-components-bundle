@@ -131,6 +131,20 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument(2, $config['audit_log']['max_age_days'])
             ->setArgument(3, $config['audit_log']['client_address_max_age_days']);
         $container->getDefinition('silverback.api_components.audit_log.reader')->setArgument(2, $config['user']['class_name']);
+        $container->getDefinition('silverback.api_components.security.password_policy_validator')
+            ->setArgument(0, $config['user']['password_policy']['min_length'])
+            ->setArgument(1, $config['user']['password_policy']['not_compromised']);
+        $container->getDefinition('silverback.api_components.security.password_policy_action')
+            ->setArgument(0, $config['user']['password_policy']['min_length'])
+            ->setArgument(1, $config['user']['password_policy']['not_compromised']);
+        $container->getDefinition('silverback.api_components.security.login_throttle_listener')
+            ->setArgument(4, $config['user']['login_throttling']['enabled'])
+            ->setArgument(5, $config['user']['login_throttling']['user_limit'])
+            ->setArgument(6, $config['user']['login_throttling']['network_limit']);
+        $container->getDefinition('silverback.api_components.security.email_request_limiter')
+            ->setArgument(3, $config['user']['email_request_limit']['network_limit']);
+        $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')
+            ->setArgument(1, $config['user']['class_name']);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -446,6 +460,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $loader->load('services_orphaned_files.php');
         $loader->load('services_realtime.php');
         $loader->load('services_audit_log.php');
+        $loader->load('services_sign_in_protection.php');
 
         if (class_exists(\Symfony\Bundle\MakerBundle\Maker\AbstractMaker::class)) {
             $loader->load('services_maker.php');

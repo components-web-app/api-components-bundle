@@ -93,6 +93,12 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'default origin around a variable' => [['user', 'email_links', 'default_origin'], 'https://%env(CWA_CONFIG_TEST)%', 'a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'allowed origin' => [['user', 'email_links', 'allowed_origins'], [$string], 'https://a', ['https://a'], RefererUrlResolver::class, '$allowedOrigins'];
         yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'silverback.api_components.change_history.purger', 2];
+        yield 'password minimum length' => [['user', 'password_policy', 'min_length'], $int, '14', 14, 'silverback.api_components.security.password_policy_validator', 0];
+        yield 'breached password check' => [['user', 'password_policy', 'not_compromised'], $bool, '0', false, 'silverback.api_components.security.password_policy_validator', 1];
+        yield 'login throttling' => [['user', 'login_throttling', 'enabled'], $bool, '0', false, 'silverback.api_components.security.login_throttle_listener', 4];
+        yield 'sign-in limit per user' => [['user', 'login_throttling', 'user_limit'], $int, '8', 8, 'silverback.api_components.security.login_throttle_listener', 5];
+        yield 'sign-in limit per network' => [['user', 'login_throttling', 'network_limit'], $int, '200', 200, 'silverback.api_components.security.login_throttle_listener', 6];
+        yield 'email request limit per network' => [['user', 'email_request_limit', 'network_limit'], $int, '30', 30, 'silverback.api_components.security.email_request_limiter', 3];
         yield 'audit log age' => [['audit_log', 'max_age_days'], $int, '30', 30, 'silverback.api_components.audit_log.purger', 2];
         yield 'audit log address age' => [['audit_log', 'client_address_max_age_days'], $int, '7', 7, 'silverback.api_components.audit_log.purger', 3];
         yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
