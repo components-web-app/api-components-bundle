@@ -14,13 +14,15 @@ namespace Silverback\ApiComponentsBundle\EventListener\Doctrine;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Silverback\ApiComponentsBundle\Security\JWTManager;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
 final readonly class UserSessionExpiryListener
 {
-    public function __construct(private RefreshTokenStorageInterface $storage)
+    public function __construct(private RefreshTokenStorageInterface $storage, private ?TokenStorageInterface $tokenStorage = null)
     {
     }
 
@@ -32,8 +34,19 @@ final readonly class UserSessionExpiryListener
         }
 
         $changeSet = $eventArgs->getObjectManager()->getUnitOfWork()->getEntityChangeSet($user);
-        if (isset($changeSet['password']) || (isset($changeSet['enabled']) && !$user->isEnabled())) {
+        if (isset($changeSet['enabled']) && !$user->isEnabled()) {
             $this->storage->expireAll($user);
+        } elseif (isset($changeSet['password'])) {
+            $this->storage->expireAll($user, $this->ownSessionId($user));
         }
+    }
+
+    private function ownSessionId(AbstractUser $user): ?string
+    {
+        $token = $this->tokenStorage?->getToken();
+        $actor = $token?->getUser();
+        $sessionId = $token?->hasAttribute(JWTManager::SESSION_CLAIM) ? $token->getAttribute(JWTManager::SESSION_CLAIM) : null;
+
+        return $actor instanceof AbstractUser && null !== $user->getId() && $user->getId()->equals($actor->getId()) && \is_string($sessionId) ? $sessionId : null;
     }
 }

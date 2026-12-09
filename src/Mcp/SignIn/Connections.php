@@ -34,6 +34,7 @@ final readonly class Connections
     public const string REASON_REFRESH_REFUSED = 'refresh_refused';
     public const string REASON_TOKEN_REUSED = 'token_reused';
     public const string REASON_TWO_FACTOR_CHANGED = 'two_factor_changed';
+    public const string REASON_SIGNED_OUT_EVERYWHERE = 'signed_out_everywhere';
 
     private const int LAST_USED_PRECISION_SECONDS = 60;
 

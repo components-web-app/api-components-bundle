@@ -84,7 +84,8 @@ trait AuthenticationTrait
 
     protected static function createToken(User $user): string
     {
-        $token = static::getContainer()->get(JWTTokenManagerInterface::class)->create($user);
+        $manager = static::getEntityManager();
+        $token = static::getContainer()->get(JWTTokenManagerInterface::class)->create($manager->contains($user) ? $user : $manager->find(User::class, $user->getId()));
         static::rebootKernel();
 
         return $token;

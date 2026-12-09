@@ -85,6 +85,7 @@ use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\RoutableVoter;
@@ -186,6 +187,12 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
         $definition = $container->getDefinition('silverback.api_components.doctrine.event_listener.user_session_expiry');
         $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
+        $container->getDefinition('silverback.api_components.session.liveness_listener')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
+        $container->getDefinition('silverback.api_components.session.sign_out_everywhere')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
+        $container->getDefinition(SignOutEverywhereAction::class)->setArgument(3, $cookieProvider);
+        $container->getDefinition('silverback.api_components.session.idle_timeout')
+            ->setArgument(1, $config['user']['idle_timeout']['default_minutes'])
+            ->setArgument(2, array_values(array_unique($config['user']['idle_timeout']['roles'])));
 
         if (class_exists(LogoutEvent::class)) {
             $definition = $container->getDefinition('silverback.security.logout_listener');
@@ -475,6 +482,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $loader->load('services_realtime.php');
         $loader->load('services_audit_log.php');
         $loader->load('services_sign_in_protection.php');
+        $loader->load('services_sessions.php');
 
         if (class_exists(\Symfony\Bundle\MakerBundle\Maker\AbstractMaker::class)) {
             $loader->load('services_maker.php');

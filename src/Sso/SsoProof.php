@@ -44,12 +44,23 @@ final readonly class SsoProof
     public function issue(AbstractUser $user, string $provider): Cookie
     {
         $value = $this->tokens->issue(self::COOKIE, (string) $user->getId(), self::LIFETIME, [TwoFactorCookies::STAMP => $user->getTwoFactorStamp(), self::PROVIDER => $provider]);
+
+        return $this->cookie($value, $this->clock->now()->getTimestamp() + self::LIFETIME);
+    }
+
+    public function clear(): Cookie
+    {
+        return $this->cookie('', 1);
+    }
+
+    private function cookie(string $value, int $expires): Cookie
+    {
         $jwtCookie = $this->jwtCookieProvider->createCookie('header.payload.signature');
         $providers = $this->urlGenerator->generate(SsoRouteLoader::PROVIDERS, [], UrlGeneratorInterface::ABSOLUTE_PATH);
         $path = substr($providers, 0, (int) strrpos($providers, '/'));
         $path = substr($path, 0, (int) strrpos($path, '/') + 1);
 
-        return Cookie::create(self::COOKIE, $value, $this->clock->now()->getTimestamp() + self::LIFETIME, $path, $jwtCookie->getDomain(), true, true, false, $jwtCookie->getSameSite() ?? Cookie::SAMESITE_LAX);
+        return Cookie::create(self::COOKIE, $value, $expires, $path, $jwtCookie->getDomain(), true, true, false, $jwtCookie->getSameSite() ?? Cookie::SAMESITE_LAX);
     }
 
     public function isProvenFor(AbstractUser $user): bool

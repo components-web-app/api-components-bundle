@@ -68,9 +68,25 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $this->updateLiveSession($user, $sessionId, self::ended());
     }
 
-    public function expireAll(UserInterface $user): void
+    public function expireAll(UserInterface $user, ?string $exceptSessionId = null): void
     {
-        $this->updateLiveTokens(self::ended())->andWhere('rt.user = :user')->setParameter('user', $user)->getQuery()->execute();
+        $query = $this->updateLiveTokens(self::ended())->andWhere('rt.user = :user')->setParameter('user', $user);
+        if (null !== $exceptSessionId) {
+            $query->andWhere('rt.sessionId IS NULL OR rt.sessionId <> :sessionId')->setParameter('sessionId', $exceptSessionId);
+        }
+        $query->getQuery()->execute();
+    }
+
+    public function isLive(UserInterface $user, string $sessionId): bool
+    {
+        return 0 < (int) $this->getEntityManager()->createQueryBuilder()
+            ->select('COUNT(rt)')
+            ->from($this->className, 'rt')
+            ->where('rt.user = :user')->setParameter('user', $user)
+            ->andWhere('rt.sessionId = :sessionId')->setParameter('sessionId', $sessionId)
+            ->andWhere('rt.expiresAt > :now')->setParameter('now', new \DateTimeImmutable())
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     public function expireAllUsers(): void

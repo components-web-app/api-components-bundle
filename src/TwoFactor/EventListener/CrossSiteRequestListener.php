@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\TwoFactor\EventListener;
 
+use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -18,6 +19,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 final class CrossSiteRequestListener
 {
     public const string ROUTE_PREFIX = 'api_components_two_factor_';
+    public const array ROUTES = [SignOutEverywhereAction::SELF_ROUTE, SignOutEverywhereAction::USER_ROUTE];
 
     public function onKernelRequest(RequestEvent $event): void
     {
@@ -27,12 +29,12 @@ final class CrossSiteRequestListener
             !$event->isMainRequest()
             || !$request->isMethod('POST')
             || !\is_string($route)
-            || !str_starts_with($route, self::ROUTE_PREFIX)
+            || (!str_starts_with($route, self::ROUTE_PREFIX) && !\in_array($route, self::ROUTES, true))
             || 'cross-site' !== $request->headers->get('Sec-Fetch-Site')
             || TwoFactorRequests::isJsonContentType($request)
         ) {
             return;
         }
-        $event->setResponse(TwoFactorResponses::forbidden(TwoFactorResponses::CROSS_SITE, 'A cross-site two-factor request must send a JSON content type.'));
+        $event->setResponse(TwoFactorResponses::forbidden(TwoFactorResponses::CROSS_SITE, 'A cross-site request to this endpoint must send a JSON content type.'));
     }
 }

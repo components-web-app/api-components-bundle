@@ -1,0 +1,59 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use Lexik\Bundle\JWTAuthenticationBundle\Events;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
+use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhere;
+use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
+use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
+
+return static function (ContainerConfigurator $configurator): void {
+    $services = $configurator->services();
+    $id = 'silverback.api_components.session.';
+
+    $services->set($id . 'idle_timeout', IdleTimeout::class)
+        ->args([service('security.role_hierarchy'), IdleTimeout::DEFAULT_MINUTES, IdleTimeout::DEFAULT_ROLES]);
+    $services->alias(IdleTimeout::class, $id . 'idle_timeout');
+
+    $services->set($id . 'liveness_listener', SessionLivenessListener::class)
+        ->args(['', service('request_stack')])
+        ->tag('kernel.event_listener', ['event' => Events::JWT_AUTHENTICATED, 'method' => 'onJWTAuthenticated']);
+
+    $services->set($id . 'sign_out_everywhere', SignOutEverywhere::class)
+        ->args([
+            '',
+            service('silverback.api_components.two_factor.store'),
+            service('silverback.api_components.audit_log'),
+            service('silverback.api_components.mcp.sign_in.connections')->nullOnInvalid(),
+        ]);
+    $services->alias(SignOutEverywhere::class, $id . 'sign_out_everywhere');
+
+    $services->set(SignOutEverywhereAction::class)
+        ->args([
+            service('silverback.api_components.two_factor.requests'),
+            service('security.authorization_checker'),
+            service($id . 'sign_out_everywhere'),
+            '',
+            service('silverback.api_components.mercure.authorization'),
+            service('silverback.api_components.two_factor.cookies'),
+            service('silverback.api_components.sso.proof')->nullOnInvalid(),
+        ])
+        ->public()
+        ->tag('controller.service_arguments');
+
+    $services->set('silverback.api_components.validator.allowed_idle_timeout', AllowedIdleTimeoutValidator::class)
+        ->args([service('doctrine'), service('security.token_storage'), service('security.role_hierarchy'), service($id . 'idle_timeout')])
+        ->tag('validator.constraint_validator');
+    $services->alias(AllowedIdleTimeoutValidator::class, 'silverback.api_components.validator.allowed_idle_timeout');
+};

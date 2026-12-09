@@ -1164,6 +1164,39 @@ class ConfigurationTest extends TestCase
         self::assertSame(['network_limit' => 10], $user['email_request_limit']);
     }
 
+    public function test_an_idle_admin_session_ends_after_30_minutes_by_default(): void
+    {
+        self::assertSame(['default_minutes' => 30, 'roles' => ['ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN']], $this->process(self::minimalConfig())['user']['idle_timeout']);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function idleDefaultsOutOfBounds(): iterable
+    {
+        yield 'under five minutes' => [4];
+        yield 'over a day' => [1441];
+        yield 'not a number' => ['soon'];
+    }
+
+    #[DataProvider('idleDefaultsOutOfBounds')]
+    public function test_an_idle_default_outside_five_minutes_to_a_day_is_refused(mixed $minutes): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['idle_timeout']['default_minutes'] = $minutes;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process($config);
+    }
+
+    public function test_no_idle_default_is_allowed(): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['idle_timeout']['default_minutes'] = null;
+
+        self::assertNull($this->process($config)['user']['idle_timeout']['default_minutes']);
+    }
+
     /**
      * @return iterable<string, array{int}>
      */

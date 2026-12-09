@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorMethods;
@@ -44,6 +45,8 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
     private const string SSO_PROVIDERS = 'ssoProviders';
     private const string TWO_FACTOR_ENABLED = 'twoFactorEnabled';
     private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
+    private const string IDLE_TIMEOUT = 'idleTimeoutMinutes';
+    private const string EFFECTIVE_IDLE_TIMEOUT = 'effectiveIdleTimeoutMinutes';
     private const string USER_ADMIN_GROUP = 'User:superAdmin';
 
     public function __construct(
@@ -54,6 +57,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly CurrentUserMatcher $currentUserMatcher,
         private readonly ?TwoFactorMethods $twoFactorMethods = null,
         private readonly ?SsoUserProviders $ssoProviders = null,
+        private readonly ?IdleTimeout $idleTimeout = null,
     ) {
     }
 
@@ -118,15 +122,22 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }
-        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS], $normalized[self::SSO_PROVIDERS]);
+        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS], $normalized[self::SSO_PROVIDERS], $normalized[self::IDLE_TIMEOUT], $normalized[self::EFFECTIVE_IDLE_TIMEOUT]);
         $isPublished = isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]);
         $isUserAdminRead = \is_array($context['groups'] ?? null) && \in_array(self::USER_ADMIN_GROUP, $context['groups'], true);
-        if (null !== $this->ssoProviders && !$isPublished && $isUserAdminRead) {
+        if ($isPublished || (!$self && !$isUserAdminRead)) {
+            return $normalized;
+        }
+        if (null !== $this->ssoProviders && $isUserAdminRead) {
             $normalized[self::SSO_PROVIDERS] = $this->ssoProviders->of($object);
         }
-        if (null !== $this->twoFactorMethods && !$isPublished && ($self || $isUserAdminRead)) {
+        if (null !== $this->twoFactorMethods) {
             $normalized[self::TWO_FACTOR_ENABLED] = $object->isTwoFactorEnabled();
             $normalized[self::TWO_FACTOR_METHODS] = $this->twoFactorMethods->of($object);
+        }
+        if (null !== $this->idleTimeout) {
+            $normalized[self::IDLE_TIMEOUT] = $object->getIdleTimeoutMinutes();
+            $normalized[self::EFFECTIVE_IDLE_TIMEOUT] = $this->idleTimeout->minutesFor($object);
         }
 
         return $normalized;

@@ -37,6 +37,8 @@ final readonly class AuditLog
     public const string SIGN_IN = 'sign_in';
     public const string SIGN_OUT = 'sign_out';
     public const string STEP_UP = 'step_up';
+    public const string SIGN_OUT_EVERYWHERE = 'sign_out_everywhere';
+    public const string SESSION_REFRESH = 'session_refresh';
     public const string PASSWORD_CHANGED = 'password_changed';
     public const string PASSWORD_RESET_REQUESTED = 'password_reset_requested';
     public const string PASSWORD_RESET_COMPLETED = 'password_reset_completed';
@@ -61,7 +63,7 @@ final readonly class AuditLog
     public const string SSO_UNLINKED = 'sso_unlinked';
 
     public const array EVENTS = [
-        self::SIGN_IN, self::SIGN_OUT, self::STEP_UP,
+        self::SIGN_IN, self::SIGN_OUT, self::STEP_UP, self::SIGN_OUT_EVERYWHERE, self::SESSION_REFRESH,
         self::PASSWORD_CHANGED, self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED,
         self::EMAIL_ADDRESS_CHANGE_REQUESTED, self::EMAIL_ADDRESS_CHANGED, self::USERNAME_CHANGED,
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
