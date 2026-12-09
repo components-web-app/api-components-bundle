@@ -20,7 +20,7 @@ final class SsoMappingTest extends FunctionalTestCase
 {
     public function test_the_sso_entities_are_in_the_schema_with_every_provider_off(): void
     {
-        static::bootKernel(['bundleConfig' => ['sso' => ['google' => ['enabled' => false], 'microsoft' => ['enabled' => false], 'github' => ['enabled' => false]]]]);
+        static::bootKernel(['bundleConfig' => ['sso' => ['google' => ['enabled' => false], 'microsoft' => ['enabled' => false], 'github' => ['enabled' => false], 'oidc' => ['acme' => ['enabled' => false]]]]]);
         $manager = static::getEntityManager();
 
         self::assertFalse(static::getContainer()->getParameter(SsoRouteLoader::ENABLED_PARAMETER));

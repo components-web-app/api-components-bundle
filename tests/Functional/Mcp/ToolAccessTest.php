@@ -26,7 +26,7 @@ class ToolAccessTest extends FunctionalTestCase
     use PublishableTrait;
     use SiteTrait;
 
-    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_changes', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'restore_version', 'set_route_live_at', 'update_component'];
+    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_changes', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'restore_version', 'set_route_live_at', 'set_route_live_until', 'update_component'];
 
     public function test_a_cms_admin_is_offered_exactly_the_content_tools(): void
     {
@@ -48,7 +48,7 @@ class ToolAccessTest extends FunctionalTestCase
     {
         $client = self::createMcpClient();
         self::loginToMcp($client, ['ROLE_USER_ADMIN']);
-        $arguments = ['iri' => '/x', 'owner' => '/x', 'group' => '/x', 'name' => 'x', 'type' => 'x', 'reference' => 'x', 'title' => 'x', 'path' => '/x', 'layout' => '/x', 'uiComponent' => 'x', 'fields' => ['a' => 1], 'from' => ['componentPosition' => '/x'], 'to' => ['componentGroup' => '/x'], 'componentPositions' => ['/x'], 'liveAt' => 'now', 'id' => 'x'];
+        $arguments = ['iri' => '/x', 'owner' => '/x', 'group' => '/x', 'name' => 'x', 'type' => 'x', 'reference' => 'x', 'title' => 'x', 'path' => '/x', 'layout' => '/x', 'uiComponent' => 'x', 'fields' => ['a' => 1], 'from' => ['componentPosition' => '/x'], 'to' => ['componentGroup' => '/x'], 'componentPositions' => ['/x'], 'liveAt' => 'now', 'liveUntil' => 'now', 'id' => 'x'];
 
         foreach (self::TOOLS as $tool) {
             self::assertSame('Access Denied.', self::callTool($client, $tool, $arguments)['error']['message'] ?? null, $tool);

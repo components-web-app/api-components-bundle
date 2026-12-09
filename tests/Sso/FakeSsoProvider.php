@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Sso;
 use Silverback\ApiComponentsBundle\Sso\Provider\ProviderException;
 use Silverback\ApiComponentsBundle\Sso\Provider\ProviderIdentity;
 use Silverback\ApiComponentsBundle\Sso\Provider\SsoProviderInterface;
+use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 
 final class FakeSsoProvider implements SsoProviderInterface
 {
@@ -24,13 +25,18 @@ final class FakeSsoProvider implements SsoProviderInterface
     /** @var list<array{string, string, string, string}> */
     public array $identified = [];
 
-    public function __construct(private readonly string $id = 'google')
+    public function __construct(private readonly string $id = 'google', private readonly ?string $label = null)
     {
     }
 
     public function id(): string
     {
         return $this->id;
+    }
+
+    public function label(): string
+    {
+        return $this->label ?? SsoProviders::PRESETS[$this->id] ?? $this->id;
     }
 
     public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string

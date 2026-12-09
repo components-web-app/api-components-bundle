@@ -194,7 +194,7 @@ final readonly class CallbackAction
     {
         $this->logger?->notice('A {provider} account was linked to {username}.', ['provider' => $provider, 'username' => $user->getUsername()]);
         $this->auditLog?->record(AuditLog::SSO_LINKED, $user, reason: $provider, actor: $user);
-        $this->mailer->sendSsoAccountLinkedEmail($user, SsoProviders::name($provider), $identity->email);
+        $this->mailer->sendSsoAccountLinkedEmail($user, $this->providers->label($provider), $identity->email);
     }
 
     private function refused(PendingAuthorization $pending, AbstractUser $user, string $error): RedirectResponse

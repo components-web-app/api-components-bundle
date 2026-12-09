@@ -33,6 +33,7 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
@@ -230,6 +231,8 @@ final class ContentToolsTest extends ContentToolsTestCase
         foreach ([
             self::tool(PublishComponent::class, ['iri' => $this->iri($published)]),
             self::tool(SetRouteLiveAt::class, ['iri' => '/x', 'liveAt' => 'now']),
+            self::tool(SetRouteLiveUntil::class, ['iri' => '/x', 'liveUntil' => 'now']),
+            self::tool(SetRouteLiveUntil::class, ['iri' => '/x', 'liveUntil' => null]),
             self::tool(MoveComponent::class, ['iri' => $this->iri($component)]),
             self::tool(ReorderComponentGroup::class, ['group' => $this->iri($group)]),
         ] as $tool) {
@@ -259,6 +262,19 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->assertSent('PATCH', $this->iri($unpublished), ['publishedAt' => '2030-01-01T00:00:00+00:00']);
         $this->assertNothingSent(409, 'no draft to publish', self::tool(PublishComponent::class, ['iri' => $this->iri($live)]), $this->iri($live));
         $this->assertNothingSent(409, 'no draft to publish', self::tool(PublishComponent::class, ['iri' => $this->iri($component)]), $this->iri($component));
+
+        $route = $this->persist((new Route())->setPath('/route')->setName('route'));
+        $this->entityManager->flush();
+        $this->tools()->call(self::tool(SetRouteLiveUntil::class, ['iri' => $this->iri($route), 'liveUntil' => '2030-01-01T00:00:00+00:00']));
+        $this->assertSent('PATCH', $this->iri($route), ['liveUntil' => '2030-01-01T00:00:00+00:00']);
+        $this->tools()->call(self::tool(SetRouteLiveUntil::class, ['iri' => $this->iri($route), 'liveUntil' => null]));
+        $this->assertSent('PATCH', $this->iri($route), ['liveUntil' => null]);
+        $this->tools()->call(self::tool(SetRouteLiveUntil::class, ['iri' => $this->iri($route), 'liveUntil' => 'now']));
+        self::assertSame(['liveUntil'], array_keys(json_decode((string) $this->sent->getContent(), true)));
+        self::assertLessThanOrEqual(time(), strtotime(json_decode((string) $this->sent->getContent(), true)['liveUntil']));
+        $this->tools()->call(self::tool(SetRouteLiveAt::class, ['iri' => $this->iri($route), 'liveAt' => null]));
+        $this->assertSent('PATCH', $this->iri($route), ['liveAt' => null]);
+        $this->assertNothingSent(404, '', self::tool(SetRouteLiveUntil::class, ['iri' => $this->iri($component), 'liveUntil' => null]), null);
 
         $this->tools()->call(self::tool(MoveComponent::class, ['iri' => $this->iri($component), 'from' => ['componentPosition' => '/p'], 'to' => ['componentGroup' => $this->iri($public)]]));
         $this->assertSent('POST', $this->iri($component) . '/move', ['from' => ['componentPosition' => '/p'], 'to' => ['componentGroup' => $this->iri($public)]]);

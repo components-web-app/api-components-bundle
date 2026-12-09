@@ -48,6 +48,11 @@ final readonly class MicrosoftProvider implements SsoProviderInterface
         return SsoProviders::MICROSOFT;
     }
 
+    public function label(): string
+    {
+        return SsoProviders::PRESETS[SsoProviders::MICROSOFT];
+    }
+
     public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
         return $this->endpoint('oauth2/v2.0/authorize') . '?' . http_build_query([

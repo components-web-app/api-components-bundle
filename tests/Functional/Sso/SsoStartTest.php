@@ -174,7 +174,7 @@ final class SsoStartTest extends FunctionalTestCase
 
     public function test_with_no_provider_enabled_only_the_empty_provider_list_is_routed(): void
     {
-        static::bootKernel(['bundleConfig' => ['sso' => ['google' => ['enabled' => false], 'microsoft' => ['enabled' => false], 'github' => ['enabled' => false]]]]);
+        static::bootKernel(['bundleConfig' => ['sso' => ['google' => ['enabled' => false], 'microsoft' => ['enabled' => false], 'github' => ['enabled' => false], 'oidc' => ['acme' => ['enabled' => false]]]]]);
         $client = self::ssoClient();
 
         $client->request('GET', self::API . '/sso/providers');

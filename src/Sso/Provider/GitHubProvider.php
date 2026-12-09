@@ -34,6 +34,11 @@ final readonly class GitHubProvider implements SsoProviderInterface
         return SsoProviders::GITHUB;
     }
 
+    public function label(): string
+    {
+        return SsoProviders::PRESETS[SsoProviders::GITHUB];
+    }
+
     public function authorizationUrl(string $redirectUri, string $state, string $codeChallenge, string $nonce, bool $isReauthentication = false): string
     {
         return self::AUTHORIZE_URL . '?' . http_build_query([

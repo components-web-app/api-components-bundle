@@ -28,6 +28,7 @@ final class SsoProvidersTest extends FunctionalTestCase
             ['id' => 'google', 'name' => 'Google', 'preset' => 'google', 'startUrl' => 'https://example.com/sso/google/start'],
             ['id' => 'microsoft', 'name' => 'Microsoft', 'preset' => 'microsoft', 'startUrl' => 'https://example.com/sso/microsoft/start'],
             ['id' => 'github', 'name' => 'GitHub', 'preset' => 'github', 'startUrl' => 'https://example.com/sso/github/start'],
+            ['id' => 'acme', 'name' => 'Acme sign-in', 'preset' => 'oidc', 'startUrl' => 'https://example.com/sso/acme/start'],
         ]], $client->getResponse()->toArray());
         self::assertSame('max-age=300, public, s-maxage=300', $client->getResponse()->getHeaders(false)['cache-control'][0]);
     }
@@ -38,7 +39,7 @@ final class SsoProvidersTest extends FunctionalTestCase
         $client = self::ssoClient();
 
         $client->request('GET', self::API . '/sso/providers');
-        self::assertSame(['google', 'github'], array_column($client->getResponse()->toArray()['providers'], 'id'));
+        self::assertSame(['google', 'github', 'acme'], array_column($client->getResponse()->toArray()['providers'], 'id'));
 
         $client->request('GET', self::API . '/sso/microsoft/start');
         self::assertResponseStatusCodeSame(404);
