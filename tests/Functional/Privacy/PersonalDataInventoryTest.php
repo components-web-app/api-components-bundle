@@ -11,7 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Privacy;
 
+use Composer\InstalledVersions;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataInventory;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
@@ -22,6 +24,9 @@ final class PersonalDataInventoryTest extends FunctionalTestCase
     {
         $metadata = self::allMetadata();
         foreach (PersonalDataInventory::ENTRIES as $class => $entries) {
+            if (!self::isMcpSupported() && str_starts_with($class, 'Silverback\\ApiComponentsBundle\\Mcp\\')) {
+                continue;
+            }
             $concrete = self::concreteOf($class, $metadata);
             $mapped = [...$concrete->getFieldNames(), ...$concrete->getAssociationNames()];
             $declared = array_values(array_filter($mapped, static fn (string $field): bool => !is_subclass_of($concrete->getReflectionProperty($field)->getDeclaringClass()->getName(), $class)));
@@ -71,9 +76,14 @@ final class PersonalDataInventoryTest extends FunctionalTestCase
      */
     private static function allMetadata(): array
     {
-        static::bootKernel(['bundleConfig' => ['mcp' => ['enabled' => true, 'api_origin' => 'https://example.com', 'front_end_origin' => 'https://www.example.com', 'sign_in' => ['enabled' => true]]]]);
+        static::bootKernel(self::isMcpSupported() ? ['bundleConfig' => ['mcp' => ['enabled' => true, 'api_origin' => 'https://example.com', 'front_end_origin' => 'https://www.example.com', 'sign_in' => ['enabled' => true]]]] : []);
 
         return self::getEntityManager()->getMetadataFactory()->getAllMetadata();
+    }
+
+    private static function isMcpSupported(): bool
+    {
+        return McpRequirements::supportsApiPlatform(class_exists(...), InstalledVersions::getVersion('api-platform/core'));
     }
 
     /**
