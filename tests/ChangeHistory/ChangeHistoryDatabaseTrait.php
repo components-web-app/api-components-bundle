@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryWriter;
 use Silverback\ApiComponentsBundle\ChangeHistory\EventListener\UserAssociationListener;
+use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
@@ -41,6 +42,8 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
@@ -88,18 +91,21 @@ trait ChangeHistoryDatabaseTrait
     }
 
     /**
-     * @param list<ApiResource>     $resourceMetadata
-     * @param array<string, string> $securedProperties
+     * @param list<ApiResource>                                                                $resourceMetadata
+     * @param array<string, string|array{security?: string, securityPostDenormalize?: string}> $securedProperties
      */
     private function recordedFields(array $resourceMetadata = [], array $securedProperties = []): RecordedFields
     {
         $resources = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $resources->method('create')->willReturnCallback(static fn (string $class): ResourceMetadataCollection => new ResourceMetadataCollection($class, $resourceMetadata));
         $properties = $this->createStub(PropertyMetadataFactoryInterface::class);
-        $properties->method('create')->willReturnCallback(static fn (string $class, string $property): ApiProperty => match ($securedProperties[$property] ?? null) {
-            'security' => new ApiProperty(security: "is_granted('ROLE_SUPER_ADMIN')"),
-            'securityPostDenormalize' => new ApiProperty(securityPostDenormalize: "is_granted('ROLE_SUPER_ADMIN')"),
-            default => new ApiProperty(),
+        $properties->method('create')->willReturnCallback(static function (string $class, string $property) use ($securedProperties): ApiProperty {
+            $secured = $securedProperties[$property] ?? [];
+            if (\is_string($secured)) {
+                $secured = [$secured => "is_granted('ROLE_SUPER_ADMIN')"];
+            }
+
+            return new ApiProperty(security: $secured['security'] ?? null, securityPostDenormalize: $secured['securityPostDenormalize'] ?? null);
         });
 
         return new RecordedFields(
@@ -112,6 +118,18 @@ trait ChangeHistoryDatabaseTrait
             new UploadableAttributeReader($this->registry, true),
             new TimestampedAttributeReader($this->registry),
         );
+    }
+
+    /**
+     * @param array<string, string|array{security?: string, securityPostDenormalize?: string}> $securedProperties
+     * @param list<string>                                                                     $grantedRoles
+     */
+    private function fieldAccess(array $securedProperties = [], array $grantedRoles = []): FieldAccess
+    {
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => $attribute instanceof Expression && 1 === preg_match("/\\Ais_granted\\('([A-Z_]+)'\\)\\z/", (string) $attribute, $match) && \in_array($match[1], $grantedRoles, true));
+
+        return new FieldAccess($this->recordedFields([], $securedProperties), $authorizationChecker);
     }
 
     private function snapshots(): Snapshots

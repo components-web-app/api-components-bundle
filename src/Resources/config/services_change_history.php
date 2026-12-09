@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryWriter;
 use Silverback\ApiComponentsBundle\ChangeHistory\EventListener\UserAssociationListener;
+use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
@@ -70,8 +71,11 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('doctrine.event_listener', ['event' => Events::postFlush])
         ->tag('kernel.reset', ['method' => 'reset']);
 
+    $services->set($id . 'field_access', FieldAccess::class)
+        ->args([service($id . 'recorded_fields'), service('security.authorization_checker')]);
+
     $services->set($id . 'reader', ChangeHistoryReader::class)
-        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null]);
+        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access')]);
 
     $services->set($id . 'access_controlled_kernel', AccessControlledKernel::class)
         ->args([service('http_kernel'), service('security.access_listener')]);

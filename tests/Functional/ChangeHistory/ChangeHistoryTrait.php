@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 use ApiPlatform\Test\Client;
 use Doctrine\ORM\Tools\SchemaTool;
 use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait ChangeHistoryTrait
 {
@@ -60,5 +61,10 @@ trait ChangeHistoryTrait
     protected static function entriesFor(Client $client, string $iri): array
     {
         return self::historyEntries($client, ['resource' => $iri]);
+    }
+
+    protected static function undo(Client $client, string $id): ResponseInterface
+    {
+        return $client->request('POST', '/_/change_history_entries/' . $id . '/undo', ['json' => []]);
     }
 }

@@ -31,7 +31,7 @@ use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 final class RecordedFields
 {
     /**
-     * @var array<class-string, array{fields: list<string>, relations: list<string>}>
+     * @var array<class-string, array{fields: list<string>, relations: list<string>, secured: array<string, list<string>>}>
      */
     private array $fields = [];
 
@@ -50,7 +50,7 @@ final class RecordedFields
     /**
      * @param class-string $class
      *
-     * @return array{fields: list<string>, relations: list<string>}
+     * @return array{fields: list<string>, relations: list<string>, secured: array<string, list<string>>}
      */
     public function of(string $class): array
     {
@@ -60,14 +60,14 @@ final class RecordedFields
     /**
      * @param class-string $class
      *
-     * @return array{fields: list<string>, relations: list<string>}
+     * @return array{fields: list<string>, relations: list<string>, secured: array<string, list<string>>}
      */
     private function find(string $class): array
     {
         $entityManager = $this->registry->getManagerForClass($class);
         $metadata = null === $entityManager || $entityManager->getMetadataFactory()->isTransient($class) ? null : $entityManager->getClassMetadata($class);
         if (!$metadata instanceof ClassMetadata) {
-            return ['fields' => [], 'relations' => []];
+            return ['fields' => [], 'relations' => [], 'secured' => []];
         }
         $reserved = $this->reserved($class, $metadata);
         $fields = array_filter($metadata->getFieldNames(), static fn (string $field): bool => !$metadata->isIdentifier($field) && !\in_array($field, $reserved, true));
@@ -79,8 +79,18 @@ final class RecordedFields
         }
 
         $isExposed = $this->exposedFilter($class);
+        $fields = array_values(array_filter($fields, $isExposed));
+        $relations = array_values(array_filter($relations, $isExposed));
+        $secured = [];
+        foreach ([...$fields, ...$relations] as $property) {
+            $propertyMetadata = $this->propertyMetadataFactory->create($class, $property);
+            $expressions = array_values(array_unique(array_filter([$propertyMetadata->getSecurity(), $propertyMetadata->getSecurityPostDenormalize()], \is_string(...))));
+            if ([] !== $expressions) {
+                $secured[$property] = $expressions;
+            }
+        }
 
-        return ['fields' => array_values(array_filter($fields, $isExposed)), 'relations' => array_values(array_filter($relations, $isExposed))];
+        return ['fields' => $fields, 'relations' => $relations, 'secured' => $secured];
     }
 
     /**
@@ -93,11 +103,7 @@ final class RecordedFields
         [$readGroups, $writeGroups] = [$this->groups($class, true), $this->groups($class, false)];
         $attributes = $this->serializerMetadataFactory->getMetadataFor($class)->getAttributesMetadata();
 
-        return function (string $property) use ($class, $readGroups, $writeGroups, $attributes): bool {
-            $propertyMetadata = $this->propertyMetadataFactory->create($class, $property);
-            if (null !== $propertyMetadata->getSecurity() || null !== $propertyMetadata->getSecurityPostDenormalize()) {
-                return false;
-            }
+        return static function (string $property) use ($readGroups, $writeGroups, $attributes): bool {
             $groups = isset($attributes[$property]) ? $attributes[$property]->getGroups() : [];
 
             return (null === $readGroups || [] !== array_intersect($groups, $readGroups))

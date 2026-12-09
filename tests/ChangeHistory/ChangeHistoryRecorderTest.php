@@ -112,6 +112,26 @@ final class ChangeHistoryRecorderTest extends TestCase
         self::assertSame(['[]', '[]'], array_column($this->entries(), 'before_data'));
     }
 
+    public function test_a_route_made_live_is_a_publish_scheduled_is_a_schedule_and_hidden_is_an_update(): void
+    {
+        $routes = [];
+        foreach (['/live', '/scheduled', '/hidden'] as $path) {
+            $routes[] = $route = new Route();
+            $route->setPath($path)->setName(ltrim($path, '/'))->setLiveAt(null);
+        }
+        $routes[2]->setLiveAt(new \DateTimeImmutable('-1 day'));
+        $this->persist(...$routes);
+        $this->clearEntries();
+        $routes[0]->setLiveAt(new \DateTimeImmutable('-1 minute'));
+        $routes[1]->setLiveAt(new \DateTimeImmutable('+1 day'));
+        $routes[2]->setLiveAt(null);
+        $this->entityManager->flush();
+
+        self::assertSame(['publish', 'schedule', 'update'], array_column($this->entries(), 'kind'));
+        self::assertSame(['live', 'scheduled', 'hidden'], array_column($this->entries(), 'label'));
+        self::assertSame([[null, true], [null, true], [true, null]], array_map(static fn (array $entry): array => [json_decode($entry['before_data'], true)['liveAt'] ? true : null, json_decode($entry['after_data'], true)['liveAt'] ? true : null], $this->entries()));
+    }
+
     public function test_a_new_draft_of_a_published_component_is_an_edit_of_the_published_component(): void
     {
         $published = new DummyPublishableComponent();

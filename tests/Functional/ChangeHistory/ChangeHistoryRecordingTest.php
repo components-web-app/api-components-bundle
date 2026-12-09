@@ -95,6 +95,32 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         }
     }
 
+    public function test_making_a_route_live_scheduling_it_hiding_it_and_reaching_a_page_without_a_route_are_recorded(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $site = self::createRoutedPageWithComponent('/schedule');
+        [$route, $page] = [self::iriOf($site['route']), self::iriOf($site['page'])];
+        self::setRouteLiveAt('/schedule', null);
+        self::clearHistory();
+        static::rebootKernel();
+        [$past, $future] = [gmdate(\DATE_ATOM, time() - 3600), gmdate(\DATE_ATOM, time() + 86400)];
+
+        foreach ([$past, $future, null] as $liveAt) {
+            self::requestJsonLd($client, 'PATCH', $route, ['liveAt' => $liveAt]);
+            self::assertResponseIsSuccessful();
+        }
+        self::requestJsonLd($client, 'PATCH', $page, ['isReachableWithoutRoute' => true]);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame([
+            [$page, 'update', ['isReachableWithoutRoute' => false], ['isReachableWithoutRoute' => true], true],
+            [$route, 'update', ['liveAt' => $future], ['liveAt' => null], true],
+            [$route, 'schedule', ['liveAt' => $past], ['liveAt' => $future], true],
+            [$route, 'publish', ['liveAt' => null], ['liveAt' => $past], true],
+        ], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['before'], $entry['after'], $entry['canUndo']], self::historyEntries($client)));
+    }
+
     public function test_only_the_deletes_asked_for_are_recorded(): void
     {
         $client = self::createHistoryClient();
@@ -107,6 +133,22 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
 
         self::assertSame([[self::iriOf($site['group']), 'delete', 'manifest-tag-group']], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['label']], self::historyEntries($client)));
+    }
+
+    public function test_an_orphan_deleted_from_the_report_is_recorded_as_a_delete(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $orphan = new DummyHtmlContent();
+        self::persistAndFlush($orphan);
+        $iri = self::iriOf($orphan);
+        self::clearHistory();
+        static::rebootKernel();
+
+        self::requestJsonLd($client, 'POST', '/_/orphaned_resources/delete', ['iris' => [$iri]]);
+        self::assertResponseStatusCodeSame(200);
+
+        self::assertSame([[$iri, 'delete']], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind']], self::historyEntries($client)));
     }
 
     public function test_edits_by_the_same_person_within_fifteen_minutes_merge_into_one_entry(): void

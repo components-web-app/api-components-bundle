@@ -71,6 +71,44 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertToolRefuses('There is no such change.', $client, 'undo_change', ['id' => 'not-an-id']);
     }
 
+    public function test_an_assistant_undoes_a_live_change_only_with_the_permission_to_make_live_changes(): void
+    {
+        $client = self::createToolsClient();
+        $components = self::buildPages();
+        self::signIn($client);
+        self::requestJsonLd($client, 'PATCH', $components['live'], ['html' => '<p>Live edit</p>']);
+        $live = self::entriesFor($client, $components['live'])[0]['id'];
+
+        self::connectAssistant($client);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $live]);
+        self::assertSame('<p>Live edit</p>', self::findByIri($components['live'])->html);
+        self::connectAssistant($client, true);
+        self::callToolSuccessfully($client, 'undo_change', ['id' => $live]);
+        self::assertNull(self::findByIri($components['live'])->html);
+    }
+
+    public function test_undoing_a_page_made_live_is_refused_to_an_assistant_without_live_changes_and_done_by_one_with_them_or_an_admin(): void
+    {
+        $client = self::createToolsClient();
+        self::buildPages();
+        $route = self::iriOf(self::routeAt('/hidden'));
+        self::clearHistory();
+        self::signIn($client);
+        $madeLive = self::makeLive($client, $route);
+
+        self::connectAssistant($client);
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'undo_change', ['id' => $madeLive]);
+        self::assertNotNull(self::routeAt('/hidden')->getLiveAt());
+        self::connectAssistant($client, true);
+        self::callToolSuccessfully($client, 'undo_change', ['id' => $madeLive]);
+        self::assertNull(self::routeAt('/hidden')->getLiveAt());
+
+        $madeLive = self::withoutAssistant($client, static fn (): string => self::makeLive($client, $route));
+        self::assertNotNull(self::routeAt('/hidden')->getLiveAt());
+        self::assertSame(200, self::withoutAssistant($client, static fn (): int => self::undo($client, $madeLive)->getStatusCode()));
+        self::assertNull(self::routeAt('/hidden')->getLiveAt());
+    }
+
     public function test_the_tools_refuse_when_the_history_is_off(): void
     {
         $client = self::createSignInClient();
@@ -83,7 +121,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
     private static function createToolsClient(): Client
     {
-        $client = self::createSignInClient(bundleConfig: ['change_history' => ['enabled' => true]]);
+        $client = self::createSignInClient(bundleConfig: ['change_history' => ['enabled' => true], 'mcp' => ['sign_in' => ['live_changes' => true]]]);
         self::createHistoryTable();
         static::rebootKernel();
 
@@ -109,12 +147,24 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         return $components;
     }
 
-    private static function connectAssistant(Client $client): void
+    private static function makeLive(Client $client, string $route): string
     {
+        self::requestJsonLd($client, 'PATCH', $route, ['liveAt' => gmdate(\DATE_ATOM, time() - 3600)]);
+        self::assertResponseIsSuccessful();
+        $entry = self::entriesFor($client, $route)[0];
+        self::assertSame('publish', $entry['kind']);
+
+        return $entry['id'];
+    }
+
+    private static function connectAssistant(Client $client, bool $liveChanges = false): void
+    {
+        $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', '');
         $id = self::startAuthorization($client);
         $path = '/_/assistant_authorization_requests/' . $id;
         $csrfToken = $client->request('GET', $path)->toArray()['csrfToken'];
-        $redirect = $client->request('POST', $path . '/decision', self::json(['approved' => true, 'csrfToken' => $csrfToken]))->toArray()['redirectUrl'];
+        $decision = ['approved' => true, 'csrfToken' => $csrfToken] + ($liveChanges ? ['liveChanges' => true, 'password' => 'password'] : []);
+        $redirect = $client->request('POST', $path . '/decision', self::json($decision))->toArray()['redirectUrl'];
         $tokens = self::redeem($client, self::queryOf($redirect)['code'])->toArray();
         $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', 'Bearer ' . $tokens['access_token']);
     }

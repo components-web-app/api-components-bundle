@@ -1,0 +1,56 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
+
+use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+
+final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
+{
+    use ApiRequestTrait;
+    use AuthenticationTrait;
+    use ChangeHistoryTrait;
+    use ResourceTrait;
+    use SiteTrait;
+
+    public function test_a_field_is_shown_and_undone_only_for_a_reader_its_own_security_grants(): void
+    {
+        $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
+        $route = self::iriOf(self::createRoutedPageWithComponent('/secured')['route']);
+        self::setRouteLiveAt('/secured', null);
+        self::clearHistory();
+        static::rebootKernel();
+        $past = gmdate(\DATE_ATOM, time() - 3600);
+        self::loginWithRoles($client, ['ROLE_CMS_ADMIN', 'ROLE_PUBLISHER'], 'admin', 'admin@example.com');
+        self::requestJsonLd($client, 'PATCH', $route, ['name' => 'secured-renamed', 'liveAt' => $past]);
+        self::assertResponseIsSuccessful();
+        $admin = $client->getKernelBrowser()->getCookieJar()->get('api_components');
+
+        self::loginWithRoles($client, ['ROLE_PUBLISHER'], 'publisher', 'publisher@example.com');
+        $entry = self::entriesFor($client, $route)[0];
+        self::assertSame(['publish', ['name' => '/secured'], ['name' => 'secured-renamed'], false], [$entry['kind'], $entry['before'], $entry['after'], $entry['canUndo']]);
+        self::assertSame([$entry['before'], $entry['after']], [($read = $client->request('GET', $entry['@id'])->toArray())['before'], $read['after']]);
+        $refused = self::undo($client, $entry['id']);
+        self::assertSame(403, $refused->getStatusCode());
+        self::assertStringContainsString('includes a field you cannot see or change', $refused->getContent(false));
+        self::assertSame(['secured-renamed', $past], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM)]);
+
+        $client->getKernelBrowser()->getCookieJar()->set($admin);
+        $entry = self::entriesFor($client, $route)[0];
+        self::assertSame([['name' => '/secured', 'liveAt' => null], ['name' => 'secured-renamed', 'liveAt' => $past], true], [$entry['before'], $entry['after'], $entry['canUndo']]);
+        self::assertSame(200, self::undo($client, $entry['id'])->getStatusCode());
+        self::assertSame(['/secured', null], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()]);
+    }
+}

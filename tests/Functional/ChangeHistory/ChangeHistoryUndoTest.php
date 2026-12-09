@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
-use ApiPlatform\Test\Client;
 use Silverback\ApiComponentsBundle\Command\PurgeChangeHistoryCommand;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
@@ -22,7 +21,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
-use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class ChangeHistoryUndoTest extends FunctionalTestCase
 {
@@ -131,10 +129,5 @@ final class ChangeHistoryUndoTest extends FunctionalTestCase
         self::assertNotContains('/recent/2', $left);
         self::assertNotContains('/recent/3', $left);
         self::assertContains('/recent/4', $left);
-    }
-
-    private static function undo(Client $client, string $id): ResponseInterface
-    {
-        return $client->request('POST', '/_/change_history_entries/' . $id . '/undo', ['json' => []]);
     }
 }

@@ -16,7 +16,9 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
+use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -34,7 +36,7 @@ final class ChangeHistoryReaderTest extends TestCase
     public function test_an_entry_names_its_resource_user_and_assistant_and_says_whether_it_can_be_undone(): void
     {
         $user = $this->user();
-        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, 'App\Entity\Hero', ['x' => 1], ['x' => 2])], ['userId' => (string) $user->getId(), 'username' => 'editor', 'agentId' => 'connection', 'agentName' => 'Claude'], false);
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['x' => 1], ['x' => 2])], ['userId' => (string) $user->getId(), 'username' => 'editor', 'agentId' => 'connection', 'agentName' => 'Claude'], false);
 
         [$entry] = $this->reader()->list(null, null, null, 1)['entries'];
 
@@ -42,7 +44,7 @@ final class ChangeHistoryReaderTest extends TestCase
             '@id' => '/_/change_history_entries/' . $entry['id'],
             'id' => $entry['id'],
             'resource' => '/a',
-            'resourceType' => 'Hero',
+            'resourceType' => 'DummyHtmlContent',
             'kind' => 'update',
             'label' => 'Label',
             'user' => ['@id' => '/user/' . $user->getId(), 'username' => 'editor'],
@@ -60,19 +62,19 @@ final class ChangeHistoryReaderTest extends TestCase
 
     public function test_a_change_from_the_console_or_by_a_deleted_user_still_reads(): void
     {
-        $this->writer()->write([self::change('/console', ChangeHistoryRecorder::UPDATE, 'Hero', [], [])], self::CONSOLE, false);
-        $this->writer()->write([self::change('/named', ChangeHistoryRecorder::UPDATE, 'Hero', [], [])], ['username' => 'gone'] + self::CONSOLE, false);
+        $this->writer()->write([self::change('/console', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], [])], self::CONSOLE, false);
+        $this->writer()->write([self::change('/named', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], [])], ['username' => 'gone'] + self::CONSOLE, false);
 
         self::assertSame([['@id' => null, 'username' => 'gone'], null], array_column($this->reader()->list(null, null, null, 1)['entries'], 'user'));
-        self::assertSame(['Hero', 'Hero'], array_column($this->reader()->list(null, null, null, 1)['entries'], 'resourceType'));
+        self::assertSame(['DummyHtmlContent', 'DummyHtmlContent'], array_column($this->reader()->list(null, null, null, 1)['entries'], 'resourceType'));
     }
 
     public function test_only_kinds_that_can_be_undone_and_kept_whole_can_be_undone(): void
     {
         foreach (ChangeHistoryReader::KINDS as $kind) {
-            $this->writer()->write([self::change('/' . $kind, $kind, 'Hero', [], [])], self::CONSOLE, false);
+            $this->writer()->write([self::change('/' . $kind, $kind, DummyHtmlContent::class, [], [])], self::CONSOLE, false);
         }
-        $this->writer()->write([self::change('/large', ChangeHistoryRecorder::UPDATE, 'Hero', ['html' => [Snapshots::OMITTED => ['bytes' => 1, 'sha256' => 'x']]], [])], self::CONSOLE, false);
+        $this->writer()->write([self::change('/large', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['html' => [Snapshots::OMITTED => ['bytes' => 1, 'sha256' => 'x']]], [])], self::CONSOLE, false);
 
         $canUndo = array_column($this->reader()->list(null, null, null, 1)['entries'], 'canUndo', 'resource');
 
@@ -83,8 +85,8 @@ final class ChangeHistoryReaderTest extends TestCase
     {
         $user = $this->user();
         $author = ['userId' => (string) $user->getId(), 'username' => 'editor'] + self::CONSOLE;
-        $this->writer()->write(array_map(static fn (int $i): array => self::change('/page', ChangeHistoryRecorder::UPDATE, 'Hero', ['i' => $i], []), range(1, 31)), $author, false);
-        $this->writer()->write([self::change('/page', ChangeHistoryRecorder::PUBLISH, 'Hero', [], []), self::change('/other', ChangeHistoryRecorder::UPDATE, 'Hero', [], [])], self::CONSOLE, false);
+        $this->writer()->write(array_map(static fn (int $i): array => self::change('/page', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['i' => $i], []), range(1, 31)), $author, false);
+        $this->writer()->write([self::change('/page', ChangeHistoryRecorder::PUBLISH, DummyHtmlContent::class, [], []), self::change('/other', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], [])], self::CONSOLE, false);
 
         $first = $this->reader()->list('/page', null, null, 1);
         $second = $this->reader()->list('/page', null, null, 2);
@@ -97,7 +99,25 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame(['totalItems' => 0, 'entries' => []], $this->reader()->list(null, '/not-a-user', null, 1));
     }
 
-    private function reader(): ChangeHistoryReader
+    public function test_a_field_whose_own_security_denies_the_reader_is_withheld_and_its_change_cannot_be_undone(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::PUBLISH, DummyHtmlContent::class, ['html' => null, 'uiComponent' => null], ['html' => '<p>New</p>', 'uiComponent' => 'Wide'])], self::CONSOLE, false);
+        $this->writer()->write([self::change('/gone', ChangeHistoryRecorder::UPDATE, 'App\Entity\Removed', ['x' => 1], ['x' => 2])], self::CONSOLE, false);
+        $secured = ['html' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_WRITER')"]];
+
+        $withheld = $this->reader($this->fieldAccess($secured, ['ROLE_READER']));
+        [$gone, $entry] = $withheld->list(null, null, null, 1)['entries'];
+        $granted = $this->reader($this->fieldAccess($secured, ['ROLE_READER', 'ROLE_WRITER']))->find($entry['id']);
+
+        self::assertSame([['uiComponent' => null], ['uiComponent' => 'Wide'], false], [$entry['before'], $entry['after'], $entry['canUndo']]);
+        self::assertSame($entry, $withheld->find($entry['id']));
+        self::assertSame([['html' => null, 'uiComponent' => null], ['html' => '<p>New</p>', 'uiComponent' => 'Wide'], ['html']], [($unfiltered = $withheld->find($entry['id'], true))['before'], $unfiltered['after'], $unfiltered['withheld']]);
+        self::assertSame([['html' => null, 'uiComponent' => null], true, []], [$granted['before'], $granted['canUndo'], $this->reader($this->fieldAccess($secured, ['ROLE_READER', 'ROLE_WRITER']))->find($entry['id'], true)['withheld']]);
+        self::assertArrayNotHasKey('withheld', $granted);
+        self::assertSame([[], [], false], [(array) $gone['before'], (array) $gone['after'], $gone['canUndo']]);
+    }
+
+    private function reader(?FieldAccess $fieldAccess = null): ChangeHistoryReader
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (User $user): string => '/user/' . $user->getId());
@@ -109,7 +129,7 @@ final class ChangeHistoryReaderTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
 
-        return new ChangeHistoryReader($this->writer(), $this->registry, $iriConverter, $urlGenerator, User::class);
+        return new ChangeHistoryReader($this->writer(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess());
     }
 
     private function user(): User
@@ -129,7 +149,7 @@ final class ChangeHistoryReaderTest extends TestCase
      *
      * @return array{resourceIri: string, resourceClass: string, kind: string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>}
      */
-    private static function change(string $iri, string $kind, string $class = 'App\Entity\Hero', ?array $before = null, ?array $after = null): array
+    private static function change(string $iri, string $kind, string $class = DummyHtmlContent::class, ?array $before = null, ?array $after = null): array
     {
         return ['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => $kind, 'label' => 'Label', 'before' => $before, 'after' => $after];
     }

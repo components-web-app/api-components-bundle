@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Tests\ChangeHistory\ChangeHistoryDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -136,7 +137,7 @@ final class ChangeHistoryActionTest extends TestCase
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')->willReturn($isGranted);
-        $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class);
+        $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess());
         $snapshots = $this->snapshots();
         $undo = new ChangeHistoryUndo(
             $reader,
@@ -158,6 +159,6 @@ final class ChangeHistoryActionTest extends TestCase
      */
     private static function change(string $iri, string $kind): array
     {
-        return ['resourceIri' => $iri, 'resourceClass' => 'App\Entity\Hero', 'kind' => $kind, 'label' => null, 'before' => ['x' => 1], 'after' => ['x' => 2]];
+        return ['resourceIri' => $iri, 'resourceClass' => DummyHtmlContent::class, 'kind' => $kind, 'label' => null, 'before' => ['x' => 1], 'after' => ['x' => 2]];
     }
 }

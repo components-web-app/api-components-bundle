@@ -200,6 +200,9 @@ final class ChangeHistoryRecorder implements ResetInterface
                 $kind = $this->publicationKind($entity, $changeSet[$field][1]);
             }
         }
+        if ($entity instanceof Route && \array_key_exists('liveAt', $changeSet)) {
+            $kind = $this->publicationKind($entity, $changeSet['liveAt'][1]);
+        }
         if ($entity instanceof ComponentPosition && isset($changeSet['componentGroup'])) {
             $kind = self::MOVE;
         }

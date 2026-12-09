@@ -57,7 +57,10 @@ final readonly class ChangeHistoryUndo
 
     public function undo(string $id): Response
     {
-        $entry = $this->reader->find($id) ?? throw new NotFoundHttpException('There is no such change.');
+        $entry = $this->reader->find($id, true) ?? throw new NotFoundHttpException('There is no such change.');
+        if ([] !== $entry['withheld']) {
+            throw new AccessDeniedHttpException('This change includes a field you cannot see or change, so you cannot undo it.');
+        }
         if (!\in_array($entry['kind'], ChangeHistoryReader::UNDOABLE, true)) {
             throw new UnprocessableEntityHttpException(\sprintf('A %s cannot be undone.', $entry['kind']));
         }

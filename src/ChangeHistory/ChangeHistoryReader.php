@@ -36,6 +36,7 @@ final readonly class ChangeHistoryReader
         private IriConverterInterface $iriConverter,
         private UrlGeneratorInterface $urlGenerator,
         private string $userClass,
+        private FieldAccess $fieldAccess,
     ) {
     }
 
@@ -73,13 +74,13 @@ final readonly class ChangeHistoryReader
     /**
      * @return array<string, mixed>|null
      */
-    public function find(string $id): ?array
+    public function find(string $id, bool $unfiltered = false): ?array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder();
         $row = $query->select('*')->from($table)->where($columns['id'] . ' = :id')->setParameter('id', $id)->executeQuery()->fetchAssociative();
 
-        return false === $row ? null : $this->entry($row, $columns, $connection);
+        return false === $row ? null : $this->entry($row, $columns, $connection, $unfiltered);
     }
 
     /**
@@ -88,14 +89,20 @@ final readonly class ChangeHistoryReader
      *
      * @return array<string, mixed>
      */
-    private function entry(array $row, array $columns, Connection $connection): array
+    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered = false): array
     {
         $userId = $row[$columns['user']];
         $agentId = $row[$columns['agentId']];
         $before = $connection->convertToPHPValue($row[$columns['before']], Types::JSON);
+        $after = $connection->convertToPHPValue($row[$columns['after']], Types::JSON);
         $kind = $row[$columns['kind']];
+        $withheld = $this->fieldAccess->denied((string) $row[$columns['resourceClass']], array_values(array_unique([...array_keys($before ?? []), ...array_keys($after ?? [])])));
+        if (!$unfiltered && [] !== $withheld) {
+            $before = null === $before ? null : array_diff_key($before, array_flip($withheld));
+            $after = null === $after ? null : array_diff_key($after, array_flip($withheld));
+        }
 
-        return [
+        $entry = [
             '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::ENTRY, ['id' => strtolower((string) $row[$columns['id']])]),
             'id' => strtolower((string) $row[$columns['id']]),
             'resource' => $row[$columns['resourceIri']],
@@ -108,9 +115,11 @@ final readonly class ChangeHistoryReader
             'createdAt' => $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
             'modifiedAt' => $connection->convertToPHPValue($row[$columns['modifiedAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
             'before' => self::object($before),
-            'after' => self::object($connection->convertToPHPValue($row[$columns['after']], Types::JSON)),
-            'canUndo' => \in_array($kind, self::UNDOABLE, true) && !Snapshots::hasOmitted($before),
+            'after' => self::object($after),
+            'canUndo' => \in_array($kind, self::UNDOABLE, true) && !Snapshots::hasOmitted($before) && [] === $withheld,
         ];
+
+        return $unfiltered ? $entry + ['withheld' => $withheld] : $entry;
     }
 
     /**

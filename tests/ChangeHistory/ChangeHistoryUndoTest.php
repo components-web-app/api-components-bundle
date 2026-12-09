@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
+use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -65,6 +66,23 @@ final class ChangeHistoryUndoTest extends TestCase
         self::assertSame([200, 'no-store, private'], [$response->getStatusCode(), $response->headers->get('Cache-Control')]);
         self::assertCount(1, $this->sent);
         self::assertSame(['PATCH', '/dummyhtmlcontent/' . $component->getId(), 'application/merge-patch+json', 'application/ld+json', '{"html":"<p>Before<\/p>"}'], [$this->sent[0]->getMethod(), $this->sent[0]->getPathInfo(), $this->sent[0]->headers->get('Content-Type'), $this->sent[0]->headers->get('Accept'), $this->sent[0]->getContent()]);
+    }
+
+    public function test_a_change_holding_a_field_whose_security_denies_the_caller_is_refused_before_anything_is_read_or_sent(): void
+    {
+        $component = $this->component('<p>After</p>');
+        $id = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::UPDATE, ['html' => '<p>Before</p>'], ['html' => '<p>After</p>']);
+        $secured = ['html' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_WRITER')"]];
+
+        try {
+            $this->undo(null, $this->fieldAccess($secured, ['ROLE_READER']))->undo($id);
+            self::fail('The undo was not refused.');
+        } catch (AccessDeniedHttpException $exception) {
+            self::assertSame('This change includes a field you cannot see or change, so you cannot undo it.', $exception->getMessage());
+        }
+        self::assertSame([], $this->sent);
+        self::assertSame(200, $this->undo(null, $this->fieldAccess($secured, ['ROLE_READER', 'ROLE_WRITER']))->undo($id)->getStatusCode());
+        self::assertCount(1, $this->sent);
     }
 
     public function test_undoing_a_reorder_sends_the_order_before_it(): void
@@ -181,7 +199,7 @@ final class ChangeHistoryUndoTest extends TestCase
         self::assertCount(2, $this->sent);
     }
 
-    private function undo(?LiveChanges $liveChanges = null): ChangeHistoryUndo
+    private function undo(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null): ChangeHistoryUndo
     {
         $iriConverter = $this->iriConverter();
         $resolving = $this->createStub(IriConverterInterface::class);
@@ -205,7 +223,7 @@ final class ChangeHistoryUndoTest extends TestCase
         $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions());
 
         return new ChangeHistoryUndo(
-            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, \Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User::class),
+            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, \Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User::class, $fieldAccess ?? $this->fieldAccess()),
             $snapshots,
             $recorder,
             $this->registry,

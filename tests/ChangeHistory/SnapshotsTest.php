@@ -40,8 +40,16 @@ final class SnapshotsTest extends TestCase
 
     public function test_a_component_records_the_fields_an_admin_reads_and_writes_without_its_bookkeeping(): void
     {
-        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => []], $this->recordedFields()->of(DummyHtmlContent::class));
-        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'reference'], 'relations' => []], $this->recordedFields()->of(DummyPublishableComponent::class));
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => [], 'secured' => []], $this->recordedFields()->of(DummyHtmlContent::class));
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'reference'], 'relations' => [], 'secured' => []], $this->recordedFields()->of(DummyPublishableComponent::class));
+    }
+
+    public function test_a_timestamped_resource_never_records_its_timestamps(): void
+    {
+        $recorded = $this->recordedFields()->of(Page::class);
+
+        self::assertContains('title', $recorded['fields']);
+        self::assertSame([], array_intersect(['createdAt', 'modifiedAt'], $recorded['fields']));
     }
 
     public function test_a_position_records_its_group_and_component_but_not_its_id_or_the_sort_value_the_server_chooses(): void
@@ -53,9 +61,15 @@ final class SnapshotsTest extends TestCase
         self::assertSame(['componentGroup', 'component'], array_values(array_intersect(['componentGroup', 'component'], $recorded['relations'])));
     }
 
-    public function test_a_field_with_its_own_security_is_never_recorded(): void
+    public function test_a_field_with_its_own_security_is_recorded_with_each_of_its_expressions(): void
     {
-        self::assertSame(['fields' => ['uiComponent'], 'relations' => []], $this->recordedFields([], ['html' => 'security', 'uiClassNames' => 'securityPostDenormalize'])->of(DummyHtmlContent::class));
+        $secured = ['html' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_WRITER')"], 'uiClassNames' => ['securityPostDenormalize' => "is_granted('ROLE_WRITER')"], 'uiComponent' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_READER')"]];
+
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => [], 'secured' => [
+            'uiComponent' => ["is_granted('ROLE_READER')"],
+            'uiClassNames' => ["is_granted('ROLE_WRITER')"],
+            'html' => ["is_granted('ROLE_READER')", "is_granted('ROLE_WRITER')"],
+        ]], $this->recordedFields([], $secured)->of(DummyHtmlContent::class));
     }
 
     public function test_only_fields_in_both_the_read_and_the_write_groups_of_an_admin_are_recorded(): void
@@ -66,13 +80,13 @@ final class SnapshotsTest extends TestCase
             new Patch(denormalizationContext: ['groups' => ['Layout:write']]),
         ]);
 
-        self::assertSame(['fields' => ['reference', 'uiComponent', 'uiClassNames'], 'relations' => []], $this->recordedFields([$resource])->of(Layout::class));
-        self::assertSame(['fields' => [], 'relations' => []], $this->recordedFields([new ApiResource(operations: [new Get(normalizationContext: ['groups' => ['Other:read']])])])->of(Layout::class));
+        self::assertSame(['fields' => ['reference', 'uiComponent', 'uiClassNames'], 'relations' => [], 'secured' => []], $this->recordedFields([$resource])->of(Layout::class));
+        self::assertSame(['fields' => [], 'relations' => [], 'secured' => []], $this->recordedFields([new ApiResource(operations: [new Get(normalizationContext: ['groups' => ['Other:read']])])])->of(Layout::class));
     }
 
     public function test_a_class_the_entity_manager_does_not_know_records_nothing(): void
     {
-        self::assertSame(['fields' => [], 'relations' => []], $this->recordedFields()->of(\stdClass::class));
+        self::assertSame(['fields' => [], 'relations' => [], 'secured' => []], $this->recordedFields()->of(\stdClass::class));
     }
 
     public function test_a_snapshot_holds_the_values_and_the_iris_of_related_resources(): void
