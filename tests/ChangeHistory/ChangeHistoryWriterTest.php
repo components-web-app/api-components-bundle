@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Schema\Index;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -132,6 +133,7 @@ final class ChangeHistoryWriterTest extends TestCase
         self::assertSame('_acb_change_history_entry', $table);
         self::assertSame(['resourceIri' => 'resource_iri', 'resourceClass' => 'resource_class', 'kind' => 'kind', 'label' => 'label', 'username' => 'username', 'agentId' => 'agent_id', 'agentName' => 'agent_name', 'before' => 'before_data', 'after' => 'after_data', 'changeCount' => 'change_count', 'sequence' => 'sequence', 'createdAt' => 'created_at', 'modifiedAt' => 'modified_at', 'id' => 'id', 'user' => 'user_id'], $columns);
         self::assertSame(User::class, $this->entityManager->getClassMetadata(ChangeHistoryEntry::class)->getAssociationTargetClass('user'));
+        self::assertContains(['resource_class'], array_map(static fn (Index $index): array => $index->getColumns(), $connection->createSchemaManager()->listTableIndexes($table)));
     }
 
     /**

@@ -95,17 +95,17 @@ final class SignInHttpTest extends SignInTestCase
         self::assertSame(['text/plain; charset=UTF-8', 'nosniff'], [$response->headers->get('Content-Type'), $response->headers->get('X-Content-Type-Options')]);
     }
 
-    public function test_authorize_is_limited_per_network_and_in_total_and_the_token_endpoint_only_per_network(): void
+    public function test_authorize_and_the_token_endpoint_are_limited_only_per_network(): void
     {
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services_mcp_sign_in.php');
         $limits = static fn (string $name): array => array_map(static fn (?Definition $factory): ?array => $factory?->getArgument(0), $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name . '_limiter')->getArguments());
 
-        self::assertSame([RequestLimiter::AUTHORIZE, RequestLimiter::AUTHORIZE_TOTAL], $limits('authorize'));
+        self::assertSame([RequestLimiter::AUTHORIZE], $limits('authorize'));
         self::assertSame([RequestLimiter::TOKEN], $limits('token'));
     }
 
-    public function test_requests_are_limited_per_network_and_in_total(): void
+    public function test_requests_are_limited_per_network(): void
     {
         $from = static fn (string $address): Request => Request::create('/', server: ['REMOTE_ADDR' => $address]);
         $isRefused = static function (RequestLimiter $limiter, Request $request): bool {
@@ -121,27 +121,27 @@ final class SignInHttpTest extends SignInTestCase
             }
         };
 
-        $perNetwork = self::limiter(1, 100);
+        $perNetwork = self::limiter(1);
         self::assertFalse($isRefused($perNetwork, $from('2001:db8:1:1::1')));
         self::assertTrue($isRefused($perNetwork, $from('2001:db8:1:1:ffff::2')));
         self::assertFalse($isRefused($perNetwork, $from('2001:db8:1:2::1')));
         self::assertFalse($isRefused($perNetwork, $from('203.0.113.1')));
         self::assertFalse($isRefused($perNetwork, $from('203.0.113.2')));
         self::assertTrue($isRefused($perNetwork, $from('203.0.113.2')));
-        $total = self::limiter(100, 1);
-        self::assertFalse($isRefused($total, $from('203.0.113.1')));
-        self::assertTrue($isRefused($total, $from('203.0.113.2')));
 
-        $response = $this->authorizeAction(self::limiter(1, 1));
+        $response = $this->authorizeAction(self::limiter(1));
         $response($this->authorizeRequest());
         $refused = $response($this->authorizeRequest());
         self::assertSame(429, $refused->getStatusCode());
         self::assertTrue($refused->headers->has('Retry-After'));
+        $elsewhere = $this->authorizeRequest();
+        $elsewhere->server->set('REMOTE_ADDR', '198.51.100.1');
+        self::assertNotSame(429, $response($elsewhere)->getStatusCode());
     }
 
     public function test_a_refresh_is_limited_only_per_network_so_a_flood_elsewhere_never_blocks_it(): void
     {
-        $action = new TokenAction(self::limiter(1, null), $this->server());
+        $action = new TokenAction(self::limiter(1), $this->server());
         $status = static function (string $address) use ($action): int {
             try {
                 return $action(Request::create('/', 'POST', ['grant_type' => 'refresh_token', 'client_id' => 'https://claude.ai/client.json', 'refresh_token' => 'x'], server: ['REMOTE_ADDR' => $address]))->getStatusCode();
@@ -430,11 +430,9 @@ final class SignInHttpTest extends SignInTestCase
         return $checker;
     }
 
-    private static function limiter(int $perNetwork = 100, ?int $total = 100): RequestLimiter
+    private static function limiter(int $perNetwork = 100): RequestLimiter
     {
-        $factory = static fn (int $limit, string $id): RateLimiterFactory => new RateLimiterFactory(['id' => $id, 'policy' => 'fixed_window', 'limit' => $limit, 'interval' => '1 hour'], new InMemoryStorage());
-
-        return new RequestLimiter($factory($perNetwork, 'network'), null === $total ? null : $factory($total, 'total'));
+        return new RequestLimiter(new RateLimiterFactory(['id' => 'network', 'policy' => 'fixed_window', 'limit' => $perNetwork, 'interval' => '1 hour'], new InMemoryStorage()));
     }
 
     private function authorizeAction(?RequestLimiter $limiter = null): AuthorizeAction

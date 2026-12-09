@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
@@ -95,15 +96,27 @@ final readonly class ChangeHistoryUndo
         }
         $this->assertLiveChangesAllowed($resource, $before);
 
-        $response = $this->recorder->recordSeparately(fn (): Response => ChangeHistoryRecorder::REORDER === $entry['kind']
-            ? $this->send($entry['resource'] . '/order', [ChangeHistoryRecorder::POSITIONS => $before[ChangeHistoryRecorder::POSITIONS] ?? []], null)
-            : $this->send($this->iriConverter->getIriFromResource($target), array_filter($before, static fn (mixed $value, string $field): bool => !Snapshots::same($value, $after[$field] ?? null), \ARRAY_FILTER_USE_BOTH), $this->version($target)));
-        if (Response::HTTP_PRECONDITION_FAILED !== $response->getStatusCode()) {
-            return $response;
-        }
-        $resource = $this->resource($entry['resource']);
+        try {
+            return $this->recorder->recordSeparately(fn (): Response => ChangeHistoryRecorder::REORDER === $entry['kind']
+                ? $this->send($entry['resource'] . '/order', [ChangeHistoryRecorder::POSITIONS => $before[ChangeHistoryRecorder::POSITIONS] ?? []], null)
+                : $this->send($this->iriConverter->getIriFromResource($target), array_filter($before, static fn (mixed $value, string $field): bool => !Snapshots::same($value, $after[$field] ?? null), \ARRAY_FILTER_USE_BOTH), $this->version($target)));
+        } catch (ResourceVersionConflictException) {
+            $this->resetManagers();
+            $resource = $this->resource($entry['resource']);
 
-        return self::conflict(self::CHANGED, null === $resource ? null : $this->snapshots->of($this->draftOf($resource) ?? $resource, null, array_keys($after)));
+            return self::conflict(self::CHANGED, null === $resource ? null : $this->snapshots->of($this->draftOf($resource) ?? $resource, null, array_keys($after)));
+        }
+    }
+
+    private function resetManagers(): void
+    {
+        foreach ($this->registry->getManagers() as $name => $manager) {
+            if (!$manager instanceof EntityManagerInterface || $manager->isOpen()) {
+                $manager->clear();
+                continue;
+            }
+            $this->registry->resetManager($name);
+        }
     }
 
     private function version(object $resource): ?int
@@ -210,7 +223,7 @@ final readonly class ChangeHistoryUndo
         if (!$this->tokenStorage->getToken() instanceof AssistantToken || null === $this->liveChanges || $this->liveChanges->isAllowed()) {
             return;
         }
-        if (!$this->isLive($resource) && !$this->restoresVisibleState($before)) {
+        if (!$this->isLive($resource) && !$this->restoresVisibleState($resource, $before)) {
             return;
         }
 
@@ -220,23 +233,33 @@ final readonly class ChangeHistoryUndo
     /**
      * @param array<string, mixed> $before
      */
-    private function restoresVisibleState(array $before): bool
+    private function restoresVisibleState(object $resource, array $before): bool
     {
-        if (\array_key_exists('parentPage', $before) || \array_key_exists('parentPageData', $before) || true === ($before['isReachableWithoutRoute'] ?? null)) {
-            return true;
+        if ($resource instanceof AbstractPage) {
+            return $this->restoresVisiblePage($before);
         }
-        if (\is_string($before['route'] ?? null)) {
-            $route = $this->resource($before['route']);
-            if (!$route instanceof Route || null !== $route->getLiveAt()) {
-                return true;
-            }
-        }
-        if (!\is_string($before['componentGroup'] ?? null)) {
+        if (!$resource instanceof ComponentPosition || !\is_string($before['componentGroup'] ?? null)) {
             return false;
         }
         $group = $this->resource($before['componentGroup']);
 
         return !$group instanceof ComponentGroup || null === $this->hiddenContentChecker || !$this->hiddenContentChecker->isGroupHidden($group);
+    }
+
+    /**
+     * @param array<string, mixed> $before
+     */
+    private function restoresVisiblePage(array $before): bool
+    {
+        if (\array_key_exists('parentPage', $before) || \array_key_exists('parentPageData', $before) || true === ($before['isReachableWithoutRoute'] ?? null)) {
+            return true;
+        }
+        if (!\is_string($before['route'] ?? null)) {
+            return false;
+        }
+        $route = $this->resource($before['route']);
+
+        return !$route instanceof Route || null !== $route->getLiveAt();
     }
 
     private function isLive(object $resource): bool

@@ -83,6 +83,28 @@ final class ChangeHistoryActionTest extends TestCase
         self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->action()->read(Request::create('/'), $listed['id'])->getContent(), true)['user']);
     }
 
+    public function test_a_tool_filters_by_its_caller_with_mine_and_never_by_a_user(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['username' => 'someone@example.com'] + self::CONSOLE, false);
+        $request = static function (array $query, bool $isTool): Request {
+            $request = Request::create('/_/change_history_entries', 'GET', $query);
+            if ($isTool) {
+                ToolRequest::mark(null, $request);
+            }
+
+            return $request;
+        };
+        $total = fn (array $query, bool $isTool): int => json_decode((string) $this->action()->list($request($query, $isTool))->getContent(), true)['totalItems'];
+
+        self::assertSame([0, 1, 1, 0, 1], [
+            $total(['mine' => 'true'], true),
+            $total(['mine' => 'false'], true),
+            $total(['user' => '/missing'], true),
+            $total(['user' => '/missing'], false),
+            $total(['mine' => 'true'], false),
+        ]);
+    }
+
     /**
      * @return iterable<string, array{array<string, mixed>, string}>
      */

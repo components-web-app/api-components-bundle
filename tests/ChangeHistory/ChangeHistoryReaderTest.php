@@ -143,8 +143,11 @@ final class ChangeHistoryReaderTest extends TestCase
             '/console' => [null, null],
         ], array_combine(array_column($byTool, 'resource'), array_map(static fn (array $entry): array => [$entry['user'], $entry['agent']], $byTool)));
         self::assertEquals($byTool[0], $reader->find($byTool[0]['id'], false, true));
+        self::assertSame([2, ['/mine', '/theirs']], [($mineOnly = $reader->list(null, null, null, 1, true, true))['totalItems'], array_column($mineOnly['entries'], 'resource')]);
+        self::assertSame(4, $reader->list(null, null, null, 1, true, false)['totalItems']);
         self::assertSame([['@id' => '/user/' . $other->getId(), 'username' => 'other@example.com'], ['id' => 'theirs', 'name' => 'Other']], [$byRest[2]['user'], $byRest[1]['agent']]);
         $tokenStorage->setToken(null);
+        self::assertSame(['totalItems' => 0, 'entries' => []], $reader->list(null, null, null, 1, true, true));
         self::assertSame([['self' => false], ['self' => false, 'name' => null]], [$reader->find($byTool[0]['id'], false, true)['user'], $reader->find($byTool[0]['id'], false, true)['agent']]);
     }
 

@@ -25,7 +25,7 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
         self::TOOL => new McpTool(
             name: self::TOOL,
             title: 'List changes',
-            description: 'List the change history of the site, newest first: who made each change, with which assistant, and the fields before and after. Filter by the @id of a resource, the @id of a user or a kind (create, update, publish, schedule, move, reorder, delete).',
+            description: 'List the change history of the site, newest first: who made each change, with which assistant, and the fields before and after. Filter by the @id of a resource, by changes the signed-in admin made (mine) or by kind (create, update, publish, schedule, move, reorder, delete).',
             structuredContent: false,
             annotations: ['readOnlyHint' => true, 'openWorldHint' => false],
             security: ToolGate::SECURITY,
@@ -40,8 +40,8 @@ final class ListChanges
     #[ApiProperty(description: 'Only changes to the resource with this @id.')]
     public ?string $resource = null;
 
-    #[ApiProperty(description: 'Only changes by the user with this @id.')]
-    public ?string $user = null;
+    #[ApiProperty(description: 'Only changes made by the signed-in admin, with or without an assistant.')]
+    public bool $mine = false;
 
     #[ApiProperty(description: 'Only changes of this kind.')]
     public ?string $kind = null;

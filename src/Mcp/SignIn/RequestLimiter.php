@@ -19,26 +19,17 @@ final readonly class RequestLimiter
 {
     public const string POOL = 'silverback.api_components.mcp.rate_limiter_cache';
     public const array AUTHORIZE = ['id' => 'cwa_assistant_authorize', 'policy' => 'token_bucket', 'limit' => 20, 'rate' => ['interval' => '1 minute', 'amount' => 20]];
-    public const array AUTHORIZE_TOTAL = ['id' => 'cwa_assistant_authorize_total', 'policy' => 'token_bucket', 'limit' => 200, 'rate' => ['interval' => '1 minute', 'amount' => 200]];
     public const array TOKEN = ['id' => 'cwa_assistant_token', 'policy' => 'token_bucket', 'limit' => 120, 'rate' => ['interval' => '1 minute', 'amount' => 120]];
 
-    public function __construct(
-        private RateLimiterFactoryInterface $perNetwork,
-        private ?RateLimiterFactoryInterface $total = null,
-    ) {
+    public function __construct(private RateLimiterFactoryInterface $perNetwork)
+    {
     }
 
     public function consume(Request $request): void
     {
-        $limiters = [$this->perNetwork->create(self::network((string) $request->getClientIp()))];
-        if (null !== $this->total) {
-            $limiters[] = $this->total->create('all');
-        }
-        foreach ($limiters as $limiter) {
-            $limit = $limiter->consume();
-            if (!$limit->isAccepted()) {
-                throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again shortly.');
-            }
+        $limit = $this->perNetwork->create(self::network((string) $request->getClientIp()))->consume();
+        if (!$limit->isAccepted()) {
+            throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again shortly.');
         }
     }
 

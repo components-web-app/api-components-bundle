@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 #[ORM\Table(name: 'change_history_entry')]
 #[ORM\Index(name: 'change_history_resource', columns: ['resource_iri', 'sequence'])]
 #[ORM\Index(name: 'change_history_sequence', columns: ['sequence'])]
+#[ORM\Index(name: 'change_history_resource_class', columns: ['resource_class'])]
 #[ORM\Index(name: 'change_history_modified', columns: ['modified_at'])]
 class ChangeHistoryEntry
 {

@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
 use Silverback\ApiComponentsBundle\Command\PurgeChangeHistoryCommand;
+use Silverback\ApiComponentsBundle\Tests\Functional\Concurrency\ConcurrencyTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -27,6 +28,7 @@ final class ChangeHistoryUndoTest extends FunctionalTestCase
     use ApiRequestTrait;
     use AuthenticationTrait;
     use ChangeHistoryTrait;
+    use ConcurrencyTrait;
     use ConsoleTrait;
     use PublishableTrait;
     use ResourceTrait;
@@ -89,6 +91,26 @@ final class ChangeHistoryUndoTest extends FunctionalTestCase
         self::assertSame(409, $response->getStatusCode());
         self::assertSame(['title' => 'An error occurred', 'status' => 409, 'detail' => 'The content has changed since this change, so it cannot be undone. Compare it with the current state.', 'current' => ['html' => '<p>Second</p>']], $response->toArray(false));
         self::assertSame('<p>Second</p>', self::findByIri($component)->html);
+    }
+
+    public function test_a_write_between_the_comparison_and_the_undo_is_a_conflict_with_the_current_state(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $component = self::iriOf(self::createRoutedPageWithComponent('/race', new DummyHtmlContent())['component']);
+        self::clearHistory();
+        static::rebootKernel();
+        self::requestJsonLd($client, 'PATCH', $component, ['html' => '<p>Changed</p>']);
+        $id = self::entriesFor($client, $component)[0]['id'];
+        self::setVersionBeforeTheNextWrite(self::findByIri($component), 99);
+
+        $response = self::undo($client, $id);
+
+        self::assertSame(409, $response->getStatusCode(), $response->getContent(false));
+        self::assertSame(['The content has changed since this change, so it cannot be undone. Compare it with the current state.', ['html' => '<p>Changed</p>']], [$response->toArray(false)['detail'], $response->toArray(false)['current']]);
+        self::assertSame('no-store, private', $response->getHeaders(false)['cache-control'][0]);
+        self::assertSame('<p>Changed</p>', self::findByIri($component)->html);
+        self::assertCount(1, self::entriesFor($client, $component));
     }
 
     public function test_creations_and_deletes_have_no_undo(): void

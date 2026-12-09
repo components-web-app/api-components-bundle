@@ -87,8 +87,11 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->tools()->call(self::tool(ListChanges::class, ['resource' => '/a', 'kind' => 'update']));
         self::assertSame(['GET', '/_/change_history_entries', ['resource' => '/a', 'kind' => 'update', 'page' => '1']], $this->sentQuery());
 
-        $this->tools()->call(self::tool(ListChanges::class, ['user' => '/users/1', 'page' => 3]));
-        self::assertSame(['GET', '/_/change_history_entries', ['user' => '/users/1', 'page' => '3']], $this->sentQuery());
+        $this->tools()->call(self::tool(ListChanges::class, ['mine' => true, 'page' => 3]));
+        self::assertSame(['GET', '/_/change_history_entries', ['mine' => 'true', 'page' => '3']], $this->sentQuery());
+        $this->tools()->call(self::tool(ListChanges::class, ['mine' => false]));
+        self::assertSame(['GET', '/_/change_history_entries', ['page' => '1']], $this->sentQuery());
+        self::assertFalse(property_exists(ListChanges::class, 'user'));
 
         $this->tools()->call(self::tool(UndoChange::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b']));
         $this->assertSent('POST', '/_/change_history_entries/6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b/undo', []);

@@ -52,7 +52,8 @@ final readonly class ChangeHistoryAction
         if (null !== $kind && !\in_array($kind, ChangeHistoryReader::KINDS, true)) {
             throw new BadRequestHttpException(\sprintf('kind must be one of %s.', implode(', ', ChangeHistoryReader::KINDS)));
         }
-        $result = $this->reader->list(self::filter($query->get('resource')), self::filter($query->get('user')), $kind, (int) $page, ToolRequest::isReadByTool($request));
+        $isReadByTool = ToolRequest::isReadByTool($request);
+        $result = $this->reader->list(self::filter($query->get('resource')), $isReadByTool ? null : self::filter($query->get('user')), $kind, (int) $page, $isReadByTool, $isReadByTool && 'true' === self::filter($query->get('mine')));
 
         return self::private(new JsonResponse([
             '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::LIST),

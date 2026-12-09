@@ -525,7 +525,7 @@ class Configuration implements ConfigurationInterface
                             ->defaultValue([])
                         ->end()
                         ->arrayNode('sign_in')
-                            ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else.')
+                            ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else. Sign-in requests are limited per network only, so `framework.trusted_proxies` must be right, or every caller shares the proxy\'s one limit.')
                             ->canBeEnabled()
                             ->beforeNormalization()
                                 ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))

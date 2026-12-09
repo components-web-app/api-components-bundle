@@ -14,12 +14,16 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 use ApiPlatform\Test\Client;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
+use Silverback\ApiComponentsBundle\Tests\Functional\Concurrency\ConcurrencyTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\McpTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\SignInTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CwaFixtureTrait;
@@ -31,6 +35,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
     use ApiRequestTrait;
     use AuthenticationTrait;
     use ChangeHistoryTrait;
+    use ConcurrencyTrait;
     use CwaFixtureTrait;
     use McpTrait;
     use ResourceTrait;
@@ -98,6 +103,61 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertNull(self::findByIri($components['hidden'])->html);
         self::assertToolRefuses('The content has changed since this change', $client, 'undo_change', ['id' => $hidden]);
         self::assertToolRefuses('There is no such change.', $client, 'undo_change', ['id' => 'not-an-id']);
+    }
+
+    public function test_a_write_between_the_comparison_and_an_assistants_undo_is_refused_as_a_change_since(): void
+    {
+        $client = self::createToolsClient();
+        $components = self::buildPages();
+        self::signIn($client);
+        self::requestJsonLd($client, 'PATCH', $components['hidden'], ['html' => '<p>Hidden edit</p>']);
+        $id = self::entriesFor($client, $components['hidden'])[0]['id'];
+        self::connectAssistant($client);
+        self::setVersionBeforeTheNextWrite(self::findByIri($components['hidden']), 99);
+
+        self::assertToolRefuses('The content has changed since this change', $client, 'undo_change', ['id' => $id]);
+        self::assertSame('<p>Hidden edit</p>', self::findByIri($components['hidden'])->html);
+    }
+
+    public function test_an_assistant_without_live_changes_undoes_a_component_field_called_route_in_a_hidden_page(): void
+    {
+        $client = self::createToolsClient();
+        self::buildSite(static function (CwaFixtureBuilder $cwa): void {
+            $cwa->layout('main', 'Main');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live');
+            $link = new DummyNavigationLink();
+            $cwa->component($link)->linkRoute('route', routeName: 'live');
+            $cwa->page('hidden', 'Primary', 'main', route: '/hidden')->title('Hidden')->liveAt(null)->group('primary', static fn ($group) => $group->add($link));
+        });
+        $link = self::iriOf(self::getEntityManager()->getRepository(DummyNavigationLink::class)->findAll()[0]);
+        $liveRoute = self::iriOf(self::getEntityManager()->getRepository(Route::class)->findOneBy(['path' => '/live']));
+        self::clearHistory();
+        self::signIn($client);
+        self::requestJsonLd($client, 'PATCH', $link, ['route' => null]);
+        $id = self::entriesFor($client, $link)[0]['id'];
+        self::connectAssistant($client);
+
+        self::callToolSuccessfully($client, 'undo_change', ['id' => $id]);
+
+        self::assertSame($liveRoute, self::iriOf(self::findByIri($link)->route));
+    }
+
+    public function test_list_changes_filters_by_the_calling_admin_and_never_by_a_user(): void
+    {
+        $client = self::createToolsClient();
+        $components = self::buildPages();
+        self::clearHistory();
+        self::signIn($client, ['ROLE_CMS_ADMIN'], 'other@example.com');
+        self::requestJsonLd($client, 'PATCH', $components['hidden'], ['html' => '<p>By another admin</p>']);
+        $other = self::getEntityManager()->getRepository(User::class)->findOneBy(['username' => 'other@example.com']);
+        self::signIn($client);
+        self::requestJsonLd($client, 'PATCH', $components['live'], ['html' => '<p>Mine</p>']);
+        self::connectAssistant($client);
+
+        self::assertSame([$components['live']], array_column(self::callToolSuccessfully($client, 'list_changes', ['mine' => true])['entries'], 'resource'));
+        self::assertCount(2, self::callToolSuccessfully($client, 'list_changes', ['mine' => false])['entries']);
+        self::assertCount(2, self::callToolSuccessfully($client, 'list_changes', [])['entries']);
+        self::assertToolRefuses('These arguments are not accepted: user.', $client, 'list_changes', ['user' => self::iriOf($other)]);
     }
 
     public function test_an_assistant_undoes_a_live_change_only_with_the_permission_to_make_live_changes(): void

@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
@@ -39,6 +40,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,7 +64,7 @@ final class ChangeHistoryUndoTest extends TestCase
     /** @var list<Request> */
     private array $sent = [];
     private TokenStorage $tokenStorage;
-    private int $status = 200;
+    private bool $isConflict = false;
 
     protected function setUp(): void
     {
@@ -200,9 +202,9 @@ final class ChangeHistoryUndoTest extends TestCase
 
         self::assertSame(200, $this->undo()->undo($id)->getStatusCode());
         self::assertSame('"' . $component->getResourceVersion() . '"', $this->sent[0]->headers->get('If-Match'));
-        $this->status = 412;
+        $this->isConflict = true;
         $response = $this->undo()->undo($id);
-        self::assertSame([409, ChangeHistoryUndo::CHANGED], [$response->getStatusCode(), json_decode((string) $response->getContent(), true)['detail']]);
+        self::assertSame([409, ChangeHistoryUndo::CHANGED, ['html' => '<p>After</p>']], [$response->getStatusCode(), ...array_values(array_intersect_key(json_decode((string) $response->getContent(), true), ['detail' => 1, 'current' => 1]))]);
     }
 
     public function test_a_resource_with_no_version_is_undone_without_one(): void
@@ -269,40 +271,51 @@ final class ChangeHistoryUndoTest extends TestCase
     /**
      * @return iterable<string, array{array<string, mixed>, bool}>
      */
+    /**
+     * @return iterable<string, array{string, array<string, mixed>, bool}>
+     */
     public static function restoredStates(): iterable
     {
-        yield 'nothing that changes who sees the page' => [['title' => 'Before'], true];
-        yield 'a parent page' => [['parentPage' => null], false];
-        yield 'a parent page data' => [['parentPageData' => null], false];
-        yield 'reachable without a route' => [['isReachableWithoutRoute' => true], false];
-        yield 'not reachable without a route' => [['isReachableWithoutRoute' => false], true];
-        yield 'no route' => [['route' => null], true];
-        yield 'a draft route' => [['route' => 'draft-route'], true];
-        yield 'a live route' => [['route' => 'live-route'], false];
-        yield 'a scheduled route' => [['route' => 'scheduled-route'], false];
-        yield 'a route that is gone' => [['route' => '/route/00000000-0000-4000-8000-000000000000'], false];
-        yield 'a group visitors cannot see' => [['componentGroup' => 'hidden-group'], true];
-        yield 'a group placed nowhere' => [['componentGroup' => 'unowned-group'], false];
-        yield 'a group that is gone' => [['componentGroup' => '/componentgroup/00000000-0000-4000-8000-000000000000'], false];
-        yield 'no group' => [['componentGroup' => null], true];
+        yield 'nothing that changes who sees the page' => ['page', ['title' => 'Before'], true];
+        yield 'a parent page' => ['page', ['parentPage' => null], false];
+        yield 'a parent page data' => ['page', ['parentPageData' => null], false];
+        yield 'reachable without a route' => ['page', ['isReachableWithoutRoute' => true], false];
+        yield 'not reachable without a route' => ['page', ['isReachableWithoutRoute' => false], true];
+        yield 'no route' => ['page', ['route' => null], true];
+        yield 'a draft route' => ['page', ['route' => 'draft-route'], true];
+        yield 'a live route' => ['page', ['route' => 'live-route'], false];
+        yield 'a scheduled route' => ['page', ['route' => 'scheduled-route'], false];
+        yield 'a route that is gone' => ['page', ['route' => '/route/00000000-0000-4000-8000-000000000000'], false];
+        yield 'a group visitors cannot see' => ['position', ['componentGroup' => 'hidden-group'], true];
+        yield 'a group placed nowhere' => ['position', ['componentGroup' => 'unowned-group'], false];
+        yield 'a group that is gone' => ['position', ['componentGroup' => '/componentgroup/00000000-0000-4000-8000-000000000000'], false];
+        yield 'no group' => ['position', ['componentGroup' => null], true];
+        yield 'a component field called route' => ['link', ['route' => 'live-route'], true];
+        yield 'a page field called componentGroup' => ['page', ['componentGroup' => 'unowned-group'], true];
+        yield 'a position field called route' => ['position', ['route' => 'live-route', 'isReachableWithoutRoute' => true], true];
     }
 
     /**
      * @param array<string, mixed> $before
      */
     #[DataProvider('restoredStates')]
-    public function test_an_assistant_without_live_changes_undoes_only_into_a_state_visitors_cannot_see(array $before, bool $isAllowed): void
+    public function test_an_assistant_without_live_changes_undoes_only_into_a_state_visitors_cannot_see(string $resource, array $before, bool $isAllowed): void
     {
         $page = $this->hiddenPage('hidden');
+        $hiddenGroup = $this->group($page);
+        $link = new DummyNavigationLink();
+        $this->entityManager->persist($link);
+        $position = $this->position($hiddenGroup, $link);
         $iris = [
             'draft-route' => $this->route(null),
             'live-route' => $this->route(new \DateTimeImmutable('-1 day')),
             'scheduled-route' => $this->route(new \DateTimeImmutable('+1 day')),
-            'hidden-group' => '/componentgroup/' . $this->group($page)->getId(),
+            'hidden-group' => '/componentgroup/' . $hiddenGroup->getId(),
             'unowned-group' => '/componentgroup/' . $this->group(null)->getId(),
         ];
         $before = array_map(static fn (mixed $value): mixed => \is_string($value) ? $iris[$value] ?? $value : $value, $before);
-        $id = $this->entry('/page/' . $page->getId(), ChangeHistoryRecorder::UPDATE, $before, []);
+        $iri = ['page' => '/page/' . $page->getId(), 'position' => '/componentposition/' . $position->getId(), 'link' => '/dummynavigationlink/' . $link->getId()][$resource];
+        $id = $this->entry($iri, ChangeHistoryRecorder::UPDATE, $before, []);
         $this->entityManager->clear();
         $this->tokenStorage->setToken(new AssistantToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'mcp', ['ROLE_CMS_ADMIN']));
 
@@ -314,6 +327,20 @@ final class ChangeHistoryUndoTest extends TestCase
             self::assertStringContainsString('This needs the permission to make live changes', $exception->getMessage());
         }
         self::assertCount($isAllowed ? 1 : 0, $this->sent);
+    }
+
+    private function position(ComponentGroup $group, DummyNavigationLink $component): ComponentPosition
+    {
+        $position = new ComponentPosition();
+        $position->setComponentGroup($group);
+        $position->setComponent($component);
+        $position->sortValue = 0;
+        $position->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $group->addComponentPosition($position);
+        $this->entityManager->persist($position);
+        $this->entityManager->flush();
+
+        return $position;
     }
 
     private function hiddenPage(string $reference): Page
@@ -372,7 +399,7 @@ final class ChangeHistoryUndoTest extends TestCase
         $resolving = $this->createStub(IriConverterInterface::class);
         $resolving->method('getIriFromResource')->willReturnCallback($iriConverter->getIriFromResource(...));
         $resolving->method('getResourceFromIri')->willReturnCallback(function (string $iri): object {
-            $classes = ['dummyhtmlcontent' => DummyHtmlContent::class, 'dummypublishablecomponent' => DummyPublishableComponent::class, 'componentgroup' => ComponentGroup::class, 'page' => Page::class, 'route' => Route::class];
+            $classes = ['dummyhtmlcontent' => DummyHtmlContent::class, 'dummypublishablecomponent' => DummyPublishableComponent::class, 'componentgroup' => ComponentGroup::class, 'page' => Page::class, 'route' => Route::class, 'componentposition' => ComponentPosition::class, 'dummynavigationlink' => DummyNavigationLink::class];
             $parts = explode('/', $iri);
             $class = $classes[$parts[1]] ?? throw new ItemNotFoundException();
 
@@ -381,8 +408,11 @@ final class ChangeHistoryUndoTest extends TestCase
         $kernel = $this->createStub(HttpKernelInterface::class);
         $kernel->method('handle')->willReturnCallback(function (Request $request): Response {
             $this->sent[] = $request;
+            if ($this->isConflict) {
+                throw new ResourceVersionConflictException();
+            }
 
-            return new Response('{}', $this->status);
+            return new Response('{}');
         });
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/_/change_history_entries/1');

@@ -49,7 +49,7 @@ final readonly class ChangeHistoryReader
     /**
      * @return array{totalItems: int, entries: list<array<string, mixed>>}
      */
-    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, bool $isReadByTool = false): array
+    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, bool $isReadByTool = false, bool $isMine = false): array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder()->from($table);
@@ -63,8 +63,8 @@ final readonly class ChangeHistoryReader
         if (null !== $kind) {
             $query->andWhere($columns['kind'] . ' = :kind')->setParameter('kind', $kind);
         }
-        if (null !== $userIri) {
-            $userId = $this->userId($userIri);
+        if (null !== $userIri || $isMine) {
+            $userId = $isMine ? $this->callerId() : $this->userId($userIri);
             if (null === $userId) {
                 return ['totalItems' => 0, 'entries' => []];
             }
@@ -172,9 +172,16 @@ final readonly class ChangeHistoryReader
 
     private function isCaller(mixed $userId): bool
     {
+        $callerId = $this->callerId();
+
+        return null !== $userId && null !== $callerId && strtolower($callerId) === strtolower((string) $userId);
+    }
+
+    private function callerId(): ?string
+    {
         $user = $this->tokenStorage->getToken()?->getUser();
 
-        return null !== $userId && $user instanceof AbstractUser && null !== $user->getId() && strtolower((string) $user->getId()) === strtolower((string) $userId);
+        return $user instanceof AbstractUser && null !== $user->getId() ? (string) $user->getId() : null;
     }
 
     private function isCallersConnection(string $agentId): bool

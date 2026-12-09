@@ -242,7 +242,7 @@ final readonly class ContentTools
     {
         $this->assertChangeHistoryEnabled();
 
-        return $this->contentApi->get(self::CHANGES, array_filter(['resource' => $tool->resource, 'user' => $tool->user, 'kind' => $tool->kind, 'page' => $tool->page], static fn (string|int|null $value): bool => null !== $value));
+        return $this->contentApi->get(self::CHANGES, array_filter(['resource' => $tool->resource, 'mine' => $tool->mine ? 'true' : null, 'kind' => $tool->kind, 'page' => $tool->page], static fn (string|int|null $value): bool => null !== $value));
     }
 
     private function undoChange(UndoChange $tool): ToolResponse
