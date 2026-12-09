@@ -29,9 +29,9 @@ final readonly class RequestLimiter
     ) {
     }
 
-    public function consume(Request $request): void
+    public function consume(Request $request, ?string $totalKey = null): void
     {
-        foreach ([$this->perNetwork->create(self::network((string) $request->getClientIp())), $this->total->create('all')] as $limiter) {
+        foreach ([$this->perNetwork->create(self::network((string) $request->getClientIp())), $this->total->create(null === $totalKey ? 'all' : hash('sha256', $totalKey))] as $limiter) {
             $limit = $limiter->consume();
             if (!$limit->isAccepted()) {
                 throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again shortly.');

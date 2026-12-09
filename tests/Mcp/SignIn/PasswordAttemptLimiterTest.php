@@ -1,0 +1,60 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+
+#[CoversClass(PasswordAttemptLimiter::class)]
+final class PasswordAttemptLimiterTest extends TestCase
+{
+    public function test_five_attempts_per_user_are_allowed_in_fifteen_minutes(): void
+    {
+        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $user = self::user('editor');
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            $limiter->consume($user);
+        }
+        $limiter->consume(self::user('other'));
+
+        try {
+            $limiter->consume($user);
+            self::fail('The sixth attempt was allowed.');
+        } catch (TooManyRequestsHttpException $exception) {
+            self::assertSame('Too many password attempts. Try again later.', $exception->getMessage());
+            self::assertEqualsWithDelta(900, $exception->getHeaders()['Retry-After'], 5);
+        }
+    }
+
+    public function test_a_user_without_an_id_is_limited_by_their_identifier(): void
+    {
+        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(['limit' => 1] + PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $limiter->consume((new User())->setUsername('editor'));
+        $limiter->consume((new User())->setUsername('other'));
+
+        $this->expectException(TooManyRequestsHttpException::class);
+        $limiter->consume((new User())->setUsername('editor'));
+    }
+
+    private static function user(string $username): User
+    {
+        $user = (new User())->setUsername($username);
+        (new \ReflectionProperty($user, 'id'))->setValue($user, \Ramsey\Uuid\Uuid::uuid4());
+
+        return $user;
+    }
+}

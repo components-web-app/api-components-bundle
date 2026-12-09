@@ -112,20 +112,22 @@ class PublicContentSafetyTest extends FunctionalTestCase
         self::assertToolRefuses('is not the @id of an existing Page or Component', $client, 'create_component_group', ['owner' => self::iriOf($layout), 'name' => 'footer']);
     }
 
-    public function test_a_publishable_component_added_to_a_live_page_is_a_draft_visitors_cannot_read(): void
+    public function test_a_publishable_component_is_not_added_to_a_live_page_because_its_place_is_seen(): void
     {
         $client = self::createMcpClient();
         self::createRoutedPageWithComponent('/live', new DummyHtmlContent());
         $group = self::iriOf(self::getEntityManager()->getRepository(ComponentGroup::class)->findOneBy([]));
         self::loginToMcp($client);
 
+        self::assertToolRefuses('Visitors can see this place', $client, 'add_component', ['group' => $group, 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'Cardiff']]);
+        self::assertSame(0, self::countEntities(DummyPublishableComponent::class));
+        self::assertSame(1, self::countEntities(ComponentPosition::class));
+        self::setRouteLiveAt('/live', null);
+
         $draft = self::callToolSuccessfully($client, 'add_component', ['group' => $group, 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'Cardiff']]);
 
         self::assertFalse($draft['_metadata']['publishable']['published']);
-        $position = $draft['componentPositions'][0];
-        $visitor = static::createClient();
-        self::assertSame(404, self::requestJsonLd($visitor, 'GET', $draft['@id'])->getStatusCode());
-        self::assertArrayNotHasKey('component', self::requestJsonLd($visitor, 'GET', $position)->toArray());
+        self::assertSame(404, self::requestJsonLd(static::createClient(), 'GET', $draft['@id'])->getStatusCode());
     }
 
     public static function forbiddenArguments(): iterable
@@ -214,9 +216,11 @@ class PublicContentSafetyTest extends FunctionalTestCase
     public function test_a_position_the_group_refuses_leaves_no_component_behind(): void
     {
         $client = self::createMcpClient();
+        $page = self::newPage('unrouted');
         $group = self::newComponentGroup('group');
         $group->allowedComponents = ['/component/dummy_html_contents'];
-        self::persistAndFlush($group);
+        $group->addPage($page);
+        self::persistAndFlush($page, $group);
         self::loginToMcp($client);
 
         self::assertToolRefuses('componentPositions[0]: ', $client, 'add_component', ['group' => self::iriOf($group), 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'Cardiff']]);

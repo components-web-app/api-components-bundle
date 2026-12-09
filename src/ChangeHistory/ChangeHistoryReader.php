@@ -13,13 +13,17 @@ namespace Silverback\ApiComponentsBundle\ChangeHistory;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final readonly class ChangeHistoryReader
 {
@@ -37,16 +41,22 @@ final readonly class ChangeHistoryReader
         private UrlGeneratorInterface $urlGenerator,
         private string $userClass,
         private FieldAccess $fieldAccess,
+        private PublishableStatusChecker $publishableStatusChecker,
+        private TokenStorageInterface $tokenStorage,
     ) {
     }
 
     /**
      * @return array{totalItems: int, entries: list<array<string, mixed>>}
      */
-    public function list(?string $resource, ?string $userIri, ?string $kind, int $page): array
+    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, bool $isReadByTool = false): array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder()->from($table);
+        $denied = $this->deniedClasses($connection, $table, $columns);
+        if ([] !== $denied) {
+            $query->andWhere($query->expr()->notIn($columns['resourceClass'], ':denied'))->setParameter('denied', $denied, ArrayParameterType::STRING);
+        }
         if (null !== $resource) {
             $query->andWhere($columns['resourceIri'] . ' = :resource')->setParameter('resource', $resource);
         }
@@ -68,19 +78,39 @@ final readonly class ChangeHistoryReader
             ->executeQuery()
             ->fetchAllAssociative();
 
-        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection), $rows)];
+        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection, false, $isReadByTool), $rows)];
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function find(string $id, bool $unfiltered = false): ?array
+    public function find(string $id, bool $unfiltered = false, bool $isReadByTool = false): ?array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder();
         $row = $query->select('*')->from($table)->where($columns['id'] . ' = :id')->setParameter('id', $id)->executeQuery()->fetchAssociative();
+        if (false === $row || !$this->isClassGranted((string) $row[$columns['resourceClass']])) {
+            return null;
+        }
 
-        return false === $row ? null : $this->entry($row, $columns, $connection, $unfiltered);
+        return $this->entry($row, $columns, $connection, $unfiltered, $isReadByTool);
+    }
+
+    /**
+     * @param array<string, string> $columns
+     *
+     * @return list<string>
+     */
+    private function deniedClasses(Connection $connection, string $table, array $columns): array
+    {
+        $classes = $connection->createQueryBuilder()->select('DISTINCT ' . $columns['resourceClass'])->from($table)->executeQuery()->fetchFirstColumn();
+
+        return array_values(array_filter(array_map(strval(...), $classes), fn (string $class): bool => !$this->isClassGranted($class)));
+    }
+
+    private function isClassGranted(string $class): bool
+    {
+        return class_exists($class) && $this->publishableStatusChecker->isGranted($class);
     }
 
     /**
@@ -89,7 +119,7 @@ final readonly class ChangeHistoryReader
      *
      * @return array<string, mixed>
      */
-    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered = false): array
+    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered, bool $isReadByTool): array
     {
         $userId = $row[$columns['user']];
         $agentId = $row[$columns['agentId']];
@@ -109,8 +139,16 @@ final readonly class ChangeHistoryReader
             'resourceType' => substr(strrchr('\\' . $row[$columns['resourceClass']], '\\'), 1),
             'kind' => $kind,
             'label' => $row[$columns['label']],
-            'user' => null === $userId && null === $row[$columns['username']] ? null : ['@id' => null === $userId ? null : $this->userIri((string) $userId), 'username' => $row[$columns['username']]],
-            'agent' => null === $agentId ? null : ['id' => $agentId, 'name' => $row[$columns['agentName']]],
+            'user' => match (true) {
+                null === $userId && null === $row[$columns['username']] => null,
+                $isReadByTool => ['self' => $this->isCaller($userId)],
+                default => ['@id' => null === $userId ? null : $this->userIri((string) $userId), 'username' => $row[$columns['username']]],
+            },
+            'agent' => match (true) {
+                null === $agentId => null,
+                $isReadByTool => $this->isCallersConnection((string) $agentId) ? ['self' => true, 'name' => $row[$columns['agentName']]] : ['self' => false, 'name' => null],
+                default => ['id' => $agentId, 'name' => $row[$columns['agentName']]],
+            },
             'changeCount' => (int) $row[$columns['changeCount']],
             'createdAt' => $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
             'modifiedAt' => $connection->convertToPHPValue($row[$columns['modifiedAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
@@ -130,6 +168,20 @@ final readonly class ChangeHistoryReader
     private static function object(?array $values): array|\stdClass|null
     {
         return [] === $values ? new \stdClass() : $values;
+    }
+
+    private function isCaller(mixed $userId): bool
+    {
+        $user = $this->tokenStorage->getToken()?->getUser();
+
+        return null !== $userId && $user instanceof AbstractUser && null !== $user->getId() && strtolower((string) $user->getId()) === strtolower((string) $userId);
+    }
+
+    private function isCallersConnection(string $agentId): bool
+    {
+        $token = $this->tokenStorage->getToken();
+
+        return $token instanceof AssistantToken && $token->hasAttribute(AssistantToken::CONNECTION) && $agentId === $token->getAttribute(AssistantToken::CONNECTION);
     }
 
     private function userIri(string $id): ?string

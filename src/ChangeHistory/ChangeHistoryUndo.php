@@ -21,10 +21,14 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
+use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +56,8 @@ final readonly class ChangeHistoryUndo
         private TokenStorageInterface $tokenStorage,
         private ?LiveChanges $liveChanges = null,
         private ?HiddenContentChecker $hiddenContentChecker = null,
+        private ?ComponentFields $componentFields = null,
+        private ?PublishableComponents $publishableComponents = null,
     ) {
     }
 
@@ -71,7 +77,9 @@ final readonly class ChangeHistoryUndo
         if (null === $resource) {
             return self::conflict(self::CHANGED, null);
         }
-        $after = $entry['after'] ?? [];
+        $after = (array) ($entry['after'] ?? []);
+        $before = (array) ($entry['before'] ?? []);
+        $this->assertAssistantMayWrite($resource, [...array_keys($before), ...array_keys($after)]);
         $target = $this->draftOf($resource) ?? $resource;
         $current = ChangeHistoryRecorder::REORDER === $entry['kind'] && $resource instanceof ComponentGroup ? [ChangeHistoryRecorder::POSITIONS => $this->order($resource)] : $this->snapshots->of($target, null, array_keys($after));
         if ($this->publishableAttributeReader->isConfigured($resource)) {
@@ -85,11 +93,52 @@ final readonly class ChangeHistoryUndo
         if (!Snapshots::same($current, $after)) {
             return self::conflict(self::CHANGED, $current);
         }
-        $this->assertLiveChangesAllowed($resource);
+        $this->assertLiveChangesAllowed($resource, $before);
 
-        return $this->recorder->recordSeparately(fn (): Response => ChangeHistoryRecorder::REORDER === $entry['kind']
-            ? $this->send($entry['resource'] . '/order', [ChangeHistoryRecorder::POSITIONS => $entry['before'][ChangeHistoryRecorder::POSITIONS] ?? []])
-            : $this->send($entry['resource'], array_filter($entry['before'] ?? [], static fn (mixed $value, string $field): bool => !Snapshots::same($value, $after[$field] ?? null), \ARRAY_FILTER_USE_BOTH)));
+        $response = $this->recorder->recordSeparately(fn (): Response => ChangeHistoryRecorder::REORDER === $entry['kind']
+            ? $this->send($entry['resource'] . '/order', [ChangeHistoryRecorder::POSITIONS => $before[ChangeHistoryRecorder::POSITIONS] ?? []], null)
+            : $this->send($this->iriConverter->getIriFromResource($target), array_filter($before, static fn (mixed $value, string $field): bool => !Snapshots::same($value, $after[$field] ?? null), \ARRAY_FILTER_USE_BOTH), $this->version($target)));
+        if (Response::HTTP_PRECONDITION_FAILED !== $response->getStatusCode()) {
+            return $response;
+        }
+        $resource = $this->resource($entry['resource']);
+
+        return self::conflict(self::CHANGED, null === $resource ? null : $this->snapshots->of($this->draftOf($resource) ?? $resource, null, array_keys($after)));
+    }
+
+    private function version(object $resource): ?int
+    {
+        $entityManager = $this->registry->getManagerForClass($resource::class);
+        if (!$entityManager instanceof EntityManagerInterface) {
+            return null;
+        }
+        $metadata = $entityManager->getClassMetadata($resource::class);
+        $version = $metadata->isVersioned && null !== $metadata->versionField ? $metadata->getFieldValue($resource, $metadata->versionField) : null;
+
+        return \is_int($version) ? $version : null;
+    }
+
+    /**
+     * @param list<string> $fields
+     */
+    private function assertAssistantMayWrite(object $resource, array $fields): void
+    {
+        if (!$this->tokenStorage->getToken() instanceof AssistantToken || !$resource instanceof AbstractComponent) {
+            return;
+        }
+        $refused = null === $this->componentFields ? $fields : $this->componentFields->refused($resource::class, array_values(array_unique($fields)));
+        if ([] !== $refused) {
+            throw new AccessDeniedHttpException(\sprintf('An assistant cannot write %s, so it cannot undo this change.', implode(', ', $refused)));
+        }
+        if (null === $this->publishableComponents || !$this->publishableComponents->isPublishable($resource)) {
+            return;
+        }
+
+        try {
+            $this->publishableComponents->assertWritesDrafts($resource);
+        } catch (ToolRefusedException $exception) {
+            throw new AccessDeniedHttpException($exception->getMessage(), $exception);
+        }
     }
 
     /**
@@ -153,13 +202,41 @@ final readonly class ChangeHistoryUndo
         return array_map($this->snapshots->iri(...), $positions);
     }
 
-    private function assertLiveChangesAllowed(object $resource): void
+    /**
+     * @param array<string, mixed> $before
+     */
+    private function assertLiveChangesAllowed(object $resource, array $before): void
     {
-        if (!$this->tokenStorage->getToken() instanceof AssistantToken || null === $this->liveChanges || $this->liveChanges->isAllowed() || !$this->isLive($resource)) {
+        if (!$this->tokenStorage->getToken() instanceof AssistantToken || null === $this->liveChanges || $this->liveChanges->isAllowed()) {
+            return;
+        }
+        if (!$this->isLive($resource) && !$this->restoresVisibleState($before)) {
             return;
         }
 
         throw new AccessDeniedHttpException('Undoing this change would change what visitors see. This needs the permission to make live changes, which the admin turns on for this assistant in the CMS.');
+    }
+
+    /**
+     * @param array<string, mixed> $before
+     */
+    private function restoresVisibleState(array $before): bool
+    {
+        if (\array_key_exists('parentPage', $before) || \array_key_exists('parentPageData', $before) || true === ($before['isReachableWithoutRoute'] ?? null)) {
+            return true;
+        }
+        if (\is_string($before['route'] ?? null)) {
+            $route = $this->resource($before['route']);
+            if (!$route instanceof Route || null !== $route->getLiveAt()) {
+                return true;
+            }
+        }
+        if (!\is_string($before['componentGroup'] ?? null)) {
+            return false;
+        }
+        $group = $this->resource($before['componentGroup']);
+
+        return !$group instanceof ComponentGroup || null === $this->hiddenContentChecker || !$this->hiddenContentChecker->isGroupHidden($group);
     }
 
     private function isLive(object $resource): bool
@@ -182,11 +259,14 @@ final readonly class ChangeHistoryUndo
     /**
      * @param array<string, mixed> $body
      */
-    private function send(string $uri, array $body): Response
+    private function send(string $uri, array $body, ?int $version): Response
     {
         $server = array_intersect_key($this->requestStack->getMainRequest()?->server->all() ?? [], array_flip(AnonymousResourceReader::DEPLOYMENT_SERVER_KEYS));
         $server['HTTP_ACCEPT'] = 'application/ld+json';
         $server['CONTENT_TYPE'] = 'application/merge-patch+json';
+        if (null !== $version) {
+            $server['HTTP_IF_MATCH'] = '"' . $version . '"';
+        }
         $response = $this->subRequestKernel->handle(Request::create($uri, Request::METHOD_PATCH, [], [], [], $server, json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION)));
         $response->headers->set('Cache-Control', 'private, no-store');
 

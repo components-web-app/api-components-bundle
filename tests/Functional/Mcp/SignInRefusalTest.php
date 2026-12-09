@@ -177,7 +177,7 @@ class SignInRefusalTest extends FunctionalTestCase
         $host = $added->toArray();
         self::assertSame(['@id', 'host', 'builtIn'], array_keys($host));
         self::assertSame(['other.example', false], [$host['host'], $host['builtIn']]);
-        self::assertSame($host, $client->request('GET', '/_/assistant_connections')->toArray()['allowedHosts'][4]);
+        self::assertSame($host, $client->request('GET', '/_/assistant_connections')->toArray()['allowedHosts'][3]);
         self::assertSame($refusal, $client->request('GET', '/_/assistant_authorization_requests/' . $refusedId)->toArray());
 
         $redirectUrl = self::decide($client, self::startAuthorization($client, self::OTHER));
@@ -189,7 +189,7 @@ class SignInRefusalTest extends FunctionalTestCase
 
         $owner = self::getEntityManager()->getRepository(User::class)->findOneBy(['username' => 'new_user']);
         self::signIn($client, username: 'other');
-        self::assertCount(4, $client->request('GET', '/_/assistant_connections')->toArray()['allowedHosts']);
+        self::assertCount(3, $client->request('GET', '/_/assistant_connections')->toArray()['allowedHosts']);
         self::assertSame(404, $client->request('DELETE', $host['@id'])->getStatusCode());
         self::signInAs($client, $owner);
 

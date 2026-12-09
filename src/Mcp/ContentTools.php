@@ -56,6 +56,7 @@ final readonly class ContentTools
     private const string NOW = 'now';
     private const string CHANGES = '/_/change_history_entries';
     private const string PUBLIC_GROUP = 'Visitors can see this place, now or on a scheduled date, and a new component group has no draft. An admin has to add it in the CMS.';
+    private const string PUBLIC_PLACE = 'Visitors can see this place, now or on a scheduled date, and a component added to it takes a place visitors see even while it is a draft. An admin has to add it in the CMS.';
     private const string PUBLIC_COMPONENT = 'Visitors can see this place, now or on a scheduled date, and this type of component has no draft. An admin has to make the change in the CMS.';
 
     public function __construct(
@@ -185,11 +186,13 @@ final readonly class ContentTools
         $this->assertWritable($class, $tool->fields);
         $body = [...$tool->fields, 'componentPositions' => [['componentGroup' => $this->iriResolver->iri($group)]]];
 
-        if ($this->publishableComponents->isPublishable($class)) {
+        $isPublishable = $this->publishableComponents->isPublishable($class);
+        if ($isPublishable) {
             $this->publishableComponents->assertWritesDrafts($class);
             $body[$this->publishableComponents->publicationField($class)] = null;
-        } elseif (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isGroupHidden($group)) {
-            throw new ToolRefusedException(self::PUBLIC_COMPONENT, 409);
+        }
+        if (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isGroupHidden($group)) {
+            throw new ToolRefusedException($isPublishable ? self::PUBLIC_PLACE : self::PUBLIC_COMPONENT, 409);
         }
 
         return $this->contentApi->post($this->iriResolver->collection($class), $body);

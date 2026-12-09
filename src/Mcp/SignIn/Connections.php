@@ -39,7 +39,7 @@ final readonly class Connections
 
     public function create(AbstractUser $user, AssistantAuthorizationRequest $request, bool $liveChanges = false): AssistantConnection
     {
-        $connection = new AssistantConnection($user, $request->clientName, $request->clientHost, $request->redirectHost, $request->resource, $this->clock->now());
+        $connection = new AssistantConnection($user, $request->clientName, $request->clientHost, $request->redirectHost, $request->redirectUri, $request->resource, $this->clock->now());
         $connection->liveChanges = $liveChanges;
         $this->entityManager->persist($connection);
         $this->entityManager->flush();

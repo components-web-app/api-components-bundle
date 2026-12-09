@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
-use Symfony\Component\HttpFoundation\Request;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -43,7 +43,7 @@ final class LiveChangesGrantTest extends SignInTestCase
     #[DataProvider('bodies')]
     public function test_turning_it_on_needs_the_site_switch_and_the_password(array $body, bool $isEnabled, bool $isGranted, ?array $violation): void
     {
-        $refusal = $this->liveChangesGrant($isEnabled, $isGranted)->refuse(new Request(), $this->user, $body);
+        $refusal = $this->liveChangesGrant($isEnabled, $isGranted)->refuse($this->user, $body);
 
         self::assertSame(null === $violation ? null : ['title' => 'An error occurred', 'status' => 422, 'detail' => $violation[0] . ': ' . $violation[1], 'violations' => [['propertyPath' => $violation[0], 'message' => $violation[1]]]], null === $refusal ? null : self::json($refusal));
         self::assertSame(null === $violation ? null : 'application/problem+json', $refusal?->headers->get('Content-Type'));
@@ -53,21 +53,27 @@ final class LiveChangesGrantTest extends SignInTestCase
     {
         $this->expectExceptionObject(new AccessDeniedHttpException('Only an admin who can publish can let an assistant make live changes.'));
 
-        $this->liveChangesGrant(true, false)->refuse(new Request(), $this->user, ['liveChanges' => true, 'password' => 'wrong']);
+        $this->liveChangesGrant(true, false)->refuse($this->user, ['liveChanges' => true, 'password' => 'wrong']);
     }
 
-    public function test_password_attempts_are_limited(): void
+    public function test_password_attempts_are_limited_per_user_to_five_in_fifteen_minutes(): void
     {
-        $grant = $this->liveChangesGrant(true, true, 1);
-        $grant->refuse(new Request(), $this->user, ['liveChanges' => true, 'password' => 'wrong']);
+        self::assertSame(['fixed_window', 5, '15 minutes'], [PasswordAttemptLimiter::CONFIG['policy'], PasswordAttemptLimiter::CONFIG['limit'], PasswordAttemptLimiter::CONFIG['interval']]);
+        $grant = $this->liveChangesGrant();
+        $wrong = ['liveChanges' => true, 'password' => 'wrong'];
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            self::assertSame(422, $grant->refuse($this->user, $wrong)?->getStatusCode());
+        }
+        self::assertNull($grant->refuse($this->createUser('other'), ['liveChanges' => true, 'password' => 'password']));
+        self::assertSame(422, $grant->refuse($this->user, ['liveChanges' => true])?->getStatusCode());
 
         $this->expectException(TooManyRequestsHttpException::class);
-        $grant->refuse(new Request(), $this->user, ['liveChanges' => true, 'password' => 'password']);
+        $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'password']);
     }
 
     public function test_it_is_offered_and_on_only_with_the_site_switch_and_the_permission(): void
     {
-        $connection = new AssistantConnection($this->user, 'Claude', 'claude.ai', 'claude.ai', self::ENDPOINT, new \DateTimeImmutable());
+        $connection = new AssistantConnection($this->user, 'Claude', 'claude.ai', 'claude.ai', 'https://claude.ai/api/mcp/auth_callback', self::ENDPOINT, new \DateTimeImmutable());
         $connection->liveChanges = true;
 
         self::assertSame([true, true, ['content:read', 'content:draft', 'content:live']], [$this->liveChangesGrant(true, true)->isOffered(), $this->liveChangesGrant(true, true)->isOn($connection), $this->liveChangesGrant(true, true)->permissions($connection)]);

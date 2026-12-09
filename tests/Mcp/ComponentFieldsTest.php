@@ -57,6 +57,13 @@ final class ComponentFieldsTest extends ContentToolsTestCase
         self::assertRefused(422, 'These fields cannot be set: b, a. The fields are photo, uiClassNames, uiComponent.', fn () => $this->fields()->assertWritable(DummyComponentWithRelations::class, ['b' => 1, 'a' => 1]));
     }
 
+    public function test_the_fields_a_tool_cannot_write_are_named_in_the_order_given(): void
+    {
+        self::assertSame(['main', 'createdAt', 'id'], $this->fields()->refused(DummyComponentWithRelations::class, ['photo', 'main', 'uiComponent', 'createdAt', 'id']));
+        self::assertSame([], $this->fields()->refused(DummyComponentWithRelations::class, ['photo']));
+        self::assertSame(['reference'], (new ComponentFields(self::createStub(ManagerRegistry::class), $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)))->refused(DummyComponent::class, ['reference']));
+    }
+
     public function test_a_relation_never_takes_a_document(): void
     {
         self::assertRefused(422, 'photo: send the @id of an existing resource, or null.', fn () => $this->fields()->assertWritable(DummyComponentWithRelations::class, ['photo' => ['@id' => '/x']]));

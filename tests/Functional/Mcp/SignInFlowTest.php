@@ -77,11 +77,11 @@ class SignInFlowTest extends FunctionalTestCase
         self::assertSame('https://example.com/_api/mcp', $settings['endpoint']);
         self::assertSame('/_api/_/assistant_connections', $settings['@id']);
         self::assertSame(['@id' => null, 'host' => 'claude.ai', 'builtIn' => true], $settings['allowedHosts'][0]);
-        self::assertSame(['claude.ai', 'claude.com', 'chatgpt.com', 'vscode.dev'], array_column($settings['allowedHosts'], 'host'));
+        self::assertSame(['claude.ai', 'claude.com', 'chatgpt.com'], array_column($settings['allowedHosts'], 'host'));
         self::assertCount(1, $settings['connections']);
         $connection = $settings['connections'][0];
-        self::assertSame(['@id', 'clientName', 'clientHost', 'redirectHost', 'permissions', 'liveChanges', 'createdAt', 'lastUsedAt'], array_keys($connection));
-        self::assertSame(['Claude', 'claude.ai', 'claude.ai', ['content:read', 'content:draft']], [$connection['clientName'], $connection['clientHost'], $connection['redirectHost'], $connection['permissions']]);
+        self::assertSame(['@id', 'clientName', 'clientHost', 'redirectHost', 'redirectUri', 'permissions', 'liveChanges', 'createdAt', 'lastUsedAt'], array_keys($connection));
+        self::assertSame(['Claude', 'claude.ai', 'claude.ai', self::CLAUDE_REDIRECT, ['content:read', 'content:draft']], [$connection['clientName'], $connection['clientHost'], $connection['redirectHost'], $connection['redirectUri'], $connection['permissions']]);
         self::assertNotNull($connection['lastUsedAt']);
 
         self::assertSame(204, $client->request('DELETE', $connection['@id'])->getStatusCode());
@@ -105,8 +105,8 @@ class SignInFlowTest extends FunctionalTestCase
 
         $request = $response->toArray();
         self::assertStringContainsString('no-store', $response->getHeaders()['cache-control'][0]);
-        self::assertSame(['id', 'status', 'clientName', 'clientHost', 'redirectHost', 'permissions', 'liveChangesOffered', 'expiresAt', 'csrfToken'], array_keys($request));
-        self::assertSame([$id, 'pending', 'Claude Code', 'claude.ai', 'localhost:5123', ['content:read', 'content:draft']], \array_slice(array_values($request), 0, 6));
+        self::assertSame(['id', 'status', 'clientName', 'clientHost', 'redirectHost', 'redirectUri', 'permissions', 'liveChangesOffered', 'expiresAt', 'csrfToken'], array_keys($request));
+        self::assertSame([$id, 'pending', 'Claude Code', 'claude.ai', 'localhost:5123', 'http://localhost:5123/callback', ['content:read', 'content:draft']], \array_slice(array_values($request), 0, 7));
         self::assertEqualsWithDelta(time() + 600, strtotime($request['expiresAt']), 5);
     }
 

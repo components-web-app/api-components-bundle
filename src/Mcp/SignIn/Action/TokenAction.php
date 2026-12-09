@@ -26,7 +26,8 @@ final readonly class TokenAction
 
     public function __invoke(Request $request): Response
     {
-        $this->limiter->consume($request);
+        $clientId = $request->request->all()['client_id'] ?? null;
+        $this->limiter->consume($request, 'client:' . (\is_string($clientId) ? $clientId : ''));
         $response = $this->server->issueTokens(array_filter($request->request->all(), is_string(...)));
 
         return new Response((string) $response->getBody(), $response->getStatusCode(), $response->getHeaders());

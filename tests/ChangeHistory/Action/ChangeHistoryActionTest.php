@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
 use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Tests\ChangeHistory\ChangeHistoryDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -65,6 +66,23 @@ final class ChangeHistoryActionTest extends TestCase
         self::assertSame(2, json_decode((string) $this->action()->list(Request::create('/_/change_history_entries'))->getContent(), true)['totalItems']);
     }
 
+    public function test_a_tool_reads_who_made_a_change_only_as_whether_it_was_the_caller(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['username' => 'someone@example.com'] + self::CONSOLE, false);
+        $toolRequest = static function (): Request {
+            $request = Request::create('/');
+            ToolRequest::mark(null, $request);
+
+            return $request;
+        };
+
+        $listed = json_decode((string) $this->action()->list($toolRequest())->getContent(), true)['entries'][0];
+        $read = json_decode((string) $this->action()->read($toolRequest(), $listed['id'])->getContent(), true);
+
+        self::assertSame([['self' => false], ['self' => false]], [$listed['user'], $read['user']]);
+        self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->action()->read(Request::create('/'), $listed['id'])->getContent(), true)['user']);
+    }
+
     /**
      * @return iterable<string, array{array<string, mixed>, string}>
      */
@@ -93,11 +111,11 @@ final class ChangeHistoryActionTest extends TestCase
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
         $id = json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'][0]['id'];
 
-        $response = $this->action()->read($id);
+        $response = $this->action()->read(Request::create('/'), $id);
 
         self::assertSame(['/a', 'no-store, private'], [json_decode((string) $response->getContent(), true)['resource'], $response->headers->get('Cache-Control')]);
         $this->expectException(NotFoundHttpException::class);
-        $this->action()->read('00000000-0000-4000-8000-000000000000');
+        $this->action()->read(Request::create('/'), '00000000-0000-4000-8000-000000000000');
     }
 
     public function test_an_undo_must_be_sent_as_json(): void
@@ -120,7 +138,7 @@ final class ChangeHistoryActionTest extends TestCase
     {
         foreach ([[$this->action(false), true], [$this->action(), false]] as [$action, $signedIn]) {
             $this->tokenStorage->setToken($signedIn ? $this->tokenStorage->getToken() : null);
-            foreach ([static fn () => $action->list(Request::create('/')), static fn () => $action->read('x'), static fn () => $action->undo(Request::create('/', 'POST'), 'x')] as $call) {
+            foreach ([static fn () => $action->list(Request::create('/')), static fn () => $action->read(Request::create('/'), 'x'), static fn () => $action->undo(Request::create('/', 'POST'), 'x')] as $call) {
                 try {
                     $call();
                     self::fail('The history was answered.');
@@ -137,7 +155,7 @@ final class ChangeHistoryActionTest extends TestCase
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')->willReturn($isGranted);
-        $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess());
+        $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker(), $this->tokenStorage);
         $snapshots = $this->snapshots();
         $undo = new ChangeHistoryUndo(
             $reader,

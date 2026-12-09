@@ -175,8 +175,9 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->entityManager->refresh($hidden);
         $position = fn (ComponentGroup $group): array => ['componentPositions' => [['componentGroup' => $this->iri($group)]]];
 
-        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'a']]));
-        $this->assertSent('POST', $this->iri(DummyPublishableComponent::class), ['reference' => 'a', ...$position($public), 'publishedAt' => null]);
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'a']]));
+        $this->assertSent('POST', $this->iri(DummyPublishableComponent::class), ['reference' => 'a', ...$position($hidden), 'publishedAt' => null]);
+        $this->assertNothingSent(409, 'takes a place visitors see even while it is a draft', self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyPublishableComponent', 'fields' => ['reference' => 'a']]), $this->iri($public));
         $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyComponent']));
         $this->assertSent('POST', $this->iri(DummyComponent::class), $position($hidden));
         $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'Collection', 'fields' => ['resourceIri' => $this->iri(Page::class)]]));
@@ -185,6 +186,9 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->assertNothingSent(409, 'this type of component has no draft', self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyComponent']), $this->iri($public));
         $this->assertNothingSent(422, 'These fields cannot be set: publishedAt.', self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyPublishableComponent', 'fields' => ['publishedAt' => 'now']]), $this->iri($hidden));
         $this->assertNothingSent(403, 'does not list site content', self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'Collection', 'fields' => ['resourceIri' => $this->iri(User::class)]]), $this->iri($hidden));
+        $this->isLive = true;
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyPublishableComponent']));
+        $this->assertSent('POST', $this->iri(DummyPublishableComponent::class), [...$position($public), 'publishedAt' => null]);
         $this->isGranted = false;
         $this->assertNothingSent(403, 'You may not edit drafts', self::tool(AddComponent::class, ['group' => $this->iri($hidden), 'type' => 'DummyPublishableComponent']), $this->iri($hidden));
     }

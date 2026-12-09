@@ -38,6 +38,7 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscri
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -71,6 +72,7 @@ trait ChangeHistoryDatabaseTrait
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($this->entityManager);
         $registry->method('getManagers')->willReturn(['default' => $this->entityManager]);
+        $registry->method('getRepository')->willReturnCallback(fn (string $class): object => $this->entityManager->getRepository($class));
         $this->registry = $registry;
         $this->publishableAttributeReader = new PublishableAttributeReader($registry);
 
@@ -130,6 +132,17 @@ trait ChangeHistoryDatabaseTrait
         $authorizationChecker->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => $attribute instanceof Expression && 1 === preg_match("/\\Ais_granted\\('([A-Z_]+)'\\)\\z/", (string) $attribute, $match) && \in_array($match[1], $grantedRoles, true));
 
         return new FieldAccess($this->recordedFields([], $securedProperties), $authorizationChecker);
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function statusChecker(array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER']): PublishableStatusChecker
+    {
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => 1 === preg_match("/is_granted\\('([A-Z_]+)'\\)/", (string) $attribute, $match) && \in_array($match[1], $roles, true));
+
+        return new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')");
     }
 
     private function snapshots(): Snapshots

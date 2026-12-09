@@ -34,25 +34,57 @@ final readonly class ComponentFields
      */
     public function assertWritable(string $class, array $fields): void
     {
-        $metadata = $this->registry->getManagerForClass($class)?->getClassMetadata($class);
-        if (!$metadata instanceof ClassMetadata) {
-            throw new ToolRefusedException('This component is not stored in the database.');
-        }
-
-        $relations = $this->relations($metadata);
-        $writable = array_diff([...$this->columns($metadata), ...$relations], $this->reserved($class));
-        sort($writable);
-
-        $refused = array_diff(array_map(strval(...), array_keys($fields)), $writable);
+        $metadata = $this->metadata($class) ?? throw new ToolRefusedException('This component is not stored in the database.');
+        $writable = $this->writable($metadata, $class);
+        $refused = array_values(array_diff(array_map(strval(...), array_keys($fields)), $writable));
         if ([] !== $refused) {
             throw new ToolRefusedException(\sprintf('These fields cannot be set: %s. The fields are %s.', implode(', ', $refused), implode(', ', $writable)));
         }
 
-        foreach (array_intersect_key($fields, array_flip($relations)) as $relation => $value) {
+        foreach (array_intersect_key($fields, array_flip($this->relations($metadata))) as $relation => $value) {
             if (null !== $value && !\is_string($value)) {
                 throw new ToolRefusedException(\sprintf('%s: send the @id of an existing resource, or null.', $relation));
             }
         }
+    }
+
+    /**
+     * @param class-string $class
+     * @param list<string> $fields
+     *
+     * @return list<string>
+     */
+    public function refused(string $class, array $fields): array
+    {
+        $metadata = $this->metadata($class);
+
+        return array_values(null === $metadata ? $fields : array_diff($fields, $this->writable($metadata, $class)));
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return ClassMetadata<object>|null
+     */
+    private function metadata(string $class): ?ClassMetadata
+    {
+        $metadata = $this->registry->getManagerForClass($class)?->getClassMetadata($class);
+
+        return $metadata instanceof ClassMetadata ? $metadata : null;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     * @param class-string          $class
+     *
+     * @return list<string>
+     */
+    private function writable(ClassMetadata $metadata, string $class): array
+    {
+        $writable = array_values(array_diff([...$this->columns($metadata), ...$this->relations($metadata)], $this->reserved($class)));
+        sort($writable);
+
+        return $writable;
     }
 
     /**

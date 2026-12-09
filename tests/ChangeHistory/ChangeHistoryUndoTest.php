@@ -13,21 +13,34 @@ namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory;
 
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
 use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
+use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
+use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
+use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
+use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +62,7 @@ final class ChangeHistoryUndoTest extends TestCase
     /** @var list<Request> */
     private array $sent = [];
     private TokenStorage $tokenStorage;
+    private int $status = 200;
 
     protected function setUp(): void
     {
@@ -167,15 +181,68 @@ final class ChangeHistoryUndoTest extends TestCase
         self::assertSame([], $this->sent);
     }
 
-    public function test_an_edit_to_a_component_with_a_draft_is_compared_with_the_draft_and_sent_to_the_published_iri(): void
+    public function test_an_edit_to_a_component_with_a_draft_is_compared_with_the_draft_and_sent_to_the_draft_with_its_version(): void
     {
-        [$published] = $this->publishedWithDraft(null);
+        [$published, $draft] = $this->publishedWithDraft(null);
         $iri = '/dummypublishablecomponent/' . $published->getId();
         $id = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['reference' => 'live'], ['reference' => 'draft']);
         $this->entityManager->clear();
 
         self::assertSame(200, $this->undo()->undo($id)->getStatusCode());
-        self::assertSame([$iri, '{"reference":"live"}'], [$this->sent[0]->getPathInfo(), $this->sent[0]->getContent()]);
+        self::assertSame(['/dummypublishablecomponent/' . $draft->getId(), '{"reference":"live"}', '"' . $draft->getResourceVersion() . '"'], [$this->sent[0]->getPathInfo(), $this->sent[0]->getContent(), $this->sent[0]->headers->get('If-Match')]);
+    }
+
+    public function test_an_undo_sends_the_version_it_compared_so_a_write_in_between_is_a_conflict(): void
+    {
+        $component = $this->component('<p>After</p>');
+        $id = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::UPDATE, ['html' => '<p>Before</p>'], ['html' => '<p>After</p>']);
+        $this->entityManager->clear();
+
+        self::assertSame(200, $this->undo()->undo($id)->getStatusCode());
+        self::assertSame('"' . $component->getResourceVersion() . '"', $this->sent[0]->headers->get('If-Match'));
+        $this->status = 412;
+        $response = $this->undo()->undo($id);
+        self::assertSame([409, ChangeHistoryUndo::CHANGED], [$response->getStatusCode(), json_decode((string) $response->getContent(), true)['detail']]);
+    }
+
+    public function test_a_resource_with_no_version_is_undone_without_one(): void
+    {
+        $group = new ComponentGroup();
+        $group->reference = 'versionless';
+        $group->location = 'versionless';
+        $group->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($group);
+        $this->entityManager->flush();
+        $id = $this->entry('/componentgroup/' . $group->getId(), ChangeHistoryRecorder::UPDATE, ['location' => 'before'], ['location' => 'versionless']);
+        $this->entityManager->clear();
+
+        self::assertSame(200, $this->undo()->undo($id)->getStatusCode());
+        self::assertFalse($this->sent[0]->headers->has('If-Match'));
+    }
+
+    public function test_an_assistant_is_held_to_the_publishable_checks_and_the_fields_of_the_tools(): void
+    {
+        [$published] = $this->publishedWithDraft(null);
+        $draftEdit = $this->entry('/dummypublishablecomponent/' . $published->getId(), ChangeHistoryRecorder::UPDATE, ['reference' => 'live'], ['reference' => 'draft']);
+        $component = $this->component('<p>After</p>');
+        $bookkeeping = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::UPDATE, ['html' => null, 'createdAt' => null], ['html' => '<p>After</p>', 'createdAt' => null]);
+        $this->entityManager->clear();
+        $this->tokenStorage->setToken(new AssistantToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'mcp', ['ROLE_CMS_ADMIN']));
+        $this->tokenStorage->getToken()->setAttribute(AssistantToken::LIVE_CHANGES, true);
+        $liveChanges = new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), true);
+
+        foreach ([[$draftEdit, false, 'You may not edit drafts of this component'], [$bookkeeping, true, 'An assistant cannot write createdAt, so it cannot undo this change.']] as [$id, $isGranted, $message]) {
+            try {
+                $this->undo($liveChanges, null, $isGranted)->undo($id);
+                self::fail('The undo ran.');
+            } catch (AccessDeniedHttpException $exception) {
+                self::assertStringContainsString($message, $exception->getMessage());
+            }
+        }
+        self::assertSame([], $this->sent);
+        self::assertSame(200, $this->undo($liveChanges)->undo($draftEdit)->getStatusCode());
+        $this->tokenStorage->setToken(null);
+        self::assertSame(409, $this->undo(null, null, false)->undo($bookkeeping)->getStatusCode());
     }
 
     public function test_an_assistant_without_the_live_permission_cannot_undo_a_live_change_but_can_undo_one_into_a_draft(): void
@@ -199,13 +266,113 @@ final class ChangeHistoryUndoTest extends TestCase
         self::assertCount(2, $this->sent);
     }
 
-    private function undo(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null): ChangeHistoryUndo
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function restoredStates(): iterable
+    {
+        yield 'nothing that changes who sees the page' => [['title' => 'Before'], true];
+        yield 'a parent page' => [['parentPage' => null], false];
+        yield 'a parent page data' => [['parentPageData' => null], false];
+        yield 'reachable without a route' => [['isReachableWithoutRoute' => true], false];
+        yield 'not reachable without a route' => [['isReachableWithoutRoute' => false], true];
+        yield 'no route' => [['route' => null], true];
+        yield 'a draft route' => [['route' => 'draft-route'], true];
+        yield 'a live route' => [['route' => 'live-route'], false];
+        yield 'a scheduled route' => [['route' => 'scheduled-route'], false];
+        yield 'a route that is gone' => [['route' => '/route/00000000-0000-4000-8000-000000000000'], false];
+        yield 'a group visitors cannot see' => [['componentGroup' => 'hidden-group'], true];
+        yield 'a group placed nowhere' => [['componentGroup' => 'unowned-group'], false];
+        yield 'a group that is gone' => [['componentGroup' => '/componentgroup/00000000-0000-4000-8000-000000000000'], false];
+        yield 'no group' => [['componentGroup' => null], true];
+    }
+
+    /**
+     * @param array<string, mixed> $before
+     */
+    #[DataProvider('restoredStates')]
+    public function test_an_assistant_without_live_changes_undoes_only_into_a_state_visitors_cannot_see(array $before, bool $isAllowed): void
+    {
+        $page = $this->hiddenPage('hidden');
+        $iris = [
+            'draft-route' => $this->route(null),
+            'live-route' => $this->route(new \DateTimeImmutable('-1 day')),
+            'scheduled-route' => $this->route(new \DateTimeImmutable('+1 day')),
+            'hidden-group' => '/componentgroup/' . $this->group($page)->getId(),
+            'unowned-group' => '/componentgroup/' . $this->group(null)->getId(),
+        ];
+        $before = array_map(static fn (mixed $value): mixed => \is_string($value) ? $iris[$value] ?? $value : $value, $before);
+        $id = $this->entry('/page/' . $page->getId(), ChangeHistoryRecorder::UPDATE, $before, []);
+        $this->entityManager->clear();
+        $this->tokenStorage->setToken(new AssistantToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'mcp', ['ROLE_CMS_ADMIN']));
+
+        try {
+            self::assertSame(200, $this->undo(new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), true), null, true, $this->hiddenContentChecker())->undo($id)->getStatusCode());
+            self::assertTrue($isAllowed, 'The undo ran.');
+        } catch (AccessDeniedHttpException $exception) {
+            self::assertFalse($isAllowed, $exception->getMessage());
+            self::assertStringContainsString('This needs the permission to make live changes', $exception->getMessage());
+        }
+        self::assertCount($isAllowed ? 1 : 0, $this->sent);
+    }
+
+    private function hiddenPage(string $reference): Page
+    {
+        $page = new Page();
+        $page->reference = $reference;
+        $page->isTemplate = false;
+        $page->uiComponent = 'CwaPagePrimary';
+        $page->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($page);
+        $this->entityManager->flush();
+
+        return $page;
+    }
+
+    private function route(?\DateTimeImmutable $liveAt): string
+    {
+        $route = (new Route())->setPath('/' . bin2hex(random_bytes(4)));
+        $route->setName($route->getPath());
+        $route->setLiveAt($liveAt);
+        $route->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($route);
+        $this->entityManager->flush();
+
+        return '/route/' . $route->getId();
+    }
+
+    private function group(?Page $page): ComponentGroup
+    {
+        $group = new ComponentGroup();
+        $group->reference = bin2hex(random_bytes(4));
+        $group->location = $group->reference;
+        $group->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        if (null !== $page) {
+            $group->addPage($page);
+        }
+        $this->entityManager->persist($group);
+        $this->entityManager->flush();
+
+        return $group;
+    }
+
+    private function hiddenContentChecker(): HiddenContentChecker
+    {
+        $metadataProvider = $this->createStub(PageDataMetadataProvider::class);
+        $metadataProvider->method('createAll')->willReturn([]);
+        $componentRelations = new ComponentRelations($this->registry, $this->publishableAttributeReader);
+        $pageDataProvider = new PageDataProvider(new RequestStack(), $this->createStub(RouteRepository::class), $this->createStub(IriConverterInterface::class), $metadataProvider, $this->registry, $this->createStub(Security::class));
+
+        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, $pageDataProvider), $componentRelations, new PublishableComponents($this->statusChecker()));
+    }
+
+    private function undo(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null, bool $isGranted = true, ?HiddenContentChecker $hiddenContentChecker = null): ChangeHistoryUndo
     {
         $iriConverter = $this->iriConverter();
         $resolving = $this->createStub(IriConverterInterface::class);
         $resolving->method('getIriFromResource')->willReturnCallback($iriConverter->getIriFromResource(...));
         $resolving->method('getResourceFromIri')->willReturnCallback(function (string $iri): object {
-            $classes = ['dummyhtmlcontent' => DummyHtmlContent::class, 'dummypublishablecomponent' => DummyPublishableComponent::class, 'componentgroup' => ComponentGroup::class];
+            $classes = ['dummyhtmlcontent' => DummyHtmlContent::class, 'dummypublishablecomponent' => DummyPublishableComponent::class, 'componentgroup' => ComponentGroup::class, 'page' => Page::class, 'route' => Route::class];
             $parts = explode('/', $iri);
             $class = $classes[$parts[1]] ?? throw new ItemNotFoundException();
 
@@ -215,7 +382,7 @@ final class ChangeHistoryUndoTest extends TestCase
         $kernel->method('handle')->willReturnCallback(function (Request $request): Response {
             $this->sent[] = $request;
 
-            return new Response('{}');
+            return new Response('{}', $this->status);
         });
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/_/change_history_entries/1');
@@ -223,7 +390,7 @@ final class ChangeHistoryUndoTest extends TestCase
         $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions());
 
         return new ChangeHistoryUndo(
-            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, \Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User::class, $fieldAccess ?? $this->fieldAccess()),
+            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, \Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker(), $this->tokenStorage),
             $snapshots,
             $recorder,
             $this->registry,
@@ -233,6 +400,9 @@ final class ChangeHistoryUndoTest extends TestCase
             new RequestStack(),
             $this->tokenStorage,
             $liveChanges,
+            $hiddenContentChecker,
+            new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+            new PublishableComponents($this->statusChecker($isGranted ? ['ROLE_CMS_ADMIN', 'ROLE_USER'] : [])),
         );
     }
 

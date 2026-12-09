@@ -17,7 +17,6 @@ use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -26,7 +25,7 @@ final readonly class LiveChangesGrant
     public function __construct(
         private PublishableStatusChecker $publishableStatusChecker,
         private UserPasswordHasherInterface $passwordHasher,
-        private RequestLimiter $limiter,
+        private PasswordAttemptLimiter $limiter,
         private bool $isEnabled,
     ) {
     }
@@ -52,7 +51,7 @@ final readonly class LiveChangesGrant
     /**
      * @param array<array-key, mixed> $body
      */
-    public function refuse(Request $request, AbstractUser $user, array $body): ?JsonResponse
+    public function refuse(AbstractUser $user, array $body): ?JsonResponse
     {
         if (!\is_bool($body['liveChanges'] ?? false)) {
             return self::violation('liveChanges', 'Send liveChanges as a boolean.');
@@ -66,11 +65,11 @@ final readonly class LiveChangesGrant
         if (!$this->publishableStatusChecker->isGranted(Page::class)) {
             throw new AccessDeniedHttpException('Only an admin who can publish can let an assistant make live changes.');
         }
-        $this->limiter->consume($request);
         $password = $body['password'] ?? null;
         if (!\is_string($password) || '' === $password) {
             return self::violation('password', 'Enter your current password to let this assistant make live changes.');
         }
+        $this->limiter->consume($user);
 
         return $this->passwordHasher->isPasswordValid($user, $password) ? null : self::violation('password', 'The password is not correct.');
     }

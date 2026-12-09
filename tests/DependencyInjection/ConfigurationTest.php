@@ -563,7 +563,7 @@ class ConfigurationTest extends TestCase
             'api_origin' => null,
             'front_end_origin' => null,
             'image_hosts' => [],
-            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com', 'vscode.dev']],
+            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com']],
         ], $this->process(self::minimalConfig())['mcp']);
     }
 

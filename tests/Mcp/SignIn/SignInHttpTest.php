@@ -117,12 +117,44 @@ final class SignInHttpTest extends SignInTestCase
         $total = self::limiter(100, 1);
         self::assertFalse($isRefused($total, $from('203.0.113.1')));
         self::assertTrue($isRefused($total, $from('203.0.113.2')));
+        $keyed = self::limiter(100, 1);
+        self::assertFalse($isRefused($keyed, $from('203.0.113.1')));
+        $keyed->consume($from('203.0.113.2'), 'client:a');
+        $keyed->consume($from('203.0.113.3'), 'client:b');
+        self::assertTrue($isRefused($keyed, $from('203.0.113.4')));
+        self::assertTrue((static function () use ($keyed, $from): bool {
+            try {
+                $keyed->consume($from('203.0.113.5'), 'client:a');
+
+                return false;
+            } catch (HttpExceptionInterface) {
+                return true;
+            }
+        })());
 
         $response = $this->authorizeAction(self::limiter(1, 1));
         $response($this->authorizeRequest());
         $refused = $response($this->authorizeRequest());
         self::assertSame(429, $refused->getStatusCode());
         self::assertTrue($refused->headers->has('Retry-After'));
+    }
+
+    public function test_the_total_token_bucket_is_per_client_so_one_flood_leaves_other_assistants_alone(): void
+    {
+        $action = new TokenAction(self::limiter(100, 1), $this->server());
+        $status = static function (mixed $clientId) use ($action): int {
+            try {
+                return $action(Request::create('/', 'POST', ['grant_type' => 'refresh_token', 'client_id' => $clientId, 'refresh_token' => 'x']))->getStatusCode();
+            } catch (HttpExceptionInterface $exception) {
+                return $exception->getStatusCode();
+            }
+        };
+
+        self::assertNotSame(429, $status('https://flood.example/client.json'));
+        self::assertSame(429, $status('https://flood.example/client.json'));
+        self::assertNotSame(429, $status('https://claude.ai/client.json'));
+        self::assertNotSame(429, $status(['https://other.example/client.json']));
+        self::assertSame(429, $status(null));
     }
 
     public function test_the_token_action_passes_on_text_and_returns_the_answer(): void
@@ -142,7 +174,7 @@ final class SignInHttpTest extends SignInTestCase
         $request = $this->createRequest('http://localhost:5000/callback');
         $http = $this->browserRequest($request->id);
         $read = self::json($requestAction->read($http, $request->id));
-        self::assertSame(['id' => $request->id, 'status' => 'pending', 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'permissions' => ['content:read', 'content:draft'], 'liveChangesOffered' => true, 'expiresAt' => $request->expiresAt->format(\DATE_ATOM), 'csrfToken' => (new CsrfTokens('secret'))->forRequest($request, $this->user)], $read);
+        self::assertSame(['id' => $request->id, 'status' => 'pending', 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'redirectUri' => 'http://localhost:5000/callback', 'permissions' => ['content:read', 'content:draft'], 'liveChangesOffered' => true, 'expiresAt' => $request->expiresAt->format(\DATE_ATOM), 'csrfToken' => (new CsrfTokens('secret'))->forRequest($request, $this->user)], $read);
         $redirectUrl = self::json($requestAction->decide($this->browserRequest($request->id, ['approved' => true, 'csrfToken' => $read['csrfToken']]), $request->id))['redirectUrl'];
         self::assertStringStartsWith('http://localhost:5000/callback?code=', $redirectUrl);
         parse_str((string) parse_url($redirectUrl, \PHP_URL_QUERY), $query);
@@ -156,7 +188,7 @@ final class SignInHttpTest extends SignInTestCase
             'endpoint' => self::ENDPOINT,
             'csrfToken' => (new CsrfTokens('secret'))->forSettings($this->user),
             'liveChangesOffered' => true,
-            'connections' => [['@id' => '/_api/_/assistant_connections/' . $connection->getId(), 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'permissions' => ['content:read', 'content:draft'], 'liveChanges' => false, 'createdAt' => $connection->createdAt->format(\DATE_ATOM), 'lastUsedAt' => null]],
+            'connections' => [['@id' => '/_api/_/assistant_connections/' . $connection->getId(), 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'redirectUri' => 'http://localhost:5000/callback', 'permissions' => ['content:read', 'content:draft'], 'liveChanges' => false, 'createdAt' => $connection->createdAt->format(\DATE_ATOM), 'lastUsedAt' => null]],
             'allowedHosts' => [['@id' => null, 'host' => 'claude.ai', 'builtIn' => true]],
         ], $settings);
 

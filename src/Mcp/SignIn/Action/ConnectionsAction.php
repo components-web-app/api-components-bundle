@@ -77,7 +77,7 @@ final readonly class ConnectionsAction
         if (!\is_bool($body['liveChanges'] ?? null)) {
             return LiveChangesGrant::violation('liveChanges', 'Send liveChanges as a boolean.');
         }
-        $refusal = $this->liveChanges->refuse($request, $user, $body);
+        $refusal = $this->liveChanges->refuse($user, $body);
         if (null !== $refusal) {
             return $refusal;
         }
@@ -135,6 +135,7 @@ final readonly class ConnectionsAction
             'clientName' => $connection->clientName,
             'clientHost' => $connection->clientHost,
             'redirectHost' => $connection->redirectHost,
+            'redirectUri' => $connection->redirectUri,
             'permissions' => $this->liveChanges->permissions($connection),
             'liveChanges' => $this->liveChanges->isOn($connection),
             'createdAt' => $connection->createdAt->format(\DATE_ATOM),

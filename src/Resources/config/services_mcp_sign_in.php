@@ -32,6 +32,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListe
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantAuthenticator;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
@@ -106,10 +107,13 @@ return static function (ContainerConfigurator $configurator) {
         service('router'),
         service($id . 'live_changes_grant'),
     ])->tag('controller.service_arguments');
+    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args([
+        inline_service(RateLimiterFactory::class)->args([PasswordAttemptLimiter::CONFIG, service($id . 'rate_limiter_storage')]),
+    ]);
     $services->set($id . 'live_changes_grant', LiveChangesGrant::class)->args([
         service(PublishableStatusChecker::class),
         service('security.user_password_hasher'),
-        service($id . 'authorize_limiter'),
+        service($id . 'password_attempt_limiter'),
         param(LiveChanges::PARAMETER),
     ]);
 

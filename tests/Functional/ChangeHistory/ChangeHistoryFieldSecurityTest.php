@@ -12,6 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
@@ -52,5 +54,34 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
         self::assertSame([['name' => '/secured', 'liveAt' => null], ['name' => 'secured-renamed', 'liveAt' => $past], true], [$entry['before'], $entry['after'], $entry['canUndo']]);
         self::assertSame(200, self::undo($client, $entry['id'])->getStatusCode());
         self::assertSame(['/secured', null], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()]);
+    }
+
+    public function test_an_entry_is_listed_read_and_undone_only_by_a_reader_granted_its_own_class_publishable_permission(): void
+    {
+        $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
+        $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
+        $author = ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null];
+        foreach ([DummyHtmlContent::class => '/component/dummy_html_contents/x', DummyPublishableWithSecurityGroups::class => '/component/dummy_publishable_with_security_groups/x'] as $class => $iri) {
+            $writer->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => 'update', 'label' => null, 'before' => ['reference' => 'a'], 'after' => ['reference' => 'b']]], $author, false);
+        }
+        static::rebootKernel();
+
+        self::loginWithRoles($client, ['ROLE_PUBLISHER'], 'publisher', 'publisher@example.com');
+        $response = $client->request('GET', '/_/change_history_entries')->toArray();
+        self::assertSame([1, ['/component/dummy_html_contents/x']], [$response['totalItems'], array_column($response['entries'], 'resource')]);
+        $hidden = self::entryId('/component/dummy_publishable_with_security_groups/x');
+        self::assertSame(404, $client->request('GET', '/_/change_history_entries/' . $hidden)->getStatusCode());
+        self::assertSame(404, self::undo($client, $hidden)->getStatusCode());
+
+        self::loginWithRoles($client, ['ROLE_PUBLISHER', 'ROLE_USER'], 'user_publisher', 'user.publisher@example.com');
+        self::assertSame(2, $client->request('GET', '/_/change_history_entries')->toArray()['totalItems']);
+        self::assertSame(200, $client->request('GET', '/_/change_history_entries/' . $hidden)->getStatusCode());
+    }
+
+    private static function entryId(string $iri): string
+    {
+        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.change_history.writer')->table();
+
+        return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ?', $columns['id'], $table, $columns['resourceIri']), [$iri]));
     }
 }

@@ -40,6 +40,8 @@ class AssistantConnection implements SignInEntityInterface
         public private(set) string $clientHost,
         #[ORM\Column(name: 'redirect_host', length: 255)]
         public private(set) string $redirectHost,
+        #[ORM\Column(name: 'redirect_uri', length: 1000)]
+        public private(set) string $redirectUri,
         #[ORM\Column(length: 255)]
         public private(set) string $resource,
         #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]

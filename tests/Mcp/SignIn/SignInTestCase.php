@@ -36,8 +36,8 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListe
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RedirectUri;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
@@ -120,16 +120,15 @@ abstract class SignInTestCase extends TestCase
         return new Connections($entityManager ?? $this->entityManager, $this->clock, $this->allowedHosts($entityManager), new UserChecker(), new RoleHierarchy(AdminRoles::HIERARCHY), self::urls());
     }
 
-    protected function liveChangesGrant(bool $isEnabled = true, bool $isGranted = true, int $attempts = 100): LiveChangesGrant
+    protected function liveChangesGrant(bool $isEnabled = true, bool $isGranted = true): LiveChangesGrant
     {
         $registry = $this->createStub(ManagerRegistry::class);
         $checker = $this->createStub(AuthorizationCheckerInterface::class);
         $checker->method('isGranted')->willReturn($isGranted);
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (object $user, string $password): bool => 'password' === $password);
-        $limiter = static fn (string $id): RateLimiterFactory => new RateLimiterFactory(['id' => $id, 'policy' => 'fixed_window', 'limit' => $attempts, 'interval' => '1 hour'], new InMemoryStorage());
 
-        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $hasher, new RequestLimiter($limiter('network'), $limiter('total')), $isEnabled);
+        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $hasher, new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage())), $isEnabled);
     }
 
     /**

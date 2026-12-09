@@ -16,6 +16,7 @@ use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,7 +52,7 @@ final readonly class ChangeHistoryAction
         if (null !== $kind && !\in_array($kind, ChangeHistoryReader::KINDS, true)) {
             throw new BadRequestHttpException(\sprintf('kind must be one of %s.', implode(', ', ChangeHistoryReader::KINDS)));
         }
-        $result = $this->reader->list(self::filter($query->get('resource')), self::filter($query->get('user')), $kind, (int) $page);
+        $result = $this->reader->list(self::filter($query->get('resource')), self::filter($query->get('user')), $kind, (int) $page, ToolRequest::isReadByTool($request));
 
         return self::private(new JsonResponse([
             '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::LIST),
@@ -63,11 +64,11 @@ final readonly class ChangeHistoryAction
         ]));
     }
 
-    public function read(string $id): Response
+    public function read(Request $request, string $id): Response
     {
         $this->assertGranted();
 
-        return self::private(new JsonResponse($this->reader->find($id) ?? throw new NotFoundHttpException('There is no such change.')));
+        return self::private(new JsonResponse($this->reader->find($id, false, ToolRequest::isReadByTool($request)) ?? throw new NotFoundHttpException('There is no such change.')));
     }
 
     public function undo(Request $request, string $id): Response

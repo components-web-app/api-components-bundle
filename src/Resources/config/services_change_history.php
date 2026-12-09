@@ -75,7 +75,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service($id . 'recorded_fields'), service('security.authorization_checker')]);
 
     $services->set($id . 'reader', ChangeHistoryReader::class)
-        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access')]);
+        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class), service('security.token_storage')]);
 
     $services->set($id . 'access_controlled_kernel', AccessControlledKernel::class)
         ->args([service('http_kernel'), service('security.access_listener')]);
@@ -96,6 +96,8 @@ return static function (ContainerConfigurator $configurator) {
             service('security.token_storage'),
             service('silverback.api_components.mcp.live_changes')->nullOnInvalid(),
             service('silverback.api_components.mcp.hidden_content_checker')->nullOnInvalid(),
+            service('silverback.api_components.mcp.component_fields')->nullOnInvalid(),
+            service('silverback.api_components.mcp.publishable_components')->nullOnInvalid(),
         ]);
 
     $services->set(ChangeHistoryAction::class)

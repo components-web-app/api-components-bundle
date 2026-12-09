@@ -56,6 +56,7 @@ final readonly class AuthorizationRequestAction
             'clientName' => $authorizationRequest->clientName,
             'clientHost' => $authorizationRequest->clientHost,
             'redirectHost' => $authorizationRequest->redirectHost,
+            'redirectUri' => $authorizationRequest->redirectUri,
             'permissions' => SignInUrls::PERMISSIONS,
             'liveChangesOffered' => $this->liveChanges->isOffered(),
             'expiresAt' => $authorizationRequest->expiresAt->format(\DATE_ATOM),
@@ -81,7 +82,7 @@ final readonly class AuthorizationRequestAction
 
             return new JsonResponse(['status' => self::HOST_NOT_ALLOWED, 'redirectHost' => $authorizationRequest->redirectHost], 409);
         }
-        $refusal = $isApproved ? $this->liveChanges->refuse($request, $user, $body) : null;
+        $refusal = $isApproved ? $this->liveChanges->refuse($user, $body) : null;
         if (null !== $refusal) {
             return $refusal;
         }

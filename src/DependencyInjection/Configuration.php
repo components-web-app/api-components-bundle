@@ -553,7 +553,7 @@ class Configuration implements ConfigurationInterface
                                             ->thenInvalid('%s is not a host such as assistant.example.')
                                         ->end()
                                     ->end()
-                                    ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com', 'vscode.dev'])
+                                    ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com'])
                                 ->end()
                             ->end()
                         ->end()
