@@ -39,6 +39,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The change history's SQL tests also run on PostgreSQL 16, MySQL 8.0 and MariaDB 10.11 in the database CI job ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
 - The provider sign-in's single-use state and account uniqueness run on PostgreSQL 16, MySQL 8.0 and MariaDB 10.11 in the database CI job ([#658](https://github.com/components-web-app/api-components-bundle/issues/658))
 - The two-factor replay guards run on PostgreSQL 16, MySQL 8.0 and MariaDB 10.11 in the database CI job, and every PHP leg installs `sodium` ([#657](https://github.com/components-web-app/api-components-bundle/issues/657))
+- The two-factor functional tests freeze the global clock when they generate a TOTP code, so a code one or two steps away is no longer judged a step later when the request crosses a 30-second boundary ([#664](https://github.com/components-web-app/api-components-bundle/pull/664))
+- GitGuardian skips `tests/` (`.gitguardian.yaml`), whose fixtures it read as secrets ([9e4362fc](https://github.com/components-web-app/api-components-bundle/commit/9e4362fc))
 
 ## [2.0.0-alpha.52](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.51...2.0.0-alpha.52) - 2026-12-08
 

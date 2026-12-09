@@ -15,7 +15,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\SignedTokens;
-use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\BrowserKit\Cookie;
@@ -69,7 +68,7 @@ final class TwoFactorRequiredRolesTest extends FunctionalTestCase
         self::postJson($client, '/2fa/totp');
         self::assertResponseIsSuccessful();
         parse_str((string) parse_url($client->getResponse()->toArray()['otpauthUri'], \PHP_URL_QUERY), $query);
-        self::postJson($client, '/2fa/totp/confirm', ['code' => TotpAuthenticator::codeAt((string) $query['secret'], time())]);
+        self::postJson($client, '/2fa/totp/confirm', ['code' => self::totpCode((string) $query['secret'])]);
 
         self::assertResponseIsSuccessful();
         self::assertCount(10, $client->getResponse()->toArray()['recoveryCodes']);

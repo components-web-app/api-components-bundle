@@ -17,7 +17,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 
 final class TwoFactorEnrolmentTest extends FunctionalTestCase
@@ -82,7 +81,7 @@ final class TwoFactorEnrolmentTest extends FunctionalTestCase
         $user = self::signedIn($client);
         $secret = self::startTotp($client);
 
-        self::postJson($client, '/2fa/totp/confirm', ['code' => TotpAuthenticator::codeAt($secret, time())]);
+        self::postJson($client, '/2fa/totp/confirm', ['code' => self::totpCode($secret)]);
 
         self::assertResponseIsSuccessful();
         $codes = $client->getResponse()->toArray()['recoveryCodes'];
@@ -120,7 +119,7 @@ final class TwoFactorEnrolmentTest extends FunctionalTestCase
         self::assertSame(2, self::refreshSessions($user));
         $secret = self::startTotp($client);
 
-        self::postJson($client, '/2fa/totp/confirm', ['code' => TotpAuthenticator::codeAt($secret, time())]);
+        self::postJson($client, '/2fa/totp/confirm', ['code' => self::totpCode($secret)]);
 
         self::assertSame(1, self::refreshSessions($user));
     }
@@ -178,7 +177,7 @@ final class TwoFactorEnrolmentTest extends FunctionalTestCase
         $client = static::createClient();
         self::signedIn($client);
         $secret = self::startTotp($client);
-        self::postJson($client, '/2fa/totp/confirm', ['code' => TotpAuthenticator::codeAt($secret, time())]);
+        self::postJson($client, '/2fa/totp/confirm', ['code' => self::totpCode($secret)]);
         $confirmed = $client->getResponse()->getContent();
         $client->request('GET', self::BASE . '/2fa');
         $status = $client->getResponse()->getContent();
