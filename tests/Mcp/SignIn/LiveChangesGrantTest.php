@@ -57,7 +57,7 @@ final class LiveChangesGrantTest extends SignInTestCase
 
     public function test_password_attempts_are_limited_per_user_to_five_in_fifteen_minutes(): void
     {
-        self::assertSame(['fixed_window', 5, '15 minutes'], [PasswordAttemptLimiter::CONFIG['policy'], PasswordAttemptLimiter::CONFIG['limit'], PasswordAttemptLimiter::CONFIG['interval']]);
+        self::assertSame([5, 900], [PasswordAttemptLimiter::LIMIT, PasswordAttemptLimiter::WINDOW_SECONDS]);
         $grant = $this->liveChangesGrant();
         $wrong = ['liveChanges' => true, 'password' => 'wrong'];
         for ($attempt = 0; $attempt < 5; ++$attempt) {

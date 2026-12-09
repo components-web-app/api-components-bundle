@@ -191,6 +191,7 @@ final class ChangeHistoryRestoreTest extends FunctionalTestCase
             self::assertSame(409, $response->getStatusCode());
             self::assertSame(['title' => 'An error occurred', 'status' => 409, 'reason' => 'address_reused', 'detail' => 'A different item now has this address, so this version is not one of its own.', 'current' => null], $response->toArray(false));
         }
+        self::assertNotContains($previous, array_column(self::entriesFor($client, $iri), 'id'), 'The new route lists no change of the old one.');
     }
 
     public function test_a_write_that_loses_a_race_with_the_restore_is_a_conflict_with_the_current_state(): void

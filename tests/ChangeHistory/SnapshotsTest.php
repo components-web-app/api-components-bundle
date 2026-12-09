@@ -109,6 +109,28 @@ final class SnapshotsTest extends TestCase
         self::assertContains('layout', $this->snapshots()->properties(Page::class));
     }
 
+    public function test_the_label_of_a_reference_not_loaded_yet_is_read_from_its_row(): void
+    {
+        $layout = new Layout();
+        $layout->reference = 'main';
+        $page = new Page();
+        $page->reference = 'home';
+        $page->setTitle('Home');
+        $page->layout = $layout;
+        $page->uiComponent = 'CwaPagePrimary';
+        $page->isTemplate = false;
+        foreach ([$layout, $page] as $entity) {
+            $entity->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+            $this->entityManager->persist($entity);
+        }
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $reference = $this->entityManager->getReference(Page::class, $page->getId());
+
+        self::assertSame('Home', $this->snapshots()->label($reference));
+    }
+
     public function test_a_resource_with_no_iri_is_recorded_as_null(): void
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);

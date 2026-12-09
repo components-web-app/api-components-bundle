@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
@@ -568,6 +569,44 @@ final class ChangeHistoryRestoreTest extends TestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{?bool, bool}>
+     */
+    public static function pageLayouts(): iterable
+    {
+        yield 'a layout another page still uses' => [true, true];
+        yield 'a layout no other page uses' => [false, false];
+        yield 'no layout' => [null, true];
+    }
+
+    #[DataProvider('pageLayouts')]
+    public function test_an_assistant_without_live_changes_never_leaves_a_layout_on_no_page(?bool $isShared, bool $isAllowed): void
+    {
+        $page = $this->hiddenPage('hidden');
+        $restored = $this->layout('restored');
+        if (null !== $isShared) {
+            $page->layout = $this->layout('current');
+            if ($isShared) {
+                $this->hiddenPage('other')->layout = $page->layout;
+            }
+            $this->entityManager->flush();
+        }
+        $id = $this->entry('/page/' . $page->getId(), ChangeHistoryRecorder::UPDATE, [], ['layout' => '/layout/' . $restored->getId()]);
+        $this->entityManager->clear();
+        $this->tokenStorage->setToken(new AssistantToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'mcp', ['ROLE_CMS_ADMIN']));
+        $liveChanges = new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), true);
+
+        try {
+            self::assertSame(200, $this->restore($liveChanges, hiddenContentChecker: $this->hiddenContentChecker())->restore($id)->getStatusCode());
+            self::assertTrue($isAllowed, 'The restore ran.');
+        } catch (AccessDeniedHttpException $exception) {
+            self::assertFalse($isAllowed, $exception->getMessage());
+            self::assertStringContainsString('This needs the permission to make live changes', $exception->getMessage());
+            $this->tokenStorage->getToken()->setAttribute(AssistantToken::LIVE_CHANGES, true);
+            self::assertSame(200, $this->restore($liveChanges, hiddenContentChecker: $this->hiddenContentChecker())->restore($id)->getStatusCode());
+        }
+    }
+
     public function test_a_version_of_another_item_that_had_the_same_address_is_never_restored(): void
     {
         $component = $this->component('<p>Now</p>');
@@ -635,6 +674,18 @@ final class ChangeHistoryRestoreTest extends TestCase
         $this->entityManager->flush();
 
         return $page;
+    }
+
+    private function layout(string $reference): Layout
+    {
+        $layout = new Layout();
+        $layout->reference = $reference;
+        $layout->uiComponent = 'CwaLayoutPrimary';
+        $layout->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($layout);
+        $this->entityManager->flush();
+
+        return $layout;
     }
 
     private function route(?\DateTimeImmutable $liveAt): string

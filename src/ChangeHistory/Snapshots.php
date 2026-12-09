@@ -96,6 +96,7 @@ final readonly class Snapshots
         if (null === $metadata) {
             return null;
         }
+        $this->registry->getManagerForClass($entity::class)?->initializeObject($entity);
         $recorded = $this->recordedFields->of($metadata->getName());
         foreach (self::LABEL_FIELDS as $field) {
             if (!\in_array($field, $recorded['fields'], true) || \array_key_exists($field, $recorded['secured'])) {

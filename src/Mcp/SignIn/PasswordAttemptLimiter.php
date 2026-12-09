@@ -12,15 +12,16 @@
 namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\RateLimiter\RateLimit;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 final readonly class PasswordAttemptLimiter
 {
-    public const array CONFIG = ['id' => 'cwa_assistant_live_changes_password', 'policy' => 'fixed_window', 'limit' => 5, 'interval' => '15 minutes'];
+    public const string KEY_PREFIX = 'live_changes_password:';
+    public const int LIMIT = 5;
+    public const int WINDOW_SECONDS = 900;
 
-    public function __construct(private RateLimiterFactoryInterface $factory)
+    public function __construct(private AttemptCounter $counter)
     {
     }
 
@@ -29,21 +30,16 @@ final readonly class PasswordAttemptLimiter
      */
     public function verify(AbstractUser $user, \Closure $isPasswordValid): bool
     {
-        $limiter = $this->factory->create(hash('sha256', (string) ($user->getId() ?? $user->getUserIdentifier())));
-        $limit = $limiter->consume();
+        $key = self::KEY_PREFIX . hash('sha256', (string) ($user->getId() ?? $user->getUserIdentifier()));
+        $limit = $this->counter->consume($key, self::LIMIT, self::WINDOW_SECONDS);
         if (!$limit->isAccepted()) {
-            self::refuse($limit);
+            throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
         }
         if (!$isPasswordValid()) {
             return false;
         }
-        $limiter->consume(-1);
+        $this->counter->refund($key);
 
         return true;
-    }
-
-    private static function refuse(RateLimit $limit): never
-    {
-        throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
     }
 }

@@ -43,11 +43,10 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -128,7 +127,7 @@ abstract class SignInTestCase extends TestCase
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (object $user, string $password): bool => 'password' === $password);
 
-        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $hasher, new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage())), $isEnabled);
+        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $hasher, new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter()), $isEnabled);
     }
 
     /**

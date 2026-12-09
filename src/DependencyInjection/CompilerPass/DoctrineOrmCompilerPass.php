@@ -38,6 +38,11 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
                 [$bundleRoot . '/Mcp/SignIn/Entity'],
                 ['api_components.orm.manager_name.default']
             )->process($container);
+            DoctrineOrmMappingsPass::createAttributeMappingDriver(
+                ['Silverback\ApiComponentsBundle\Security\Entity'],
+                [$bundleRoot . '/Security/Entity'],
+                ['api_components.orm.manager_name.default']
+            )->process($container);
         }
         if ($container->hasParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER) && $container->getParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER)) {
             DoctrineOrmMappingsPass::createAttributeMappingDriver(

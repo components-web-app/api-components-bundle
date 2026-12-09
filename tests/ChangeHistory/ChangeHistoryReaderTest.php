@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\ChangeHistory\FieldAccess;
@@ -203,13 +204,30 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertNull($reader->find($secured, true));
     }
 
-    private function reader(?FieldAccess $fieldAccess = null, ?TokenStorage $tokenStorage = null, array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER']): ChangeHistoryReader
+    public function test_the_list_for_an_address_another_item_had_before_holds_only_the_current_item_s_changes(): void
+    {
+        $old = (string) Uuid::uuid4();
+        $current = (string) Uuid::uuid4();
+        $this->writer()->write([
+            ['resourceId' => null] + self::change('/reused', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['v' => 'unknown'], []),
+            ['resourceId' => $old] + self::change('/reused', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['v' => 'old'], []),
+            ['resourceId' => $current] + self::change('/reused', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['v' => 'current'], []),
+            ['resourceId' => $old] + self::change('/gone', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['v' => 'gone'], []),
+        ], self::CONSOLE, false);
+
+        self::assertSame([['v' => 'current'], ['v' => 'unknown']], array_column($this->reader(reused: $current)->list('/reused', null, null, 1)['entries'], 'before'));
+        self::assertSame(2, $this->reader(reused: $current)->list('/reused', null, null, 1, true)['totalItems']);
+        self::assertSame([['v' => 'gone']], array_column($this->reader(reused: $current)->list('/gone', null, null, 1)['entries'], 'before'));
+    }
+
+    private function reader(?FieldAccess $fieldAccess = null, ?TokenStorage $tokenStorage = null, array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER'], ?string $reused = null): ChangeHistoryReader
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (User $user): string => '/user/' . $user->getId());
         $iriConverter->method('getResourceFromIri')->willReturnCallback(fn (string $iri): object => match (true) {
             str_starts_with($iri, '/user/') => $this->entityManager->getReference(User::class, substr($iri, 6)),
             '/not-a-user' === $iri => new \stdClass(),
+            '/reused' === $iri && null !== $reused => $this->entityManager->getReference(DummyHtmlContent::class, Uuid::fromString($reused)),
             default => throw new ItemNotFoundException(),
         });
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);

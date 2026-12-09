@@ -61,6 +61,10 @@ final readonly class ChangeHistoryReader
         }
         if (null !== $resource) {
             $query->andWhere($columns['resourceIri'] . ' = :resource')->setParameter('resource', $resource);
+            $resourceId = $this->resourceId($resource);
+            if (null !== $resourceId) {
+                $query->andWhere(\sprintf('(%1$s = :resourceId OR %1$s IS NULL)', $columns['resourceId']))->setParameter('resourceId', $resourceId);
+            }
         }
         if (null !== $kind) {
             $query->andWhere($columns['kind'] . ' = :kind')->setParameter('kind', $kind);
@@ -113,12 +117,12 @@ final readonly class ChangeHistoryReader
     /**
      * @return array<string, mixed>|null
      */
-    public function latest(string $iri): ?array
+    public function latest(string $iri, bool $isReadByTool = false): ?array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
 
-        return false === $row ? null : $this->entry($row, $columns, $connection, false, false);
+        return false === $row ? null : $this->entry($row, $columns, $connection, false, $isReadByTool);
     }
 
     /**
@@ -281,6 +285,23 @@ final readonly class ChangeHistoryReader
         } catch (ExceptionInterface) {
             return null;
         }
+    }
+
+    private function resourceId(string $iri): ?string
+    {
+        try {
+            $resource = $this->iriConverter->getResourceFromIri($iri, ['fetch_data' => false]);
+        } catch (ExceptionInterface) {
+            return null;
+        }
+        $entityManager = $this->registry->getManagerForClass($resource::class);
+        if (!$entityManager instanceof EntityManagerInterface || $entityManager->getMetadataFactory()->isTransient($resource::class)) {
+            return null;
+        }
+        $identifier = $entityManager->getClassMetadata($resource::class)->getIdentifierValues($resource);
+        $id = 1 === \count($identifier) ? reset($identifier) : null;
+
+        return \is_scalar($id) || $id instanceof \Stringable ? strtolower((string) $id) : null;
     }
 
     private function userId(string $iri): ?string

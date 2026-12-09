@@ -22,6 +22,8 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Layout;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
@@ -127,7 +129,7 @@ final readonly class ChangeHistoryRestore
 
         return self::private(new JsonResponse([
             'result' => $plan['result'],
-            'entry' => $this->reader->latest((string) $entry['resource']),
+            'entry' => $this->reader->latest((string) $entry['resource'], ToolRequest::isReadByTool($this->requestStack->getCurrentRequest())),
             'resource' => null === $response ? null : json_decode((string) $response->getContent(), false),
         ]));
     }
@@ -323,11 +325,33 @@ final readonly class ChangeHistoryRestore
         if (!$this->isAssistant() || (null !== $this->liveChanges && $this->liveChanges->isAllowed())) {
             return;
         }
-        if (!$isDate && !$this->isLive($resource) && !$this->restoresVisibleState($resource, $write) && !$this->takesComponentOutOfPlace($target, $write)) {
+        if (!$isDate && !$this->isLive($resource) && !$this->restoresVisibleState($resource, $write) && !$this->takesComponentOutOfPlace($target, $write) && !$this->leavesLayoutOnNoPage($target, $write)) {
             return;
         }
 
         throw new AccessDeniedHttpException('Restoring this version would change what visitors see. This needs the permission to make live changes, which the admin turns on for this assistant in the CMS.');
+    }
+
+    /**
+     * @param array<string, mixed> $write
+     */
+    private function leavesLayoutOnNoPage(object $target, array $write): bool
+    {
+        if (!$target instanceof Page || !\array_key_exists('layout', $write) || !$target->layout instanceof Layout || $write['layout'] === $this->iriConverter->getIriFromResource($target->layout)) {
+            return false;
+        }
+        $entityManager = $this->registry->getManagerForClass(Page::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        return 0 === (int) $entityManager->createQueryBuilder()
+            ->select('COUNT(page.id)')
+            ->from(Page::class, 'page')
+            ->where('page.layout = :layout')
+            ->andWhere('page <> :page')
+            ->setParameter('layout', $target->layout)
+            ->setParameter('page', $target)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**

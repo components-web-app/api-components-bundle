@@ -15,16 +15,15 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 #[CoversClass(PasswordAttemptLimiter::class)]
 final class PasswordAttemptLimiterTest extends TestCase
 {
     public function test_five_wrong_passwords_per_user_are_allowed_in_fifteen_minutes_and_then_even_the_right_one_is_refused(): void
     {
-        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
         $user = self::user('editor');
         for ($attempt = 0; $attempt < 5; ++$attempt) {
             self::assertFalse($limiter->verify($user, static fn (): bool => false));
@@ -42,7 +41,7 @@ final class PasswordAttemptLimiterTest extends TestCase
 
     public function test_a_right_password_uses_no_attempt_and_leaves_the_wrong_ones_counted(): void
     {
-        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
         $user = self::user('editor');
         self::assertFalse($limiter->verify($user, static fn (): bool => false));
         for ($attempt = 0; $attempt < 10; ++$attempt) {
@@ -58,7 +57,7 @@ final class PasswordAttemptLimiterTest extends TestCase
 
     public function test_an_attempt_is_counted_before_its_password_is_checked_so_attempts_at_the_same_time_share_the_limit(): void
     {
-        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
         $user = self::user('editor');
         $concurrent = [];
 
@@ -82,9 +81,11 @@ final class PasswordAttemptLimiterTest extends TestCase
 
     public function test_a_user_without_an_id_is_limited_by_their_identifier(): void
     {
-        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(['limit' => 1] + PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
-        $limiter->verify((new User())->setUsername('editor'), static fn (): bool => false);
-        $limiter->verify((new User())->setUsername('other'), static fn (): bool => false);
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            $limiter->verify((new User())->setUsername('editor'), static fn (): bool => false);
+        }
+        self::assertFalse($limiter->verify((new User())->setUsername('other'), static fn (): bool => false));
 
         $this->expectException(TooManyRequestsHttpException::class);
         $limiter->verify((new User())->setUsername('editor'), static fn (): bool => true);

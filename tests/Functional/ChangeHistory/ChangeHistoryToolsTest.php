@@ -140,9 +140,10 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::requestJsonLd($client, 'PATCH', $link, ['route' => null]);
         self::connectAssistant($client);
 
-        self::callToolSuccessfully($client, 'restore_version', ['id' => $id]);
+        $result = self::callToolSuccessfully($client, 'restore_version', ['id' => $id]);
 
         self::assertSame($liveRoute, self::iriOf(self::findByIri($link)->route));
+        self::assertSame([['self' => true], true], [$result['entry']['user'], $result['entry']['agent']['self']], 'A tool names no user or connection.');
     }
 
     public function test_list_changes_filters_by_the_calling_admin_and_never_by_a_user(): void

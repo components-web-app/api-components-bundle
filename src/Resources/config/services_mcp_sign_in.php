@@ -39,6 +39,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantAuthenticator;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -111,9 +112,9 @@ return static function (ContainerConfigurator $configurator) {
         service('router'),
         service($id . 'live_changes_grant'),
     ])->tag('controller.service_arguments');
-    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args([
-        inline_service(RateLimiterFactory::class)->args([PasswordAttemptLimiter::CONFIG, service($id . 'rate_limiter_storage')]),
-    ]);
+    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([service('doctrine'), service('clock')]);
+    $services->alias(AttemptCounter::class, 'silverback.api_components.security.attempt_counter');
+    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args([service('silverback.api_components.security.attempt_counter')]);
     $services->set($id . 'live_changes_grant', LiveChangesGrant::class)->args([
         service(PublishableStatusChecker::class),
         service('security.user_password_hasher'),
