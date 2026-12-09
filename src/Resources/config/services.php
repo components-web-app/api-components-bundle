@@ -126,6 +126,7 @@ use Silverback\ApiComponentsBundle\EventListener\Form\User\ChangePasswordListene
 use Silverback\ApiComponentsBundle\EventListener\Form\User\NewEmailAddressListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\User\PasswordUpdateListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\User\UserRegisterListener;
+use Silverback\ApiComponentsBundle\EventListener\Http\SecurityHeadersListener;
 use Silverback\ApiComponentsBundle\EventListener\Imagine\ImagineEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTClearTokenListener;
 use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTEventListener;
@@ -1279,6 +1280,11 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -10, 'method' => 'onKernelResponse'])
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 20, 'method' => 'onKernelException']);
     $services->alias(ResourceVersionResponseListener::class, 'silverback.api_components.event_listener.api.resource_version_response');
+
+    $services
+        ->set('silverback.api_components.event_listener.http.security_headers')
+        ->class(SecurityHeadersListener::class)
+        ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -200, 'method' => 'onKernelResponse']);
 
     $services
         ->set('silverback.api_components.helper.publishable.status_checker')
