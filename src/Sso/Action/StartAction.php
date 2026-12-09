@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Sso\Action;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Sso\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Sso\Provider\SsoProviderInterface;
@@ -68,7 +69,7 @@ final readonly class StartAction
         }
         $retryAfter = $this->limiter->retryAfter($request);
         if (null !== $retryAfter) {
-            return TwoFactorResponses::private(new JsonResponse(['title' => 'An error occurred', 'status' => 429, 'detail' => 'Too many requests. Try again shortly.'], 429, ['Content-Type' => 'application/problem+json', 'Retry-After' => (string) $retryAfter]));
+            throw new AttemptLimitException(AttemptLimitException::TOO_MANY_REQUESTS, $retryAfter, 'Too many requests. Try again shortly.');
         }
         $body = TwoFactorRequests::json($request);
         if (null !== $this->accounts->identity($user, $sso->id())) {

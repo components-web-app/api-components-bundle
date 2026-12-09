@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Sso;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Sso\Action\IdentitiesAction;
 use Silverback\ApiComponentsBundle\Sso\Action\ProvidersAction;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
@@ -124,12 +125,12 @@ final class SsoAccountFlowTest extends TestCase
         $this->signInWithSession($this->persistUser());
         $this->exhaustLimit();
 
-        $response = $this->startAction()->link(self::jsonRequest(['password' => 'password']), 'google');
-
-        self::assertSame(429, $response->getStatusCode());
-        self::assertSame((string) SsoRateLimiter::WINDOW_SECONDS, $response->headers->get('Retry-After'));
-        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
-        self::assertSame(['title' => 'An error occurred', 'status' => 429, 'detail' => 'Too many requests. Try again shortly.'], self::body($response));
+        try {
+            $this->startAction()->link(self::jsonRequest(['password' => 'password']), 'google');
+            self::fail('The link was not limited.');
+        } catch (AttemptLimitException $exception) {
+            self::assertSame([AttemptLimitException::TOO_MANY_REQUESTS, 'Too many requests. Try again shortly.', ['Retry-After' => SsoRateLimiter::WINDOW_SECONDS], null], [$exception->reason, $exception->getMessage(), $exception->getHeaders(), $exception->until]);
+        }
     }
 
     /**

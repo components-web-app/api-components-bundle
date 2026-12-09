@@ -134,12 +134,12 @@ final readonly class CallbackAction
             $this->linked($user, $pending->provider, $identity);
         }
         try {
-            [$outcome, $cookies] = $this->sessions->start($request, $user);
+            [$outcome, $cookies, $challenge] = $this->sessions->start($request, $user);
         } catch (AccountStatusException) {
             return $this->failed($pending, $user->isEnabled() ? SsoLandings::EMAIL_NOT_VERIFIED : SsoLandings::ACCOUNT_DISABLED);
         }
         $response = SsoLandings::redirect(match ($outcome) {
-            SsoSessionStarter::TWO_FACTOR => $this->urls->login([SsoLandings::TWO_FACTOR => '1', 'redirect' => $pending->redirectPath]),
+            SsoSessionStarter::TWO_FACTOR => $this->urls->login([SsoLandings::TWO_FACTOR => '1', ...$challenge, 'redirect' => $pending->redirectPath]),
             SsoSessionStarter::TWO_FACTOR_ENROLMENT => $this->urls->login([SsoLandings::TWO_FACTOR_ENROLMENT => '1', 'redirect' => $pending->redirectPath]),
             default => $this->urls->land($pending->redirectPath),
         });

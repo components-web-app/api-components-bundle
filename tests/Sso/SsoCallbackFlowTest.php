@@ -351,9 +351,22 @@ final class SsoCallbackFlowTest extends TestCase
 
         $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
 
-        self::assertSame('https://app.example.com/login?two_factor=1&redirect=%2Fadmin%3Fx%3D1', $response->headers->get('Location'));
+        self::assertSame('https://app.example.com/login?two_factor=1&two_factor_methods=totp%2Crecovery&trusted_device_days=30&redirect=%2Fadmin%3Fx%3D1', $response->headers->get('Location'));
         self::assertNull(self::cookie($response, 'api_components'));
         self::assertNotNull(self::cookie($response, TwoFactorCookies::CHALLENGE));
+    }
+
+    public function test_the_challenge_landing_offers_no_trusted_browser_when_none_may_be_trusted(): void
+    {
+        $this->setUpSso(trustedDevices: false);
+        [$user] = $this->enrolledUser();
+        $this->link($user);
+        $this->provider->identity = new ProviderIdentity('subject', null, null, false);
+        $state = $this->start(SsoAuthorizationRequest::SIGN_IN);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame('https://app.example.com/login?two_factor=1&two_factor_methods=totp%2Crecovery&redirect=%2F', $response->headers->get('Location'));
     }
 
     public function test_a_user_who_must_enrol_is_sent_to_enrol(): void

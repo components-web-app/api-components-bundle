@@ -73,9 +73,9 @@ trait SsoHarnessTrait
     /**
      * @param list<string> $requiredRoles
      */
-    private function setUpSso(array $requiredRoles = []): void
+    private function setUpSso(array $requiredRoles = [], bool $trustedDevices = true): void
     {
-        $this->setUpTwoFactor($requiredRoles);
+        $this->setUpTwoFactor($requiredRoles, $trustedDevices);
         (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [SsoIdentity::class, SsoAuthorizationRequest::class]));
         $registry = AttemptCounterDatabase::registry($this->entityManager);
         $routes = (new SsoRouteLoader(true))->load();

@@ -286,7 +286,7 @@ final class SsoSignInTest extends FunctionalTestCase
 
         self::signInWith($client, 'google', [], '/admin');
 
-        self::assertLandedOnLogin(['two_factor' => '1', 'redirect' => '/admin']);
+        self::assertLandedOnLogin(['two_factor' => '1', 'two_factor_methods' => 'totp,recovery', 'trusted_device_days' => '30', 'redirect' => '/admin']);
         self::assertResponseHasNoCookie('api_components');
         self::responseCookie(TwoFactorCookies::CHALLENGE);
         self::postJson($client, '/2fa/verify', ['code' => self::totpCode($totp['secret'])]);

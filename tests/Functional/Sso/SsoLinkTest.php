@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 use ApiPlatform\Test\Client;
 use Silverback\ApiComponentsBundle\Sso\Action\IdentitiesAction;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -63,6 +64,27 @@ final class SsoLinkTest extends FunctionalTestCase
         self::assertSame(SsoAuthorizationRequest::LINK, $request->purpose);
         self::assertSame((string) $user->getId(), $request->userId);
         self::assertSame('/', $request->redirectPath);
+    }
+
+    public function test_link_starts_are_limited_per_network_with_the_shared_reasoned_answer(): void
+    {
+        [$client] = self::signedInClient();
+        $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', '2001:db8:aaaa:dddd::1');
+        $counter = static::getContainer()->get('silverback.api_components.security.attempt_counter');
+        for ($i = 0; $i < SsoRateLimiter::LIMIT; ++$i) {
+            $counter->consume(SsoRateLimiter::KEY_PREFIX . '20010db8aaaadddd', SsoRateLimiter::LIMIT, SsoRateLimiter::WINDOW_SECONDS);
+        }
+        static::rebootKernel();
+
+        self::postJson($client, '/sso/github/link', ['password' => 'password']);
+
+        self::assertResponseStatusCodeSame(429);
+        $headers = $client->getResponse()->getHeaders(false);
+        self::assertSame('application/problem+json', $headers['content-type'][0]);
+        self::assertSame('no-store, private', $headers['cache-control'][0]);
+        self::assertSame((string) SsoRateLimiter::WINDOW_SECONDS, $headers['retry-after'][0]);
+        self::assertSame(['title' => 'An error occurred', 'status' => 429, 'detail' => 'Too many requests. Try again shortly.', 'reason' => 'too_many_requests'], $client->getResponse()->toArray(false));
+        self::assertSame(0, static::getEntityManager()->getRepository(SsoAuthorizationRequest::class)->count([]));
     }
 
     public function test_linking_needs_a_signed_in_user(): void

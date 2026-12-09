@@ -26,6 +26,8 @@ final readonly class SsoSessionStarter
     public const string SIGNED_IN = 'signed_in';
     public const string TWO_FACTOR = 'two_factor';
     public const string TWO_FACTOR_ENROLMENT = 'two_factor_enrolment';
+    public const string METHODS = 'two_factor_methods';
+    public const string TRUSTED_DEVICE_DAYS = 'trusted_device_days';
 
     public function __construct(
         private AuthenticationSuccessHandlerInterface $successHandler,
@@ -35,7 +37,7 @@ final readonly class SsoSessionStarter
     }
 
     /**
-     * @return array{string, list<Cookie>}
+     * @return array{string, list<Cookie>, array<string, string>}
      */
     public function start(Request $request, AbstractUser $user): array
     {
@@ -45,10 +47,11 @@ final readonly class SsoSessionStarter
         $previous = $this->tokenStorage->getToken();
         $this->tokenStorage->setToken($token);
         try {
-            $cookies = $this->successHandler->onAuthenticationSuccess($request, $token)->headers->getCookies();
+            $response = $this->successHandler->onAuthenticationSuccess($request, $token);
         } finally {
             $this->tokenStorage->setToken($previous);
         }
+        $cookies = $response->headers->getCookies();
         $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $cookies);
         $outcome = match (true) {
             \in_array(TwoFactorCookies::CHALLENGE, $names, true) => self::TWO_FACTOR,
@@ -56,6 +59,21 @@ final readonly class SsoSessionStarter
             default => self::SIGNED_IN,
         };
 
-        return [$outcome, array_values($cookies)];
+        return [$outcome, array_values($cookies), self::TWO_FACTOR === $outcome ? self::challenge((string) $response->getContent()) : []];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function challenge(string $content): array
+    {
+        $challenge = json_decode($content, true);
+        $challenge = \is_array($challenge) && \is_array($challenge['twoFactor'] ?? null) ? $challenge['twoFactor'] : [];
+        $query = [self::METHODS => implode(',', array_filter((array) ($challenge['methods'] ?? []), \is_string(...)))];
+        if (\is_int($challenge['trustedDeviceDays'] ?? null)) {
+            $query[self::TRUSTED_DEVICE_DAYS] = (string) $challenge['trustedDeviceDays'];
+        }
+
+        return $query;
     }
 }
