@@ -16,8 +16,10 @@ use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
+use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhere;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
@@ -353,6 +355,150 @@ final class IdleTimeoutTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame([480, 480, 30], self::limitsOf($patched));
+    }
+
+    /**
+     * @return iterable<string, array{string, int, string, string}>
+     */
+    public static function endedSessions(): iterable
+    {
+        yield 'an idle session on a request' => ['-31 minutes', 10, '+7 days', IdleTimeout::REASON];
+        yield 'an idle session on a refresh' => ['-31 minutes', -1, '+7 days', IdleTimeout::REASON];
+        yield 'an ended session on a request' => ['-1 minute', 10, '-1 second', IdleTimeout::REVOKED_REASON];
+        yield 'an ended session on a refresh' => ['-1 minute', -1, '-1 second', IdleTimeout::REVOKED_REASON];
+    }
+
+    #[DataProvider('endedSessions')]
+    public function test_a_session_that_ended_is_a_private_problem_naming_why_and_clears_the_cookies(string $lastActivityAt, int $jwtExpiresInMinutes, string $sessionExpiresAt, string $reason): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_CMS_ADMIN']);
+        self::createRefreshToken($user, $sessionExpiresAt, $lastActivityAt);
+        self::setJwt($client, $user, $jwtExpiresInMinutes);
+
+        $response = $client->request('GET', '/_/routes');
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame(['application/problem+json', 'no-store, private'], [$response->getHeaders(false)['content-type'][0], $response->getHeaders(false)['cache-control'][0]]);
+        self::assertSame(['status' => 401, 'reason' => $reason], array_intersect_key($response->toArray(false), ['status' => true, 'reason' => true]));
+        self::assertJwtCookieCleared();
+        self::assertMercureCookieCleared();
+    }
+
+    public function test_a_session_signed_out_everywhere_is_revoked(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_CMS_ADMIN']);
+        self::createRefreshToken($user, '+7 days', '-1 minute');
+        self::setJwt($client, $user, 10);
+        $stored = static::getEntityManager()->find(User::class, $user->getId());
+        self::assertInstanceOf(User::class, $stored);
+        static::getContainer()->get(SignOutEverywhere::class)->signOut($stored);
+
+        $response = $client->request('GET', '/me');
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame(IdleTimeout::REVOKED_REASON, $response->toArray(false)['reason']);
+    }
+
+    public function test_a_jwt_that_is_merely_invalid_names_no_reason(): void
+    {
+        $client = static::createClient();
+        $client->getKernelBrowser()->getCookieJar()->set(new Cookie('api_components', 'x.y.z'));
+
+        $response = $client->request('GET', '/me');
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertArrayNotHasKey('reason', $response->toArray(false));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, int, int}>
+     */
+    public static function siteDefaults(): iterable
+    {
+        yield 'a content admin back within the site setting of 60' => ['60', ['ROLE_CMS_ADMIN'], 59, 200];
+        yield 'a content admin back after the site setting of 60' => ['60', ['ROLE_CMS_ADMIN'], 61, 401];
+        yield 'a content admin back after the site setting of 10' => ['10', ['ROLE_CMS_ADMIN'], 11, 401];
+        yield 'a content admin back after a day with the site setting off' => ['off', ['ROLE_CMS_ADMIN'], 1440, 200];
+        yield 'a plain user back after the site setting of 10' => ['10', ['ROLE_USER'], 11, 200];
+    }
+
+    #[DataProvider('siteDefaults')]
+    public function test_the_site_setting_replaces_the_configured_default_for_admins(string $setting, array $roles, int $idleMinutes, int $status): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeout($setting);
+        $user = self::createUser($roles);
+        self::createRefreshToken($user, '+7 days', \sprintf('-%d minutes', $idleMinutes));
+        self::setJwt($client, $user, 10);
+
+        $client->request('GET', '/me');
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, ?int}>
+     */
+    public static function siteDefaultsShown(): iterable
+    {
+        yield 'a content admin with the site setting at 60' => ['60', ['ROLE_CMS_ADMIN'], 60];
+        yield 'a content admin with the site setting off' => ['off', ['ROLE_CMS_ADMIN'], null];
+        yield 'a plain user with the site setting at 60' => ['60', ['ROLE_USER'], null];
+    }
+
+    #[DataProvider('siteDefaultsShown')]
+    public function test_me_shows_the_site_setting_as_the_default(string $setting, array $roles, ?int $default): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeout($setting);
+        self::loginWithRoles($client, $roles);
+
+        $me = self::requestJsonLd($client, 'GET', '/me')->toArray();
+
+        self::assertSame([null, $default, $default], self::limitsOf($me));
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int}>
+     */
+    public static function ownSettingsUnderTheSiteSetting(): iterable
+    {
+        yield 'up to the site setting of 60' => ['60', 60, 200];
+        yield 'beyond the site setting of 60' => ['60', 61, 422];
+        yield 'beyond the site setting of 10' => ['10', 20, 422];
+        yield 'a day with the site setting off' => ['off', 1440, 200];
+    }
+
+    #[DataProvider('ownSettingsUnderTheSiteSetting')]
+    public function test_an_admin_may_choose_only_up_to_the_site_setting(string $setting, int $minutes, int $status): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeout($setting);
+        $user = self::loginWithRoles($client, ['ROLE_CMS_ADMIN']);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['idleTimeoutMinutes' => $minutes]);
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    public function test_a_super_admin_gives_another_admin_more_than_the_site_setting(): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeout('10');
+        $user = self::createUser(['ROLE_CMS_ADMIN'], 'editor_user', 'editor@example.com');
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN'], 'admin_user', 'admin@example.com');
+
+        $patched = self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['idleTimeoutMinutes' => 1440])->toArray();
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([1440, 1440, 10], self::limitsOf($patched));
+    }
+
+    private static function setSiteIdleTimeout(string $value): void
+    {
+        static::persistAndFlush((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue($value));
     }
 
     /**

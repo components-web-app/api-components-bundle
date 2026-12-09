@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInter
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
@@ -55,8 +56,7 @@ final class SessionLivenessListenerTest extends TestCase
         $storage->expects(self::never())->method('expire');
         $storage->expects(self::never())->method('recordActivity');
 
-        $this->expectException(InvalidTokenException::class);
-        (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event(new User()));
+        self::assertSame(IdleTimeout::REVOKED_REASON, self::refusal(fn () => (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event(new User()))));
     }
 
     public function test_signing_out_is_never_refused_for_an_ended_session(): void
@@ -72,8 +72,7 @@ final class SessionLivenessListenerTest extends TestCase
         $storage = $this->createMock(RefreshTokenStorageInterface::class);
         $storage->expects(self::never())->method('findLive');
 
-        $this->expectException(InvalidTokenException::class);
-        (new SessionLivenessListener($storage))->onJWTAuthenticated(new JWTAuthenticatedEvent(['sid' => 1], new UsernamePasswordToken(new User(), 'main')));
+        self::assertSame(IdleTimeout::REVOKED_REASON, self::refusal(static fn () => (new SessionLivenessListener($storage))->onJWTAuthenticated(new JWTAuthenticatedEvent(['sid' => 1], new UsernamePasswordToken(new User(), 'main')))));
     }
 
     public function test_a_jwt_of_an_idle_session_is_refused_and_the_session_ended(): void
@@ -84,8 +83,7 @@ final class SessionLivenessListenerTest extends TestCase
         $storage->expects(self::once())->method('expire')->with($user, 'abc');
         $storage->expects(self::never())->method('recordActivity');
 
-        $this->expectException(InvalidTokenException::class);
-        (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user));
+        self::assertSame(IdleTimeout::REASON, self::refusal(fn () => (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user))));
     }
 
     /**
@@ -160,5 +158,15 @@ final class SessionLivenessListenerTest extends TestCase
         }
 
         return $request;
+    }
+
+    private static function refusal(\Closure $authenticate): ?string
+    {
+        try {
+            $authenticate();
+        } catch (InvalidTokenException $exception) {
+            return SessionEndedException::find($exception)?->reason;
+        }
+        self::fail('The JWT was accepted.');
     }
 }

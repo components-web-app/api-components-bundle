@@ -134,7 +134,7 @@ final class ManifestPublishableTest extends FunctionalTestCase
         self::requestJsonLd($client, 'GET', '/_/resource_manifest//news');
 
         self::assertResponseStatusCodeSame(200);
-        $tree = QueryCountingMiddleware::queriesExceptOnTable('_acb_refresh_token');
+        $tree = QueryCountingMiddleware::queriesExceptOnTables('_acb_refresh_token', '_acb_site_config_parameter');
         self::assertCount($queries, $tree, implode("\n", $tree));
     }
 

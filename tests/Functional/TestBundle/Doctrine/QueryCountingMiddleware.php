@@ -55,9 +55,9 @@ final class QueryCountingMiddleware implements Middleware
     /**
      * @return list<string>
      */
-    public static function queriesExceptOnTable(string $table): array
+    public static function queriesExceptOnTables(string ...$tables): array
     {
-        return array_values(array_diff(self::$queries, self::queriesOnTable($table)));
+        return array_values(array_diff(self::$queries, ...array_map(self::queriesOnTable(...), $tables)));
     }
 
     public static function record(string $sql): void

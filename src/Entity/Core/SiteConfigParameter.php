@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Put;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
+use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutSiteSettingValue;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -34,14 +35,16 @@ use Symfony\Component\Validator\Constraints as Assert;
     paginationEnabled: false,
 )]
 #[GetCollection(paginationItemsPerPage: 100)]
-#[Post(securityPostDenormalize: SiteConfigParameter::API_SECURITY)]
-#[Delete(security: SiteConfigParameter::API_SECURITY)]
-#[Put(security: SiteConfigParameter::API_SECURITY)]
-#[Patch(security: SiteConfigParameter::API_SECURITY)]
+#[Post(securityPostDenormalize: SiteConfigParameter::API_SECURITY . ' and ' . SiteConfigParameter::WRITE_SECURITY)]
+#[Delete(security: SiteConfigParameter::API_SECURITY . ' and ' . SiteConfigParameter::WRITE_SECURITY)]
+#[Put(security: SiteConfigParameter::API_SECURITY . ' and ' . SiteConfigParameter::WRITE_SECURITY, securityPostDenormalize: SiteConfigParameter::WRITE_SECURITY)]
+#[Patch(security: SiteConfigParameter::API_SECURITY . ' and ' . SiteConfigParameter::WRITE_SECURITY, securityPostDenormalize: SiteConfigParameter::WRITE_SECURITY)]
 #[Get(security: SiteConfigParameter::API_SECURITY)]
+#[IdleTimeoutSiteSettingValue]
 class SiteConfigParameter
 {
     private const string API_SECURITY = "is_granted('" . SiteConfigParameterVoter::NAME . "', object)";
+    private const string WRITE_SECURITY = "is_granted('" . SiteConfigParameterVoter::WRITE . "', object)";
 
     #[ORM\Id]
     #[ORM\Column(unique: true, nullable: false)]

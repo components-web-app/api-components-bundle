@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogWriter;
 use Silverback\ApiComponentsBundle\AuditLog\Entity\AuditLogEntry;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
@@ -67,6 +68,7 @@ final class SessionTestDatabase
             AssistantConnection::class,
             AssistantCredential::class,
             AssistantAllowedHost::class,
+            SiteConfigParameter::class,
         ]));
 
         return $entityManager;

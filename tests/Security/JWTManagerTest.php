@@ -26,6 +26,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
@@ -112,7 +113,7 @@ class JWTManagerTest extends TestCase
             $this->refreshingManager($user, true)->parse($this->expiredToken());
             self::fail('The JWT was refreshed.');
         } catch (JWTDecodeFailureException $exception) {
-            self::assertSame(JWTDecodeFailureException::EXPIRED_TOKEN, $exception->getReason());
+            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REASON], [$exception->getReason(), SessionEndedException::find($exception)?->reason]);
         }
 
         self::assertTrue($this->sessions()['live']['expired']);
@@ -139,10 +140,24 @@ class JWTManagerTest extends TestCase
             $this->refreshingManager($user, true)->parse($this->expiredToken());
             self::fail('The JWT was refreshed.');
         } catch (JWTDecodeFailureException $exception) {
-            self::assertSame(JWTDecodeFailureException::EXPIRED_TOKEN, $exception->getReason());
+            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REVOKED_REASON], [$exception->getReason(), SessionEndedException::find($exception)?->reason]);
         }
 
         self::assertSame([[AuditLog::SESSION_REFRESH, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON]], array_map(static fn (array $row): array => [$row['event'], $row['outcome'], $row['reason']], $this->auditRows()));
+    }
+
+    public function test_an_expired_jwt_of_a_disabled_user_is_revoked(): void
+    {
+        $this->setUpSessionDatabase();
+        $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN'])->setEnabled(false);
+        $this->persistRefreshToken($user, 'live');
+
+        try {
+            $this->refreshingManager($user, true)->parse($this->expiredToken());
+            self::fail('The JWT was refreshed.');
+        } catch (JWTDecodeFailureException $exception) {
+            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REVOKED_REASON], [$exception->getReason(), SessionEndedException::find($exception)?->reason]);
+        }
     }
 
     public function test_without_an_idle_guard_an_idle_session_is_still_refreshed(): void

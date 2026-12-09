@@ -25,6 +25,8 @@ final readonly class IdleTimeout
     public const array DEFAULT_ROLES = [AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN];
     public const string REASON = 'idle_timeout';
     public const string REVOKED_REASON = 'session_revoked';
+    public const string SITE_CONFIG_KEY = 'idleTimeoutMinutes';
+    public const string SITE_CONFIG_OFF = 'off';
 
     private ?int $defaultMinutes;
 
@@ -35,6 +37,7 @@ final readonly class IdleTimeout
         private RoleHierarchyInterface $roleHierarchy,
         int|string|null $defaultMinutes = self::DEFAULT_MINUTES,
         private array $roles = self::DEFAULT_ROLES,
+        private ?IdleTimeoutSiteSetting $siteSetting = null,
     ) {
         $this->defaultMinutes = self::validDefault($defaultMinutes);
     }
@@ -62,11 +65,16 @@ final readonly class IdleTimeout
      */
     public function defaultForRoles(array $roles): ?int
     {
-        if (null === $this->defaultMinutes) {
+        if ([] === array_intersect($this->roles, $this->roleHierarchy->getReachableRoleNames(array_values($roles)))) {
             return null;
         }
+        $setting = $this->siteSetting?->setting();
 
-        return [] === array_intersect($this->roles, $this->roleHierarchy->getReachableRoleNames(array_values($roles))) ? null : $this->defaultMinutes;
+        return match (true) {
+            self::SITE_CONFIG_OFF === $setting => null,
+            \is_int($setting) => $setting,
+            default => $this->defaultMinutes,
+        };
     }
 
     public function isIdle(UserInterface $user, LiveSession $session, \DateTimeInterface $now): bool

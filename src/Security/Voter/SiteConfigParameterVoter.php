@@ -11,8 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Security\Voter;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -26,6 +27,8 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
 class SiteConfigParameterVoter extends Voter
 {
     public const NAME = 'read_site_config';
+    public const string WRITE = 'write_site_config';
+    public const array KEY_ROLES = [IdleTimeout::SITE_CONFIG_KEY => AdminRoles::USER_ADMIN];
 
     public function __construct(private readonly string $permission, private readonly AuthorizationCheckerInterface $authorizationChecker)
     {
@@ -33,21 +36,26 @@ class SiteConfigParameterVoter extends Voter
 
     protected function supports($attribute, $subject): bool
     {
-        return self::NAME === $attribute && $subject instanceof SiteConfigParameter && $this->permission;
+        return $subject instanceof SiteConfigParameter && ((self::NAME === $attribute && $this->permission) || self::WRITE === $attribute);
     }
 
     /**
-     * @param Route $subject
+     * @param SiteConfigParameter $subject
      */
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        return $this->isGranted();
+        if (self::NAME === $attribute) {
+            return $this->isGranted(new Expression($this->permission));
+        }
+        $role = self::KEY_ROLES[(string) $subject->getKey()] ?? null;
+
+        return null === $role || $this->isGranted($role);
     }
 
-    private function isGranted(): bool
+    private function isGranted(Expression|string $attribute): bool
     {
         try {
-            return $this->authorizationChecker->isGranted(new Expression($this->permission));
+            return $this->authorizationChecker->isGranted($attribute);
         } catch (AuthenticationCredentialsNotFoundException $e) {
             return false;
         }

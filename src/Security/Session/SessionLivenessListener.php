@@ -12,7 +12,6 @@
 namespace Silverback\ApiComponentsBundle\Security\Session;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTAuthenticatedEvent;
-use Lexik\Bundle\JWTAuthenticationBundle\Exception\InvalidTokenException;
 use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -41,8 +40,11 @@ final readonly class SessionLivenessListener
         $sessionId = $event->getPayload()[JWTManager::SESSION_CLAIM] ?? null;
         $user = $event->getToken()->getUser();
         $session = null === $user || !\is_string($sessionId) ? null : $this->storage->findLive($user, $sessionId);
-        if (null === $session || true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
-            throw new InvalidTokenException('Invalid JWT Token');
+        if (null === $session) {
+            throw SessionEndedException::revoked()->asInvalidToken();
+        }
+        if (true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
+            throw SessionEndedException::idle()->asInvalidToken();
         }
         if (null === $request || null === $this->idleSessionGuard || self::isBackground($request)) {
             return;

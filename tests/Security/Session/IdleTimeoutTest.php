@@ -11,17 +11,22 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Security\Session;
 
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class IdleTimeoutTest extends TestCase
 {
+    use SessionDatabaseTrait;
+
     /**
      * @return iterable<string, array{list<string>, ?int, int|string|null, ?int}>
      */
@@ -147,6 +152,42 @@ final class IdleTimeoutTest extends TestCase
         $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 5, ['ROLE_USER']);
 
         self::assertSame(5, $idleTimeout->defaultFor((new User())->setRoles(['ROLE_USER'])));
+    }
+
+    /**
+     * @return iterable<string, array{?string, int|string|null, list<string>, ?int, ?int}>
+     */
+    public static function siteSettings(): iterable
+    {
+        yield 'a content admin with the site at 60' => ['60', 30, ['ROLE_CMS_ADMIN'], null, 60];
+        yield 'a content admin with the site off' => ['off', 30, ['ROLE_CMS_ADMIN'], null, null];
+        yield 'a content admin with the site unset' => [null, 30, ['ROLE_CMS_ADMIN'], null, 30];
+        yield 'a content admin with an invalid site value' => ['abc', 30, ['ROLE_CMS_ADMIN'], null, 30];
+        yield 'a content admin with the site at 60 and no configured default' => ['60', null, ['ROLE_CMS_ADMIN'], null, 60];
+        yield 'a content admin with their own limit and the site at 60' => ['60', 30, ['ROLE_CMS_ADMIN'], 10, 10];
+        yield 'a plain user with the site at 60' => ['60', 30, ['ROLE_USER'], null, null];
+    }
+
+    #[DataProvider('siteSettings')]
+    public function test_the_site_setting_replaces_the_configured_default_for_the_configured_roles(?string $site, int|string|null $configured, array $roles, ?int $own, ?int $expected): void
+    {
+        $this->setUpSessionDatabase();
+        if (null !== $site) {
+            $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue($site));
+            $this->entityManager->flush();
+        }
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), $configured, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($this->registry));
+
+        self::assertSame($expected, $idleTimeout->limit($own, $roles));
+    }
+
+    public function test_the_site_setting_is_not_read_for_a_user_it_cannot_apply_to(): void
+    {
+        $registry = $this->createMock(ManagerRegistry::class);
+        $registry->expects(self::never())->method('getManagerForClass');
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($registry));
+
+        self::assertNull($idleTimeout->defaultForRoles(['ROLE_USER']));
     }
 
     private static function idleTimeout(int|string|null $default): IdleTimeout

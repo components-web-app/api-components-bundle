@@ -16,6 +16,7 @@ use Lexik\Bundle\JWTAuthenticationBundle\Events;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhere;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
@@ -25,8 +26,13 @@ return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();
     $id = 'silverback.api_components.session.';
 
+    $services->set($id . 'idle_timeout_site_setting', IdleTimeoutSiteSetting::class)
+        ->args([service('doctrine')])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(IdleTimeoutSiteSetting::class, $id . 'idle_timeout_site_setting');
+
     $services->set($id . 'idle_timeout', IdleTimeout::class)
-        ->args([service('security.role_hierarchy'), IdleTimeout::DEFAULT_MINUTES, IdleTimeout::DEFAULT_ROLES]);
+        ->args([service('security.role_hierarchy'), IdleTimeout::DEFAULT_MINUTES, IdleTimeout::DEFAULT_ROLES, service($id . 'idle_timeout_site_setting')]);
     $services->alias(IdleTimeout::class, $id . 'idle_timeout');
 
     $services->set($id . 'idle_session_guard', IdleSessionGuard::class)
