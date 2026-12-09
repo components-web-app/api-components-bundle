@@ -151,12 +151,13 @@ trait PersonalDataHarnessTrait
         ));
     }
 
-    private function persistRefreshToken(AbstractUser $user, string $createdAt, string $expiresAt): void
+    private function persistRefreshToken(AbstractUser $user, string $createdAt, string $expiresAt, ?string $lastActivityAt = null): void
     {
         $token = new RefreshToken();
         $token->setUser($user);
         $token->setCreatedAt(new \DateTimeImmutable($createdAt));
         $token->setExpiresAt(new \DateTimeImmutable($expiresAt));
+        $token->setLastActivityAt(null === $lastActivityAt ? null : new \DateTimeImmutable($lastActivityAt));
         $this->entityManager->persist($token);
         $this->entityManager->flush();
     }

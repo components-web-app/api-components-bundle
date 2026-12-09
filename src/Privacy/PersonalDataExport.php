@@ -140,7 +140,7 @@ final readonly class PersonalDataExport
             return [];
         }
         $now = new \DateTimeImmutable();
-        $rows = $this->entityManager->createQuery(\sprintf('SELECT t.createdAt, t.expiresAt FROM %s t WHERE t.user = :user ORDER BY t.createdAt DESC', $this->refreshTokenClass))
+        $rows = $this->entityManager->createQuery(\sprintf('SELECT t.createdAt, t.expiresAt, t.lastActivityAt FROM %s t WHERE t.user = :user ORDER BY t.createdAt DESC', $this->refreshTokenClass))
             ->setParameter('user', $user)
             ->setMaxResults($this->limit + 1)
             ->getArrayResult();
@@ -148,6 +148,7 @@ final readonly class PersonalDataExport
         return array_map(static fn (array $row): array => [
             'createdAt' => self::date($row['createdAt']),
             'expiresAt' => self::date($row['expiresAt']),
+            'lastActivityAt' => self::date($row['lastActivityAt']),
             'live' => $row['expiresAt'] >= $now,
         ], $rows);
     }

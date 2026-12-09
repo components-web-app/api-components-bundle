@@ -83,8 +83,8 @@ final class PersonalDataExportTest extends TestCase
             'newEmailAddressChangeRequestedAt' => null,
         ], $export['user']);
         self::assertSame([
-            ['createdAt' => '2026-11-02T00:00:00.000+00:00', 'expiresAt' => '2100-01-01T00:00:00.000+00:00', 'live' => true],
-            ['createdAt' => '2026-11-01T00:00:00.000+00:00', 'expiresAt' => '2026-11-01T01:00:00.000+00:00', 'live' => false],
+            ['createdAt' => '2026-11-02T00:00:00.000+00:00', 'expiresAt' => '2100-01-01T00:00:00.000+00:00', 'lastActivityAt' => '2026-11-02T00:10:00.000+00:00', 'live' => true],
+            ['createdAt' => '2026-11-01T00:00:00.000+00:00', 'expiresAt' => '2026-11-01T01:00:00.000+00:00', 'lastActivityAt' => null, 'live' => false],
         ], $export['sessions']);
         self::assertSame([
             'enabled' => true,
@@ -241,7 +241,7 @@ final class PersonalDataExportTest extends TestCase
         $this->entityManager->persist(new AssistantAllowedHost($user, 'example.ai'));
         $this->entityManager->flush();
         $this->persistRefreshToken($user, '2026-11-01 00:00:00 UTC', '2026-11-01 01:00:00 UTC');
-        $this->persistRefreshToken($user, '2026-11-02 00:00:00 UTC', '2100-01-01 00:00:00 UTC');
+        $this->persistRefreshToken($user, '2026-11-02 00:00:00 UTC', '2100-01-01 00:00:00 UTC', '2026-11-02 00:10:00 UTC');
         $this->persistChange($user, '/page/1', 1);
         $this->persistChange($user, '/page/2', 2, 'Claude');
         $this->writeAudit(AuditLog::SIGN_IN, $user, $user, '192.0.2.1', AuditLog::FAILURE, 'fingerprint');

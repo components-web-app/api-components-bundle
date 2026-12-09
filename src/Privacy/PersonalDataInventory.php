@@ -73,6 +73,7 @@ final class PersonalDataInventory
             'user' => ['The account the session belongs to.', self::WITH_ACCOUNT, 'sessions'],
             'createdAt' => ['When the session started.', self::WITH_ACCOUNT, 'sessions[].createdAt'],
             'expiresAt' => ['When the session ends.', self::WITH_ACCOUNT, 'sessions[].expiresAt'],
+            'lastActivityAt' => ['When the session last refreshed, to end an idle session.', self::WITH_ACCOUNT, 'sessions[].lastActivityAt'],
             'version' => ['Guards concurrent refreshes.', self::WITH_ACCOUNT, self::NEVER],
             'sessionId' => ['Links each JWT to its session.', self::WITH_ACCOUNT, self::NEVER],
         ],
