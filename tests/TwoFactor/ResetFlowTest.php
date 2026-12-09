@@ -144,6 +144,21 @@ final class ResetFlowTest extends TestCase
         self::assertSame('the console', $this->logs[0][2]['by']);
     }
 
+    public function test_the_command_matches_a_username_with_accents_and_spaces_in_any_case(): void
+    {
+        [$user] = $this->enrolledUser();
+        $user->setUsername(' Émile ');
+        $this->entityManager->flush();
+        $users = $this->createStub(UserRepositoryInterface::class);
+        $users->method('loadUserByIdentifier')->willReturnCallback(static fn (string $identifier) => 'ÉMILE' === $identifier ? $user : null);
+        $command = new UserResetTwoFactorCommand($users, $this->reset());
+        $tester = new CommandTester($command);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['username' => 'ÉMILE']));
+        self::assertStringContainsString('Two-factor sign-in was reset for " Émile ".', $tester->getDisplay());
+        self::assertSame('Turns two-factor sign-in off for a user who has lost every second factor, signs them out everywhere and emails them.', $command->getDescription());
+    }
+
     public function test_a_password_change_bumps_the_stamp_and_nothing_else_does(): void
     {
         $this->entityManager->getEventManager()->addEventListener([Events::onFlush], new PasswordChangeListener());
