@@ -90,7 +90,7 @@ trait ChangeHistoryDatabaseTrait
         $schemaTool = new SchemaTool($this->entityManager);
         $allMetadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
         if (!($connectionParameters['memory'] ?? false)) {
-            $schemaTool->dropSchema($allMetadata);
+            $schemaTool->dropDatabase();
         }
         $schemaTool->createSchema($allMetadata);
         $this->clock = new MockClock('2026-12-01 12:00:00');

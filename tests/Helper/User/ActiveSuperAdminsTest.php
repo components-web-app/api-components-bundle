@@ -130,7 +130,7 @@ final class ActiveSuperAdminsTest extends TestCase
         $this->entityManager->getEventManager()->addEventListener(Events::loadClassMetadata, new TimestampedListener(new TimestampedAttributeReader($this->registry)));
         $schemaTool = new SchemaTool($this->entityManager);
         $metadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
+        $schemaTool->dropDatabase();
         $schemaTool->createSchema($metadata);
         $staff = $this->persistUser('staff', class: JoinedStaffUser::class);
 
