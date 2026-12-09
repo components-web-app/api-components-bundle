@@ -41,6 +41,7 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
+use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -52,6 +53,8 @@ use Symfony\Component\Serializer\Mapping\Loader\LoaderChain;
 
 trait ChangeHistoryDatabaseTrait
 {
+    use RouteDatabaseTrait;
+
     private EntityManager $entityManager;
     private ManagerRegistry $registry;
     private MockClock $clock;
@@ -68,7 +71,8 @@ trait ChangeHistoryDatabaseTrait
             __DIR__ . '/../Functional/TestBundle/Entity',
         ], true);
         $configuration->enableNativeLazyObjects(true);
-        $this->entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
+        $connectionParameters = self::connectionParameters();
+        $this->entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($this->entityManager);
         $registry->method('getManagers')->willReturn(['default' => $this->entityManager]);
@@ -83,7 +87,12 @@ trait ChangeHistoryDatabaseTrait
         $events->addEventListener(Events::loadClassMetadata, new UploadableListener(new UploadableAttributeReader($registry, true)));
         $events->addEventListener(Events::loadClassMetadata, new TimestampedListener(new TimestampedAttributeReader($registry)));
         $events->addEventListener(Events::loadClassMetadata, new UserAssociationListener(User::class));
-        new SchemaTool($this->entityManager)->createSchema($this->entityManager->getMetadataFactory()->getAllMetadata());
+        $schemaTool = new SchemaTool($this->entityManager);
+        $allMetadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
+        if (!($connectionParameters['memory'] ?? false)) {
+            $schemaTool->dropSchema($allMetadata);
+        }
+        $schemaTool->createSchema($allMetadata);
         $this->clock = new MockClock('2026-12-01 12:00:00');
     }
 
@@ -165,6 +174,14 @@ trait ChangeHistoryDatabaseTrait
     {
         [$connection, $table, $columns] = $this->writer()->table();
 
-        return $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s', $table, $columns['sequence']));
+        $rows = $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s', $table, $columns['sequence']));
+
+        return array_map(static function (array $row) use ($columns): array {
+            foreach ([$columns['before'], $columns['after']] as $column) {
+                $row[$column] = null === $row[$column] ? null : json_encode(json_decode((string) $row[$column], false, 512, \JSON_THROW_ON_ERROR), \JSON_THROW_ON_ERROR);
+            }
+
+            return $row;
+        }, $rows);
     }
 }

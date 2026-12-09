@@ -64,11 +64,11 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'metadata_fetcher', ClientMetadataFetcher::class)->args([service($id . 'http_client')]);
 
     $services->set($id . 'rate_limiter_storage', CacheStorage::class)->args([service(RequestLimiter::POOL)]);
-    foreach (['authorize' => [RequestLimiter::AUTHORIZE, RequestLimiter::AUTHORIZE_TOTAL], 'token' => [RequestLimiter::TOKEN, RequestLimiter::TOKEN_TOTAL]] as $name => [$perNetwork, $total]) {
-        $services->set($id . $name . '_limiter', RequestLimiter::class)->args([
-            inline_service(RateLimiterFactory::class)->args([$perNetwork, service($id . 'rate_limiter_storage')]),
-            inline_service(RateLimiterFactory::class)->args([$total, service($id . 'rate_limiter_storage')]),
-        ]);
+    foreach (['authorize' => [RequestLimiter::AUTHORIZE, RequestLimiter::AUTHORIZE_TOTAL], 'token' => [RequestLimiter::TOKEN]] as $name => $limits) {
+        $services->set($id . $name . '_limiter', RequestLimiter::class)->args(array_map(
+            static fn (array $limit) => inline_service(RateLimiterFactory::class)->args([$limit, service($id . 'rate_limiter_storage')]),
+            $limits,
+        ));
     }
 
     $services->set($id . 'oauth_storage', OAuthStorage::class)->args([service($id . 'connections')]);

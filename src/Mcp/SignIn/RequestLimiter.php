@@ -21,17 +21,20 @@ final readonly class RequestLimiter
     public const array AUTHORIZE = ['id' => 'cwa_assistant_authorize', 'policy' => 'token_bucket', 'limit' => 20, 'rate' => ['interval' => '1 minute', 'amount' => 20]];
     public const array AUTHORIZE_TOTAL = ['id' => 'cwa_assistant_authorize_total', 'policy' => 'token_bucket', 'limit' => 200, 'rate' => ['interval' => '1 minute', 'amount' => 200]];
     public const array TOKEN = ['id' => 'cwa_assistant_token', 'policy' => 'token_bucket', 'limit' => 120, 'rate' => ['interval' => '1 minute', 'amount' => 120]];
-    public const array TOKEN_TOTAL = ['id' => 'cwa_assistant_token_total', 'policy' => 'token_bucket', 'limit' => 1200, 'rate' => ['interval' => '1 minute', 'amount' => 1200]];
 
     public function __construct(
         private RateLimiterFactoryInterface $perNetwork,
-        private RateLimiterFactoryInterface $total,
+        private ?RateLimiterFactoryInterface $total = null,
     ) {
     }
 
-    public function consume(Request $request, ?string $totalKey = null): void
+    public function consume(Request $request): void
     {
-        foreach ([$this->perNetwork->create(self::network((string) $request->getClientIp())), $this->total->create(null === $totalKey ? 'all' : hash('sha256', $totalKey))] as $limiter) {
+        $limiters = [$this->perNetwork->create(self::network((string) $request->getClientIp()))];
+        if (null !== $this->total) {
+            $limiters[] = $this->total->create('all');
+        }
+        foreach ($limiters as $limiter) {
             $limit = $limiter->consume();
             if (!$limit->isAccepted()) {
                 throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again shortly.');

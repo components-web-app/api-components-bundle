@@ -10,6 +10,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - With `mcp.sign_in.live_changes` on (off by default), an admin who can publish can let one assistant publish, schedule, make pages live and change live pages, after entering their password; assistants never delete anything. Needs a `live_changes` column on the connections table ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
 - A site-wide change history, off by default (`change_history.enabled`), readable and undoable by whoever may publish at `/_/change_history_entries` and through the `list_changes` and `undo_change` MCP tools, purged by `silverback:api-components:purge-change-history`; each reader sees only entries of classes they may publish, and a tool sees only whether a change was its caller's. Needs a migration for its table ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
 
+### Tooling
+- The change history's SQL tests also run on PostgreSQL 16, MySQL 8.0 and MariaDB 10.11 in the database CI job ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
+
 ## [2.0.0-alpha.52](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.51...2.0.0-alpha.52) - 2026-12-08
 
 ### Fixed
