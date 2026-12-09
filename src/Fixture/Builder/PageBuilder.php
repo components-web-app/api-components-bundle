@@ -24,6 +24,7 @@ class PageBuilder
     private bool $withoutRoute = false;
     private ?string $redirectTo = null;
     private ?\DateTimeImmutable $liveAt = null;
+    private ?\DateTimeImmutable $liveUntil = null;
     private ?Page $existingPage = null;
 
     public function __construct(private readonly Page $page)
@@ -87,6 +88,18 @@ class PageBuilder
     public function getLiveAt(): ?\DateTimeImmutable
     {
         return $this->liveAt;
+    }
+
+    public function liveUntil(?\DateTimeImmutable $liveUntil): self
+    {
+        $this->liveUntil = $liveUntil;
+
+        return $this;
+    }
+
+    public function getLiveUntil(): ?\DateTimeImmutable
+    {
+        return $this->liveUntil;
     }
 
     public function withoutRoute(): self

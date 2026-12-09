@@ -69,6 +69,40 @@ final class HiddenContentPurgeTest extends FunctionalTestCase
         self::assertContains('/page_data/page_data_with_components', $purged);
     }
 
+    public function test_ending_a_parent_route_purges_every_cached_response_below_it(): void
+    {
+        $site = self::createConference();
+        $cached = self::cacheAnonymously([...self::belowTheConference($site), $site['talks']]);
+        $cached[] = self::cachePositionOnPath($site['position'], '/conference/talk');
+
+        $purged = self::writeAsAdmin('PATCH', '/_/routes//conference', ['liveAt' => self::PAST, 'liveUntil' => '2021-01-01T00:00:00+00:00']);
+
+        self::assertAllPurged($cached, $purged);
+        self::assertNoneReadableAnonymously(self::belowTheConference($site));
+        self::assertContains('/_/routes', $purged);
+        self::assertContains('/_/pages', $purged);
+    }
+
+    public function test_clearing_a_parent_routes_past_end_purges_what_was_cached_without_its_descendants(): void
+    {
+        $site = self::createConference();
+        self::setRouteLiveUntil('/conference', new \DateTimeImmutable('-1 hour'));
+        $cached = self::cacheAnonymously(['/_/routes', '/_/pages', '/page_data/page_data_with_components', $site['talks'], '/_/routes//old-talk', '/_/resource_manifest//old-talk']);
+
+        $purged = self::writeAsAdmin('PATCH', '/_/routes//conference', ['liveUntil' => null]);
+
+        self::assertAllPurged($cached, $purged);
+    }
+
+    public function test_an_end_date_in_the_future_purges_nothing_below_the_route(): void
+    {
+        $site = self::createConference();
+
+        $purged = self::writeAsAdmin('PATCH', '/_/routes//conference', ['liveUntil' => self::FUTURE]);
+
+        self::assertSame([], array_values(array_intersect(self::belowTheConference($site), $purged)));
+    }
+
     public function test_hiding_a_parent_route_does_not_purge_every_rendered_page_because_each_carries_the_iri_of_its_route(): void
     {
         self::createConference();

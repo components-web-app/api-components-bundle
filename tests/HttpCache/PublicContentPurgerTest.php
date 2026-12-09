@@ -113,6 +113,23 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         ], $purged);
     }
 
+    public function test_clearing_a_parents_past_end_purges_its_routes_pages_manifests_and_collections_but_no_component(): void
+    {
+        $parent = $this->routedPage('/parent');
+        $parent->getRoute()->setLiveUntil(new \DateTimeImmutable('-1 hour'));
+        $child = $this->routedPage('/child', $parent);
+        $this->placeOn($child);
+
+        $purged = $this->purgedBy(static function () use ($parent): void {
+            $parent->getRoute()->setLiveUntil(null);
+        });
+
+        self::assertEqualsCanonicalizing([
+            '/routes/parent', '/routes/child', self::collectionIri(Route::class), self::collectionIri(Page::class),
+            $this->iri($parent), 'manifest:' . $this->iri($parent), $this->iri($child), 'manifest:' . $this->iri($child),
+        ], $purged);
+    }
+
     public function test_a_page_that_stays_public_as_a_template_has_its_manifest_purged_when_its_route_is_hidden(): void
     {
         $template = $this->routedPage('/template');
@@ -134,6 +151,7 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
     public static function provideChangesThatHideAPage(): iterable
     {
         yield 'its route is scheduled' => [static fn (Page $page): Route => $page->getRoute()->setLiveAt(new \DateTimeImmutable('+1 day'))];
+        yield 'its route is ended' => [static fn (Page $page): Route => $page->getRoute()->setLiveUntil(new \DateTimeImmutable('-1 hour'))];
         yield 'its route is renamed into a restricted path' => [static fn (Page $page): Route => $page->getRoute()->setPath('/members/page')];
         yield 'its route is unset' => [static fn (Page $page): Page => $page->setRoute(null)];
         yield 'it is moved under a draft page' => [static fn (Page $page, Page $draft): Page => $page->setParentPage($draft)];
@@ -161,6 +179,7 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
     {
         yield 'a title' => [static fn (Page $page): Page => $page->setTitle('New')];
         yield 'another past date' => [static fn (Page $page): Route => $page->getRoute()->setLiveAt(new \DateTimeImmutable('-2 days'))];
+        yield 'an end date in the future' => [static fn (Page $page): Route => $page->getRoute()->setLiveUntil(new \DateTimeImmutable('+1 day'))];
         yield 'a route name' => [static fn (Page $page): Route => $page->getRoute()->setName('new')];
     }
 

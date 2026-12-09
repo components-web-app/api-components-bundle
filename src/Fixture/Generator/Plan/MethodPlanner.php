@@ -158,6 +158,10 @@ final readonly class MethodPlanner
             if (null === $liveAt || $liveAt > $this->now) {
                 $this->report->add(\sprintf('The redirect from "%s" goes live at %s, but a fixture redirect is always live.', $redirect->getPath(), null === $liveAt ? 'no date (a draft)' : $liveAt->format(\DATE_ATOM)));
             }
+            $liveUntil = $redirect->getLiveUntil();
+            if (null !== $liveUntil) {
+                $this->report->add(\sprintf('The redirect from "%s" stops being live at %s, but a fixture redirect is always live.', $redirect->getPath(), $liveUntil->format(\DATE_ATOM)));
+            }
         }
 
         return $method;
@@ -187,6 +191,10 @@ final readonly class MethodPlanner
         $liveAt = $route->getLiveAt();
         if (null === $liveAt || $this->keepTimestamps || $liveAt > $this->now) {
             $method->calls[] = 'liveAt(' . $this->export(null === $liveAt ? null : \DateTimeImmutable::createFromInterface($liveAt)) . ')';
+        }
+        $liveUntil = $route->getLiveUntil();
+        if (null !== $liveUntil) {
+            $method->calls[] = 'liveUntil(' . $this->export(\DateTimeImmutable::createFromInterface($liveUntil)) . ')';
         }
     }
 

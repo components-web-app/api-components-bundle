@@ -402,6 +402,8 @@ class MercureResourcePublisherTest extends TestCase
     {
         yield 'a route going live in the future' => [Route::class, static fn (): Route => new Route(), ['liveAt' => [new \DateTimeImmutable('-1 day'), new \DateTimeImmutable('+1 day')]]];
         yield 'a route made a draft' => [Route::class, static fn (): Route => new Route(), ['liveAt' => [new \DateTimeImmutable('-1 day'), null]]];
+        yield 'a route given an end in the past' => [Route::class, static fn (): Route => new Route(), ['liveUntil' => [null, new \DateTimeImmutable('-1 hour')]]];
+        yield 'a route end moved into the past' => [Route::class, static fn (): Route => new Route(), ['liveUntil' => [new \DateTimeImmutable('+1 day'), new \DateTimeImmutable('-1 hour')]]];
         yield 'a page losing its route' => [Page::class, static fn (): Page => new Page(), ['route' => [new Route(), null]]];
         yield 'a page moved under another page' => [Page::class, static fn (): Page => new Page(), ['parentPage' => [null, new Page()]]];
         yield 'page data moved under other page data' => [PageData::class, static fn (): PageData => new PageData(), ['parentPageData' => [new PageData(), null]]];
@@ -433,6 +435,9 @@ class MercureResourcePublisherTest extends TestCase
         yield 'a scheduled route rescheduled' => [Route::class, static fn (): Route => new Route(), ['liveAt' => [new \DateTimeImmutable('+1 day'), new \DateTimeImmutable('+2 days')]]];
         yield 'a draft route scheduled' => [Route::class, static fn (): Route => new Route(), ['liveAt' => [null, new \DateTimeImmutable('+1 day')]]];
         yield 'a live route moved to an earlier date' => [Route::class, static fn (): Route => new Route(), ['liveAt' => [new \DateTimeImmutable('-1 day'), new \DateTimeImmutable('-2 days')]]];
+        yield 'a route given an end in the future' => [Route::class, static fn (): Route => new Route(), ['liveUntil' => [null, new \DateTimeImmutable('+1 day')]]];
+        yield 'an ended route given an earlier end' => [Route::class, static fn (): Route => new Route(), ['liveUntil' => [new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('-2 hours')]]];
+        yield 'an ended route whose end is cleared' => [Route::class, static fn (): Route => new Route(), ['liveUntil' => [new \DateTimeImmutable('-1 hour'), null]]];
         yield 'a route renamed' => [Route::class, static fn (): Route => new Route(), ['path' => ['/a', '/b']]];
         yield 'a page given a route' => [Page::class, static fn (): Page => new Page(), ['route' => [null, new Route()]]];
         yield 'a page given another route' => [Page::class, static fn (): Page => new Page(), ['route' => [new Route(), new Route()]]];

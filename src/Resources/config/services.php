@@ -1612,7 +1612,8 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('silverback.api_components.helper.route.live_resolver')
-        ->class(RouteLiveResolver::class);
+        ->class(RouteLiveResolver::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(RouteLiveResolver::class, 'silverback.api_components.helper.route.live_resolver');
 
     $services
@@ -2553,6 +2554,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(TokenStorageInterface::class),
                 new Reference(PublishableStatusChecker::class),
                 new Reference('silverback.doctrine.repository.route'),
+                new Reference(RouteLiveResolver::class),
                 [],
                 [],
             ]

@@ -344,6 +344,14 @@ trait FixtureScenarioTrait
         $builder->getPage()->getRoute()->setLiveAt(new \DateTimeImmutable($liveAt));
     }
 
+    protected function siteHasAPageThatStopsBeingLiveAt(string $reference, string $path, string $liveUntil): void
+    {
+        $cwa = $this->siteBuilder();
+        $cwa->layout('main', 'Primary');
+        $cwa->page($reference, 'Primary', layout: 'main', route: $path, routeName: $reference)->title(ucfirst($reference))->liveUntil(new \DateTimeImmutable($liveUntil));
+        $cwa->flush();
+    }
+
     protected function siteHasAPageWithNoGoLiveDate(string $reference, string $path): void
     {
         $cwa = $this->siteBuilder();
@@ -1197,6 +1205,11 @@ trait FixtureScenarioTrait
     protected function assertRouteGoesLiveAt(string $path, string $liveAt): void
     {
         self::assertSame((new \DateTimeImmutable($liveAt))->format(\DATE_ATOM), $this->findRoute($path)->getLiveAt()?->format(\DATE_ATOM));
+    }
+
+    protected function assertRouteStopsBeingLiveAt(string $path, ?string $liveUntil): void
+    {
+        self::assertSame(null === $liveUntil ? null : (new \DateTimeImmutable($liveUntil))->format(\DATE_ATOM), $this->findRoute($path)->getLiveUntil()?->format(\DATE_ATOM));
     }
 
     protected function assertRouteHasNoGoLiveDate(string $path): void

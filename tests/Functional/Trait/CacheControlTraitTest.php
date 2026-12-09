@@ -45,6 +45,31 @@ final class CacheControlTraitTest extends FunctionalTestCase
         self::assertSharedMaxAgeAtLeast(600);
     }
 
+    public function test_a_route_that_stops_being_live_soon_expires_its_response_then(): void
+    {
+        $client = static::createClient();
+        self::createRouteWithPage('/offer');
+        self::setRouteLiveUntil('/offer', new \DateTimeImmutable('+60 seconds'));
+
+        $client->request('GET', '/_/routes//offer', ['headers' => ['accept' => 'application/ld+json']]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertExpiresInSecondsBetween(50, 60);
+    }
+
+    public function test_a_response_without_an_expires_header_fails_the_expires_assertion(): void
+    {
+        $client = static::createClient();
+        self::createRouteWithPage('/offer');
+
+        $client->request('GET', '/_/routes//offer', ['headers' => ['accept' => 'application/ld+json']]);
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('has no Expires header');
+
+        self::assertExpiresInSecondsBetween(0, 60);
+    }
+
     public function test_a_response_without_a_shared_max_age_fails_to_give_one(): void
     {
         static::createClient()->request('GET', '/_/health');

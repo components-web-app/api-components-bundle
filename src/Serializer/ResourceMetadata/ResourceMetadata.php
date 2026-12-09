@@ -58,6 +58,9 @@ class ResourceMetadata implements ResourceMetadataInterface
     private ?string $effectiveLiveAt = null;
 
     #[Groups('cwa_resource:metadata')]
+    private ?string $effectiveLiveUntil = null;
+
+    #[Groups('cwa_resource:metadata')]
     private ?array $lastWrite = null;
 
     #[Groups('cwa_resource:metadata')]
@@ -129,6 +132,16 @@ class ResourceMetadata implements ResourceMetadataInterface
     public function setEffectiveLiveAt(?string $effectiveLiveAt): void
     {
         $this->effectiveLiveAt = $effectiveLiveAt;
+    }
+
+    public function getEffectiveLiveUntil(): ?string
+    {
+        return $this->effectiveLiveUntil;
+    }
+
+    public function setEffectiveLiveUntil(?string $effectiveLiveUntil): void
+    {
+        $this->effectiveLiveUntil = $effectiveLiveUntil;
     }
 
     public function getPersisted(): ?bool

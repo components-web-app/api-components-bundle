@@ -331,7 +331,7 @@ jobs:
         continue-on-error: true
 
   route-security-databases:
-    name: Route security, last super admin lock and change history (PostgreSQL, MySQL, MariaDB)
+    name: Route security, route schedule, last super admin lock and change history (PostgreSQL, MySQL, MariaDB)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -385,17 +385,17 @@ jobs:
       - name: Disable deprecations helper
         run: echo "SYMFONY_DEPRECATIONS_HELPER=disabled=1" >> $GITHUB_ENV
       - name: PostgreSQL 16
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: postgresql://postgres:password@127.0.0.1:5432/postgres?serverVersion=16
       - name: MySQL 8.0
         if: always()
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: mysql://root:password@127.0.0.1:3306/test?serverVersion=8.0
       - name: MariaDB 10.11
         if: always()
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: mariadb://root:password@127.0.0.1:3307/test?serverVersion=10.11.0-MariaDB
 

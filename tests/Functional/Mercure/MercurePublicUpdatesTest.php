@@ -128,6 +128,36 @@ final class MercurePublicUpdatesTest extends FunctionalTestCase
         self::assertNoPublicMercureUpdateContains('2999');
     }
 
+    public function test_an_admin_ending_a_live_route_publishes_only_a_delete_publicly(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $routeIri = self::iriOf(self::createRouteWithPage('/ending'));
+        HubStub::clearPublished();
+
+        self::requestJsonLd($client, 'PATCH', $routeIri, '{"liveAt": "2000-01-01T00:00:00+00:00", "liveUntil": "2001-01-01T00:00:00+00:00"}');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertPublishedPubliclyAndThenPrivately($routeIri);
+        self::assertPublicUpdateIsADelete($routeIri);
+        self::assertSame('2001-01-01T00:00:00+00:00', self::mercureUpdateData(self::mercureUpdateFor($routeIri, true))['liveUntil'] ?? null);
+    }
+
+    public function test_an_admin_giving_a_live_route_a_future_end_publishes_no_delete(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $routeIri = self::iriOf(self::createRouteWithPage('/ending'));
+        HubStub::clearPublished();
+
+        self::requestJsonLd($client, 'PATCH', $routeIri, '{"liveUntil": "2999-01-01T00:00:00+00:00"}');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertPublishedPubliclyAndThenPrivately($routeIri);
+        self::assertSame('/ending', self::mercureUpdateData(self::mercureUpdateFor($routeIri, false))['path'] ?? null);
+        self::assertNoPublicMercureUpdateContains('2999');
+    }
+
     public function test_an_admin_rescheduling_a_route_that_is_not_live_yet_publishes_nothing_publicly(): void
     {
         $client = static::createClient();

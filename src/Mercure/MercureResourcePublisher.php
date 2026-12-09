@@ -188,7 +188,8 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
         }
 
         if ($object instanceof Route) {
-            return $this->leftActiveDate($changeSet, 'liveAt');
+            return $this->leftActiveDate($changeSet, 'liveAt')
+                || (isset($changeSet['liveUntil']) && !PublicationDate::hasEnded($changeSet['liveUntil'][0]) && PublicationDate::hasEnded($changeSet['liveUntil'][1]));
         }
 
         if ($object instanceof AbstractPage) {

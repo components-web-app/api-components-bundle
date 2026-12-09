@@ -62,6 +62,23 @@ final class SiteTraitTest extends FunctionalTestCase
         self::assertRouteDoesNotRedirect('/about');
     }
 
+    public function test_a_route_stops_being_live_once_its_live_until_is_set_in_the_past(): void
+    {
+        $client = static::createClient();
+        self::createRouteWithPage('/offer');
+
+        self::setRouteLiveUntil('/offer', new \DateTimeImmutable('-1 minute'));
+
+        $client->request('GET', '/_/routes//offer', ['headers' => self::JSON_LD]);
+        self::assertResponseStatusCodeSame(404);
+        self::assertNotNull(self::routeAt('/offer')->getLiveUntil());
+
+        self::setRouteLiveUntil('/offer', null);
+
+        $client->request('GET', '/_/routes//offer', ['headers' => self::JSON_LD]);
+        self::assertResponseStatusCodeSame(200);
+    }
+
     public function test_a_redirecting_route_is_asserted_by_its_target_path(): void
     {
         static::createClient();

@@ -110,6 +110,26 @@ class RoutableExtensionTest extends TestCase
         self::assertSame(['/open'], $this->listed(Page::class, []));
     }
 
+    public function test_ended_routes_and_the_routes_below_them_are_left_out_and_reach_no_restricted_page(): void
+    {
+        $ended = $this->page('/ended');
+        $this->page('/below-ended', $this->page(null, $ended));
+        $restricted = $this->page('/members/reached-only-by-an-ended-route');
+        $endedBelow = $this->page('/ended-below', $restricted);
+        $endedData = $this->pageData('/ended-data');
+        $endingLater = $this->page('/ending-later');
+        $this->page('/open');
+        foreach ([$ended, $endedBelow, $endedData] as $page) {
+            $page->getRoute()?->setLiveUntil(new \DateTimeImmutable('-1 hour'));
+        }
+        $endingLater->getRoute()?->setLiveUntil(new \DateTimeImmutable('+1 hour'));
+        $this->entityManager->flush();
+
+        self::assertSame(['/ending-later', '/open'], $this->listed(Page::class, []));
+        self::assertSame([], $this->listed(PageData::class, []));
+        self::assertSame([null, null, '/below-ended', '/ended', '/ended-below', '/ending-later', '/members/reached-only-by-an-ended-route', '/open'], $this->listed(Page::class, [self::ADMIN]));
+    }
+
     public function test_pages_that_are_each_others_parent_do_not_stop_the_list(): void
     {
         $one = $this->page('/one');

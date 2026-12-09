@@ -78,22 +78,24 @@ class RouteRepository extends ServiceEntityRepository
         return $queryBuilder->getQuery()->getResult();
     }
 
-    public function findNextLiveAt(\DateTimeInterface $after): ?\DateTimeImmutable
+    public function findNextScheduledChange(\DateTimeInterface $after): ?\DateTimeImmutable
     {
         $result = $this->createQueryBuilder('route')
-            ->select('MIN(route.liveAt)')
-            ->andWhere('route.liveAt > :after')
+            ->select(
+                'MIN(CASE WHEN route.liveAt > :after THEN route.liveAt ELSE route.liveUntil END) AS byLiveAt',
+                'MIN(CASE WHEN route.liveUntil > :after THEN route.liveUntil ELSE route.liveAt END) AS byLiveUntil',
+            )
+            ->andWhere('route.liveAt > :after OR route.liveUntil > :after')
             ->setParameter('after', $after)
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleResult();
 
-        if (null === $result) {
-            return null;
-        }
+        $dates = array_map(
+            static fn (mixed $value): \DateTimeImmutable => $value instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($value) : new \DateTimeImmutable((string) $value),
+            array_filter([$result['byLiveAt'], $result['byLiveUntil']], static fn (mixed $value): bool => null !== $value),
+        );
 
-        return $result instanceof \DateTimeInterface
-            ? \DateTimeImmutable::createFromInterface($result)
-            : new \DateTimeImmutable((string) $result);
+        return $dates ? min($dates) : null;
     }
 
     public function findConflicts(string $name, string $path): array

@@ -131,6 +131,12 @@ class Route
     #[Groups(['Route:redirect:read', self::EMBEDDED_WRITE_GROUP])]
     private ?\DateTimeImmutable $liveAt = null;
 
+    #[ORM\Column(name: 'live_until', type: 'datetime_immutable', nullable: true)]
+    #[ApiProperty(security: self::API_PUBLICATION_SECURITY, securityPostDenormalize: self::API_PUBLICATION_SECURITY)]
+    #[Groups(['Route:redirect:read', self::EMBEDDED_WRITE_GROUP])]
+    #[Assert\Expression('value === null or this.getLiveAt() === null or value > this.getLiveAt()', message: 'The route must stop being live after it goes live.')]
+    private ?\DateTimeImmutable $liveUntil = null;
+
     #[ApiProperty(readable: false)]
     public bool $cascadeChildPaths = false;
 
@@ -148,6 +154,18 @@ class Route
     public function setLiveAt(?\DateTimeImmutable $liveAt): self
     {
         $this->liveAt = $liveAt;
+
+        return $this;
+    }
+
+    public function getLiveUntil(): ?\DateTimeImmutable
+    {
+        return $this->liveUntil;
+    }
+
+    public function setLiveUntil(?\DateTimeImmutable $liveUntil): self
+    {
+        $this->liveUntil = $liveUntil;
 
         return $this;
     }

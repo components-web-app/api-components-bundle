@@ -40,4 +40,13 @@ trait CacheControlTrait
         self::assertGreaterThanOrEqual($min, (int) $value);
         self::assertLessThanOrEqual($max, (int) $value);
     }
+
+    protected static function assertExpiresInSecondsBetween(int $min, int $max): void
+    {
+        $expires = self::getClient()->getResponse()->getExpires();
+        self::assertNotNull($expires, 'The response has no Expires header.');
+        $seconds = $expires->getTimestamp() - time();
+        self::assertGreaterThanOrEqual($min, $seconds);
+        self::assertLessThanOrEqual($max, $seconds);
+    }
 }

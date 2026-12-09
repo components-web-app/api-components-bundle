@@ -64,6 +64,7 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
         $routeAlias = $queryNameGenerator->generateJoinAlias('route');
         $queryBuilder->innerJoin("$alias.route", $routeAlias);
         PublicationDate::andWhereActive($queryBuilder, $routeAlias, 'liveAt');
+        PublicationDate::andWhereNotEnded($queryBuilder, $routeAlias, 'liveUntil');
         $gatedRouteIds = $this->routeAncestorGateResolver->getGatedRouteIds();
         $patterns = $this->getDeniedPatterns();
         $restrictedRouteIds = $patterns ? $this->fetchRestrictedRouteIds($queryBuilder->getEntityManager(), $patterns, $gatedRouteIds) : [];
@@ -105,6 +106,7 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
         $routeTable = $route->getTableName();
         $routeId = $route->getSingleIdentifierColumnName();
         $liveAt = $route->getColumnName('liveAt');
+        $liveUntil = $route->getColumnName('liveUntil');
 
         $page = $manager->getClassMetadata(Page::class);
         $pageTable = $page->getTableName();
@@ -138,7 +140,7 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
                 FROM $routeTable r
                 LEFT JOIN $pageTable p ON p.$pageRoute = r.$routeId
                 LEFT JOIN $pageDataTable d ON d.$pageDataRoute = r.$routeId
-                WHERE r.$liveAt <= :now AND NOT $isRestricted $isNotGated
+                WHERE r.$liveAt <= :now AND (r.$liveUntil IS NULL OR r.$liveUntil > :now) AND NOT $isRestricted $isNotGated
                 UNION
                 SELECT COALESCE(p.$pageParentPage, d.$pageDataParentPage),
                        COALESCE(p.$pageParentPageData, d.$pageDataParentPageData)

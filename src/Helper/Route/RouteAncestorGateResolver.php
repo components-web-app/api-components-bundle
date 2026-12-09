@@ -86,6 +86,7 @@ final class RouteAncestorGateResolver
         $routeTable = $routeMetadata->getTableName();
         $routeId = $routeMetadata->getSingleIdentifierColumnName();
         $routeLiveAt = $routeMetadata->getColumnName('liveAt');
+        $routeLiveUntil = $routeMetadata->getColumnName('liveUntil');
 
         $pageTable = $pageMetadata->getTableName();
         $pageId = $pageMetadata->getSingleIdentifierColumnName();
@@ -121,7 +122,7 @@ final class RouteAncestorGateResolver
             LEFT JOIN $pageTable p ON p.$pageId = a.parent_page_id
             LEFT JOIN $pageDataTable d ON d.$pageDataId = a.parent_page_data_id
             INNER JOIN $routeTable ar ON ar.$routeId = COALESCE(p.$pageRoute, d.$pageDataRoute)
-            WHERE ar.$routeLiveAt IS NULL OR ar.$routeLiveAt > :now
+            WHERE ar.$routeLiveAt IS NULL OR ar.$routeLiveAt > :now OR ar.$routeLiveUntil <= :now
             SQL;
     }
 
