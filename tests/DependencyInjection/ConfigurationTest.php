@@ -563,7 +563,7 @@ class ConfigurationTest extends TestCase
             'api_origin' => null,
             'front_end_origin' => null,
             'image_hosts' => [],
-            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com'], 'client_address_resolver' => 'silverback.api_components.mcp.sign_in.client_ip_address_resolver'],
+            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com']],
         ], $this->process(self::minimalConfig())['mcp']);
     }
 
@@ -602,6 +602,63 @@ class ConfigurationTest extends TestCase
         $this->expectExceptionMessage('is not a host such as assistant.example.');
 
         $this->process(['mcp' => ['sign_in' => ['built_in_hosts' => ['https://claude.ai']]]] + self::minimalConfig());
+    }
+
+    public function test_a_trusted_browser_is_trusted_for_thirty_days_by_default(): void
+    {
+        self::assertSame(['enabled' => true, 'lifetime_days' => 30, 'required_roles' => false], $this->process(self::minimalConfig())['two_factor']['trusted_device']);
+    }
+
+    #[DataProvider('trustedBrowserLifetimesInBounds')]
+    public function test_a_trusted_browser_lifetime_from_one_day_to_a_year_is_accepted(int $days): void
+    {
+        $config = self::minimalConfig();
+        $config['two_factor']['trusted_device']['lifetime_days'] = $days;
+
+        self::assertSame($days, $this->process($config)['two_factor']['trusted_device']['lifetime_days']);
+    }
+
+    public static function trustedBrowserLifetimesInBounds(): iterable
+    {
+        yield 'one day' => [1];
+        yield 'a year' => [365];
+    }
+
+    #[DataProvider('trustedBrowserLifetimesOutOfBounds')]
+    public function test_a_trusted_browser_lifetime_outside_one_day_to_a_year_is_rejected(int $days): void
+    {
+        $config = self::minimalConfig();
+        $config['two_factor']['trusted_device']['lifetime_days'] = $days;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.two_factor.trusted_device.lifetime_days');
+
+        $this->process($config);
+    }
+
+    public static function trustedBrowserLifetimesOutOfBounds(): iterable
+    {
+        yield 'no days' => [0];
+        yield 'over a year' => [366];
+    }
+
+    public function test_the_client_address_resolver_can_name_a_service(): void
+    {
+        $config = self::minimalConfig();
+        $config['client_address_resolver'] = 'app.visitor_address';
+
+        self::assertSame('app.visitor_address', $this->process($config)['client_address_resolver']);
+    }
+
+    public function test_a_client_address_resolver_written_as_an_environment_variable_is_refused_by_name(): void
+    {
+        $config = self::minimalConfig();
+        $config['client_address_resolver'] = 'app.%env(RESOLVER)%';
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('client_address_resolver is fixed when the container is compiled, so it cannot be an environment variable.');
+
+        $this->process($config);
     }
 
     public function test_the_realtime_channel_is_enabled_by_default(): void

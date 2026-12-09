@@ -27,10 +27,10 @@ use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -79,11 +79,18 @@ class Configuration implements ConfigurationInterface
                         ->append(self::positiveIntegerOrNullNode('logo_width', 'The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width.'))
                     ->end()
                 ->end()
+                ->scalarNode('client_address_resolver')
+                    ->info('The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the assistant sign-in and two-factor limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards.')
+                    ->cannotBeEmpty()
+                    ->defaultValue(ClientIpAddressResolver::SERVICE_ID)
+                    ->beforeNormalization()->ifTrue(static fn (mixed $id): bool => EnvPlaceholder::isIn($id) || (\is_string($id) && str_contains($id, '%env(')))->then(self::refuseEnvironmentVariable('client_address_resolver'))->end()
+                ->end()
             ->end();
 
         $this->addMercureNode($rootNode);
         $this->addRealtimeNode($rootNode);
         $this->addMcpNode($rootNode);
+        $this->addTwoFactorNode($rootNode);
         $this->addRouteSecurityNode($rootNode);
         $this->addRoutableSecurityNode($rootNode);
         $this->addRefreshTokenNode($rootNode);
@@ -491,6 +498,49 @@ class Configuration implements ConfigurationInterface
             ->end();
     }
 
+    private function addTwoFactorNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('two_factor')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->arrayNode('required_roles')
+                            ->info('Users who reach any of these roles must set up two-factor sign-in: their password alone signs them in only to set it up. Empty requires it of nobody.')
+                            ->scalarPrototype()->end()
+                            ->defaultValue([])
+                        ->end()
+                        ->arrayNode('trusted_device')
+                            ->info('Lets a user skip the second factor on a browser they choose to trust, until the lifetime ends or their password or two-factor settings change.')
+                            ->canBeDisabled()
+                            ->children()
+                                ->integerNode('lifetime_days')->min(1)->max(365)->defaultValue(30)->end()
+                                ->booleanNode('required_roles')
+                                    ->info('Whether users in `required_roles` may trust a browser too. Off by default.')
+                                    ->defaultFalse()
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('passkeys')
+                            ->info('Passkeys as a second factor, available once both are set.')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->scalarNode('rp_id')
+                                    ->info('The relying party id: the front end\'s registrable domain, such as example.com.')
+                                    ->defaultNull()
+                                ->end()
+                                ->arrayNode('allowed_origins')
+                                    ->info('The origins a passkey ceremony may come from, such as https://www.example.com; never the API host unless the front end is served from it.')
+                                    ->scalarPrototype()->end()
+                                    ->defaultValue([])
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+    }
+
     private function addMcpNode(ArrayNodeDefinition $rootNode, bool $areValuesResolved = true): void
     {
         $rootNode
@@ -555,12 +605,6 @@ class Configuration implements ConfigurationInterface
                                         ->end()
                                     ->end()
                                     ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com'])
-                                ->end()
-                                ->scalarNode('client_address_resolver')
-                                    ->info('The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the sign-in limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards.')
-                                    ->cannotBeEmpty()
-                                    ->defaultValue(ClientIpAddressResolver::SERVICE_ID)
-                                    ->beforeNormalization()->ifTrue(static fn (mixed $id): bool => EnvPlaceholder::isIn($id) || (\is_string($id) && str_contains($id, '%env(')))->then(self::refuseEnvironmentVariable('mcp.sign_in.client_address_resolver'))->end()
                                 ->end()
                             ->end()
                         ->end()
@@ -777,6 +821,20 @@ class Configuration implements ConfigurationInterface
                                     ->addDefaultsIfNotSet()
                                     ->children()
                                         ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Your email address is being changed')->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('two_factor_reset')
+                                    ->canBeDisabled()
+                                    ->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Two-factor sign-in has been reset')->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('two_factor_blocked')
+                                    ->canBeDisabled()
+                                    ->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Two-factor sign-in has been blocked')->end()
                                     ->end()
                                 ->end()
                             ->end()

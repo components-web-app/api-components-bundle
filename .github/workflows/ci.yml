@@ -34,7 +34,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: intl, bcmath, curl, openssl, mbstring, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, gd, sodium
           ini-values: memory_limit=-1
           tools: pecl, composer, php-cs-fixer
           coverage: none
@@ -57,7 +57,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: intl, bcmath, curl, openssl, mbstring, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, gd, sodium
           ini-values: memory_limit=-1
           tools: composer
           coverage: none
@@ -107,7 +107,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: pecl, composer
-          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd, sodium
           coverage: pcov
           ini-values: memory_limit=-1
       - name: Get composer cache directory
@@ -228,7 +228,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: pecl, composer
-          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd, sodium
           coverage: none
           ini-values: memory_limit=-1
       - name: Get Composer Cache Directory
@@ -292,7 +292,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: pecl, composer
-          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd, sodium
           coverage: none
           ini-values: memory_limit=-1
       - name: Get Composer Cache Directory
@@ -366,7 +366,7 @@ jobs:
         with:
           php-version: '8.5'
           tools: composer
-          extensions: intl, bcmath, mbstring, pdo_sqlite, pdo_pgsql, pdo_mysql
+          extensions: intl, bcmath, mbstring, pdo_sqlite, pdo_pgsql, pdo_mysql, sodium
           coverage: none
           ini-values: memory_limit=-1
       - name: Get Composer Cache Directory
@@ -385,17 +385,17 @@ jobs:
       - name: Disable deprecations helper
         run: echo "SYMFONY_DEPRECATIONS_HELPER=disabled=1" >> $GITHUB_ENV
       - name: PostgreSQL 16
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: postgresql://postgres:password@127.0.0.1:5432/postgres?serverVersion=16
       - name: MySQL 8.0
         if: always()
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: mysql://root:password@127.0.0.1:3306/test?serverVersion=8.0
       - name: MariaDB 10.11
         if: always()
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: mariadb://root:password@127.0.0.1:3307/test?serverVersion=10.11.0-MariaDB
 
@@ -425,7 +425,7 @@ jobs:
         with:
           php-version: '8.5'
           tools: pecl, composer
-          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, pdo_pgsql, exif, xsl, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, pdo_pgsql, exif, xsl, gd, sodium
           coverage: none
           ini-values: memory_limit=-1
       - name: Get Composer Cache Directory
@@ -487,7 +487,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: pecl, composer
-          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd, sodium
           coverage: none
           ini-values: memory_limit=-1
       - name: Get Composer Cache Directory

@@ -21,8 +21,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
@@ -141,9 +141,9 @@ final class McpRequirementsTest extends TestCase
         }
 
         self::assertSame([
-            'silverback_api_components.mcp.sign_in.client_address_resolver names the service "app.missing", which does not exist.',
-            'silverback_api_components.mcp.sign_in.client_address_resolver names the service "app.other", which does not implement ' . ClientAddressResolverInterface::class . '.',
-            'silverback_api_components.mcp.sign_in.client_address_resolver names the service "app.unknown_class", which does not implement ' . ClientAddressResolverInterface::class . '.',
+            'silverback_api_components.client_address_resolver names the service "app.missing", which does not exist.',
+            'silverback_api_components.client_address_resolver names the service "app.other", which does not implement ' . ClientAddressResolverInterface::class . '.',
+            'silverback_api_components.client_address_resolver names the service "app.unknown_class", which does not implement ' . ClientAddressResolverInterface::class . '.',
         ], $refusals);
     }
 }

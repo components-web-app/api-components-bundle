@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
+namespace Silverback\ApiComponentsBundle\Security;
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -17,7 +17,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 final readonly class RequestLimiter
 {
-    public const string POOL = 'silverback.api_components.mcp.rate_limiter_cache';
+    public const string POOL = 'silverback.api_components.security.rate_limiter_cache';
     public const array AUTHORIZE = ['id' => 'cwa_assistant_authorize', 'policy' => 'token_bucket', 'limit' => 20, 'rate' => ['interval' => '1 minute', 'amount' => 20]];
     public const array TOKEN = ['id' => 'cwa_assistant_token', 'policy' => 'token_bucket', 'limit' => 120, 'rate' => ['interval' => '1 minute', 'amount' => 120]];
 
@@ -33,7 +33,7 @@ final readonly class RequestLimiter
         }
     }
 
-    private static function network(?string $address): string
+    public static function network(?string $address): string
     {
         $bytes = @inet_pton((string) $address);
         if (false === $bytes) {

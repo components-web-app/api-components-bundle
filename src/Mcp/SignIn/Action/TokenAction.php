@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
 
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
+use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 

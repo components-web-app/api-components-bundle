@@ -27,6 +27,9 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CwaFixtureTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 class LiveChangesTest extends FunctionalTestCase
@@ -97,6 +100,30 @@ class LiveChangesTest extends FunctionalTestCase
         self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
         self::assertTrue($response->toArray()['liveChanges']);
         self::assertSame(['content:read', 'content:draft', 'content:live'], $response->toArray()['permissions']);
+    }
+
+    public function test_turning_it_on_needs_the_second_factor_of_an_admin_who_has_one(): void
+    {
+        $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);
+        self::buildLiveSite();
+        $user = self::signIn($client);
+        $store = static::getContainer()->get(TwoFactorStore::class);
+        $managed = static::getEntityManager()->find(User::class, $user->getId());
+        $secret = $store->startEnrolment($managed);
+        $store->enable($managed);
+        static::rebootKernel();
+        self::redeemUrl($client, self::decideWith($client, self::startAuthorization($client), []));
+        $connection = self::settings($client)['connections'][0]['@id'];
+
+        $response = self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password']);
+        self::assertViolation(TwoFactorResponses::CODE_PROPERTY, $response);
+        self::assertSame('totp,recovery', $response->toArray(false)['violations'][0]['hint']);
+        self::assertViolation(TwoFactorResponses::CODE_PROPERTY, self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password', TwoFactorResponses::CODE_PROPERTY => '000000']));
+        self::assertFalse(self::settings($client)['connections'][0]['liveChanges']);
+
+        $response = self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password', TwoFactorResponses::CODE_PROPERTY => TotpAuthenticator::codeAt($secret, time())]);
+        self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
+        self::assertTrue($response->toArray()['liveChanges']);
     }
 
     public function test_a_csrf_token_that_is_not_valid_is_refused_with_its_own_reason(): void

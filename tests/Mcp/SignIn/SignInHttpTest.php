@@ -19,19 +19,21 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\ConnectionsAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\DiscoveryAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\TokenAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\SignInRequestListener;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantAuthenticator;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -53,6 +55,7 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 #[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
 final class SignInHttpTest extends SignInTestCase
@@ -106,7 +109,6 @@ final class SignInHttpTest extends SignInTestCase
 
         self::assertSame([RequestLimiter::AUTHORIZE, ClientAddressResolverInterface::SERVICE_ID], $limits('authorize'));
         self::assertSame([RequestLimiter::TOKEN, ClientAddressResolverInterface::SERVICE_ID], $limits('token'));
-        self::assertSame(ClientIpAddressResolver::class, $container->getDefinition(ClientIpAddressResolver::SERVICE_ID)->getClass());
     }
 
     public function test_the_default_resolver_answers_with_the_address_symfony_trusts(): void
@@ -362,6 +364,22 @@ final class SignInHttpTest extends SignInTestCase
         self::assertSame([401, 'Bearer error="invalid_token", ' . $metadata], [$response->getStatusCode(), $response->headers->get('WWW-Authenticate')]);
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         self::assertSame('Bearer ' . $metadata, $authenticator->onAuthenticationFailure($request(null), new AuthenticationException())->headers->get('WWW-Authenticate'));
+    }
+
+    public function test_the_authenticator_refuses_a_user_who_must_set_up_two_factor_and_has_not(): void
+    {
+        $authenticator = new AssistantAuthenticator($this->connections(), new SignInChallenge(self::urls()), new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), ['ROLE_CMS_ADMIN'], true, 30, false));
+        $request = Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->redeem($this->createCode())['access_token']]);
+        $request->attributes->set('_route', SignInUrls::ENDPOINT_ROUTE);
+
+        try {
+            $authenticator->authenticate($request);
+            self::fail();
+        } catch (AuthenticationException) {
+        }
+
+        $this->user->setTwoFactorEnabled(true);
+        self::assertSame($this->user, $authenticator->authenticate($request)->getUser());
     }
 
     public function test_the_endpoint_is_closed_to_the_normal_sign_in_even_without_its_own_firewall(): void

@@ -22,6 +22,7 @@ use Psr\Http\Message\ServerRequestFactoryInterface;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final class AssistantOAuthServer
 {
@@ -125,6 +126,6 @@ final class AssistantOAuthServer
 
     private function encryptionKey(string $purpose): string
     {
-        return bin2hex(hash_hkdf('sha256', $this->secret, 32, $purpose));
+        return bin2hex(DerivedKey::from($this->secret, $purpose));
     }
 }

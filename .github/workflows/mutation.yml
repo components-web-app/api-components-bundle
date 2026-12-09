@@ -30,7 +30,7 @@ jobs:
         with:
           php-version: '8.5'
           tools: pecl, composer
-          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd
+          extensions: intl, bcmath, curl, openssl, mbstring, pdo_sqlite, exif, xsl, gd, sodium
           coverage: pcov
           ini-values: memory_limit=-1
       - name: Get composer cache directory

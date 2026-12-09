@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use Doctrine\ORM\OptimisticLockException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformCompilerPass;
 use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
@@ -133,6 +134,28 @@ class ApiPlatformCompilerPassTest extends TestCase
         self::assertSame(400, $exceptionToStatus[SerializerExceptionInterface::class]);
         self::assertSame(400, $exceptionToStatus[InvalidArgumentException::class]);
         self::assertSame(409, $exceptionToStatus[OptimisticLockException::class]);
+    }
+
+    #[DataProvider('payloadFields')]
+    public function test_the_two_factor_methods_are_added_to_the_violation_payload_fields_api_platform_serializes(?array $configured, ?array $expected): void
+    {
+        $container = $this->createContainer();
+        $container->setParameter('api_platform.validator.serialize_payload_fields', $configured);
+
+        (new ApiPlatformCompilerPass())->process($container);
+
+        self::assertSame($expected, $container->getParameter('api_platform.validator.serialize_payload_fields'));
+    }
+
+    /**
+     * @return iterable<string, array{?list<string>, ?list<string>}>
+     */
+    public static function payloadFields(): iterable
+    {
+        yield 'none, the default' => [[], ['methods']];
+        yield 'some fields' => [['severity', 'other'], ['severity', 'other', 'methods']];
+        yield 'methods already listed' => [['methods', 'severity'], ['methods', 'severity']];
+        yield 'every field' => [null, null];
     }
 
     public function test_a_configured_status_for_a_default_exception_is_kept(): void

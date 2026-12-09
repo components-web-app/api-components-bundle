@@ -1,0 +1,38 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\TwoFactor\EventListener;
+
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+
+final class CrossSiteRequestListener
+{
+    public const string ROUTE_PREFIX = 'api_components_two_factor_';
+
+    public function onKernelRequest(RequestEvent $event): void
+    {
+        $request = $event->getRequest();
+        $route = $request->attributes->get('_route');
+        if (
+            !$event->isMainRequest()
+            || !$request->isMethod('POST')
+            || !\is_string($route)
+            || !str_starts_with($route, self::ROUTE_PREFIX)
+            || 'cross-site' !== $request->headers->get('Sec-Fetch-Site')
+            || TwoFactorRequests::isJsonContentType($request)
+        ) {
+            return;
+        }
+        $event->setResponse(TwoFactorResponses::forbidden(TwoFactorResponses::CROSS_SITE, 'A cross-site two-factor request must send a JSON content type.'));
+    }
+}

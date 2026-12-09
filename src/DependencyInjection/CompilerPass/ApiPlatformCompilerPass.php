@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
 use ApiPlatform\Symfony\Bundle\DependencyInjection\Configuration as ApiPlatformConfiguration;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\Config\Definition\ArrayNode;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -31,6 +32,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
     private const string INVALIDATION_CLIENT_PREFIX = 'api_platform.invalidation_http_client.';
     private const string GRAPHQL_ENABLED = 'api_platform.graphql.enabled';
     private const string EXCEPTION_TO_STATUS = 'api_platform.exception_to_status';
+    private const string SERIALIZE_PAYLOAD_FIELDS = 'api_platform.validator.serialize_payload_fields';
 
     public function process(ContainerBuilder $container): void
     {
@@ -52,6 +54,8 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         $this->configureHttpCacheFlusher($container);
 
         $this->appendApiPlatformDefaultExceptionStatuses($container);
+
+        $this->serializeTwoFactorMethodsPayload($container);
 
         $apiPlatformMercurePublishListener = 'api_platform.doctrine.orm.listener.mercure.publish';
         if ($container->hasDefinition($apiPlatformMercurePublishListener)) {
@@ -112,5 +116,17 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         }
 
         $container->getDefinition(self::HTTP_CACHE_FLUSHER)->setArgument('$invalidationClients', $invalidationClients);
+    }
+
+    private function serializeTwoFactorMethodsPayload(ContainerBuilder $container): void
+    {
+        if (!$container->hasParameter(self::SERIALIZE_PAYLOAD_FIELDS)) {
+            return;
+        }
+        $fields = $container->getParameter(self::SERIALIZE_PAYLOAD_FIELDS);
+        if (!\is_array($fields) || \in_array(TwoFactorResponses::METHODS_PAYLOAD, $fields, true)) {
+            return;
+        }
+        $container->setParameter(self::SERIALIZE_PAYLOAD_FIELDS, [...array_values($fields), TwoFactorResponses::METHODS_PAYLOAD]);
     }
 }

@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Security;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -29,6 +30,7 @@ final readonly class AssistantAuthenticator implements AuthenticatorInterface
     public function __construct(
         private Connections $connections,
         private SignInChallenge $challenge,
+        private ?TwoFactorPolicy $twoFactorPolicy = null,
     ) {
     }
 
@@ -41,7 +43,7 @@ final readonly class AssistantAuthenticator implements AuthenticatorInterface
     {
         $isBearer = 1 === preg_match('/\ABearer ([0-9a-f]+)\z/i', (string) $request->headers->get('Authorization'), $matches);
         $connection = $isBearer && SignInUrls::ENDPOINT_ROUTE === $request->attributes->get('_route') ? $this->connections->findByAccessToken($matches[1]) : null;
-        if (null === $connection) {
+        if (null === $connection || (!$connection->user->isTwoFactorEnabled() && true === $this->twoFactorPolicy?->isRequired($connection->user))) {
             throw new BadCredentialsException();
         }
         $this->connections->markUsed($connection);

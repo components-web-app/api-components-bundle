@@ -34,6 +34,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadSta
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableDraftMerger;
@@ -67,6 +68,12 @@ class StateDecoratorServicesTest extends TestCase
             TemplatePageDataCountStateProvider::class,
             'api_platform.state_provider.read',
             -70,
+        ];
+        yield 'two-factor methods outside every access check, so only a user collection the caller may list is looked up' => [
+            'silverback.api_components.api_platform.state_provider.two_factor_methods',
+            TwoFactorMethodsStateProvider::class,
+            'api_platform.state_provider.read',
+            -75,
         ];
         yield 'query string check outermost on the read, so nothing is read with a value a database refuses' => [
             'silverback.api_components.api_platform.state_provider.query_string',
@@ -188,7 +195,9 @@ class StateDecoratorServicesTest extends TestCase
     public function test_the_decorator_wraps_a_service_that_exists_whether_or_not_symfony_listeners_are_used(string $id, string $class, string $decorated, int $priority): void
     {
         $container = new ContainerBuilder();
-        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services.php');
+        $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config'));
+        $loader->load('services.php');
+        $loader->load('services_two_factor.php');
 
         $definition = $container->getDefinition($id);
 

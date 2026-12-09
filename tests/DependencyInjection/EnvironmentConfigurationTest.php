@@ -27,11 +27,12 @@ use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -94,6 +95,11 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'silverback.api_components.change_history.purger', 2];
         yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
         yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
+        yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
+        yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, 3];
+        yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, 4];
+        yield 'passkey relying party' => [['two_factor', 'passkeys', 'rp_id'], $string, 'example.com', 'example.com', 'silverback.api_components.two_factor.passkeys', 0];
+        yield 'passkey origin' => [['two_factor', 'passkeys', 'allowed_origins'], [$string], 'https://a.test', ['https://a.test'], 'silverback.api_components.two_factor.passkeys', 2];
         yield 'a recipient in a list' => [['orphaned_resources', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], OrphanedResourceNotifier::class, '$recipients'];
     }
 
@@ -163,7 +169,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'MCP tools' => [['mcp', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.enabled'];
         yield 'assistant sign-in' => [['mcp', 'sign_in', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.enabled'];
         yield 'live changes by assistants' => [['mcp', 'sign_in', 'live_changes'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.live_changes'];
-        yield 'sign-in client address resolver' => [['mcp', 'sign_in', 'client_address_resolver'], '%env(CWA_CONFIG_TEST)%', 'mcp.sign_in.client_address_resolver'];
+        yield 'client address resolver' => [['client_address_resolver'], '%env(CWA_CONFIG_TEST)%', 'client_address_resolver'];
         yield 'change history' => [['change_history', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'change_history.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
     }
@@ -197,18 +203,14 @@ final class EnvironmentConfigurationTest extends TestCase
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
     }
 
-    public function test_the_sign_in_limits_take_the_address_from_the_configured_resolver(): void
+    public function test_the_sign_in_and_two_factor_limits_take_the_address_from_the_configured_resolver(): void
     {
-        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
-        $config = ['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => 'https://www.a.test', 'sign_in' => true]];
+        self::assertSame(ClientIpAddressResolver::SERVICE_ID, (string) self::compileConfiguration([])->getAlias(ClientAddressResolverInterface::SERVICE_ID));
+        self::assertSame('app.visitor_address', (string) self::compileConfiguration(['client_address_resolver' => 'app.visitor_address'])->getAlias(ClientAddressResolverInterface::SERVICE_ID));
 
-        self::assertSame(ClientIpAddressResolver::SERVICE_ID, (string) self::compileConfiguration($config)->getAlias(ClientAddressResolverInterface::SERVICE_ID));
-        $config['mcp']['sign_in'] = ['client_address_resolver' => 'app.visitor_address'];
-        self::assertSame('app.visitor_address', (string) self::compileConfiguration($config)->getAlias(ClientAddressResolverInterface::SERVICE_ID));
-
-        $config['mcp']['sign_in'] = ['client_address_resolver' => '%app.resolver%'];
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('mcp.sign_in.client_address_resolver is fixed when the container is compiled');
+        $this->expectExceptionMessage('client_address_resolver is fixed when the container is compiled');
+        $config = ['client_address_resolver' => '%app.resolver%'];
         self::compileConfiguration($config, ['app.resolver' => '%env(CWA_CONFIG_TEST)%']);
     }
 

@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class CsrfTokens
 {
@@ -32,6 +33,6 @@ final readonly class CsrfTokens
 
     private function token(string ...$parts): string
     {
-        return hash_hmac('sha256', implode('|', $parts), hash_hkdf('sha256', $this->secret, 32, 'cwa-assistant-csrf'));
+        return hash_hmac('sha256', implode('|', $parts), DerivedKey::from($this->secret, 'cwa-assistant-csrf'));
     }
 }

@@ -142,6 +142,8 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEm
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
@@ -223,6 +225,7 @@ use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -246,7 +249,10 @@ use Silverback\ApiComponentsBundle\Serializer\MappingLoader\UploadableLoader;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
+use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
+use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUpValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AcyclicComponentGroupOwnersValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AddedComponentPositionsValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedComponentUiValidator;
@@ -361,6 +367,20 @@ return static function (ContainerConfigurator $configurator) {
         ->parent(AbstractUserEmailFactory::class)
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(ChangeEmailNoticeEmailFactory::class, 'silverback.api_components.factory.user.mailer.change_email_notice_email');
+
+    $services
+        ->set('silverback.api_components.factory.user.mailer.two_factor_reset_email')
+        ->class(TwoFactorResetEmailFactory::class)
+        ->parent(AbstractUserEmailFactory::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(TwoFactorResetEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_reset_email');
+
+    $services
+        ->set('silverback.api_components.factory.user.mailer.two_factor_blocked_email')
+        ->class(TwoFactorBlockedEmailFactory::class)
+        ->parent(AbstractUserEmailFactory::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(TwoFactorBlockedEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_blocked_email');
 
     $services
         ->set('silverback.api_components.form.change_password_type')
@@ -986,6 +1006,18 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(NewEmailAddressRequiresPasswordValidator::class, 'silverback.api_components.validator.new_email_address_requires_password');
 
     $services
+        ->set('silverback.api_components.validator.account_change_step_up')
+        ->class(AccountChangeStepUpValidator::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+                new Reference(StepUp::class),
+            ]
+        )
+        ->tag('validator.constraint_validator');
+    $services->alias(AccountChangeStepUpValidator::class, 'silverback.api_components.validator.account_change_step_up');
+
+    $services
         ->set('silverback.api_components.validator.assignable_roles')
         ->class(AssignableRolesValidator::class)
         ->args(
@@ -1379,6 +1411,7 @@ return static function (ContainerConfigurator $configurator) {
                 '',
                 new Reference(MercureAuthorization::class),
                 new Reference(CwaCollectorData::class),
+                new Reference(TwoFactorProof::class),
             ]
         )
         ->tag('kernel.event_listener', ['event' => Events::AUTHENTICATION_SUCCESS, 'method' => 'onJWTAuthenticationSuccess'])
@@ -1388,6 +1421,9 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(JWTEventListener::class, 'silverback.security.jwt_event_listener');
+
+    $services->set(ClientIpAddressResolver::SERVICE_ID, ClientIpAddressResolver::class);
+    $services->alias(ClientIpAddressResolver::class, ClientIpAddressResolver::SERVICE_ID);
 
     $services
         ->set('silverback.security.jwt_clear_token_listener')
@@ -2216,6 +2252,8 @@ return static function (ContainerConfigurator $configurator) {
                     PasswordResetEmailFactory::class => new Reference(PasswordResetEmailFactory::class),
                     ChangeEmailConfirmationEmailFactory::class => new Reference(ChangeEmailConfirmationEmailFactory::class),
                     ChangeEmailNoticeEmailFactory::class => new Reference(ChangeEmailNoticeEmailFactory::class),
+                    TwoFactorResetEmailFactory::class => new Reference(TwoFactorResetEmailFactory::class),
+                    TwoFactorBlockedEmailFactory::class => new Reference(TwoFactorBlockedEmailFactory::class),
                     WelcomeEmailFactory::class => new Reference(WelcomeEmailFactory::class),
                     UserEnabledEmailFactory::class => new Reference(UserEnabledEmailFactory::class),
                     UsernameChangedEmailFactory::class => new Reference(UsernameChangedEmailFactory::class),

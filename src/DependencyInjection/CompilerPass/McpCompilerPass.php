@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
@@ -32,11 +32,11 @@ final class McpCompilerPass implements CompilerPassInterface
         }
         $id = (string) $container->getAlias(ClientAddressResolverInterface::SERVICE_ID);
         if (!$container->has($id)) {
-            throw new LogicException(\sprintf('silverback_api_components.mcp.sign_in.client_address_resolver names the service "%s", which does not exist.', $id));
+            throw new LogicException(\sprintf('silverback_api_components.client_address_resolver names the service "%s", which does not exist.', $id));
         }
         $class = $container->getParameterBag()->resolveValue($container->findDefinition($id)->getClass());
         if (!is_subclass_of($class, ClientAddressResolverInterface::class)) {
-            throw new LogicException(\sprintf('silverback_api_components.mcp.sign_in.client_address_resolver names the service "%s", which does not implement %s.', $id, ClientAddressResolverInterface::class));
+            throw new LogicException(\sprintf('silverback_api_components.client_address_resolver names the service "%s", which does not implement %s.', $id, ClientAddressResolverInterface::class));
         }
     }
 }

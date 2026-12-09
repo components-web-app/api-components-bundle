@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -70,6 +71,15 @@ class NewEmailAddressType extends AbstractType
                 [
                     'label' => 'Current password',
                     'attr' => ['autocomplete' => 'current-password'],
+                ]
+            )
+            ->add(
+                'twoFactorCode',
+                TextType::class,
+                [
+                    'label' => 'Two-factor code',
+                    'required' => false,
+                    'attr' => ['autocomplete' => 'one-time-code'],
                 ]
             );
     }

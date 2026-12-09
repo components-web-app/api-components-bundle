@@ -46,6 +46,7 @@ use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesCha
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
@@ -80,6 +81,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
+use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
 use Symfony\Bundle\MercureBundle\DependencyInjection\MercureExtension;
@@ -649,6 +651,47 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertTrue($this->argument($container, ChangeEmailConfirmationEmailFactory::class, '$enabled'));
         self::assertSame('Your email address is being changed', $this->argument($container, ChangeEmailNoticeEmailFactory::class, '$subject'));
         self::assertTrue($this->argument($container, ChangeEmailNoticeEmailFactory::class, '$enabled'));
+    }
+
+    public function test_the_password_changed_email_subject_and_switch_reach_its_factory(): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['emails'] = ['password_changed' => ['enabled' => false, 'subject' => 'Changed']];
+
+        [$container] = $this->load($config);
+
+        self::assertSame('Changed', $this->argument($container, PasswordChangedEmailFactory::class, '$subject'));
+        self::assertFalse($this->argument($container, PasswordChangedEmailFactory::class, '$enabled'));
+    }
+
+    public function test_the_two_factor_configuration_reaches_its_services(): void
+    {
+        $config = self::minimalConfig();
+        $config['two_factor'] = [
+            'required_roles' => ['ROLE_A', 'ROLE_A', 'ROLE_B'],
+            'trusted_device' => ['enabled' => false, 'lifetime_days' => 7, 'required_roles' => true],
+            'passkeys' => ['rp_id' => 'example.com', 'allowed_origins' => ['https://a.example.com', 'https://a.example.com', 'https://b.example.com']],
+        ];
+
+        [$container, $errors] = $this->load($config);
+
+        self::assertSame([], $errors);
+        $id = 'silverback.api_components.two_factor.';
+        $policy = $container->getDefinition($id . 'policy')->getArguments();
+        self::assertEquals(new Reference('security.role_hierarchy'), $policy[0]);
+        self::assertSame([['ROLE_A', 'ROLE_B'], false, 7, true], \array_slice($policy, 1));
+        $passkeys = $container->getDefinition($id . 'passkeys')->getArguments();
+        self::assertSame(['example.com', 'Test Website', ['https://a.example.com', 'https://b.example.com']], \array_slice($passkeys, 0, 3));
+        self::assertSame('App\Entity\User', $container->getDefinition($id . 'requests')->getArgument(4));
+        self::assertSame('App\Entity\User', $container->getDefinition($id . 'user_association_listener')->getArgument(0));
+        self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getDefinition($id . 'cookies')->getArgument(2));
+        self::assertSame('router', (string) $container->getDefinition($id . 'cookies')->getArgument(1));
+        self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(0));
+        self::assertSame($id . 'requests', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(1));
+        self::assertSame('app.refresh_token.storage', (string) $container->getDefinition($id . 'session_issuer')->getArgument(2));
+        self::assertSame($id . 'proof', (string) $container->getDefinition($id . 'session_issuer')->getArgument(1));
+        self::assertSame('Test Website', $container->getDefinition(ManageAction::class)->getArgument(7));
+        self::assertSame($id . 'policy', (string) $container->getDefinition(ManageAction::class)->getArgument(6));
     }
 
     public function test_a_disabled_change_email_notice_is_wired_as_disabled(): void

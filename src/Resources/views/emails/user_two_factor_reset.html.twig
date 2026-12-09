@@ -1,0 +1,11 @@
+{% extends "@SilverbackApiComponents/emails/_template.html.twig" %}
+
+{% block content %}
+    <h1 class="text-center">Two-Factor Sign-In Has Been Reset</h1>
+
+    <spacer size="16"></spacer>
+
+    <p>Hello {{ user.username }},</p>
+    <p>Two-factor sign-in has been turned off for your account, and every device has been signed out. You can sign in with your password and set up two-factor sign-in again. If you did not expect this, contact the people who run this website and change your password.</p>
+    {% include "@SilverbackApiComponents/emails/_signature.html.twig" %}
+{% endblock %}

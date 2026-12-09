@@ -150,6 +150,27 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     #[Groups([self::SELF_GROUP])]
     protected mixed $adminPreferences = null;
 
+    #[ORM\Column(name: 'two_factor_enabled', type: 'boolean', options: ['default' => false])]
+    #[ApiProperty(readable: false, writable: false)]
+    protected bool $twoFactorEnabled = false;
+
+    #[ORM\Column(name: 'two_factor_secret', length: 255, nullable: true)]
+    #[ApiProperty(readable: false, writable: false)]
+    protected ?string $twoFactorSecret = null;
+
+    #[ORM\Column(name: 'two_factor_last_totp_step', type: 'integer', nullable: true)]
+    #[ApiProperty(readable: false, writable: false)]
+    protected ?int $twoFactorLastTotpStep = null;
+
+    #[ORM\Column(name: 'two_factor_stamp', type: 'integer', options: ['default' => 0])]
+    #[ApiProperty(readable: false, writable: false)]
+    protected int $twoFactorStamp = 0;
+
+    #[ApiProperty(readable: false)]
+    #[Groups(['User:input'])]
+    #[AcbAssert\AccountChangeStepUp(groups: ['User:emailAddress', 'Default'])]
+    protected mixed $twoFactorCode = null;
+
     /**
      * `final` to make `createFromPayload` safe. Could instead make an interface? Or abstract and force child to define constructor?
      */
@@ -427,6 +448,7 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     public function eraseCredentials(): void
     {
         $this->plainPassword = null;
+        $this->twoFactorCode = null;
     }
 
     public function __toString()
@@ -455,5 +477,65 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     public function getUserIdentifier(): string
     {
         return $this->getUsername();
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->twoFactorEnabled;
+    }
+
+    public function setTwoFactorEnabled(bool $twoFactorEnabled): self
+    {
+        $this->twoFactorEnabled = $twoFactorEnabled;
+
+        return $this;
+    }
+
+    public function getTwoFactorSecret(): ?string
+    {
+        return $this->twoFactorSecret;
+    }
+
+    public function setTwoFactorSecret(?string $twoFactorSecret): self
+    {
+        $this->twoFactorSecret = $twoFactorSecret;
+
+        return $this;
+    }
+
+    public function getTwoFactorLastTotpStep(): ?int
+    {
+        return $this->twoFactorLastTotpStep;
+    }
+
+    public function setTwoFactorLastTotpStep(?int $twoFactorLastTotpStep): self
+    {
+        $this->twoFactorLastTotpStep = $twoFactorLastTotpStep;
+
+        return $this;
+    }
+
+    public function getTwoFactorStamp(): int
+    {
+        return $this->twoFactorStamp;
+    }
+
+    public function bumpTwoFactorStamp(): self
+    {
+        $this->twoFactorStamp = $this->twoFactorStamp >= 2147483647 ? 1 : $this->twoFactorStamp + 1;
+
+        return $this;
+    }
+
+    public function getTwoFactorCode(): mixed
+    {
+        return $this->twoFactorCode;
+    }
+
+    public function setTwoFactorCode(mixed $twoFactorCode): self
+    {
+        $this->twoFactorCode = $twoFactorCode;
+
+        return $this;
     }
 }
