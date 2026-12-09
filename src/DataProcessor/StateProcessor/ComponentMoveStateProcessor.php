@@ -25,6 +25,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ComponentMoveStateProcessor implements ProcessorInterface
 {
+    public const string OPERATION_EXTRA_PROPERTY = 'silverback_component_move';
+
     public function __construct(
         private readonly ComponentMoveRequestResolver $requestResolver,
         private readonly ComponentMover $mover,

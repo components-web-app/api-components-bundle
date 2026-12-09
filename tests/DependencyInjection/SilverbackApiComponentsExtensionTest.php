@@ -81,6 +81,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
@@ -558,7 +559,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
             self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $routableSecured, '$securityStr'));
         }
-        foreach ([[PublishableStatusChecker::class, '$permission'], [RouteExtension::class, '$publicationPermission'], [RouteVoter::class, '$publicationPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$permission']] as [$published, $argument]) {
+        foreach ([[PublishableStatusChecker::class, '$draftPermission'], [PublishableStatusChecker::class, '$publishPermission'], [RouteExtension::class, '$publicationPermission'], [RouteVoter::class, '$publicationPermission'], [RouteNormalizer::class, '$publicationPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$draftPermission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission']] as [$published, $argument]) {
             self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $published, $argument));
         }
 
@@ -623,7 +624,8 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame($config['route_security'], $this->argument($container, RouteVoter::class, '$config'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, RoutableVoter::class, '$securityStr'));
-        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$permission'));
+        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$draftPermission'));
+        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$publishPermission'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, SiteConfigParameterVoter::class, '$permission'));
 
         self::assertSame(Cookie::SAMESITE_LAX, $this->argument($container, MercureAuthorization::class, '$cookieSameSite'));
@@ -634,6 +636,25 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));
         self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
         self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses'));
+    }
+
+    public function test_a_draft_permission_apart_from_publishing_reaches_draft_reads_and_publishing_stays_with_the_publish_permission(): void
+    {
+        $config = self::minimalConfig();
+        $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')"];
+
+        [$container, $errors] = $this->load($config);
+
+        self::assertSame([], $errors);
+        $draft = "(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_ADMIN'))";
+        self::assertSame("is_granted('ROLE_CMS_EDITOR')", $this->argument($container, PublishableStatusChecker::class, '$draftPermission'));
+        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$publishPermission'));
+        self::assertSame("is_granted('ROLE_CMS_EDITOR')", $this->argument($container, ContentWriteSecurityResourceMetadataCollectionFactory::class, '$draftPermission'));
+        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission'));
+        self::assertSame($draft, $this->argument($container, RouteExtension::class, '$publicationPermission'));
+        self::assertSame($draft, $this->argument($container, RouteVoter::class, '$publicationPermission'));
+        self::assertSame($draft, $this->argument($container, RouteNormalizer::class, '$publicationPermission'));
+        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, SiteConfigParameterVoter::class, '$permission'));
     }
 
     public function test_the_mailer_subjects_default_and_can_be_overridden(): void

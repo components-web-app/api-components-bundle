@@ -12,7 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
 
 use ApiPlatform\Metadata\CollectionOperationInterface;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -43,6 +45,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
     private const string SELF_ONLY_PROPERTY = 'adminPreferences';
     private const string SSO_ONLY = 'ssoOnly';
     private const string CAN_DELETE_SELF = 'canDeleteSelf';
+    private const string CAN_PUBLISH = 'canPublish';
     private const string SSO_PROVIDERS = 'ssoProviders';
     private const string TWO_FACTOR_ENABLED = 'twoFactorEnabled';
     private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
@@ -61,6 +64,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly ?SsoUserProviders $ssoProviders = null,
         private readonly ?IdleTimeout $idleTimeout = null,
         private readonly bool $selfDeleteEnabled = true,
+        private readonly ?PublishableStatusChecker $publishableStatusChecker = null,
     ) {
     }
 
@@ -123,6 +127,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
             $normalized[self::SELF_ONLY_PROPERTY] = $object->getAdminPreferences();
             $normalized[self::SSO_ONLY] = $object->isSsoOnly();
             $normalized[self::CAN_DELETE_SELF] = $this->selfDeleteEnabled;
+            $normalized[self::CAN_PUBLISH] = $this->publishableStatusChecker?->isPublishGranted(Page::class) ?? false;
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }

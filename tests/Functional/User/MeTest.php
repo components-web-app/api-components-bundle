@@ -58,7 +58,26 @@ final class MeTest extends FunctionalTestCase
         sort($roles);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_CMS_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_USER', 'ROLE_USER_ADMIN'], $roles);
+        self::assertSame(['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH', 'ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_SUPER_ADMIN', 'ROLE_USER', 'ROLE_USER_ADMIN'], $roles);
+    }
+
+    public function test_a_cms_admins_roles_include_the_editor_role(): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, ['ROLE_CMS_ADMIN']);
+
+        $roles = self::requestJsonLd($client, 'GET', '/me')->toArray()['roles'];
+        sort($roles);
+
+        self::assertSame(['ROLE_CMS_ADMIN', 'ROLE_CMS_EDITOR', 'ROLE_USER'], $roles);
+    }
+
+    public function test_an_editors_roles_are_the_editor_and_user_roles(): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, ['ROLE_CMS_EDITOR']);
+
+        self::assertSame(['ROLE_CMS_EDITOR', 'ROLE_USER'], self::requestJsonLd($client, 'GET', '/me')->toArray()['roles']);
     }
 
     public function test_a_flush_after_a_user_is_normalized_stores_only_the_roles_it_was_given(): void

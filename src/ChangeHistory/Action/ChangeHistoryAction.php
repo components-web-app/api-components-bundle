@@ -93,7 +93,7 @@ final readonly class ChangeHistoryAction
     private function assertGranted(): void
     {
         if (null === $this->tokenStorage->getToken() || !$this->publishableStatusChecker->isGranted(Page::class)) {
-            throw new AccessDeniedException('Only an admin who can publish can read and restore the change history.');
+            throw new AccessDeniedException('Only an account that can edit drafts can read and restore the change history.');
         }
     }
 

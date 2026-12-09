@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\CollectionSerial
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DraftWriteStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
@@ -183,6 +184,12 @@ class StateDecoratorServicesTest extends TestCase
             ResourceVersionConflictStateProcessor::class,
             'api_platform.state_processor.locator',
             5,
+        ];
+        yield 'a drafts-only write refused before anything else on the write' => [
+            'silverback.api_components.api_platform.state_processor.draft_write',
+            DraftWriteStateProcessor::class,
+            'api_platform.state_processor.locator',
+            4,
         ];
         yield 'collection filled before serialization, inside the form view' => [
             'silverback.api_components.api_platform.state_processor.collection_serialize',

@@ -154,7 +154,7 @@ class StateOperationMetadataTest extends TestCase
         self::assertSame(['in' => ['application/in']], $move->getInputFormats());
         self::assertSame('get', $move->getSecurity());
         self::assertSame('get message', $move->getSecurityMessage());
-        self::assertSame(['resource' => 1], $move->getExtraProperties());
+        self::assertSame(['resource' => 1, ComponentMoveStateProcessor::OPERATION_EXTRA_PROPERTY => true], $move->getExtraProperties());
         self::assertSame(['resource' => 1, ComponentUsageStateProvider::OPERATION_EXTRA_PROPERTY => true], $usage->getExtraProperties());
     }
 

@@ -81,7 +81,7 @@ class ConfigurationTest extends TestCase
 
     public function test_publishing_needs_the_cms_admin_role_by_default(): void
     {
-        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')"], $this->process(self::minimalConfig())['publishable']);
+        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => null, 'publish_permission' => null], $this->process(self::minimalConfig())['publishable']);
     }
 
     public function test_an_empty_publishable_node_takes_the_cms_admin_permission(): void
@@ -89,7 +89,7 @@ class ConfigurationTest extends TestCase
         $config = self::minimalConfig();
         $config['publishable'] = [];
 
-        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')"], $this->process($config)['publishable']);
+        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => null, 'publish_permission' => null], $this->process($config)['publishable']);
     }
 
     public function test_an_empty_publishable_permission_is_rejected(): void
@@ -108,7 +108,35 @@ class ConfigurationTest extends TestCase
         $config = self::minimalConfig();
         $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')"];
 
-        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')"], $this->process($config)['publishable']);
+        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => null, 'publish_permission' => null], $this->process($config)['publishable']);
+    }
+
+    public function test_the_draft_and_publish_permissions_are_unset_unless_configured(): void
+    {
+        $config = self::minimalConfig();
+        $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')"];
+        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')", 'publish_permission' => null], $this->process($config)['publishable']);
+
+        $config['publishable'] = ['publish_permission' => "is_granted('ROLE_SUPER_ADMIN')"];
+        self::assertSame(['publish_permission' => "is_granted('ROLE_SUPER_ADMIN')", 'permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => null], $this->process($config)['publishable']);
+    }
+
+    #[DataProvider('emptyDraftOrPublishPermissions')]
+    public function test_an_empty_draft_or_publish_permission_is_rejected(string $key): void
+    {
+        $config = self::minimalConfig();
+        $config['publishable'] = [$key => ''];
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.publishable.' . $key);
+
+        $this->process($config);
+    }
+
+    public static function emptyDraftOrPublishPermissions(): iterable
+    {
+        yield 'the draft permission' => ['draft_permission'];
+        yield 'the publish permission' => ['publish_permission'];
     }
 
     public function test_a_routable_resource_with_no_live_route_is_readable_only_with_the_cms_admin_role_by_default(): void

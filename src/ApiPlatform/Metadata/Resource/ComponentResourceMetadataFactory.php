@@ -159,7 +159,7 @@ class ComponentResourceMetadataFactory implements ResourceMetadataCollectionFact
             provider: $itemOperation->getProvider(),
             processor: ComponentMoveStateProcessor::class,
             stateOptions: $itemOperation->getStateOptions(),
-            extraProperties: $resource->getExtraProperties(),
+            extraProperties: [...$resource->getExtraProperties(), ComponentMoveStateProcessor::OPERATION_EXTRA_PROPERTY => true],
         );
     }
 

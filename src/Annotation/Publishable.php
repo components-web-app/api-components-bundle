@@ -30,8 +30,11 @@ final class Publishable
      */
     public ?array $validationGroups;
 
-    public function __construct(string $fieldName = 'publishedAt', ?string $isGranted = null, string $associationName = 'publishedResource', string $reverseAssociationName = 'draftResource', ?array $validationGroups = null)
+    public ?string $draftGranted;
+
+    public function __construct(string $fieldName = 'publishedAt', ?string $isGranted = null, string $associationName = 'publishedResource', string $reverseAssociationName = 'draftResource', ?array $validationGroups = null, ?string $draftGranted = null)
     {
+        $this->draftGranted = $draftGranted;
         $this->fieldName = $fieldName;
         $this->isGranted = $isGranted;
         $this->associationName = $associationName;

@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSec
 use Silverback\ApiComponentsBundle\ApiResource\ComponentGroupOrder;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
 use Silverback\ApiComponentsBundle\Entity\Component\Form;
 use Silverback\ApiComponentsBundle\Entity\Core\CollaborationState;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -36,6 +37,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
@@ -45,6 +47,9 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends TestCase
 {
     private const string PERMISSION = "is_granted('ROLE_ADMIN')";
+    private const string DRAFT = "is_granted('ROLE_CMS_EDITOR')";
+    private const string PUBLISH = "is_granted('ROLE_CMS_ADMIN')";
+    private const string EITHER = "(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_CMS_ADMIN'))";
 
     #[DataProvider('contentClasses')]
     public function test_every_write_operation_of_a_content_class_requires_the_permission_and_reads_are_unchanged(string $resourceClass): void
@@ -133,6 +138,122 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         yield 'a collaboration state' => [CollaborationState::class];
         yield 'a site config parameter' => [SiteConfigParameter::class];
         yield 'an orphaned resource report' => [OrphanedResourceReport::class];
+    }
+
+    #[DataProvider('publishOnlyClasses')]
+    public function test_with_a_draft_permission_apart_every_write_of_content_that_is_not_a_draft_needs_the_publish_permission(string $resourceClass): void
+    {
+        $collection = $this->factory(self::collection($resourceClass, self::operations()), self::DRAFT, self::PUBLISH)->create($resourceClass);
+
+        self::assertSame([
+            'get' => null,
+            'get_collection' => null,
+            'post' => self::PUBLISH,
+            'put' => self::PUBLISH,
+            'patch' => self::PUBLISH,
+            'delete' => self::PUBLISH,
+        ], self::securities($collection));
+        self::assertSame([
+            'get' => null,
+            'get_collection' => null,
+            'post' => DraftWriteGuard::PUBLISH_REQUIRED,
+            'put' => DraftWriteGuard::PUBLISH_REQUIRED,
+            'patch' => DraftWriteGuard::PUBLISH_REQUIRED,
+            'delete' => DraftWriteGuard::PUBLISH_REQUIRED,
+        ], self::messages($collection));
+    }
+
+    public static function publishOnlyClasses(): iterable
+    {
+        yield 'a page' => [Page::class];
+        yield 'a layout' => [Layout::class];
+        yield 'a route' => [Route::class];
+        yield 'a component group order' => [ComponentGroupOrder::class];
+        yield 'page data' => [PageData::class];
+    }
+
+    #[DataProvider('draftCreatedClasses')]
+    public function test_with_a_draft_permission_apart_a_new_position_or_group_needs_the_draft_permission_and_changing_one_the_publish_permission(string $resourceClass): void
+    {
+        $collection = $this->factory(self::collection($resourceClass, self::operations()), self::DRAFT, self::PUBLISH)->create($resourceClass);
+
+        self::assertSame([
+            'get' => null,
+            'get_collection' => null,
+            'post' => self::EITHER,
+            'put' => self::PUBLISH,
+            'patch' => self::PUBLISH,
+            'delete' => self::PUBLISH,
+        ], self::securities($collection));
+        self::assertSame([
+            'get' => null,
+            'get_collection' => null,
+            'post' => null,
+            'put' => DraftWriteGuard::PUBLISH_REQUIRED,
+            'patch' => DraftWriteGuard::PUBLISH_REQUIRED,
+            'delete' => DraftWriteGuard::PUBLISH_REQUIRED,
+        ], self::messages($collection));
+    }
+
+    public static function draftCreatedClasses(): iterable
+    {
+        yield 'a component position' => [ComponentPosition::class];
+        yield 'a component group' => [ComponentGroup::class];
+    }
+
+    public function test_with_a_draft_permission_apart_a_publishable_component_is_written_with_the_draft_permission_and_moved_with_the_publish_permission(): void
+    {
+        $collection = $this->factory(self::collection(DummyPublishableComponent::class, [...self::operations(), 'move' => new Post(extraProperties: [ComponentMoveStateProcessor::OPERATION_EXTRA_PROPERTY => true])]), self::DRAFT, self::PUBLISH)->create(DummyPublishableComponent::class);
+
+        self::assertSame([
+            'get' => null,
+            'get_collection' => self::EITHER,
+            'post' => self::EITHER,
+            'put' => self::EITHER,
+            'patch' => self::EITHER,
+            'delete' => self::EITHER,
+            'move' => self::PUBLISH,
+        ], self::securities($collection));
+        self::assertSame(DraftWriteGuard::PUBLISH_REQUIRED, self::messages($collection)['move']);
+        self::assertNull(self::messages($collection)['patch']);
+    }
+
+    public function test_with_a_draft_permission_apart_a_component_that_is_not_publishable_is_listed_with_the_draft_permission_and_written_with_the_publish_permission(): void
+    {
+        $collection = $this->factory(self::collection(DummyComponent::class, self::operations()), self::DRAFT, self::PUBLISH)->create(DummyComponent::class);
+
+        self::assertSame([
+            'get' => null,
+            'get_collection' => self::EITHER,
+            'post' => self::PUBLISH,
+            'put' => self::PUBLISH,
+            'patch' => self::PUBLISH,
+            'delete' => self::PUBLISH,
+        ], self::securities($collection));
+    }
+
+    public function test_a_publish_only_operation_keeps_its_own_security_message(): void
+    {
+        $collection = $this->factory(self::collection(Page::class, ['patch' => new Patch(securityMessage: 'Its own.')]), self::DRAFT, self::PUBLISH)->create(Page::class);
+
+        self::assertSame(['patch' => 'Its own.'], self::messages($collection));
+    }
+
+    public function test_with_one_permission_for_both_no_security_message_is_added(): void
+    {
+        $collection = $this->factory(self::collection(Page::class, self::operations()))->create(Page::class);
+
+        self::assertSame(['get' => null, 'get_collection' => null, 'post' => null, 'put' => null, 'patch' => null, 'delete' => null], self::messages($collection));
+    }
+
+    public function test_a_publishable_class_with_its_own_permission_is_moved_with_it_too(): void
+    {
+        $collection = $this->factory(self::collection(DummyPublishableWithSecurityGroups::class, [
+            'patch' => new Patch(),
+            'move' => new Post(extraProperties: [ComponentMoveStateProcessor::OPERATION_EXTRA_PROPERTY => true]),
+        ]), self::DRAFT, self::PUBLISH)->create(DummyPublishableWithSecurityGroups::class);
+
+        self::assertSame(['patch' => "is_granted('ROLE_USER')", 'move' => "is_granted('ROLE_USER')"], self::securities($collection));
     }
 
     public function test_an_operation_with_its_own_security_requires_the_permission_as_well(): void
@@ -224,12 +345,27 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         return new ResourceMetadataCollection($resourceClass, [(new ApiResource())->withOperations(new Operations($operations))]);
     }
 
-    private function factory(ResourceMetadataCollection $collection): ContentWriteSecurityResourceMetadataCollectionFactory
+    private function factory(ResourceMetadataCollection $collection, string $draftPermission = self::PERMISSION, string $publishPermission = self::PERMISSION): ContentWriteSecurityResourceMetadataCollectionFactory
     {
         $decorated = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
         $decorated->expects(self::once())->method('create')->willReturn($collection);
 
-        return new ContentWriteSecurityResourceMetadataCollectionFactory($decorated, new PublishableAttributeReader($this->createStub(ManagerRegistry::class)), self::PERMISSION);
+        return new ContentWriteSecurityResourceMetadataCollectionFactory($decorated, new PublishableAttributeReader($this->createStub(ManagerRegistry::class)), $draftPermission, $publishPermission);
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private static function messages(ResourceMetadataCollection $collection): array
+    {
+        $messages = [];
+        foreach ($collection as $resource) {
+            foreach ($resource->getOperations() ?? [] as $key => $operation) {
+                $messages[$key] = $operation->getSecurityMessage();
+            }
+        }
+
+        return $messages;
     }
 
     /**

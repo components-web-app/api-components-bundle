@@ -86,6 +86,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\PublishablePermissions;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
@@ -237,8 +238,13 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$userProvider', new Reference(\sprintf('security.user.provider.concrete.%s', $config['refresh_token']['database_user_provider'])));
         $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
 
+        $draftPermission = $config['publishable']['draft_permission'] ?? $config['publishable']['permission'];
+        $publishPermission = $config['publishable']['publish_permission'] ?? $config['publishable']['permission'];
+        $draftReadPermission = new PublishablePermissions($draftPermission, $publishPermission)->draft(null);
+
         $definition = $container->findDefinition(PublishableStatusChecker::class);
-        $definition->setArgument('$permission', $config['publishable']['permission']);
+        $definition->setArgument('$draftPermission', $draftPermission);
+        $definition->setArgument('$publishPermission', $publishPermission);
 
         $definition = $container->getDefinition('silverback.api_components.event_listener.api.cache_headers');
         $definition->setArgument('$personalisedResourceClasses', $config['http_cache']['personalised_resource_classes']);
@@ -350,19 +356,19 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
         $definition = $container->findDefinition(RouteExtension::class);
         $definition->setArgument('$config', $config['route_security']);
-        $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
+        $definition->setArgument('$publicationPermission', $draftReadPermission);
 
         $definition = $container->findDefinition(RouteVoter::class);
         $definition->setArgument('$config', $config['route_security']);
-        $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
+        $definition->setArgument('$publicationPermission', $draftReadPermission);
 
         $container->getDefinition('silverback.api_components.http_cache.public_content_reader')->setArgument('$routeSecurity', $config['route_security']);
 
         $definition = $container->findDefinition(RouteNormalizer::class);
-        $definition->setArgument('$publicationPermission', $config['publishable']['permission']);
+        $definition->setArgument('$publicationPermission', $draftReadPermission);
 
         $definition = $container->findDefinition(SiteConfigParameterVoter::class);
-        $definition->setArgument('$permission', $config['publishable']['permission']);
+        $definition->setArgument('$permission', $publishPermission);
 
         $definition = $container->findDefinition(RoutableExtension::class);
         $definition->setArgument('$config', $config['route_security']);
@@ -378,7 +384,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$securityStr', $config['routable_security']);
 
         $definition = $container->findDefinition(ContentWriteSecurityResourceMetadataCollectionFactory::class);
-        $definition->setArgument('$permission', $config['publishable']['permission']);
+        $definition->setArgument('$draftPermission', $draftPermission);
+        $definition->setArgument('$publishPermission', $publishPermission);
 
         $definition = $container->findDefinition(MercureAuthorization::class);
         $definition->setArgument('$cookieSameSite', $config['mercure']['cookie']['samesite']);

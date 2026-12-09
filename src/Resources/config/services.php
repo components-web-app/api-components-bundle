@@ -64,6 +64,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveSta
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\DraftWriteStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
@@ -182,6 +183,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResourceHelper;
 use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
 use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
 use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
+use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableDraftMerger;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
@@ -1285,6 +1287,19 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.event_listener.http.security_headers')
         ->class(SecurityHeadersListener::class)
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -200, 'method' => 'onKernelResponse']);
+
+    $services
+        ->set('silverback.api_components.helper.publishable.draft_write_guard')
+        ->class(DraftWriteGuard::class)
+        ->args([new Reference(PublishableStatusChecker::class), new Reference(ManagerRegistry::class)]);
+    $services->alias(DraftWriteGuard::class, 'silverback.api_components.helper.publishable.draft_write_guard');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_processor.draft_write')
+        ->class(DraftWriteStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 4)
+        ->args([new Reference('silverback.api_components.api_platform.state_processor.draft_write.inner'), new Reference(DraftWriteGuard::class)]);
+    $services->alias(DraftWriteStateProcessor::class, 'silverback.api_components.api_platform.state_processor.draft_write');
 
     $services
         ->set('silverback.api_components.helper.publishable.status_checker')

@@ -189,7 +189,7 @@ final class ChangeHistoryActionTest extends TestCase
                     $call();
                     self::fail('The history was answered.');
                 } catch (AccessDeniedException $exception) {
-                    self::assertSame('Only an admin who can publish can read and restore the change history.', $exception->getMessage());
+                    self::assertSame('Only an account that can edit drafts can read and restore the change history.', $exception->getMessage());
                 }
             }
         }

@@ -55,7 +55,12 @@ final class LiveChangesTest extends TestCase
         }
     }
 
-    private static function liveChanges(?string $kind, mixed $attribute, bool $isEnabled, bool $isGranted): LiveChanges
+    public function test_an_admin_who_edits_drafts_but_cannot_publish_makes_no_live_changes(): void
+    {
+        self::assertFalse(self::liveChanges('assistant', true, true, false, true)->isAllowed());
+    }
+
+    private static function liveChanges(?string $kind, mixed $attribute, bool $isEnabled, bool $isGranted, bool $mayEditDrafts = false): LiveChanges
     {
         $user = new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']);
         $token = match ($kind) {
@@ -70,8 +75,8 @@ final class LiveChangesTest extends TestCase
         $storage->setToken($token);
         $registry = self::createStub(ManagerRegistry::class);
         $checker = self::createStub(AuthorizationCheckerInterface::class);
-        $checker->method('isGranted')->willReturn($isGranted);
+        $checker->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => $isGranted || ($mayEditDrafts && 'publish' !== (string) $attribute));
 
-        return new LiveChanges($storage, new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $isEnabled);
+        return new LiveChanges($storage, new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'draft', 'publish'), $isEnabled);
     }
 }
