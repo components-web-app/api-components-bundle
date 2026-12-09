@@ -16,9 +16,14 @@ use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\UserNotFoundException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
 use Silverback\ApiComponentsBundle\Exception\UnsupportedAccessTokenConfigurationException;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -42,9 +47,13 @@ final class JWTManager implements JWTTokenManagerInterface
     private AccessTokenRefreshChecker $refreshChecker;
     private UserCheckerInterface $userChecker;
     private ?LoggerInterface $logger;
+    private ?IdleSessionGuard $idleSessionGuard;
+    private ?AuditLog $auditLog;
 
-    public function __construct(JWTTokenManagerInterface $decorated, EventDispatcherInterface $dispatcher, UserProviderInterface $userProvider, RefreshTokenStorageInterface $storage, AccessTokenRefreshChecker $refreshChecker, UserCheckerInterface $userChecker, ?LoggerInterface $logger = null)
+    public function __construct(JWTTokenManagerInterface $decorated, EventDispatcherInterface $dispatcher, UserProviderInterface $userProvider, RefreshTokenStorageInterface $storage, AccessTokenRefreshChecker $refreshChecker, UserCheckerInterface $userChecker, ?LoggerInterface $logger = null, ?IdleSessionGuard $idleSessionGuard = null, ?AuditLog $auditLog = null)
     {
+        $this->idleSessionGuard = $idleSessionGuard;
+        $this->auditLog = $auditLog;
         $this->decorated = $decorated;
         $this->dispatcher = $dispatcher;
         $this->userProvider = $userProvider;
@@ -110,11 +119,18 @@ final class JWTManager implements JWTTokenManagerInterface
         try {
             $this->userChecker->checkPreAuth($user);
         } catch (AccountStatusException) {
-            throw $exception;
+            throw SessionEndedException::revoked()->asDecodeFailure();
         }
 
-        if (!$this->storage->extend($user, $sessionId)) {
-            throw $exception;
+        $session = $this->storage->findLive($user, $sessionId);
+        if (null !== $session && true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
+            throw SessionEndedException::idle()->asDecodeFailure();
+        }
+
+        if (null === $session || !$this->storage->extend($user, $sessionId)) {
+            $user instanceof AbstractUser && $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON);
+
+            throw SessionEndedException::revoked()->asDecodeFailure();
         }
 
         $accessToken = $this->decorated->createFromPayload($user, [self::SESSION_CLAIM => $sessionId] + (true === ($payload[TwoFactorProof::CLAIM] ?? null) ? [TwoFactorProof::CLAIM => true] : []));

@@ -35,6 +35,7 @@ use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
 use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Sso\Oidc\OidcConfiguration;
 use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
@@ -952,6 +953,26 @@ class Configuration implements ConfigurationInterface
                                     ->info('Password reset and verification email requests allowed from one network in 15 minutes.')
                                     ->min(1)
                                     ->defaultValue(EmailRequestLimiter::LIMIT)
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('idle_timeout')
+                            ->info('Refuse to refresh a session left idle for longer than its limit: the user\'s own idleTimeoutMinutes, else default_minutes for a user reaching any of roles.')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->append(
+                                    (new EnvAwareScalarNodeDefinition('default_minutes'))
+                                        ->info(\sprintf('Minutes from %d to %d, or null for no default limit.', IdleTimeout::MIN_MINUTES, IdleTimeout::MAX_MINUTES))
+                                        ->defaultValue(IdleTimeout::DEFAULT_MINUTES)
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_int($value) || $value < IdleTimeout::MIN_MINUTES || $value > IdleTimeout::MAX_MINUTES))
+                                            ->thenInvalid(\sprintf('The value must be an integer from %d to %d, or null for none; got %%s.', IdleTimeout::MIN_MINUTES, IdleTimeout::MAX_MINUTES))
+                                        ->end()
+                                )
+                                ->arrayNode('roles')
+                                    ->info('The default applies to a user reaching any of these roles.')
+                                    ->scalarPrototype()->end()
+                                    ->defaultValue(IdleTimeout::DEFAULT_ROLES)
                                 ->end()
                             ->end()
                         ->end()

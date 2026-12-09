@@ -18,12 +18,15 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTExpiredEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTInvalidEvent;
+use Lexik\Bundle\JWTAuthenticationBundle\Exception\InvalidTokenException;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTClearTokenListener;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -123,6 +126,42 @@ class JWTClearTokenListenerTest extends TestCase
         $this->buildListener()->onJwtInvalid(new JWTInvalidEvent(new AuthenticationException(), $response));
 
         self::assertSame(['api_components', self::MERCURE_COOKIE], $this->cookieNames($response));
+    }
+
+    /**
+     * @return iterable<string, array{SessionEndedException, string}>
+     */
+    public static function endedSessions(): iterable
+    {
+        yield 'an idle session' => [SessionEndedException::idle(), IdleTimeout::REASON];
+        yield 'a revoked session' => [SessionEndedException::revoked(), IdleTimeout::REVOKED_REASON];
+    }
+
+    #[DataProvider('endedSessions')]
+    public function test_a_jwt_whose_session_ended_is_a_private_problem_naming_the_reason_that_clears_the_cookies(SessionEndedException $ended, string $reason): void
+    {
+        $event = new JWTInvalidEvent(new InvalidTokenException('Invalid JWT Token', 0, $ended->asDecodeFailure()), new Response('', Response::HTTP_UNAUTHORIZED));
+
+        $this->buildListener()->onJwtInvalid($event);
+
+        $response = $event->getResponse();
+        self::assertInstanceOf(Response::class, $response);
+        self::assertSame(
+            [401, 'application/problem+json', 'no-store, private', ['title' => 'An error occurred', 'status' => 401, 'detail' => SessionEndedException::DETAILS[$reason], 'reason' => $reason]],
+            [$response->getStatusCode(), $response->headers->get('Content-Type'), $response->headers->get('Cache-Control'), json_decode((string) $response->getContent(), true)],
+        );
+        self::assertSame(['api_components', self::MERCURE_COOKIE], $this->cookieNames($response));
+    }
+
+    public function test_an_invalid_jwt_with_no_ended_session_keeps_its_response(): void
+    {
+        $response = new Response('invalid', Response::HTTP_UNAUTHORIZED);
+        $event = new JWTInvalidEvent(new InvalidTokenException('Invalid JWT Token', 0, new \RuntimeException()), $response);
+
+        $this->buildListener()->onJwtInvalid($event);
+
+        self::assertSame($response, $event->getResponse());
+        self::assertSame('invalid', $response->getContent());
     }
 
     public function test_an_expired_jwt_is_recorded_as_a_cleared_cookie_for_the_profiler(): void

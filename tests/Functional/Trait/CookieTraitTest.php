@@ -33,7 +33,7 @@ final class CookieTraitTest extends FunctionalTestCase
         self::assertMercureCookieGrantsTopic('http://example.com/_/component_groups/1?draft=1');
         self::assertTrue(self::mercureCookieGrantsDrafts());
         self::assertMercureCookieDoesNotGrantTopic('http://example.com/_/no_such_resources/1');
-        self::assertMercureCookieAndTokenExpireIn(604800);
+        self::assertMercureCookieAndTokenExpireIn(3600);
         self::assertContains('subscribe', self::mercureCookiePayload()['authorization_details'][0]['actions']);
     }
 

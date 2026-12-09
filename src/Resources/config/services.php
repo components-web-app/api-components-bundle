@@ -1318,7 +1318,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.doctrine.event_listener.user_session_expiry')
         ->class(UserSessionExpiryListener::class)
-        ->args([''])
+        ->args(['', new Reference('security.token_storage')])
         ->autoconfigure(false)
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postUpdate]);
     $services->alias(UserSessionExpiryListener::class, 'silverback.api_components.doctrine.event_listener.user_session_expiry');
@@ -1337,7 +1337,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('request_stack'),
                 new Reference(AuthorizationCheckerInterface::class),
                 new Reference(RouterInterface::class),
-                '%silverback.api_components.refresh_token.ttl%',
+                '%lexik_jwt_authentication.token_ttl%',
                 '',
                 null,
                 false,
@@ -1414,6 +1414,8 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(AccessTokenRefreshCompilerPass::CHECKER_ID),
                 new Reference('silverback.api_components.security.user_checker'),
                 new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                new Reference('silverback.api_components.session.idle_session_guard'),
+                new Reference('silverback.api_components.audit_log'),
             ]
         )
         ->autoconfigure(false);

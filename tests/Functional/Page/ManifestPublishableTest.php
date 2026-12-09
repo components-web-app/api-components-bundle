@@ -134,7 +134,8 @@ final class ManifestPublishableTest extends FunctionalTestCase
         self::requestJsonLd($client, 'GET', '/_/resource_manifest//news');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame($queries, QueryCountingMiddleware::count(), implode("\n", QueryCountingMiddleware::queries()));
+        $tree = QueryCountingMiddleware::queriesExceptOnTables('_acb_refresh_token', '_acb_site_config_parameter');
+        self::assertCount($queries, $tree, implode("\n", $tree));
     }
 
     public function test_a_publishable_component_fetched_by_an_admin_after_a_manifest_still_has_its_location_count(): void

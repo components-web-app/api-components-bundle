@@ -325,6 +325,7 @@ class SignInRefusalTest extends FunctionalTestCase
         $change($manager->find(User::class, $user->getId()));
         $manager->flush();
         self::rebootKernel();
+        $client->getKernelBrowser()->getCookieJar()->clear();
 
         self::assertSame($status, self::callEndpoint($client, $tokens['access_token'])->getStatusCode());
         self::assertOAuthError('invalid_grant', self::refresh($client, $tokens['refresh_token']));

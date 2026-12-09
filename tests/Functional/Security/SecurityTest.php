@@ -460,7 +460,7 @@ final class SecurityTest extends FunctionalTestCase
         self::assertResponseHasNoCookie(self::mercureCookieName());
     }
 
-    public function test_me_resolves_the_user_by_username_even_after_the_user_entity_is_recreated_with_a_new_database_id(): void
+    public function test_a_deleted_users_jwt_is_refused_even_when_a_new_user_takes_their_username(): void
     {
         $client = static::createClient();
         $user = self::loginAsAdmin($client);
@@ -469,8 +469,7 @@ final class SecurityTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'GET', '/me');
 
-        self::assertResponseStatusCodeSame(200);
-        self::assertJsonNodeSame('username', 'new_user');
+        self::assertResponseStatusCodeSame(401);
     }
 
     public function test_a_routeless_parent_page_data_is_readable_anonymously_when_a_routed_child_page_declares_it_as_its_parent(): void

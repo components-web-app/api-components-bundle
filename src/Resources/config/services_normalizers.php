@@ -297,6 +297,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(CurrentUserMatcher::class),
                 new Reference(TwoFactorMethods::class),
                 new Reference(SsoUserProviders::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                new Reference('silverback.api_components.session.idle_timeout'),
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -499]);

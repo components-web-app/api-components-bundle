@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -39,6 +40,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[AcbAssert\NewEmailAddressRequiresPassword(groups: ['User:emailAddress', 'Default'])]
 #[AcbAssert\AssignableRoles]
 #[AcbAssert\SsoOnlyRequiresIdentity]
+#[AcbAssert\AllowedIdleTimeout]
 #[AcbAssert\UniqueUserIdentifiers(groups: ['User:emailAddress', 'Default'])]
 abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticatedUserInterface, JWTUserInterface
 {
@@ -151,6 +153,12 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     #[AcbAssert\AdminPreferences]
     #[Groups([self::SELF_GROUP])]
     protected mixed $adminPreferences = null;
+
+    #[ORM\Column(name: 'idle_timeout_minutes', type: 'integer', nullable: true)]
+    #[Assert\Range(min: IdleTimeout::MIN_MINUTES, max: IdleTimeout::MAX_MINUTES)]
+    #[ApiProperty(readable: false)]
+    #[Groups(['User:input'])]
+    protected ?int $idleTimeoutMinutes = null;
 
     #[ORM\Column(name: 'two_factor_enabled', type: 'boolean', options: ['default' => false])]
     #[ApiProperty(readable: false, writable: false)]
@@ -378,6 +386,18 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     public function setAdminPreferences(mixed $adminPreferences): self
     {
         $this->adminPreferences = [] === $adminPreferences ? null : $adminPreferences;
+
+        return $this;
+    }
+
+    public function getIdleTimeoutMinutes(): ?int
+    {
+        return $this->idleTimeoutMinutes;
+    }
+
+    public function setIdleTimeoutMinutes(?int $idleTimeoutMinutes): self
+    {
+        $this->idleTimeoutMinutes = $idleTimeoutMinutes;
 
         return $this;
     }

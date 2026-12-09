@@ -46,6 +46,13 @@ final class SsoProofTest extends TestCase
         self::assertSame('/', self::proof($this->clock, $this->requests, '')->issue(self::user(), 'google')->getPath());
     }
 
+    public function test_clearing_the_proof_expires_the_same_cookie(): void
+    {
+        $cookie = $this->proof->clear();
+
+        self::assertSame([SsoProof::COOKIE, '', '/_api/', 'example.com', true, true, Cookie::SAMESITE_NONE, 1], [$cookie->getName(), (string) $cookie->getValue(), $cookie->getPath(), $cookie->getDomain(), $cookie->isSecure(), $cookie->isHttpOnly(), $cookie->getSameSite(), $cookie->getExpiresTime()]);
+    }
+
     public function test_the_proof_stands_for_its_own_user_for_five_minutes_until_their_stamp_changes(): void
     {
         $user = self::user();

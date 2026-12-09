@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\TwoFactor;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\CrossSiteRequestListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -29,9 +30,28 @@ final class CrossSiteRequestListenerTest extends TestCase
         $response = $event->getResponse();
         self::assertNotNull($response);
         self::assertSame(403, $response->getStatusCode());
-        self::assertSame(['title' => 'An error occurred', 'status' => 403, 'detail' => 'A cross-site two-factor request must send a JSON content type.', 'reason' => 'cross_site'], json_decode((string) $response->getContent(), true));
+        self::assertSame(['title' => 'An error occurred', 'status' => 403, 'detail' => 'A cross-site request to this endpoint must send a JSON content type.', 'reason' => 'cross_site'], json_decode((string) $response->getContent(), true));
         self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
         self::assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+    }
+
+    #[DataProvider('sessionRoutes')]
+    public function test_a_cross_site_sign_out_everywhere_without_a_json_content_type_is_refused(string $route): void
+    {
+        $event = self::event(self::request(route: $route));
+
+        (new CrossSiteRequestListener())->onKernelRequest($event);
+
+        self::assertSame(403, $event->getResponse()?->getStatusCode());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function sessionRoutes(): iterable
+    {
+        yield 'signing yourself out everywhere' => [SignOutEverywhereAction::SELF_ROUTE];
+        yield 'signing another user out everywhere' => [SignOutEverywhereAction::USER_ROUTE];
     }
 
     #[DataProvider('accepted')]

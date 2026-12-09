@@ -52,6 +52,14 @@ final class QueryCountingMiddleware implements Middleware
         return array_values(array_filter(self::$queries, static fn (string $sql): bool => 1 === preg_match('/\b(?:FROM|INTO|UPDATE|JOIN)\s+"?' . preg_quote($table, '/') . '"?(?:\s|$)/i', $sql)));
     }
 
+    /**
+     * @return list<string>
+     */
+    public static function queriesExceptOnTables(string ...$tables): array
+    {
+        return array_values(array_diff(self::$queries, ...array_map(self::queriesOnTable(...), $tables)));
+    }
+
     public static function record(string $sql): void
     {
         self::$queries[] = $sql;

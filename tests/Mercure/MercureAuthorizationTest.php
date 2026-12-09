@@ -649,7 +649,7 @@ class MercureAuthorizationTest extends TestCase
         self::assertContains('http://example.com/_/routes//*\\?draft=1', $this->createRouteAuthorization('', true, false, false)->getSubscribeTopics());
     }
 
-    public function test_the_cookie_and_its_token_expire_after_the_refresh_token_ttl(): void
+    public function test_the_cookie_and_its_token_expire_after_the_lifetime_it_is_given(): void
     {
         $authorization = $this->createAuthorization(
             [Layout::class => [new Get(uriTemplate: '/layouts/{id}', class: Layout::class, name: 'layout_get', mercure: true)]],
