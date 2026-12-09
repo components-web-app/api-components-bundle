@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\TwoFactor;
+namespace Silverback\ApiComponentsBundle\Tests\Security;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorLimitExceptionListener;
-use Silverback\ApiComponentsBundle\TwoFactor\Exception\TwoFactorLimitException;
+use Silverback\ApiComponentsBundle\Security\EventListener\AttemptLimitExceptionListener;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
-#[CoversClass(TwoFactorLimitExceptionListener::class)]
-final class TwoFactorLimitExceptionListenerTest extends TestCase
+#[CoversClass(AttemptLimitExceptionListener::class)]
+final class AttemptLimitExceptionListenerTest extends TestCase
 {
     public function test_a_lock_answers_with_its_reason_until_and_retry_after(): void
     {
-        $event = self::event(new \RuntimeException('wrapped', 0, new TwoFactorLimitException(TwoFactorLimitException::LOCKED, 120, 'Blocked.', new \DateTimeImmutable('2026-12-02T12:00:00+00:00'))));
+        $event = self::event(new \RuntimeException('wrapped', 0, new AttemptLimitException(AttemptLimitException::LOCKED, 120, 'Blocked.', new \DateTimeImmutable('2026-12-02T12:00:00+00:00'))));
 
-        (new TwoFactorLimitExceptionListener())->onKernelException($event);
+        (new AttemptLimitExceptionListener())->onKernelException($event);
 
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -41,9 +41,9 @@ final class TwoFactorLimitExceptionListenerTest extends TestCase
 
     public function test_a_limit_without_an_until_has_no_until(): void
     {
-        $event = self::event(new TwoFactorLimitException(TwoFactorLimitException::TOO_MANY_REQUESTS, 30, 'Slow down.'));
+        $event = self::event(new AttemptLimitException(AttemptLimitException::TOO_MANY_REQUESTS, 30, 'Slow down.'));
 
-        (new TwoFactorLimitExceptionListener())->onKernelException($event);
+        (new AttemptLimitExceptionListener())->onKernelException($event);
 
         self::assertSame(['title' => 'An error occurred', 'status' => 429, 'detail' => 'Slow down.', 'reason' => 'too_many_requests'], json_decode((string) $event->getResponse()?->getContent(), true));
     }
@@ -52,7 +52,7 @@ final class TwoFactorLimitExceptionListenerTest extends TestCase
     {
         $event = self::event(new \RuntimeException('other', 0, new \LogicException()));
 
-        (new TwoFactorLimitExceptionListener())->onKernelException($event);
+        (new AttemptLimitExceptionListener())->onKernelException($event);
 
         self::assertNull($event->getResponse());
     }

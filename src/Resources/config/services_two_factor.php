@@ -16,12 +16,12 @@ use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\EventListener\AttemptLimitExceptionListener;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ResetAction;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\SignInAction;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\PasswordChangeListener;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorLimitExceptionListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorSessionListener;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
@@ -129,7 +129,7 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'code_limiter'),
         $logger,
     ]);
-    $services->set($id . 'limit_exception_listener', TwoFactorLimitExceptionListener::class)
+    $services->set($id . 'limit_exception_listener', AttemptLimitExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => KernelEvents::EXCEPTION, 'method' => 'onKernelException', 'priority' => 10]);
     $services->set($id . 'session_listener', TwoFactorSessionListener::class)
         ->args([service('security.token_storage'), service($id . 'policy'), service($id . 'requests')])

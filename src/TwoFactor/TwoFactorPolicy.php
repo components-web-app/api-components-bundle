@@ -49,4 +49,9 @@ final readonly class TwoFactorPolicy
 
         return $this->trustedDeviceDays * 86400;
     }
+
+    public function trustedDeviceDays(UserInterface $user): ?int
+    {
+        return null === $this->trustedDeviceLifetime($user) ? null : $this->trustedDeviceDays;
+    }
 }

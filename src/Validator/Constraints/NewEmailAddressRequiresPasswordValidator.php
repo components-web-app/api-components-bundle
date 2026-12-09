@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
+use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 class NewEmailAddressRequiresPasswordValidator extends ConstraintValidator
@@ -53,11 +54,10 @@ class NewEmailAddressRequiresPasswordValidator extends ConstraintValidator
         $actingUser = $this->stepUp->actingUser();
         $refusal = null === $actingUser ? null : $this->stepUp->refusal($actingUser, $user->getTwoFactorCode());
         if (null !== $refusal) {
-            $this->context->buildViolation(TwoFactorResponses::codeMessage($refusal['methods'], $refusal['wasSent']))
-                ->atPath(TwoFactorResponses::CODE_PROPERTY)
-                ->setCode(TwoFactorResponses::CODE_REQUIRED)
-                ->setParameter('hint', implode(',', $refusal['methods']))
-                ->addViolation();
+            $message = TwoFactorResponses::codeMessage($refusal['methods'], $refusal['wasSent']);
+            $withMethods = clone $constraint;
+            $withMethods->payload = [TwoFactorResponses::METHODS_PAYLOAD => $refusal['methods']];
+            $this->context->getViolations()->add(new ConstraintViolation($message, $message, ['hint' => implode(',', $refusal['methods'])], $this->context->getRoot(), $this->context->getPropertyPath(TwoFactorResponses::CODE_PROPERTY), $user, null, TwoFactorResponses::CODE_REQUIRED, $withMethods));
         }
     }
 

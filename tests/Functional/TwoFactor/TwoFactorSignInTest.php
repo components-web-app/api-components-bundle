@@ -44,7 +44,7 @@ final class TwoFactorSignInTest extends FunctionalTestCase
         self::signIn($client);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery']]], $client->getResponse()->toArray());
+        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery'], 'trustedDeviceDays' => 30]], $client->getResponse()->toArray());
         self::assertResponseHasNoCookie('api_components');
         self::assertResponseHasNoCookie(self::mercureCookieName());
         self::assertResponseCookieAttributes(TwoFactorCookies::CHALLENGE, '/2fa', 'lax');
@@ -144,6 +144,7 @@ final class TwoFactorSignInTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('code', $client->getResponse()->toArray(false)['violations'][0]['propertyPath']);
         self::assertSame('totp,recovery', $client->getResponse()->toArray(false)['violations'][0]['hint']);
+        self::assertSame(['methods' => ['totp', 'recovery']], $client->getResponse()->toArray(false)['violations'][0]['payload']);
     }
 
     public function test_a_used_code_is_refused(): void

@@ -51,10 +51,26 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::assertSame(TwoFactorResponses::CODE_PROPERTY, $violation['propertyPath']);
         self::assertSame(TwoFactorResponses::CODE_REQUIRED, $violation['code']);
         self::assertSame('totp,recovery', $violation['hint']);
+        self::assertSame(['methods' => ['totp', 'recovery']], $violation['payload']);
 
         self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
         self::assertResponseIsSuccessful();
         self::assertSame('changed@example.com', $client->getResponse()->toArray()['newEmailAddress']);
+    }
+
+    public function test_the_last_super_admin_changes_their_email_address_with_a_second_factor_counted_outside_the_write_transaction(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_SUPER_ADMIN'], 'super_admin', 'super@example.com');
+        $secret = self::enableTotp($user)['secret'];
+        self::addBearerToken($client, self::reloadUser($user));
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => 'WRONGCODE0']);
+        self::assertResponseStatusCodeSame(422);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('changed@example.com', self::reloadUser($user)->getNewEmailAddress());
     }
 
     public function test_changing_the_email_address_of_a_user_without_two_factor_needs_only_the_password(): void

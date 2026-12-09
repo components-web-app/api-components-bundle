@@ -17,10 +17,10 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
-use Silverback\ApiComponentsBundle\TwoFactor\Exception\TwoFactorLimitException;
 use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
@@ -69,9 +69,9 @@ final class FailedCodeLimiterTest extends TestCase
         try {
             $limiter->verify($user, self::request(), static fn (): bool => false);
             self::fail('The sixth code was checked.');
-        } catch (TwoFactorLimitException $exception) {
+        } catch (AttemptLimitException $exception) {
             self::assertSame('Too many two-factor attempts. Try again later.', $exception->getMessage());
-            self::assertSame(TwoFactorLimitException::TOO_MANY_ATTEMPTS, $exception->reason);
+            self::assertSame(AttemptLimitException::TOO_MANY_ATTEMPTS, $exception->reason);
             self::assertNull($exception->until);
             self::assertEqualsWithDelta(900, $exception->getHeaders()['Retry-After'], 5);
         }
@@ -149,8 +149,8 @@ final class FailedCodeLimiterTest extends TestCase
         try {
             $limiter->verify($user, self::request(), static fn (): bool => true, $onBlocked);
             self::fail('A code was checked after twenty wrong ones in a day.');
-        } catch (TwoFactorLimitException $exception) {
-            self::assertSame(TwoFactorLimitException::LOCKED, $exception->reason);
+        } catch (AttemptLimitException $exception) {
+            self::assertSame(AttemptLimitException::LOCKED, $exception->reason);
             self::assertSame('2026-12-02 12:00:00', $exception->until?->format('Y-m-d H:i:s'));
             self::assertSame('Too many wrong two-factor codes. Sign-in is blocked until the time in the email we sent, or until an administrator resets two-factor sign-in.', $exception->getMessage());
             self::assertSame(82800, $exception->getHeaders()['Retry-After']);
@@ -201,9 +201,9 @@ final class FailedCodeLimiterTest extends TestCase
         try {
             $limiter->verify(self::user(), self::request('2001:db8:1:1::ff'), static fn (): bool => true);
             self::fail('The thirty-first code from the network was checked.');
-        } catch (TwoFactorLimitException $exception) {
+        } catch (AttemptLimitException $exception) {
             self::assertSame('Too many requests. Try again shortly.', $exception->getMessage());
-            self::assertSame(TwoFactorLimitException::TOO_MANY_REQUESTS, $exception->reason);
+            self::assertSame(AttemptLimitException::TOO_MANY_REQUESTS, $exception->reason);
             self::assertNull($exception->until);
             self::assertEqualsWithDelta(60, $exception->getHeaders()['Retry-After'], 5);
         }

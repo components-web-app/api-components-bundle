@@ -46,7 +46,11 @@ final class TrustedDeviceTest extends FunctionalTestCase
         static::bootKernel(['bundleConfig' => ['two_factor' => ['trusted_device' => ['lifetime_days' => 7]]]]);
         $client = static::createClient();
 
-        self::trust($client, self::enableTotp(self::createUser(['ROLE_USER']))['secret']);
+        $secret = self::enableTotp(self::createUser(['ROLE_USER']))['secret'];
+        self::signIn($client);
+        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery'], 'trustedDeviceDays' => 7]], $client->getResponse()->toArray());
+
+        self::postJson($client, '/2fa/verify', ['code' => self::totpCode($secret), 'trustDevice' => true]);
 
         self::assertEqualsWithDelta(time() + 7 * 86400, self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE)->getExpiresTime(), 5);
     }
@@ -69,6 +73,7 @@ final class TrustedDeviceTest extends FunctionalTestCase
         $client = static::createClient();
         $secret = self::enableTotp(self::createUser(['ROLE_USER']))['secret'];
         self::signIn($client);
+        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery']]], $client->getResponse()->toArray());
 
         self::postJson($client, '/2fa/verify', ['code' => self::totpCode($secret), 'trustDevice' => true]);
 
@@ -82,6 +87,7 @@ final class TrustedDeviceTest extends FunctionalTestCase
         $client = static::createClient();
         $secret = self::enableTotp(self::createUser(['ROLE_ADMIN']))['secret'];
         self::signIn($client);
+        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery']]], $client->getResponse()->toArray());
 
         self::postJson($client, '/2fa/verify', ['code' => self::totpCode($secret), 'trustDevice' => true]);
 

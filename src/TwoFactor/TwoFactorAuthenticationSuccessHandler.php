@@ -38,7 +38,7 @@ final readonly class TwoFactorAuthenticationSuccessHandler implements Authentica
             if (null !== $this->policy->trustedDeviceLifetime($user) && $this->cookies->isTrustedDevice($request, $user)) {
                 return $this->sessions->issue($user, true);
             }
-            $response = TwoFactorResponses::challenge($this->secondFactor->methods($user));
+            $response = TwoFactorResponses::challenge($this->secondFactor->methods($user), $this->policy->trustedDeviceDays($user));
             $response->headers->setCookie($this->cookies->challenge($user));
 
             return $response;

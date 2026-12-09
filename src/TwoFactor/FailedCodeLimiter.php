@@ -19,8 +19,8 @@ use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptLimit;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\Exception\TwoFactorLimitException;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class FailedCodeLimiter
@@ -52,14 +52,14 @@ final readonly class FailedCodeLimiter
     {
         $networkKey = self::NETWORK_KEY_PREFIX . RequestLimiter::network($this->addresses->resolve($request));
         $network = $this->counter->consume($networkKey, self::NETWORK_LIMIT, self::NETWORK_WINDOW_SECONDS);
-        $this->refuseUnlessAccepted($network, TwoFactorLimitException::TOO_MANY_REQUESTS, 'Too many requests. Try again shortly.');
+        $this->refuseUnlessAccepted($network, AttemptLimitException::TOO_MANY_REQUESTS, 'Too many requests. Try again shortly.');
         [$userKey, $dayKey] = self::userKeys($user);
         $attempts = $this->counter->consume($userKey, self::USER_LIMIT, self::USER_WINDOW_SECONDS);
-        $this->refuseUnlessAccepted($attempts, TwoFactorLimitException::TOO_MANY_ATTEMPTS, 'Too many two-factor attempts. Try again later.');
+        $this->refuseUnlessAccepted($attempts, AttemptLimitException::TOO_MANY_ATTEMPTS, 'Too many two-factor attempts. Try again later.');
         $day = $this->counter->consume($dayKey, self::DAY_LIMIT, self::DAY_WINDOW_SECONDS);
         if (!$day->isAccepted()) {
             $this->counter->refund($userKey, $attempts->getWindowStart());
-            $this->refuseUnlessAccepted($day, TwoFactorLimitException::LOCKED, self::BLOCKED_MESSAGE, true);
+            $this->refuseUnlessAccepted($day, AttemptLimitException::LOCKED, self::BLOCKED_MESSAGE, true);
         }
         if (!$isValid()) {
             if (0 === $day->getRemaining() && null !== $onBlocked) {
@@ -95,7 +95,7 @@ final readonly class FailedCodeLimiter
     private function refuseUnlessAccepted(AttemptLimit $limit, string $reason, string $message, bool $isUntilShown = false): void
     {
         if (!$limit->isAccepted()) {
-            throw new TwoFactorLimitException($reason, max(1, $limit->getRetryAfter()->getTimestamp() - $this->clock->now()->getTimestamp()), $message, $isUntilShown ? $limit->getRetryAfter() : null);
+            throw new AttemptLimitException($reason, max(1, $limit->getRetryAfter()->getTimestamp() - $this->clock->now()->getTimestamp()), $message, $isUntilShown ? $limit->getRetryAfter() : null);
         }
     }
 }

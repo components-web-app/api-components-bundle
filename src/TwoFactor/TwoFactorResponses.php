@@ -19,14 +19,20 @@ final class TwoFactorResponses
     public const string REQUIRED = 'two_factor_required';
     public const string CODE_REQUIRED = '3c9a6a40-5f7e-4f4b-9d1e-2f6c1d0b8a17';
     public const string CODE_PROPERTY = 'twoFactorCode';
+    public const string METHODS_PAYLOAD = 'methods';
     private const array METHOD_NAMES = [TwoFactorStore::TOTP => 'a code from your authenticator app', TwoFactorStore::PASSKEY => 'a passkey', TwoFactorStore::RECOVERY => 'a recovery code'];
 
     /**
      * @param list<string> $methods
      */
-    public static function challenge(array $methods): JsonResponse
+    public static function challenge(array $methods, ?int $trustedDeviceDays): JsonResponse
     {
-        return self::private(new JsonResponse(['twoFactor' => ['methods' => $methods]]));
+        $challenge = ['methods' => $methods];
+        if (null !== $trustedDeviceDays) {
+            $challenge['trustedDeviceDays'] = $trustedDeviceDays;
+        }
+
+        return self::private(new JsonResponse(['twoFactor' => $challenge]));
     }
 
     public static function forbidden(string $reason, string $detail): JsonResponse
@@ -39,11 +45,17 @@ final class TwoFactorResponses
         return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 401, 'detail' => $detail], 401, ['Content-Type' => 'application/problem+json']));
     }
 
-    public static function violation(string $propertyPath, string $message, ?string $code = null, ?string $hint = null): JsonResponse
+    /**
+     * @param array<string, mixed>|null $payload
+     */
+    public static function violation(string $propertyPath, string $message, ?string $code = null, ?string $hint = null, ?array $payload = null): JsonResponse
     {
         $violation = ['propertyPath' => $propertyPath, 'message' => $message, 'code' => $code];
         if (null !== $hint) {
             $violation['hint'] = $hint;
+        }
+        if (null !== $payload) {
+            $violation['payload'] = $payload;
         }
 
         return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 422, 'detail' => $propertyPath . ': ' . $message, 'violations' => [$violation]], 422, ['Content-Type' => 'application/problem+json']));
@@ -54,7 +66,7 @@ final class TwoFactorResponses
      */
     public static function codeViolation(array $methods, bool $wasSent, string $propertyPath = self::CODE_PROPERTY): JsonResponse
     {
-        return self::violation($propertyPath, self::codeMessage($methods, $wasSent), self::CODE_REQUIRED, implode(',', $methods));
+        return self::violation($propertyPath, self::codeMessage($methods, $wasSent), self::CODE_REQUIRED, implode(',', $methods), [self::METHODS_PAYLOAD => $methods]);
     }
 
     /**

@@ -12,17 +12,33 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 
 final class TwoFactorEnrolmentTest extends FunctionalTestCase
 {
     use AuthenticationTrait;
     use CookieTrait;
     use TwoFactorTrait;
+
+    public function test_five_wrong_passwords_are_a_429_that_says_too_many_attempts(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        self::spendAttempts(TwoFactorRequests::PASSWORD_KEY_PREFIX . $user->getId(), PasswordAttemptLimiter::LIMIT, PasswordAttemptLimiter::WINDOW_SECONDS);
+        self::addBearerToken($client, self::reloadUser($user));
+
+        self::postJson($client, '/2fa/totp', ['password' => 'password']);
+
+        $body = self::assertTwoFactorLimit($client, 'too_many_attempts', 900);
+        self::assertSame('Too many password attempts. Try again later.', $body['detail']);
+        self::assertArrayNotHasKey('until', $body);
+    }
 
     public function test_starting_needs_the_password(): void
     {

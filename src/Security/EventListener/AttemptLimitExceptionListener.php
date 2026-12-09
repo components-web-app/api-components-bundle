@@ -9,19 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\TwoFactor\EventListener;
+namespace Silverback\ApiComponentsBundle\Security\EventListener;
 
-use Silverback\ApiComponentsBundle\TwoFactor\Exception\TwoFactorLimitException;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 
-final readonly class TwoFactorLimitExceptionListener
+final readonly class AttemptLimitExceptionListener
 {
     public function onKernelException(ExceptionEvent $event): void
     {
         $exception = $event->getThrowable();
-        while (!$exception instanceof TwoFactorLimitException && null !== $exception) {
+        while (!$exception instanceof AttemptLimitException && null !== $exception) {
             $exception = $exception->getPrevious();
         }
         if (null === $exception) {
@@ -31,7 +30,10 @@ final readonly class TwoFactorLimitExceptionListener
         if (null !== $exception->until) {
             $body['until'] = $exception->until->format(\DATE_RFC3339);
         }
-        $event->setResponse(TwoFactorResponses::private(new JsonResponse($body, 429, ['Content-Type' => 'application/problem+json'] + $exception->getHeaders())));
+        $response = new JsonResponse($body, 429, ['Content-Type' => 'application/problem+json'] + $exception->getHeaders());
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+        $event->setResponse($response);
         $event->allowCustomResponseCode();
     }
 }

@@ -58,7 +58,7 @@ final class SignInFlowTest extends TestCase
         $response = $this->handler()->onAuthenticationSuccess(self::jsonRequest(), self::token($user));
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery']]], self::body($response));
+        self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery'], 'trustedDeviceDays' => 30]], self::body($response));
         self::assertSame([TwoFactorCookies::CHALLENGE], array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies()));
         $cookie = self::cookie($response, TwoFactorCookies::CHALLENGE);
         self::assertSame('/_api/2fa', $cookie->getPath());
@@ -169,7 +169,7 @@ final class SignInFlowTest extends TestCase
         $wrong = $this->action()->verify(self::jsonRequest(['code' => '000000'], [$challenge]));
 
         self::assertSame(422, $missing->getStatusCode());
-        self::assertSame(['propertyPath' => 'code', 'message' => 'Confirm with a code from your authenticator app or a recovery code.', 'code' => TwoFactorResponses::CODE_REQUIRED, 'hint' => 'totp,recovery'], self::body($missing)['violations'][0]);
+        self::assertSame(['propertyPath' => 'code', 'message' => 'Confirm with a code from your authenticator app or a recovery code.', 'code' => TwoFactorResponses::CODE_REQUIRED, 'hint' => 'totp,recovery', 'payload' => ['methods' => ['totp', 'recovery']]], self::body($missing)['violations'][0]);
         self::assertSame('That code is not valid. Confirm with a code from your authenticator app or a recovery code.', self::body($wrong)['violations'][0]['message']);
         self::assertSame([], $this->issuedTokens);
     }

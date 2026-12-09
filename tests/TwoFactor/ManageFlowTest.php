@@ -111,7 +111,7 @@ final class ManageFlowTest extends TestCase
         $this->signInWithSession($user);
 
         $noCode = $this->action()->disable(self::jsonRequest(['password' => 'password']));
-        self::assertSame(['propertyPath' => 'code', 'message' => 'Confirm with a code from your authenticator app or a recovery code.', 'code' => TwoFactorResponses::CODE_REQUIRED, 'hint' => 'totp,recovery'], self::body($noCode)['violations'][0]);
+        self::assertSame(['propertyPath' => 'code', 'message' => 'Confirm with a code from your authenticator app or a recovery code.', 'code' => TwoFactorResponses::CODE_REQUIRED, 'hint' => 'totp,recovery', 'payload' => ['methods' => ['totp', 'recovery']]], self::body($noCode)['violations'][0]);
         self::assertSame('password', self::body($this->action()->disable(self::jsonRequest(['code' => $this->code($secret)])))['violations'][0]['propertyPath']);
         self::assertStringStartsWith('That code is not valid.', self::body($this->action()->disable(self::jsonRequest(['password' => 'password', 'code' => '000000'])))['violations'][0]['message']);
 

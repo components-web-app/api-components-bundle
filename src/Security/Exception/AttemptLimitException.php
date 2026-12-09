@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\TwoFactor\Exception;
+namespace Silverback\ApiComponentsBundle\Security\Exception;
 
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
-final class TwoFactorLimitException extends TooManyRequestsHttpException
+final class AttemptLimitException extends TooManyRequestsHttpException
 {
     public const string LOCKED = 'two_factor_locked';
     public const string TOO_MANY_ATTEMPTS = 'too_many_attempts';

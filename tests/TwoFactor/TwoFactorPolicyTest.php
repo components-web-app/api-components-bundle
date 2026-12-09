@@ -44,6 +44,10 @@ final class TwoFactorPolicyTest extends TestCase
         self::assertNull(self::policy(['ROLE_CMS_ADMIN'])->trustedDeviceLifetime($admin));
         self::assertSame(7 * 86400, self::policy(['ROLE_CMS_ADMIN'], days: 7, forRequiredRoles: true)->trustedDeviceLifetime($admin));
         self::assertNull(self::policy([], enabled: false)->trustedDeviceLifetime($user));
+        self::assertSame(30, self::policy(['ROLE_CMS_ADMIN'])->trustedDeviceDays($user));
+        self::assertNull(self::policy(['ROLE_CMS_ADMIN'])->trustedDeviceDays($admin));
+        self::assertSame(7, self::policy(['ROLE_CMS_ADMIN'], days: 7, forRequiredRoles: true)->trustedDeviceDays($admin));
+        self::assertNull(self::policy([], enabled: false)->trustedDeviceDays($user));
     }
 
     public function test_the_proof_names_one_user_until_it_is_reset(): void
@@ -69,6 +73,7 @@ final class TwoFactorPolicyTest extends TestCase
             'message' => 'Confirm with a code from your authenticator app, a passkey or a recovery code.',
             'code' => TwoFactorResponses::CODE_REQUIRED,
             'hint' => 'totp,passkey,recovery',
+            'payload' => ['methods' => ['totp', 'passkey', 'recovery']],
         ]], $body['violations']);
         self::assertSame(422, $body['status']);
         self::assertSame('That code is not valid. Confirm with a code from your authenticator app.', TwoFactorResponses::codeMessage(['totp'], true));
@@ -76,11 +81,12 @@ final class TwoFactorPolicyTest extends TestCase
 
     public function test_every_answer_is_private(): void
     {
-        foreach ([TwoFactorResponses::challenge(['totp']), TwoFactorResponses::forbidden('reason', 'detail'), TwoFactorResponses::unauthorized('detail'), TwoFactorResponses::violation('code', 'message')] as $response) {
+        foreach ([TwoFactorResponses::challenge(['totp'], null), TwoFactorResponses::forbidden('reason', 'detail'), TwoFactorResponses::unauthorized('detail'), TwoFactorResponses::violation('code', 'message')] as $response) {
             self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         }
         self::assertSame(['title' => 'An error occurred', 'status' => 403, 'detail' => 'detail', 'reason' => 'reason'], json_decode((string) TwoFactorResponses::forbidden('reason', 'detail')->getContent(), true));
-        self::assertSame(['twoFactor' => ['methods' => ['totp']]], json_decode((string) TwoFactorResponses::challenge(['totp'])->getContent(), true));
+        self::assertSame(['twoFactor' => ['methods' => ['totp']]], json_decode((string) TwoFactorResponses::challenge(['totp'], null)->getContent(), true));
+        self::assertSame(['twoFactor' => ['methods' => ['totp'], 'trustedDeviceDays' => 30]], json_decode((string) TwoFactorResponses::challenge(['totp'], 30)->getContent(), true));
     }
 
     /**
