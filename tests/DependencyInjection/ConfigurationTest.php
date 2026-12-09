@@ -139,9 +139,9 @@ class ConfigurationTest extends TestCase
         yield 'the publish permission' => ['publish_permission'];
     }
 
-    public function test_a_routable_resource_with_no_live_route_is_readable_only_with_the_cms_admin_role_by_default(): void
+    public function test_routable_security_is_left_to_the_draft_permission_unless_configured(): void
     {
-        self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->process(self::minimalConfig())['routable_security']);
+        self::assertArrayNotHasKey('routable_security', $this->process(self::minimalConfig()));
     }
 
     public function test_routable_security_can_still_be_switched_off_with_null(): void

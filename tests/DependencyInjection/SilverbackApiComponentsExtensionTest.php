@@ -557,7 +557,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame([], $this->argument($container, RouteExtension::class, '$config'));
         self::assertSame([], $this->argument($container, RouteVoter::class, '$config'));
         foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
-            self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $routableSecured, '$securityStr'));
+            self::assertSame("(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_CMS_ADMIN'))", $this->argument($container, $routableSecured, '$securityStr'));
         }
         foreach ([[PublishableStatusChecker::class, '$publishPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission']] as [$published, $argument]) {
             self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $published, $argument));
@@ -661,7 +661,21 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame($draft, $this->argument($container, RouteVoter::class, '$publicationPermission'));
         self::assertSame($draft, $this->argument($container, RouteNormalizer::class, '$publicationPermission'));
         self::assertSame($draft, $this->argument($container, MercureAuthorization::class, '$realtimeSecurity'));
+        self::assertSame($draft, $this->argument($container, RoutableVoter::class, '$securityStr'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, SiteConfigParameterVoter::class, '$permission'));
+    }
+
+    public function test_a_routable_security_switched_off_with_null_stays_off(): void
+    {
+        $config = self::minimalConfig();
+        $config['routable_security'] = null;
+
+        [$container, $errors] = $this->load($config);
+
+        self::assertSame([], $errors);
+        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
+            self::assertNull($this->argument($container, $routableSecured, '$securityStr'));
+        }
     }
 
     public function test_the_mailer_subjects_default_and_can_be_overridden(): void

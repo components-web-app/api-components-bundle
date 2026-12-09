@@ -241,6 +241,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $draftPermission = $config['publishable']['draft_permission'];
         $publishPermission = $config['publishable']['publish_permission'] ?? $config['publishable']['permission'];
         $draftReadPermission = new PublishablePermissions($draftPermission, $publishPermission)->draft(null);
+        $routableSecurity = \array_key_exists('routable_security', $config) ? $config['routable_security'] : $draftReadPermission;
 
         $definition = $container->findDefinition(PublishableStatusChecker::class);
         $definition->setArgument('$draftPermission', $draftPermission);
@@ -372,16 +373,16 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
         $definition = $container->findDefinition(RoutableExtension::class);
         $definition->setArgument('$config', $config['route_security']);
-        $definition->setArgument('$securityStr', $config['routable_security']);
+        $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(RoutableVoter::class);
-        $definition->setArgument('$securityStr', $config['routable_security']);
+        $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(ComponentVoter::class);
-        $definition->setArgument('$securityStr', $config['routable_security']);
+        $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(RoutableResourceMetadataCollectionFactory::class);
-        $definition->setArgument('$securityStr', $config['routable_security']);
+        $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(ContentWriteSecurityResourceMetadataCollectionFactory::class);
         $definition->setArgument('$draftPermission', $draftPermission);

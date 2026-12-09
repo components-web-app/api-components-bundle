@@ -907,8 +907,7 @@ class Configuration implements ConfigurationInterface
         $rootNode
             ->children()
                 ->scalarNode('routable_security')
-                    ->info('The expression granting read access to a page or page data that no live route reaches. Null makes every such page public.')
-                    ->defaultValue(AdminRoles::CMS_ADMIN_SECURITY)
+                    ->info('The expression granting read access to a page or page data that no live route reaches. Null makes every such page public. Unset, it is the draft permission.')
                 ->end()
             ->end();
     }

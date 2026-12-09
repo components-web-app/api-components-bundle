@@ -319,6 +319,66 @@ final class DraftPermissionTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
     }
 
+    /**
+     * @return array{page: string, component: string}
+     */
+    private static function unpublishedPage(bool $routed): array
+    {
+        $page = static::newPage($routed ? 'draft-route-page' : 'routeless-page');
+        $group = static::newComponentGroup($routed ? 'draft-route-group' : 'routeless-group');
+        $page->addComponentGroup($group);
+        $component = self::component('-1 day');
+        $component = static::getEntityManager()->find(DummyPublishableCustomComponent::class, $component->getId());
+        $position = static::newComponentPosition($group, $component, 0);
+        $entities = [$page, $group, $position];
+        if ($routed) {
+            $entities[] = static::newRoute('/not-live-yet')->setPage($page)->setLiveAt(null);
+        }
+        static::persistAndFlush(...$entities);
+
+        return ['page' => self::iriOf($page), 'component' => self::iriOf($component)];
+    }
+
+    public static function unpublishedPages(): iterable
+    {
+        yield 'a routeless page' => [false];
+        yield 'a page on a draft route' => [true];
+    }
+
+    #[DataProvider('unpublishedPages')]
+    public function test_an_editor_reads_a_page_that_is_not_live_and_edits_the_draft_of_a_component_only_it_reaches(bool $routed): void
+    {
+        $client = self::editor();
+        $site = self::unpublishedPage($routed);
+
+        self::requestJsonLd($client, 'GET', $site['page']);
+        self::assertResponseStatusCodeSame(200);
+        self::requestJsonLd($client, 'GET', $site['component']);
+        self::assertResponseStatusCodeSame(200);
+        $draft = self::requestJsonLd($client, 'PATCH', $site['component'], ['reference' => 'edited'])->toArray()['@id'];
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertNotSame($site['component'], $draft);
+        self::assertSame(['published', 'edited'], [self::findByIri($site['component'])->reference, self::findByIri($draft)->reference]);
+    }
+
+    #[DataProvider('unpublishedPages')]
+    public function test_anyone_who_may_not_edit_drafts_is_refused_a_page_that_is_not_live_and_what_only_it_reaches(bool $routed): void
+    {
+        $client = static::createClient();
+        $site = self::unpublishedPage($routed);
+
+        foreach ([401 => null, 403 => ['ROLE_USER']] as $status => $roles) {
+            if (null !== $roles) {
+                self::loginWithRoles($client, $roles);
+            }
+            foreach ($site as $iri) {
+                self::requestJsonLd($client, 'GET', $iri);
+                self::assertResponseStatusCodeSame($status, $iri);
+            }
+        }
+    }
+
     public function test_an_admin_publishes(): void
     {
         $client = static::createClient();
