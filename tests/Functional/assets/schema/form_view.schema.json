@@ -68,6 +68,11 @@
           "description": "An explanation about the purpose of this instance.",
           "default": []
         },
+        "errorCodes": {
+          "type": "array",
+          "items": {"type": ["string", "null"]},
+          "default": []
+        },
         "action": {
           "type": "string",
           "title": "The Action Schema",

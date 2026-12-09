@@ -14,9 +14,11 @@ namespace Silverback\ApiComponentsBundle\Model\Form;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection as DoctrineCollection;
 use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView as SymfonyFormView;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\ConstraintViolationInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -121,6 +123,13 @@ class FormView
             /** @var iterable $choices */
             $choices = $this->vars[$var];
             $this->vars[$var] = [];
+            if ('errors' === $var) {
+                $this->vars['errorCodes'] = [];
+                foreach ($choices as $error) {
+                    $cause = $error instanceof FormError ? $error->getCause() : null;
+                    $this->vars['errorCodes'][] = $cause instanceof ConstraintViolationInterface ? $cause->getCode() : null;
+                }
+            }
             foreach ($choices as $choice) {
                 if (method_exists($choice, 'getMessage')) {
                     $this->vars[$var][] = $choice->getMessage();

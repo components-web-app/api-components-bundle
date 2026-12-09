@@ -94,6 +94,23 @@ final class PasswordPolicyTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertNoEmailSent();
+        $errors = self::fieldErrors($client->getResponse()->toArray(false)['formView']);
+        self::assertSame([[[(new NotCompromisedPassword())->message], [NotCompromisedPassword::COMPROMISED_PASSWORD_ERROR]]], $errors);
+    }
+
+    /**
+     * @param array<string, mixed> $view
+     *
+     * @return list<array{list<string>, list<?string>}>
+     */
+    private static function fieldErrors(array $view): array
+    {
+        $found = [] === ($view['vars']['errors'] ?? []) ? [] : [[$view['vars']['errors'], $view['vars']['errorCodes']]];
+        foreach ($view['children'] ?? [] as $child) {
+            $found = [...$found, ...self::fieldErrors($child)];
+        }
+
+        return $found;
     }
 
     public function test_the_console_creates_a_user_with_a_password_outside_the_policy_and_warns(): void
