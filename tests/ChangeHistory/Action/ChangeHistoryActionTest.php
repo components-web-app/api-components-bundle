@@ -1,0 +1,163 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory\Action;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\ChangeHistory\Action\ChangeHistoryAction;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryUndo;
+use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Tests\ChangeHistory\ChangeHistoryDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+
+final class ChangeHistoryActionTest extends TestCase
+{
+    use ChangeHistoryDatabaseTrait;
+
+    private const array CONSOLE = ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null];
+
+    private TokenStorage $tokenStorage;
+
+    protected function setUp(): void
+    {
+        $this->setUpChangeHistoryDatabase();
+        $this->tokenStorage = new TokenStorage();
+        $this->tokenStorage->setToken(new UsernamePasswordToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'main', ['ROLE_CMS_ADMIN']));
+    }
+
+    public function test_the_list_is_a_private_page_of_entries(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE), self::change('/b', ChangeHistoryRecorder::PUBLISH)], self::CONSOLE, false);
+
+        $response = $this->action()->list(Request::create('/_/change_history_entries', 'GET', ['kind' => 'publish', 'page' => '1', 'resource' => '', 'user' => '']));
+        $body = json_decode((string) $response->getContent(), true);
+
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
+        self::assertSame(['@id' => '/_/change_history_entries', '@type' => 'ChangeHistory', 'totalItems' => 1, 'itemsPerPage' => 30, 'page' => 1], array_diff_key($body, ['entries' => true]));
+        self::assertSame(['/b'], array_column($body['entries'], 'resource'));
+        self::assertSame(2, json_decode((string) $this->action()->list(Request::create('/_/change_history_entries'))->getContent(), true)['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidQueries(): iterable
+    {
+        yield 'page zero' => [['page' => '0'], 'page must be a positive integer.'];
+        yield 'a page that is not a number' => [['page' => 'one'], 'page must be a positive integer.'];
+        yield 'a page past the last one allowed' => [['page' => '1000000'], 'page must be a positive integer.'];
+        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, reorder, delete.'];
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     */
+    #[DataProvider('invalidQueries')]
+    public function test_an_invalid_query_is_a_bad_request(array $query, string $message): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->action()->list(Request::create('/_/change_history_entries', 'GET', $query));
+    }
+
+    public function test_an_entry_is_read_by_its_id(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
+        $id = json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'][0]['id'];
+
+        $response = $this->action()->read($id);
+
+        self::assertSame(['/a', 'no-store, private'], [json_decode((string) $response->getContent(), true)['resource'], $response->headers->get('Cache-Control')]);
+        $this->expectException(NotFoundHttpException::class);
+        $this->action()->read('00000000-0000-4000-8000-000000000000');
+    }
+
+    public function test_an_undo_must_be_sent_as_json(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::CREATE)], self::CONSOLE, false);
+        $id = json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'][0]['id'];
+
+        foreach (['application/json', 'application/ld+json'] as $contentType) {
+            try {
+                $this->action()->undo(Request::create('/', 'POST', server: ['CONTENT_TYPE' => $contentType], content: '{}'), $id);
+                self::fail('The create was undone.');
+            } catch (UnprocessableEntityHttpException) {
+            }
+        }
+        $this->expectException(UnsupportedMediaTypeHttpException::class);
+        $this->action()->undo(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'text/plain'], content: 'x'), $id);
+    }
+
+    public function test_only_a_signed_in_caller_who_can_publish_reads_or_undoes_the_history(): void
+    {
+        foreach ([[$this->action(false), true], [$this->action(), false]] as [$action, $signedIn]) {
+            $this->tokenStorage->setToken($signedIn ? $this->tokenStorage->getToken() : null);
+            foreach ([static fn () => $action->list(Request::create('/')), static fn () => $action->read('x'), static fn () => $action->undo(Request::create('/', 'POST'), 'x')] as $call) {
+                try {
+                    $call();
+                    self::fail('The history was answered.');
+                } catch (AccessDeniedException $exception) {
+                    self::assertSame('Only an admin who can publish can read and undo the change history.', $exception->getMessage());
+                }
+            }
+        }
+    }
+
+    private function action(bool $isGranted = true): ChangeHistoryAction
+    {
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn($isGranted);
+        $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class);
+        $snapshots = $this->snapshots();
+        $undo = new ChangeHistoryUndo(
+            $reader,
+            $snapshots,
+            new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions()),
+            $this->registry,
+            $this->iriConverter(),
+            $this->publishableAttributeReader,
+            new SubRequestKernel($this->createStub(HttpKernelInterface::class)),
+            new RequestStack(),
+            $this->tokenStorage,
+        );
+
+        return new ChangeHistoryAction($reader, $undo, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator);
+    }
+
+    /**
+     * @return array{resourceIri: string, resourceClass: string, kind: string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>}
+     */
+    private static function change(string $iri, string $kind): array
+    {
+        return ['resourceIri' => $iri, 'resourceClass' => 'App\Entity\Hero', 'kind' => $kind, 'label' => null, 'before' => ['x' => 1], 'after' => ['x' => 2]];
+    }
+}

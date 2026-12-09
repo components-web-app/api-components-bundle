@@ -1,0 +1,139 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory;
+
+use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Events;
+use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
+use Ramsey\Uuid\Doctrine\UuidType;
+use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
+use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryWriter;
+use Silverback\ApiComponentsBundle\ChangeHistory\EventListener\UserAssociationListener;
+use Silverback\ApiComponentsBundle\ChangeHistory\RecordedFields;
+use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
+use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
+use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
+use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
+use Symfony\Component\Serializer\Mapping\Loader\LoaderChain;
+
+trait ChangeHistoryDatabaseTrait
+{
+    private EntityManager $entityManager;
+    private ManagerRegistry $registry;
+    private MockClock $clock;
+    private PublishableAttributeReader $publishableAttributeReader;
+
+    private function setUpChangeHistoryDatabase(): void
+    {
+        if (!Type::hasType('uuid')) {
+            Type::addType('uuid', UuidType::class);
+        }
+        $configuration = ORMSetup::createAttributeMetadataConfig([
+            __DIR__ . '/../../src/Entity',
+            __DIR__ . '/../../src/ChangeHistory/Entity',
+            __DIR__ . '/../Functional/TestBundle/Entity',
+        ], true);
+        $configuration->enableNativeLazyObjects(true);
+        $this->entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn($this->entityManager);
+        $registry->method('getManagers')->willReturn(['default' => $this->entityManager]);
+        $this->registry = $registry;
+        $this->publishableAttributeReader = new PublishableAttributeReader($registry);
+
+        $events = $this->entityManager->getEventManager();
+        $events->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));
+        $events->addEventListener(Events::loadClassMetadata, new MappedSuperclassDiscriminatorMapListener());
+        $events->addEventListener(Events::loadClassMetadata, new PublishableListener($this->publishableAttributeReader));
+        $events->addEventListener(Events::loadClassMetadata, new UploadableListener(new UploadableAttributeReader($registry, true)));
+        $events->addEventListener(Events::loadClassMetadata, new TimestampedListener(new TimestampedAttributeReader($registry)));
+        $events->addEventListener(Events::loadClassMetadata, new UserAssociationListener(User::class));
+        new SchemaTool($this->entityManager)->createSchema($this->entityManager->getMetadataFactory()->getAllMetadata());
+        $this->clock = new MockClock('2026-12-01 12:00:00');
+    }
+
+    private function writer(): ChangeHistoryWriter
+    {
+        return new ChangeHistoryWriter($this->registry, $this->clock);
+    }
+
+    /**
+     * @param list<ApiResource>     $resourceMetadata
+     * @param array<string, string> $securedProperties
+     */
+    private function recordedFields(array $resourceMetadata = [], array $securedProperties = []): RecordedFields
+    {
+        $resources = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resources->method('create')->willReturnCallback(static fn (string $class): ResourceMetadataCollection => new ResourceMetadataCollection($class, $resourceMetadata));
+        $properties = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $properties->method('create')->willReturnCallback(static fn (string $class, string $property): ApiProperty => match ($securedProperties[$property] ?? null) {
+            'security' => new ApiProperty(security: "is_granted('ROLE_SUPER_ADMIN')"),
+            'securityPostDenormalize' => new ApiProperty(securityPostDenormalize: "is_granted('ROLE_SUPER_ADMIN')"),
+            default => new ApiProperty(),
+        });
+
+        return new RecordedFields(
+            $this->registry,
+            new ClassMetadataFactory(new LoaderChain([new AttributeLoader(), new CwaResourceLoader()])),
+            $resources,
+            $properties,
+            new RoleHierarchy(AdminRoles::HIERARCHY),
+            $this->publishableAttributeReader,
+            new UploadableAttributeReader($this->registry, true),
+            new TimestampedAttributeReader($this->registry),
+        );
+    }
+
+    private function snapshots(): Snapshots
+    {
+        return new Snapshots($this->registry, $this->iriConverter(), $this->recordedFields());
+    }
+
+    private function iriConverter(): IriConverterInterface
+    {
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (object|string $resource): string => \is_object($resource) && method_exists($resource, 'getId') ? '/' . strtolower(new \ReflectionClass($resource)->getShortName()) . '/' . $resource->getId() : '/.well-known/genid/1');
+
+        return $iriConverter;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(): array
+    {
+        [$connection, $table, $columns] = $this->writer()->table();
+
+        return $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s', $table, $columns['sequence']));
+    }
+}

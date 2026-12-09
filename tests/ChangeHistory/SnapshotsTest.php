@@ -1,0 +1,150 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory;
+
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Patch;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
+use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Layout;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Symfony\Component\Uid\Ulid;
+
+final class SnapshotsTest extends TestCase
+{
+    use ChangeHistoryDatabaseTrait;
+
+    protected function setUp(): void
+    {
+        $this->setUpChangeHistoryDatabase();
+    }
+
+    public function test_a_component_records_the_fields_an_admin_reads_and_writes_without_its_bookkeeping(): void
+    {
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => []], $this->recordedFields()->of(DummyHtmlContent::class));
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'reference'], 'relations' => []], $this->recordedFields()->of(DummyPublishableComponent::class));
+    }
+
+    public function test_a_position_records_its_group_and_component_but_not_its_id_or_the_sort_value_the_server_chooses(): void
+    {
+        $recorded = $this->recordedFields()->of(ComponentPosition::class);
+
+        self::assertNotContains('id', $recorded['fields']);
+        self::assertNotContains('sortValue', $recorded['fields']);
+        self::assertSame(['componentGroup', 'component'], array_values(array_intersect(['componentGroup', 'component'], $recorded['relations'])));
+    }
+
+    public function test_a_field_with_its_own_security_is_never_recorded(): void
+    {
+        self::assertSame(['fields' => ['uiComponent'], 'relations' => []], $this->recordedFields([], ['html' => 'security', 'uiClassNames' => 'securityPostDenormalize'])->of(DummyHtmlContent::class));
+    }
+
+    public function test_only_fields_in_both_the_read_and_the_write_groups_of_an_admin_are_recorded(): void
+    {
+        $resource = new ApiResource(operations: [
+            new GetCollection(normalizationContext: ['groups' => ['Layout:list']]),
+            new Get(normalizationContext: ['groups' => ['Layout:read']]),
+            new Patch(denormalizationContext: ['groups' => ['Layout:write']]),
+        ]);
+
+        self::assertSame(['fields' => ['reference', 'uiComponent', 'uiClassNames'], 'relations' => []], $this->recordedFields([$resource])->of(Layout::class));
+        self::assertSame(['fields' => [], 'relations' => []], $this->recordedFields([new ApiResource(operations: [new Get(normalizationContext: ['groups' => ['Other:read']])])])->of(Layout::class));
+    }
+
+    public function test_a_class_the_entity_manager_does_not_know_records_nothing(): void
+    {
+        self::assertSame(['fields' => [], 'relations' => []], $this->recordedFields()->of(\stdClass::class));
+    }
+
+    public function test_a_snapshot_holds_the_values_and_the_iris_of_related_resources(): void
+    {
+        $layout = new Layout();
+        $layout->reference = 'main';
+        $page = new Page();
+        $page->reference = 'home';
+        $page->setTitle('Home');
+        $page->layout = $layout;
+        $page->uiComponent = 'CwaPagePrimary';
+        $this->entityManager->persist($layout);
+
+        $snapshot = $this->snapshots()->of($page);
+
+        self::assertSame('Home', $snapshot['title']);
+        self::assertSame('/layout/' . $layout->getId(), $snapshot['layout']);
+        self::assertSame(['title' => 'Before', 'layout' => null], $this->snapshots()->of($page, ['title' => 'Before', 'layout' => null], ['title', 'layout']));
+        self::assertSame([], $this->snapshots()->of(new \stdClass()));
+        self::assertContains('layout', $this->snapshots()->properties(Page::class));
+    }
+
+    public function test_a_resource_with_no_iri_is_recorded_as_null(): void
+    {
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (object $resource): ?string => $resource instanceof ComponentGroup ? throw new InvalidArgumentException() : '/.well-known/genid/1');
+        $snapshots = new Snapshots($this->registry, $iriConverter, $this->recordedFields());
+
+        self::assertSame([null, null], [$snapshots->iri(new ComponentGroup()), $snapshots->iri(new Layout())]);
+    }
+
+    /**
+     * @return iterable<string, array{mixed, mixed}>
+     */
+    public static function values(): iterable
+    {
+        yield 'a date in UTC' => [new \DateTimeImmutable('2026-12-01 13:00:00', new \DateTimeZone('Europe/Paris')), '2026-12-01T12:00:00+00:00'];
+        yield 'a mutable date' => [new \DateTime('2026-12-01 12:00:00', new \DateTimeZone('UTC')), '2026-12-01T12:00:00+00:00'];
+        yield 'a uuid' => [Uuid::fromString('6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b'), '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b'];
+        yield 'a ulid' => [Ulid::fromString('01HZY7N1S4M7K3P0Q2R5T8V9WX'), '01HZY7N1S4M7K3P0Q2R5T8V9WX'];
+        yield 'an enum' => [SnapshotSuit::Hearts, 'H'];
+        yield 'another object' => [new \stdClass(), null];
+        yield 'a string at the limit' => [str_repeat('a', Snapshots::MAX_FIELD_BYTES), str_repeat('a', Snapshots::MAX_FIELD_BYTES)];
+        yield 'a string over the limit' => [str_repeat('a', Snapshots::MAX_FIELD_BYTES + 1), [Snapshots::OMITTED => ['bytes' => Snapshots::MAX_FIELD_BYTES + 1, 'sha256' => hash('sha256', str_repeat('a', Snapshots::MAX_FIELD_BYTES + 1))]]];
+        yield 'a list over the limit' => [[str_repeat('a', Snapshots::MAX_FIELD_BYTES)], [Snapshots::OMITTED => ['bytes' => Snapshots::MAX_FIELD_BYTES + 4, 'sha256' => hash('sha256', '["' . str_repeat('a', Snapshots::MAX_FIELD_BYTES) . '"]')]]];
+        yield 'a list' => [['a', 1.0], ['a', 1.0]];
+        yield 'null' => [null, null];
+    }
+
+    #[DataProvider('values')]
+    public function test_a_value_is_kept_as_it_can_be_written_back(mixed $value, mixed $expected): void
+    {
+        self::assertSame($expected, Snapshots::value($value));
+    }
+
+    public function test_values_are_compared_whatever_the_order_of_their_keys(): void
+    {
+        self::assertTrue(Snapshots::same(['a' => 1, 'b' => ['d' => 1, 'c' => 2]], ['b' => ['c' => 2, 'd' => 1], 'a' => 1]));
+        self::assertFalse(Snapshots::same(['a', 'b'], ['b', 'a']));
+        self::assertFalse(Snapshots::same(['a' => 1], ['a' => '1']));
+        self::assertTrue(Snapshots::same(null, null));
+    }
+
+    public function test_only_a_value_that_is_exactly_an_omission_counts_as_one(): void
+    {
+        $omitted = [Snapshots::OMITTED => ['bytes' => 1, 'sha256' => 'x']];
+
+        self::assertTrue(Snapshots::isOmitted($omitted));
+        self::assertFalse(Snapshots::isOmitted($omitted + ['other' => 1]));
+        self::assertFalse(Snapshots::isOmitted('@omitted'));
+        self::assertTrue(Snapshots::hasOmitted(['a' => 1, 'b' => $omitted]));
+        self::assertFalse(Snapshots::hasOmitted(['a' => 1]));
+        self::assertFalse(Snapshots::hasOmitted(null));
+    }
+}

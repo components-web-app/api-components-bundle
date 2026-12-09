@@ -25,12 +25,14 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListChanges;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\UndoChange;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
@@ -78,6 +80,38 @@ final class ContentToolsTest extends ContentToolsTestCase
 
         $this->tools()->call(self::tool(ListPages::class, ['search' => 'a', 'isTemplate' => false, 'page' => 2]));
         self::assertSame(['GET', $this->iri(Page::class), ['search' => 'a', 'isTemplate' => '0', 'page' => '2']], $this->sentQuery());
+    }
+
+    public function test_the_change_history_is_listed_and_undone_through_its_own_endpoints(): void
+    {
+        $this->tools()->call(self::tool(ListChanges::class, ['resource' => '/a', 'kind' => 'update']));
+        self::assertSame(['GET', '/_/change_history_entries', ['resource' => '/a', 'kind' => 'update', 'page' => '1']], $this->sentQuery());
+
+        $this->tools()->call(self::tool(ListChanges::class, ['user' => '/users/1', 'page' => 3]));
+        self::assertSame(['GET', '/_/change_history_entries', ['user' => '/users/1', 'page' => '3']], $this->sentQuery());
+
+        $this->tools()->call(self::tool(UndoChange::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b']));
+        $this->assertSent('POST', '/_/change_history_entries/6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b/undo', []);
+        self::assertSame('application/ld+json', $this->sent->headers->get('Content-Type'));
+    }
+
+    public function test_an_undo_of_something_that_is_not_a_change_is_refused_before_anything_is_sent(): void
+    {
+        $this->assertNothingSent(404, 'There is no such change.', self::tool(UndoChange::class, ['id' => '../../users/1']), null);
+    }
+
+    public function test_the_change_history_tools_are_refused_when_the_history_is_off(): void
+    {
+        foreach ([new ListChanges(), self::tool(UndoChange::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b'])] as $tool) {
+            $this->sent = null;
+            try {
+                $this->tools(false)->call($tool);
+                self::fail('The call was not refused.');
+            } catch (ToolRefusedException $exception) {
+                self::assertSame(['The change history is not turned on for this site.', 404, null], [$exception->getMessage(), $exception->status, $exception->iri]);
+            }
+            self::assertNull($this->sent);
+        }
     }
 
     public function test_only_content_is_read(): void
@@ -324,7 +358,7 @@ final class ContentToolsTest extends ContentToolsTestCase
         return (new ToolStateProcessor($this->tools(), $this->requestStack, new ToolGate($this->requestStack, new TokenStorage(), false)))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
     }
 
-    private function tools(): ContentTools
+    private function tools(bool $changeHistoryEnabled = true): ContentTools
     {
         $this->sent = null;
         $kernel = self::createStub(HttpKernelInterface::class);
@@ -345,6 +379,7 @@ final class ContentToolsTest extends ContentToolsTestCase
             $this->publishableComponents(),
             $this->hiddenContentChecker(),
             $this->liveChanges(),
+            $changeHistoryEnabled,
         );
     }
 

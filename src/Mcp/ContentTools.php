@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Mcp;
 
+use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
@@ -22,12 +23,14 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListChanges;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\UndoChange;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,9 +49,12 @@ final readonly class ContentTools
         SetRouteLiveAt::TOOL,
         MoveComponent::TOOL,
         ReorderComponentGroup::TOOL,
+        ListChanges::TOOL,
+        UndoChange::TOOL,
     ];
 
     private const string NOW = 'now';
+    private const string CHANGES = '/_/change_history_entries';
     private const string PUBLIC_GROUP = 'Visitors can see this place, now or on a scheduled date, and a new component group has no draft. An admin has to add it in the CMS.';
     private const string PUBLIC_COMPONENT = 'Visitors can see this place, now or on a scheduled date, and this type of component has no draft. An admin has to make the change in the CMS.';
 
@@ -60,6 +66,7 @@ final readonly class ContentTools
         private PublishableComponents $publishableComponents,
         private HiddenContentChecker $hiddenContentChecker,
         private LiveChanges $liveChanges,
+        private bool $changeHistoryEnabled = false,
     ) {
     }
 
@@ -107,6 +114,8 @@ final readonly class ContentTools
             $tool instanceof SetRouteLiveAt => $this->setRouteLiveAt($tool),
             $tool instanceof MoveComponent => $this->moveComponent($tool),
             $tool instanceof ReorderComponentGroup => $this->reorderComponentGroup($tool),
+            $tool instanceof ListChanges => $this->listChanges($tool),
+            $tool instanceof UndoChange => $this->undoChange($tool),
             default => throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class)),
         };
     }
@@ -224,6 +233,30 @@ final readonly class ContentTools
         $this->iriResolver->assertItem($tool->iri, AbstractComponent::class);
 
         return $this->contentApi->post($tool->iri . '/move', ['from' => $tool->from, 'to' => $tool->to]);
+    }
+
+    private function listChanges(ListChanges $tool): ToolResponse
+    {
+        $this->assertChangeHistoryEnabled();
+
+        return $this->contentApi->get(self::CHANGES, array_filter(['resource' => $tool->resource, 'user' => $tool->user, 'kind' => $tool->kind, 'page' => $tool->page], static fn (string|int|null $value): bool => null !== $value));
+    }
+
+    private function undoChange(UndoChange $tool): ToolResponse
+    {
+        $this->assertChangeHistoryEnabled();
+        if (!Uuid::isValid($tool->id)) {
+            throw new ToolRefusedException('There is no such change.', Response::HTTP_NOT_FOUND);
+        }
+
+        return $this->contentApi->post(self::CHANGES . '/' . $tool->id . '/undo', []);
+    }
+
+    private function assertChangeHistoryEnabled(): void
+    {
+        if (!$this->changeHistoryEnabled) {
+            throw new ToolRefusedException('The change history is not turned on for this site.', Response::HTTP_NOT_FOUND);
+        }
     }
 
     private function reorderComponentGroup(ReorderComponentGroup $tool): ToolResponse

@@ -89,6 +89,8 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'default origin' => [['user', 'email_links', 'default_origin'], $string, 'https://a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'default origin around a variable' => [['user', 'email_links', 'default_origin'], 'https://%env(CWA_CONFIG_TEST)%', 'a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'allowed origin' => [['user', 'email_links', 'allowed_origins'], [$string], 'https://a', ['https://a'], RefererUrlResolver::class, '$allowedOrigins'];
+        yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'silverback.api_components.change_history.purger', 2];
+        yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
         yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
         yield 'a recipient in a list' => [['orphaned_resources', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], OrphanedResourceNotifier::class, '$recipients'];
     }
@@ -159,6 +161,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'MCP tools' => [['mcp', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.enabled'];
         yield 'assistant sign-in' => [['mcp', 'sign_in', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.enabled'];
         yield 'live changes by assistants' => [['mcp', 'sign_in', 'live_changes'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.live_changes'];
+        yield 'change history' => [['change_history', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'change_history.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
     }
 

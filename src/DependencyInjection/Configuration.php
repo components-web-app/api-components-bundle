@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryLimits;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
@@ -95,6 +96,7 @@ class Configuration implements ConfigurationInterface
         $this->addUploadableNode($rootNode);
         $this->addFixturesNode($rootNode);
         $this->addUuidUriVariablesNode($rootNode);
+        $this->addChangeHistoryNode($rootNode);
 
         return $treeBuilder;
     }
@@ -454,6 +456,35 @@ class Configuration implements ConfigurationInterface
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('realtime.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    private function addChangeHistoryNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('change_history')
+                    ->info('A site-wide history of content changes, readable and undoable by whoever may publish. Needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.')
+                    ->canBeEnabled()
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                        ->then(self::refuseEnvironmentVariable('change_history.enabled'))
+                    ->end()
+                    ->children()
+                        ->integerNode('max_age_days')
+                            ->info(\sprintf('Days an entry is kept before the purge command removes it, from %d to %d.', ChangeHistoryLimits::MIN_AGE_DAYS, ChangeHistoryLimits::MAX_AGE_DAYS))
+                            ->min(ChangeHistoryLimits::MIN_AGE_DAYS)
+                            ->max(ChangeHistoryLimits::MAX_AGE_DAYS)
+                            ->defaultValue(ChangeHistoryLimits::DEFAULT_AGE_DAYS)
+                        ->end()
+                        ->integerNode('max_entries')
+                            ->info(\sprintf('The most entries the purge command keeps, oldest removed first, from %d to %d. The latest publish of each component is always kept, so the history can exceed it by one entry per published component.', ChangeHistoryLimits::MIN_ENTRIES, ChangeHistoryLimits::MAX_ENTRIES))
+                            ->min(ChangeHistoryLimits::MIN_ENTRIES)
+                            ->max(ChangeHistoryLimits::MAX_ENTRIES)
+                            ->defaultValue(ChangeHistoryLimits::DEFAULT_ENTRIES)
+                        ->end()
                     ->end()
                 ->end()
             ->end();

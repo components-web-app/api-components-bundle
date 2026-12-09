@@ -29,6 +29,7 @@ class ResetInterfaceServicesTest extends TestCase
         'services_mcp.php',
         'services_mcp_sign_in.php',
         'services_realtime.php',
+        'services_change_history.php',
         'services_maker.php',
     ];
 

@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSec
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
@@ -119,6 +120,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             $container->getDefinition('silverback.api_components.mcp.input_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         }
         $this->loadAssistantSignIn($container, $config);
+        $this->loadChangeHistory($container, $config);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -453,6 +455,24 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
     private static function frontEndOrigin(array $config): ?string
     {
         return $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'];
+    }
+
+    private function loadChangeHistory(ContainerBuilder $container, array $config): void
+    {
+        $history = $config['change_history'];
+        $container->register('silverback.api_components.change_history.route_loader', ChangeHistoryRouteLoader::class)
+            ->setArgument('$isEnabled', $history['enabled'])
+            ->addTag('routing.route_loader');
+        $container->setParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER, $history['enabled']);
+        if (!$history['enabled']) {
+            return;
+        }
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_change_history.php');
+        $container->getDefinition('silverback.api_components.change_history.reader')->setArgument(4, $config['user']['class_name']);
+        $container->getDefinition('silverback.api_components.change_history.user_association_listener')->setArgument(0, $config['user']['class_name']);
+        $container->getDefinition('silverback.api_components.change_history.purger')
+            ->setArgument(2, $history['max_age_days'])
+            ->setArgument(3, $history['max_entries']);
     }
 
     private function loadAssistantSignIn(ContainerBuilder $container, array $config): void

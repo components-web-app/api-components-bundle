@@ -91,6 +91,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.orphaned_resource.detector'),
             new Reference('silverback.helper.orphaned_resource_helper'),
             new Reference(IriConverterInterface::class),
+            new Reference('silverback.api_components.change_history.requested_deletions', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
     $services->alias(OrphanedResourceDeleter::class, 'silverback.api_components.orphaned_resource.deleter');
 

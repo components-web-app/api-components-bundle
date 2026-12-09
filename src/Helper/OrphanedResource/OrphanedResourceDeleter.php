@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceDeletion;
+use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
@@ -38,6 +39,7 @@ class OrphanedResourceDeleter
         private readonly OrphanedResourceDetector $detector,
         private readonly OrphanedResourceHelper $orphanedResourceHelper,
         private readonly IriConverterInterface $iriConverter,
+        private readonly ?RequestedDeletions $requestedDeletions = null,
     ) {
         $this->initRegistry($registry);
     }
@@ -77,6 +79,7 @@ class OrphanedResourceDeleter
             if (null === $resource || $unitOfWork->isScheduledForDelete($resource)) {
                 continue;
             }
+            $this->requestedDeletions?->mark($resource);
             $this->remove($resource, $entityManager);
         }
 

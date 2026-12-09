@@ -14,6 +14,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
@@ -125,6 +126,7 @@ return static function (ContainerConfigurator $configurator) {
             service('silverback.api_components.mcp.publishable_components'),
             service('silverback.api_components.mcp.hidden_content_checker'),
             service('silverback.api_components.mcp.live_changes'),
+            param(ChangeHistoryRouteLoader::ENABLED_PARAMETER),
         ])
         ->tag('mcp.tool');
 

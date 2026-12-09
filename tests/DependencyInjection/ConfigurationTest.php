@@ -1069,4 +1069,46 @@ class ConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
     }
+
+    public function test_the_change_history_is_off_by_default_and_keeps_thirty_days_and_ten_thousand_entries(): void
+    {
+        self::assertSame(['enabled' => false, 'max_age_days' => 30, 'max_entries' => 10000], $this->process(self::minimalConfig())['change_history']);
+        self::assertSame(['enabled' => true, 'max_age_days' => 30, 'max_entries' => 10000], $this->process(['change_history' => true] + self::minimalConfig())['change_history']);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function changeHistoryLimitsOutOfBounds(): iterable
+    {
+        yield 'no days' => ['max_age_days', 0];
+        yield 'more than sixty days' => ['max_age_days', 61];
+        yield 'fewer than a hundred entries' => ['max_entries', 99];
+        yield 'more than fifty thousand entries' => ['max_entries', 50001];
+    }
+
+    #[DataProvider('changeHistoryLimitsOutOfBounds')]
+    public function test_a_change_history_limit_out_of_bounds_is_refused(string $key, int $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.change_history.' . $key);
+        $this->process(['change_history' => [$key => $value]] + self::minimalConfig());
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function changeHistoryLimitsAtTheBounds(): iterable
+    {
+        yield 'one day' => ['max_age_days', 1];
+        yield 'sixty days' => ['max_age_days', 60];
+        yield 'a hundred entries' => ['max_entries', 100];
+        yield 'fifty thousand entries' => ['max_entries', 50000];
+    }
+
+    #[DataProvider('changeHistoryLimitsAtTheBounds')]
+    public function test_a_change_history_limit_at_its_bounds_is_kept(string $key, int $value): void
+    {
+        self::assertSame($value, $this->process(['change_history' => [$key => $value]] + self::minimalConfig())['change_history'][$key]);
+    }
 }
