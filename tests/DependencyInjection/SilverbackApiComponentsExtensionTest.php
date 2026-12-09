@@ -671,6 +671,17 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('App\\Entity\\User', $container->getDefinition('silverback.api_components.audit_log.reader')->getArgument(2));
     }
 
+    public function test_the_password_policy_reaches_the_rules_endpoint_and_the_user_class_the_unknown_user_timing(): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['password_policy'] = ['min_length' => 16, 'not_compromised' => false];
+
+        [$container] = $this->load($config);
+
+        self::assertSame([16, false], \array_slice($container->getDefinition('silverback.api_components.security.password_policy_action')->getArguments(), 0, 2));
+        self::assertSame('App\\Entity\\User', $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')->getArgument(1));
+    }
+
     public function test_the_two_factor_configuration_reaches_its_services(): void
     {
         $config = self::minimalConfig();

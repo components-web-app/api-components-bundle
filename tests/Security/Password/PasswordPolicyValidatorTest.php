@@ -130,6 +130,22 @@ final class PasswordPolicyValidatorTest extends TestCase
         self::assertSame([NotCompromisedPassword::COMPROMISED_PASSWORD_ERROR], $this->codes($this->validator(12, true)->validate(self::breached(), new PasswordPolicy())));
     }
 
+    public function test_the_breach_check_asks_for_a_padded_range(): void
+    {
+        $this->validator(12, true)->validate(self::breached(), new PasswordPolicy());
+
+        self::assertSame(['Add-Padding: true'], $this->options[0]['normalized_headers']['add-padding']);
+    }
+
+    public function test_with_no_http_client_no_logger_or_no_request_stack_the_rules_still_run(): void
+    {
+        self::assertSame([], $this->codes($this->validator(12, true, withClient: false)->validate(self::breached(), new PasswordPolicy())));
+        self::assertSame([NotCompromisedPassword::COMPROMISED_PASSWORD_ERROR], $this->codes($this->validator(12, true, withRequests: false)->validate(self::breached(), new PasswordPolicy())));
+        $this->rangeServiceDown = true;
+        self::assertSame([], $this->codes($this->validator(12, true, withLogger: false)->validate(self::breached(), new PasswordPolicy())));
+        self::assertSame([], $this->logged);
+    }
+
     public function test_a_short_password_is_not_sent_to_the_breach_check(): void
     {
         $this->validator(12, true)->validate('short', new PasswordPolicy());
@@ -163,7 +179,7 @@ final class PasswordPolicyValidatorTest extends TestCase
         return $codes;
     }
 
-    private function validator(int $minLength, bool $notCompromised): ValidatorInterface
+    private function validator(int $minLength, bool $notCompromised, bool $withClient = true, bool $withLogger = true, bool $withRequests = true): ValidatorInterface
     {
         $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->requested[] = $url;
@@ -185,7 +201,7 @@ final class PasswordPolicyValidatorTest extends TestCase
                 $this->logged[] = [(string) $level, (string) $message, $context];
             }
         };
-        $policy = new PasswordPolicyValidator($minLength, $notCompromised, $client, $logger, $this->requests);
+        $policy = new PasswordPolicyValidator($minLength, $notCompromised, $withClient ? $client : null, $withLogger ? $logger : null, $withRequests ? $this->requests : null);
         $factory = new class($policy) extends ConstraintValidatorFactory {
             public function __construct(private readonly PasswordPolicyValidator $policy)
             {

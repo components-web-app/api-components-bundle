@@ -43,6 +43,13 @@ final class LoginFailureHandlerTest extends TestCase
         self::assertSame('too_many_attempts', json_decode((string) $response->getContent(), true)['reason']);
     }
 
+    public function test_symfonys_login_throttling_with_no_minutes_asks_for_one_minute(): void
+    {
+        $response = $this->handler()->onAuthenticationFailure(new Request(), new TooManyLoginAttemptsAuthenticationException());
+
+        self::assertSame('60', $response->headers->get('Retry-After'));
+    }
+
     public function test_a_throttle_wrapped_in_another_failure_is_still_a_429(): void
     {
         $response = $this->handler()->onAuthenticationFailure(new Request(), new AuthenticationException('wrapped', 0, new LoginThrottledException(60)));

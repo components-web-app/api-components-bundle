@@ -604,6 +604,34 @@ class ConfigurationTest extends TestCase
         $this->process(['mcp' => ['sign_in' => ['built_in_hosts' => ['https://claude.ai']]]] + self::minimalConfig());
     }
 
+    #[DataProvider('requestLimits')]
+    public function test_a_request_limit_of_one_is_accepted(array $path): void
+    {
+        $config = self::minimalConfig();
+        $config['user'][$path[0]][$path[1]] = 1;
+
+        self::assertSame(1, $this->process($config)['user'][$path[0]][$path[1]]);
+    }
+
+    #[DataProvider('requestLimits')]
+    public function test_a_request_limit_of_zero_is_rejected(array $path): void
+    {
+        $config = self::minimalConfig();
+        $config['user'][$path[0]][$path[1]] = 0;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(\sprintf('silverback_api_components.user.%s.%s', ...$path));
+
+        $this->process($config);
+    }
+
+    public static function requestLimits(): iterable
+    {
+        yield 'wrong passwords per user' => [['login_throttling', 'user_limit']];
+        yield 'wrong passwords per network' => [['login_throttling', 'network_limit']];
+        yield 'email requests per network' => [['email_request_limit', 'network_limit']];
+    }
+
     public function test_a_trusted_browser_is_trusted_for_thirty_days_by_default(): void
     {
         self::assertSame(['enabled' => true, 'lifetime_days' => 30, 'required_roles' => false], $this->process(self::minimalConfig())['two_factor']['trusted_device']);
