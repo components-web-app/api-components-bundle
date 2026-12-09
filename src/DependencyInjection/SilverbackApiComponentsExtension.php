@@ -127,6 +127,10 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->loadAssistantSignIn($container, $config);
         $this->loadChangeHistory($container, $config);
         $this->loadTwoFactor($container, $config);
+        $container->getDefinition('silverback.api_components.audit_log.purger')
+            ->setArgument(2, $config['audit_log']['max_age_days'])
+            ->setArgument(3, $config['audit_log']['client_address_max_age_days']);
+        $container->getDefinition('silverback.api_components.audit_log.reader')->setArgument(2, $config['user']['class_name']);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -441,6 +445,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $loader->load('services_orphaned_resources.php');
         $loader->load('services_orphaned_files.php');
         $loader->load('services_realtime.php');
+        $loader->load('services_audit_log.php');
 
         if (class_exists(\Symfony\Bundle\MakerBundle\Maker\AbstractMaker::class)) {
             $loader->load('services_maker.php');

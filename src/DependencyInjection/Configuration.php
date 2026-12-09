@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLogLimits;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryLimits;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
@@ -105,6 +106,7 @@ class Configuration implements ConfigurationInterface
         $this->addFixturesNode($rootNode);
         $this->addUuidUriVariablesNode($rootNode);
         $this->addChangeHistoryNode($rootNode);
+        $this->addAuditLogNode($rootNode);
 
         return $treeBuilder;
     }
@@ -464,6 +466,31 @@ class Configuration implements ConfigurationInterface
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('realtime.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    private function addAuditLogNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('audit_log')
+                    ->info('An append-only record of security events, readable by user admins. Needs a migration for its table.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('max_age_days')
+                            ->info(\sprintf('Days an entry is kept before the purge command removes it, from %d to %d.', AuditLogLimits::MIN_AGE_DAYS, AuditLogLimits::MAX_AGE_DAYS))
+                            ->min(AuditLogLimits::MIN_AGE_DAYS)
+                            ->max(AuditLogLimits::MAX_AGE_DAYS)
+                            ->defaultValue(AuditLogLimits::DEFAULT_AGE_DAYS)
+                        ->end()
+                        ->integerNode('client_address_max_age_days')
+                            ->info(\sprintf('Days an entry keeps its client address before the purge command clears it, from %d to %d.', AuditLogLimits::MIN_AGE_DAYS, AuditLogLimits::MAX_AGE_DAYS))
+                            ->min(AuditLogLimits::MIN_AGE_DAYS)
+                            ->max(AuditLogLimits::MAX_AGE_DAYS)
+                            ->defaultValue(AuditLogLimits::DEFAULT_CLIENT_ADDRESS_AGE_DAYS)
+                        ->end()
                     ->end()
                 ->end()
             ->end();

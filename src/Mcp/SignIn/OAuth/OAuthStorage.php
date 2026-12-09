@@ -50,7 +50,7 @@ final readonly class OAuthStorage implements AccessTokenRepositoryInterface, Aut
     public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, ?string $userIdentifier = null, ?string $authCodeId = null): array
     {
         if (!$this->connections->canRefresh((string) $userIdentifier)) {
-            $this->connections->end((string) $userIdentifier);
+            $this->connections->end((string) $userIdentifier, Connections::REASON_REFRESH_REFUSED);
 
             throw OAuthServerException::invalidGrant();
         }

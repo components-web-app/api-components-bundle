@@ -59,6 +59,7 @@ return static function (ContainerConfigurator $configurator) {
         service(UserChecker::class),
         service('security.role_hierarchy'),
         service($id . 'urls'),
+        service('silverback.api_components.audit_log'),
     ]);
     $services->set($id . 'csrf_tokens', CsrfTokens::class)->args([param('kernel.secret')]);
 

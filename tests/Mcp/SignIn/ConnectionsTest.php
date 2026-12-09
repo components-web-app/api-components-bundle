@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use Silverback\ApiComponentsBundle\Command\PurgeAssistantConnectionsCommand;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
@@ -129,7 +130,7 @@ final class ConnectionsTest extends SignInTestCase
 
         self::assertFalse($this->connections()->disconnect($other, (string) $first->getId()));
         $this->connections()->disconnectHost($other, 'claude.ai');
-        $this->connections()->disconnectAll($other);
+        $this->connections()->disconnectAll($other, Connections::REASON_PASSWORD_CHANGED);
         self::assertSame(2, $this->rows(AssistantConnection::class));
         $this->connections()->disconnectHost($this->user, 'localhost:5000');
         self::assertSame(1, $this->rows(AssistantConnection::class));

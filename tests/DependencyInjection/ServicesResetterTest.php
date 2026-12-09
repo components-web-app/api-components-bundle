@@ -37,6 +37,7 @@ class ServicesResetterTest extends TestCase
         'services_change_history.php' => ['silverback.api_components.change_history.recorder', 'silverback.api_components.change_history.requested_deletions'],
         'services_doctrine_orm_mercure_publisher.php' => ['silverback.api_components.mercure.resource_publisher'],
         'services_doctrine_orm_http_cache_purger.php' => ['silverback.api_components.http_cache.purger', 'silverback.api_components.http_cache.public_content_purger'],
+        'services_audit_log.php' => ['silverback.api_components.audit_log.account_listener'],
         'services_two_factor.php' => ['silverback.api_components.two_factor.proof', 'silverback.api_components.two_factor.step_up', 'silverback.api_components.two_factor.methods'],
     ];
 

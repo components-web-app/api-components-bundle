@@ -12,8 +12,11 @@
 namespace Silverback\ApiComponentsBundle\TwoFactor;
 
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class SecondFactor
@@ -25,6 +28,7 @@ final readonly class SecondFactor
         private FailedCodeLimiter $limiter,
         private ?LoggerInterface $logger = null,
         private ?UserMailer $mailer = null,
+        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -36,11 +40,14 @@ final readonly class SecondFactor
         return $this->store->methods($user, $this->passkeys->isEnabled());
     }
 
-    public function verify(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding, Request $request): ?string
+    public function verify(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding, Request $request, string $auditEvent = AuditLog::STEP_UP): ?string
     {
         $method = null;
-        $this->limiter->verify($user, $request, function () use ($user, $factor, $binding, &$method): bool {
+        $this->limiter->verify($user, $request, function () use ($user, $factor, $binding, $auditEvent, &$method): bool {
             $method = $this->check($user, $factor, $binding);
+            if (null === $method) {
+                $this->auditLog?->record($auditEvent, $user, AuditLog::FAILURE, SignInAuditListener::INVALID_CODE);
+            }
 
             return null !== $method;
         }, $this->onBlocked($user));
@@ -64,6 +71,7 @@ final readonly class SecondFactor
         return function (\DateTimeImmutable $until) use ($user): void {
             $this->logger?->warning('Two-factor sign-in was blocked for {username} after too many wrong codes.', ['username' => $user->getUsername(), 'until' => $until->format(\DATE_ATOM)]);
             $this->mailer?->sendTwoFactorBlockedEmail($user, $until);
+            $this->auditLog?->record(AuditLog::TWO_FACTOR_LOCKED, $user, AuditLog::FAILURE, AttemptLimitException::LOCKED);
         };
     }
 

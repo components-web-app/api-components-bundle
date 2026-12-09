@@ -32,8 +32,14 @@ final readonly class AccountChangeListener
             return;
         }
         $changeSet = $eventArgs->getObjectManager()->getUnitOfWork()->getEntityChangeSet($user);
-        if (isset($changeSet['password']) || isset($changeSet['twoFactorEnabled']) || (isset($changeSet['enabled']) && !$user->isEnabled())) {
-            $this->services->get('connections')->disconnectAll($user);
+        $reason = match (true) {
+            isset($changeSet['enabled']) && !$user->isEnabled() => Connections::REASON_ACCOUNT_DISABLED,
+            isset($changeSet['password']) => Connections::REASON_PASSWORD_CHANGED,
+            isset($changeSet['twoFactorEnabled']) => Connections::REASON_TWO_FACTOR_CHANGED,
+            default => null,
+        };
+        if (null !== $reason) {
+            $this->services->get('connections')->disconnectAll($user, $reason);
         }
     }
 }

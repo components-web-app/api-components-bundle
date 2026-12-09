@@ -42,6 +42,11 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
             [$bundleRoot . '/TwoFactor/Entity'],
             ['api_components.orm.manager_name.default']
         )->process($container);
+        DoctrineOrmMappingsPass::createAttributeMappingDriver(
+            ['Silverback\ApiComponentsBundle\AuditLog\Entity'],
+            [$bundleRoot . '/AuditLog/Entity'],
+            ['api_components.orm.manager_name.default']
+        )->process($container);
 
         if ($container->hasParameter(SignInRouteLoader::ENABLED_PARAMETER) && $container->getParameter(SignInRouteLoader::ENABLED_PARAMETER)) {
             DoctrineOrmMappingsPass::createAttributeMappingDriver(
