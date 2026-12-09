@@ -108,6 +108,44 @@ final class TwoFactorPolicyTest extends TestCase
         $limiter->verify($user, static fn (): bool => true);
     }
 
+    public function test_a_code_is_counted_before_it_is_checked_so_codes_at_the_same_time_share_the_limit(): void
+    {
+        $limiter = new FailedCodeLimiter(new RateLimiterFactory(FailedCodeLimiter::CONFIG, new InMemoryStorage()));
+        $user = self::user(['ROLE_USER']);
+        $concurrent = [];
+
+        self::assertTrue($limiter->verify($user, static function () use ($limiter, $user, &$concurrent): bool {
+            for ($attempt = 0; $attempt < 5; ++$attempt) {
+                try {
+                    $concurrent[] = $limiter->verify($user, static fn (): bool => false);
+                } catch (TooManyRequestsHttpException) {
+                    $concurrent[] = 'refused';
+                }
+            }
+
+            return true;
+        }));
+
+        self::assertSame([false, false, false, false, 'refused'], $concurrent);
+        self::assertFalse($limiter->verify($user, static fn (): bool => false));
+        $this->expectException(TooManyRequestsHttpException::class);
+        $limiter->verify($user, static fn (): bool => false);
+    }
+
+    public function test_right_codes_never_count_toward_the_limit(): void
+    {
+        $limiter = new FailedCodeLimiter(new RateLimiterFactory(FailedCodeLimiter::CONFIG, new InMemoryStorage()));
+        $user = self::user(['ROLE_USER']);
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            self::assertTrue($limiter->verify($user, static fn (): bool => true));
+        }
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            self::assertFalse($limiter->verify($user, static fn (): bool => false));
+        }
+        $this->expectException(TooManyRequestsHttpException::class);
+        $limiter->verify($user, static fn (): bool => true);
+    }
+
     public function test_the_network_limit_is_thirty_a_minute(): void
     {
         self::assertSame(['id' => 'cwa_two_factor_network', 'policy' => 'fixed_window', 'limit' => 30, 'interval' => '1 minute'], FailedCodeLimiter::NETWORK);

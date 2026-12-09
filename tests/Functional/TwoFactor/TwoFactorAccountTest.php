@@ -13,8 +13,10 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use Monolog\Level;
 use Monolog\LogRecord;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -22,6 +24,8 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
+use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 
 final class TwoFactorAccountTest extends FunctionalTestCase
@@ -112,6 +116,38 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::assertSame([], $client->getResponse()->toArray()['twoFactorMethods']);
         self::assertStringNotContainsString('twoFactorSecret', $client->getResponse()->getContent());
         self::assertStringNotContainsString('twoFactorStamp', $client->getResponse()->getContent());
+    }
+
+    #[DataProvider('userCounts')]
+    public function test_the_user_list_looks_up_two_factor_methods_in_a_constant_number_of_queries(int $users): void
+    {
+        $client = static::createClient();
+        for ($i = 0; $i < $users; ++$i) {
+            self::enableTotp(self::createUser(['ROLE_USER'], 'user' . $i, 'user' . $i . '@example.com'));
+        }
+        self::addBearerToken($client, self::createUser(['ROLE_USER_ADMIN'], 'user_admin', 'user_admin@example.com'));
+        static::rebootKernel();
+        QueryCountingMiddleware::reset();
+
+        $client->request('GET', self::BASE . '/users');
+
+        self::assertResponseIsSuccessful();
+        $methods = array_column(array_filter($client->getResponse()->toArray()['member'], static fn (array $user): bool => $user['twoFactorEnabled']), 'twoFactorMethods');
+        self::assertSame(array_fill(0, $users, ['totp', 'recovery']), $methods);
+        $manager = static::getEntityManager();
+        foreach ([TwoFactorRecoveryCode::class, TwoFactorPasskey::class] as $class) {
+            $queries = QueryCountingMiddleware::queriesOnTable($manager->getClassMetadata($class)->getTableName());
+            self::assertCount(1, $queries, implode("\n", $queries));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function userCounts(): iterable
+    {
+        yield 'two users with two-factor' => [2];
+        yield 'six users with two-factor' => [6];
     }
 
     public function test_a_user_admin_resets_a_users_two_factor(): void

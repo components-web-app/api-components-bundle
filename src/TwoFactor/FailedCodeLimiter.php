@@ -31,18 +31,16 @@ final readonly class FailedCodeLimiter
     public function verify(AbstractUser $user, \Closure $isValid): bool
     {
         $limiter = $this->factory->create(hash('sha256', (string) $user->getId()));
-        if (0 === $limiter->consume(0)->getRemainingTokens()) {
-            self::refuse($limiter->consume());
-        }
-        if ($isValid()) {
-            return true;
-        }
         $limit = $limiter->consume();
         if (!$limit->isAccepted()) {
             self::refuse($limit);
         }
+        if (!$isValid()) {
+            return false;
+        }
+        $limiter->consume(-1);
 
-        return false;
+        return true;
     }
 
     private static function refuse(RateLimit $limit): never

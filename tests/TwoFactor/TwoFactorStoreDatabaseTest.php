@@ -44,6 +44,14 @@ final class TwoFactorStoreDatabaseTest extends TestCase
         $this->otherEntityManager = ($parameters['memory'] ?? false) ? $this->entityManager : self::entityManager($parameters);
     }
 
+    public function test_the_tables_carry_the_bundle_prefix(): void
+    {
+        self::assertSame(['_acb_two_factor_recovery_code', '_acb_two_factor_passkey'], [
+            $this->entityManager->getClassMetadata(TwoFactorRecoveryCode::class)->getTableName(),
+            $this->entityManager->getClassMetadata(TwoFactorPasskey::class)->getTableName(),
+        ]);
+    }
+
     public function test_two_claims_of_one_totp_step_have_exactly_one_winner(): void
     {
         $user = $this->persistUser();

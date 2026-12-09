@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\TwoFactor\SecondFactor;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorMethods;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
@@ -49,7 +49,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly ResourceMetadataProvider $resourceMetadataProvider,
         private readonly MercureAuthorization $mercureAuthorization,
         private readonly CurrentUserMatcher $currentUserMatcher,
-        private readonly ?SecondFactor $secondFactor = null,
+        private readonly ?TwoFactorMethods $twoFactorMethods = null,
     ) {
     }
 
@@ -114,9 +114,9 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }
         unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS]);
-        if (null !== $this->secondFactor && !isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]) && ($self || \in_array(self::USER_ADMIN_GROUP, $context['groups'] ?? [], true))) {
+        if (null !== $this->twoFactorMethods && !isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]) && ($self || \in_array(self::USER_ADMIN_GROUP, $context['groups'] ?? [], true))) {
             $normalized[self::TWO_FACTOR_ENABLED] = $object->isTwoFactorEnabled();
-            $normalized[self::TWO_FACTOR_METHODS] = $this->secondFactor->methods($object);
+            $normalized[self::TWO_FACTOR_METHODS] = $this->twoFactorMethods->of($object);
         }
 
         return $normalized;

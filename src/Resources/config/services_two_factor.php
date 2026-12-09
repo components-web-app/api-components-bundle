@@ -13,6 +13,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
@@ -33,6 +34,7 @@ use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorAuthenticationSuccessHandler;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorMethods;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
@@ -78,6 +80,15 @@ return static function (ContainerConfigurator $configurator): void {
         $logger,
     ]);
     $alias(SecondFactor::class, $id . 'second_factor');
+    $services->set($id . 'methods', TwoFactorMethods::class)
+        ->args([service('doctrine.orm.entity_manager'), service($id . 'store'), service($id . 'passkeys')])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $alias(TwoFactorMethods::class, $id . 'methods');
+    $services->set('silverback.api_components.api_platform.state_provider.two_factor_methods', TwoFactorMethodsStateProvider::class)
+        ->autoconfigure(false)
+        ->decorate('api_platform.state_provider.read', null, -75)
+        ->args([service('silverback.api_components.api_platform.state_provider.two_factor_methods.inner'), service($id . 'methods')]);
+    $alias(TwoFactorMethodsStateProvider::class, 'silverback.api_components.api_platform.state_provider.two_factor_methods');
     $services->set($id . 'password_limiter', PasswordAttemptLimiter::class)->args([
         inline_service(RateLimiterFactory::class)->args([TwoFactorRequests::PASSWORD_LIMIT, service($id . 'rate_limiter_storage')]),
     ]);
