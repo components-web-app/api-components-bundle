@@ -1164,6 +1164,11 @@ class ConfigurationTest extends TestCase
         self::assertSame(['network_limit' => 10], $user['email_request_limit']);
     }
 
+    public function test_a_user_may_delete_their_own_account_by_default(): void
+    {
+        self::assertSame(['enabled' => true], $this->process(self::minimalConfig())['user']['self_delete']);
+    }
+
     public function test_an_idle_admin_session_ends_after_30_minutes_by_default(): void
     {
         self::assertSame(['default_minutes' => 30, 'roles' => ['ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN']], $this->process(self::minimalConfig())['user']['idle_timeout']);

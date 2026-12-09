@@ -13,9 +13,16 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events as DoctrineEvents;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
+use Silverback\ApiComponentsBundle\Command\UserForgetCommand;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
+use Silverback\ApiComponentsBundle\Privacy\EventListener\UserDeletionListener;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataExport;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataExportAction;
+use Silverback\ApiComponentsBundle\Privacy\PrivacyStepUp;
+use Silverback\ApiComponentsBundle\Privacy\UserDeleter;
+use Silverback\ApiComponentsBundle\Privacy\UserDeletionAction;
+use Silverback\ApiComponentsBundle\Privacy\UserErasure;
+use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
@@ -92,10 +99,67 @@ return static function (ContainerConfigurator $configurator): void {
             service('security.authorization_checker'),
             service('silverback.api_components.privacy.export'),
             service('silverback.api_components.audit_log'),
-            service('silverback.api_components.two_factor.step_up'),
+            service('silverback.api_components.privacy.step_up'),
         ])
         ->public()
         ->tag('controller.service_arguments');
+
+    $services->set('silverback.api_components.privacy.step_up', PrivacyStepUp::class)
+        ->args([service('silverback.api_components.two_factor.requests'), service('silverback.api_components.two_factor.step_up')]);
+
+    $services->set('silverback.api_components.privacy.erasure', UserErasure::class)
+        ->args([
+            service('doctrine.orm.entity_manager'),
+            service('silverback.api_components.audit_log.writer'),
+            service('silverback.api_components.audit_log'),
+            service('api_platform.iri_converter'),
+            null,
+            param('kernel.secret'),
+            false,
+        ]);
+    $services->alias(UserErasure::class, 'silverback.api_components.privacy.erasure');
+
+    $services->set('silverback.api_components.privacy.deleter', UserDeleter::class)
+        ->args([
+            service('doctrine.orm.entity_manager'),
+            service('silverback.api_components.helper.user.active_super_admins'),
+            service($id . 'sign_out_everywhere'),
+        ]);
+    $services->alias(UserDeleter::class, 'silverback.api_components.privacy.deleter');
+
+    $services->set('silverback.api_components.privacy.deletion_listener', UserDeletionListener::class)
+        ->args([service('silverback.api_components.privacy.erasure'), service('silverback.api_components.audit_log')])
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush, 'priority' => -10])
+        ->tag('kernel.reset', ['method' => 'reset']);
+
+    $services->set(UserDeletionAction::class)
+        ->args([
+            service('silverback.api_components.two_factor.requests'),
+            service('security.authorization_checker'),
+            service('silverback.api_components.privacy.step_up'),
+            service('silverback.api_components.privacy.deleter'),
+            service('silverback.api_components.privacy.erasure'),
+            service('silverback.api_components.audit_log'),
+            service('silverback.api_components.two_factor.cookies'),
+            '',
+            true,
+            service('silverback.api_components.mercure.authorization'),
+            service('silverback.api_components.sso.proof')->nullOnInvalid(),
+        ])
+        ->public()
+        ->tag('controller.service_arguments');
+
+    $services->set('silverback.api_components.command.user_forget', UserForgetCommand::class)
+        ->args([
+            service(UserRepositoryInterface::class),
+            service('doctrine.orm.entity_manager'),
+            null,
+            service('silverback.api_components.privacy.deleter'),
+            service('silverback.api_components.privacy.erasure'),
+            service('silverback.api_components.audit_log'),
+        ])
+        ->tag('console.command', ['command' => UserForgetCommand::NAME]);
 
     $services->set('silverback.api_components.validator.allowed_idle_timeout', AllowedIdleTimeoutValidator::class)
         ->args([service('doctrine'), service('security.token_storage'), service($id . 'idle_timeout')])

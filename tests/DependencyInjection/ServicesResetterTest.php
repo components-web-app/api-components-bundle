@@ -40,7 +40,7 @@ class ServicesResetterTest extends TestCase
         'services_audit_log.php' => ['silverback.api_components.audit_log.account_listener'],
         'services_two_factor.php' => ['silverback.api_components.two_factor.proof', 'silverback.api_components.two_factor.step_up', 'silverback.api_components.two_factor.methods'],
         'services_sso.php' => ['silverback.api_components.sso.user_providers'],
-        'services_sessions.php' => ['silverback.api_components.session.idle_timeout_site_setting'],
+        'services_sessions.php' => ['silverback.api_components.session.idle_timeout_site_setting', 'silverback.api_components.privacy.deletion_listener'],
     ];
 
     public function test_bundle_services_holding_request_state_are_tagged_kernel_reset(): void

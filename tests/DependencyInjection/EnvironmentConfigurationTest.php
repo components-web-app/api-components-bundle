@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Privacy\UserDeletionAction;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
@@ -94,6 +95,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'allowed origin' => [['user', 'email_links', 'allowed_origins'], [$string], 'https://a', ['https://a'], RefererUrlResolver::class, '$allowedOrigins'];
         yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'silverback.api_components.change_history.purger', 2];
         yield 'password minimum length' => [['user', 'password_policy', 'min_length'], $int, '14', 14, 'silverback.api_components.security.password_policy_validator', 0];
+        yield 'self deletion' => [['user', 'self_delete', 'enabled'], $bool, '0', false, UserDeletionAction::class, 8];
         yield 'idle timeout default' => [['user', 'idle_timeout', 'default_minutes'], $int, '15', 15, 'silverback.api_components.session.idle_timeout', 1];
         yield 'breached password check' => [['user', 'password_policy', 'not_compromised'], $bool, '0', false, 'silverback.api_components.security.password_policy_validator', 1];
         yield 'login throttling' => [['user', 'login_throttling', 'enabled'], $bool, '0', false, 'silverback.api_components.security.login_throttle_listener', 4];
