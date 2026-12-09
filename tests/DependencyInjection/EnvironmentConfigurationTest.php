@@ -158,6 +158,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'collection component' => [['enabled_components', 'collection'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.collection'];
         yield 'MCP tools' => [['mcp', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.enabled'];
         yield 'assistant sign-in' => [['mcp', 'sign_in', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.enabled'];
+        yield 'live changes by assistants' => [['mcp', 'sign_in', 'live_changes'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.live_changes'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
     }
 

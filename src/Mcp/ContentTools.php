@@ -24,7 +24,12 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 use Symfony\Component\HttpFoundation\Response;
 
 final readonly class ContentTools
@@ -37,8 +42,13 @@ final readonly class ContentTools
         CreateComponentGroup::TOOL,
         AddComponent::TOOL,
         UpdateComponent::TOOL,
+        PublishComponent::TOOL,
+        SetRouteLiveAt::TOOL,
+        MoveComponent::TOOL,
+        ReorderComponentGroup::TOOL,
     ];
 
+    private const string NOW = 'now';
     private const string PUBLIC_GROUP = 'Visitors can see this place, now or on a scheduled date, and a new component group has no draft. An admin has to add it in the CMS.';
     private const string PUBLIC_COMPONENT = 'Visitors can see this place, now or on a scheduled date, and this type of component has no draft. An admin has to make the change in the CMS.';
 
@@ -49,6 +59,7 @@ final readonly class ContentTools
         private ComponentFields $componentFields,
         private PublishableComponents $publishableComponents,
         private HiddenContentChecker $hiddenContentChecker,
+        private LiveChanges $liveChanges,
     ) {
     }
 
@@ -92,6 +103,10 @@ final readonly class ContentTools
             $tool instanceof CreateComponentGroup => $this->createComponentGroup($tool),
             $tool instanceof AddComponent => $this->addComponent($tool),
             $tool instanceof UpdateComponent => $this->updateComponent($tool),
+            $tool instanceof PublishComponent => $this->publishComponent($tool),
+            $tool instanceof SetRouteLiveAt => $this->setRouteLiveAt($tool),
+            $tool instanceof MoveComponent => $this->moveComponent($tool),
+            $tool instanceof ReorderComponentGroup => $this->reorderComponentGroup($tool),
             default => throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class)),
         };
     }
@@ -139,7 +154,7 @@ final readonly class ContentTools
             $owner = $this->publishableComponents->publishedVersion($owner) ?? $owner;
         }
         $isHidden = $owner instanceof Page ? $this->hiddenContentChecker->isPageHidden($owner) : $this->hiddenContentChecker->isComponentHidden($owner);
-        if (!$isHidden) {
+        if (!$isHidden && !$this->liveChanges->isAllowed()) {
             throw new ToolRefusedException(self::PUBLIC_GROUP, 409);
         }
         $location = $this->iriResolver->iri($owner);
@@ -164,7 +179,7 @@ final readonly class ContentTools
         if ($this->publishableComponents->isPublishable($class)) {
             $this->publishableComponents->assertWritesDrafts($class);
             $body[$this->publishableComponents->publicationField($class)] = null;
-        } elseif (!$this->hiddenContentChecker->isGroupHidden($group)) {
+        } elseif (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isGroupHidden($group)) {
             throw new ToolRefusedException(self::PUBLIC_COMPONENT, 409);
         }
 
@@ -179,11 +194,44 @@ final readonly class ContentTools
         if ($this->publishableComponents->isPublishable($component)) {
             $this->publishableComponents->assertWritesDrafts($component);
             $this->publishableComponents->assertNotScheduled($component);
-        } elseif (!$this->hiddenContentChecker->isComponentHidden($component)) {
+        } elseif (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isComponentHidden($component)) {
             throw new ToolRefusedException(self::PUBLIC_COMPONENT, 409);
         }
 
         return $this->contentApi->patch($tool->iri, $tool->fields);
+    }
+
+    private function publishComponent(PublishComponent $tool): ToolResponse
+    {
+        $this->liveChanges->assertAllowed();
+        $component = $this->iriResolver->resource($tool->iri, AbstractComponent::class);
+        $draft = $this->publishableComponents->draftToPublish($component) ?? throw new ToolRefusedException('This component has no draft to publish.', 409, $tool->iri);
+
+        return $this->contentApi->patch($this->iriResolver->iri($draft), [$this->publishableComponents->publicationField($draft::class) => $tool->at ?? PublishableNormalizer::PUBLISH_NOW]);
+    }
+
+    private function setRouteLiveAt(SetRouteLiveAt $tool): ToolResponse
+    {
+        $this->liveChanges->assertAllowed();
+        $this->iriResolver->assertItem($tool->iri, Route::class);
+
+        return $this->contentApi->patch($tool->iri, ['liveAt' => self::NOW === $tool->liveAt ? new \DateTimeImmutable()->format(\DATE_ATOM) : $tool->liveAt]);
+    }
+
+    private function moveComponent(MoveComponent $tool): ToolResponse
+    {
+        $this->liveChanges->assertAllowed();
+        $this->iriResolver->assertItem($tool->iri, AbstractComponent::class);
+
+        return $this->contentApi->post($tool->iri . '/move', ['from' => $tool->from, 'to' => $tool->to]);
+    }
+
+    private function reorderComponentGroup(ReorderComponentGroup $tool): ToolResponse
+    {
+        $this->liveChanges->assertAllowed();
+        $this->iriResolver->assertItem($tool->group, ComponentGroup::class);
+
+        return $this->contentApi->patch($tool->group . '/order', ['componentPositions' => $tool->componentPositions]);
     }
 
     /**

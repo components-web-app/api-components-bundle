@@ -54,7 +54,7 @@ final readonly class NonContentNormalizer implements NormalizerInterface
 
     private function isContent(object $data): bool
     {
-        if ($data instanceof MediaObject || $data instanceof ResourceMetadataInterface || ContentClasses::contain($data::class)) {
+        if ($data instanceof MediaObject || $data instanceof ResourceMetadataInterface || ContentClasses::contain($data::class) || \in_array($data::class, ContentClasses::RESPONSES, true)) {
             return true;
         }
 

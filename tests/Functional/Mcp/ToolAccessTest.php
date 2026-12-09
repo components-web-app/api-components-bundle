@@ -26,7 +26,7 @@ class ToolAccessTest extends FunctionalTestCase
     use PublishableTrait;
     use SiteTrait;
 
-    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_pages', 'list_routes', 'update_component'];
+    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'set_route_live_at', 'update_component'];
 
     public function test_a_cms_admin_is_offered_exactly_the_content_tools(): void
     {
@@ -48,7 +48,7 @@ class ToolAccessTest extends FunctionalTestCase
     {
         $client = self::createMcpClient();
         self::loginToMcp($client, ['ROLE_USER_ADMIN']);
-        $arguments = ['iri' => '/x', 'owner' => '/x', 'group' => '/x', 'name' => 'x', 'type' => 'x', 'reference' => 'x', 'title' => 'x', 'path' => '/x', 'layout' => '/x', 'uiComponent' => 'x', 'fields' => ['a' => 1]];
+        $arguments = ['iri' => '/x', 'owner' => '/x', 'group' => '/x', 'name' => 'x', 'type' => 'x', 'reference' => 'x', 'title' => 'x', 'path' => '/x', 'layout' => '/x', 'uiComponent' => 'x', 'fields' => ['a' => 1], 'from' => ['componentPosition' => '/x'], 'to' => ['componentGroup' => '/x'], 'componentPositions' => ['/x'], 'liveAt' => 'now'];
 
         foreach (self::TOOLS as $tool) {
             self::assertSame('Access Denied.', self::callTool($client, $tool, $arguments)['error']['message'] ?? null, $tool);
@@ -83,7 +83,7 @@ class ToolAccessTest extends FunctionalTestCase
             $tools = self::postJsonRpc($client, '/mcp', ['jsonrpc' => '2.0', 'id' => 'list', 'method' => 'tools/list'], $session)->toArray()['result']['tools'];
             $call = self::postJsonRpc($client, '/mcp', self::toolCall('update_component', ['iri' => $iri, 'fields' => ['reference' => $reference]]), $session)->toArray();
 
-            self::assertCount($isRefused ? 0 : 7, $tools);
+            self::assertCount($isRefused ? 0 : \count(self::TOOLS), $tools);
             self::assertSame($isRefused, isset($call['error']), json_encode($call));
             if (!$isRefused) {
                 self::assertSame($reference, json_decode($call['result']['content'][0]['text'], true)['reference']);

@@ -37,9 +37,10 @@ final readonly class Connections
     ) {
     }
 
-    public function create(AbstractUser $user, AssistantAuthorizationRequest $request): AssistantConnection
+    public function create(AbstractUser $user, AssistantAuthorizationRequest $request, bool $liveChanges = false): AssistantConnection
     {
         $connection = new AssistantConnection($user, $request->clientName, $request->clientHost, $request->redirectHost, $request->resource, $this->clock->now());
+        $connection->liveChanges = $liveChanges;
         $this->entityManager->persist($connection);
         $this->entityManager->flush();
 
@@ -60,6 +61,23 @@ final readonly class Connections
             ->setParameter('refresh', CredentialType::Refresh)
             ->setParameter('now', $this->clock->now(), 'datetime_immutable')
             ->getResult();
+    }
+
+    public function find(AbstractUser $user, string $id): ?AssistantConnection
+    {
+        foreach ($this->of($user) as $connection) {
+            if ((string) $connection->getId() === $id) {
+                return $connection;
+            }
+        }
+
+        return null;
+    }
+
+    public function setLiveChanges(AssistantConnection $connection, bool $liveChanges): void
+    {
+        $connection->liveChanges = $liveChanges;
+        $this->entityManager->flush();
     }
 
     public function addCredential(string $connectionId, CredentialType $type, #[\SensitiveParameter] string $identifier, \DateTimeImmutable $expiresAt): bool

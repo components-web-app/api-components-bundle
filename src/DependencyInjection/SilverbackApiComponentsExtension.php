@@ -72,6 +72,7 @@ use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -462,6 +463,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArguments([$isEnabled])
             ->addTag('routing.route_loader');
         $container->setParameter(SignInRouteLoader::ENABLED_PARAMETER, $isEnabled);
+        $container->setParameter(LiveChanges::PARAMETER, $isEnabled && $signIn['live_changes']);
         if (!$isEnabled) {
             return;
         }

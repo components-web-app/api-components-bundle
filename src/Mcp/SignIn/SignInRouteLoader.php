@@ -49,6 +49,7 @@ final readonly class SignInRouteLoader
             'api_components_assistant_decision' => ['POST', '/_/assistant_authorization_requests/{id}/decision', AuthorizationRequestAction::class . '::decide', self::REQUEST_ID],
             self::CONNECTIONS => ['GET', '/_/assistant_connections', ConnectionsAction::class . '::read', []],
             self::CONNECTION => ['DELETE', '/_/assistant_connections/{id}', ConnectionsAction::class . '::disconnect', self::UUID],
+            'api_components_assistant_connection_update' => ['PATCH', '/_/assistant_connections/{id}', ConnectionsAction::class . '::update', self::UUID],
             'api_components_assistant_allowed_hosts' => ['POST', '/_/assistant_allowed_hosts', ConnectionsAction::class . '::addHost', []],
             self::ALLOWED_HOST => ['DELETE', '/_/assistant_allowed_hosts/{id}', ConnectionsAction::class . '::removeHost', self::UUID],
         ]);

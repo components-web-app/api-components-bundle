@@ -142,7 +142,7 @@ final class SignInHttpTest extends SignInTestCase
         $request = $this->createRequest('http://localhost:5000/callback');
         $http = $this->browserRequest($request->id);
         $read = self::json($requestAction->read($http, $request->id));
-        self::assertSame(['id' => $request->id, 'status' => 'pending', 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'permissions' => ['content:read', 'content:draft'], 'expiresAt' => $request->expiresAt->format(\DATE_ATOM), 'csrfToken' => (new CsrfTokens('secret'))->forRequest($request, $this->user)], $read);
+        self::assertSame(['id' => $request->id, 'status' => 'pending', 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'permissions' => ['content:read', 'content:draft'], 'liveChangesOffered' => true, 'expiresAt' => $request->expiresAt->format(\DATE_ATOM), 'csrfToken' => (new CsrfTokens('secret'))->forRequest($request, $this->user)], $read);
         $redirectUrl = self::json($requestAction->decide($this->browserRequest($request->id, ['approved' => true, 'csrfToken' => $read['csrfToken']]), $request->id))['redirectUrl'];
         self::assertStringStartsWith('http://localhost:5000/callback?code=', $redirectUrl);
         parse_str((string) parse_url($redirectUrl, \PHP_URL_QUERY), $query);
@@ -155,9 +155,22 @@ final class SignInHttpTest extends SignInTestCase
             '@type' => 'AssistantConnections',
             'endpoint' => self::ENDPOINT,
             'csrfToken' => (new CsrfTokens('secret'))->forSettings($this->user),
-            'connections' => [['@id' => '/_api/_/assistant_connections/' . $connection->getId(), 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'permissions' => ['content:read', 'content:draft'], 'createdAt' => $connection->createdAt->format(\DATE_ATOM), 'lastUsedAt' => null]],
+            'liveChangesOffered' => true,
+            'connections' => [['@id' => '/_api/_/assistant_connections/' . $connection->getId(), 'clientName' => 'Claude', 'clientHost' => 'claude.ai', 'redirectHost' => 'localhost:5000', 'permissions' => ['content:read', 'content:draft'], 'liveChanges' => false, 'createdAt' => $connection->createdAt->format(\DATE_ATOM), 'lastUsedAt' => null]],
             'allowedHosts' => [['@id' => null, 'host' => 'claude.ai', 'builtIn' => true]],
         ], $settings);
+
+        $id = (string) $connection->getId();
+        self::assertSame(422, $connectionsAction->update($this->browserRequest('', ['csrfToken' => $settings['csrfToken']]), $id)->getStatusCode());
+        self::assertSame(422, $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'wrong', 'csrfToken' => $settings['csrfToken']]), $id)->getStatusCode());
+        self::assertSame(403, self::statusOf(fn () => $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => 'wrong']), $id)));
+        self::assertSame(404, self::statusOf(fn () => $connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => $settings['csrfToken']]), '00000000-0000-4000-8000-000000000000')));
+        $on = self::json($connectionsAction->update($this->browserRequest('', ['liveChanges' => true, 'password' => 'password', 'csrfToken' => $settings['csrfToken']]), $id));
+        self::assertSame([true, ['content:read', 'content:draft', 'content:live']], [$on['liveChanges'], $on['permissions']]);
+        self::assertTrue($this->entityManager->find(AssistantConnection::class, $id)->liveChanges);
+        $off = self::json($connectionsAction->update($this->browserRequest('', ['liveChanges' => false, 'csrfToken' => $settings['csrfToken']]), $id));
+        self::assertSame([false, ['content:read', 'content:draft']], [$off['liveChanges'], $off['permissions']]);
+        self::assertSame(array_keys($settings['connections'][0]), array_keys($off));
 
         $added = $connectionsAction->addHost($this->browserRequest('', ['host' => 'Other.example', 'csrfToken' => $settings['csrfToken']]));
         self::assertSame(201, $added->getStatusCode());
@@ -326,7 +339,7 @@ final class SignInHttpTest extends SignInTestCase
         self::assertCount(0, $off->load());
         self::assertCount(0, $off->loadDiscovery());
         self::assertCount(1, $off->load()->getResources());
-        self::assertCount(8, $on->load());
+        self::assertCount(9, $on->load());
         self::assertSame(['/.well-known/oauth-protected-resource{path}', '/.well-known/oauth-authorization-server{path}'], array_values(array_map(static fn ($route): string => $route->getPath(), $on->loadDiscovery()->all())));
         $route = $on->load()->get(SignInRouteLoader::CONNECTION);
         self::assertSame([['DELETE'], 'json', true], [$route?->getMethods(), $route?->getDefault('_format'), $route?->getDefault(SignInRouteLoader::ROUTE_ATTRIBUTE)]);
@@ -355,8 +368,8 @@ final class SignInHttpTest extends SignInTestCase
         $admin = $this->admin(new UsernamePasswordToken($this->user, 'main'), true);
 
         return [
-            new AuthorizationRequestAction($admin, $this->requests(), $this->allowedHosts(), $this->connections(), new CsrfTokens('secret'), $this->server()),
-            new ConnectionsAction($admin, $this->allowedHosts(), $this->connections(), new CsrfTokens('secret'), self::urls(), self::router()),
+            new AuthorizationRequestAction($admin, $this->requests(), $this->allowedHosts(), $this->connections(), new CsrfTokens('secret'), $this->server(), $this->liveChangesGrant()),
+            new ConnectionsAction($admin, $this->allowedHosts(), $this->connections(), new CsrfTokens('secret'), self::urls(), self::router(), $this->liveChangesGrant()),
         ];
     }
 
@@ -408,11 +421,6 @@ final class SignInHttpTest extends SignInTestCase
     private function browserRequest(string $id, mixed $body = null, string $contentType = 'application/json', string $secret = 'browser'): Request
     {
         return Request::create('/', 'POST', cookies: [AuthorizeAction::COOKIE_PREFIX . $id => $secret], server: ['CONTENT_TYPE' => $contentType], content: json_encode($body));
-    }
-
-    private static function json(Response $response): array
-    {
-        return json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
     }
 
     private static function statusOf(\Closure $call): int

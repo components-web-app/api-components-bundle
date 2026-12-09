@@ -46,12 +46,22 @@ final readonly class AssistantAuthenticator implements AuthenticatorInterface
         }
         $this->connections->markUsed($connection);
 
-        return new SelfValidatingPassport(new UserBadge($connection->user->getUserIdentifier(), static fn (): AbstractUser => $connection->user));
+        $passport = new SelfValidatingPassport(new UserBadge($connection->user->getUserIdentifier(), static fn (): AbstractUser => $connection->user));
+        $passport->setAttribute(AssistantToken::CONNECTION, (string) $connection->getId());
+        $passport->setAttribute(AssistantToken::CLIENT_NAME, $connection->clientName);
+        $passport->setAttribute(AssistantToken::LIVE_CHANGES, $connection->liveChanges);
+
+        return $passport;
     }
 
     public function createToken(Passport $passport, string $firewallName): TokenInterface
     {
-        return new AssistantToken($passport->getUser(), $firewallName, $passport->getUser()->getRoles());
+        $token = new AssistantToken($passport->getUser(), $firewallName, $passport->getUser()->getRoles());
+        foreach ([AssistantToken::CONNECTION, AssistantToken::CLIENT_NAME, AssistantToken::LIVE_CHANGES] as $attribute) {
+            $token->setAttribute($attribute, $passport->getAttribute($attribute));
+        }
+
+        return $token;
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response

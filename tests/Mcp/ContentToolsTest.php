@@ -27,6 +27,10 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
+use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
@@ -175,6 +179,58 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->assertNothingSent(403, 'You may not edit drafts', self::tool(UpdateComponent::class, ['iri' => $this->iri($publishable)]), $this->iri($publishable));
     }
 
+    public function test_the_live_tools_are_refused_without_the_live_changes_permission(): void
+    {
+        $group = $this->group('public');
+        $component = $this->persist(new DummyComponent());
+        [$published] = $this->publishedWithDraft();
+        $this->entityManager->flush();
+
+        foreach ([
+            self::tool(PublishComponent::class, ['iri' => $this->iri($published)]),
+            self::tool(SetRouteLiveAt::class, ['iri' => '/x', 'liveAt' => 'now']),
+            self::tool(MoveComponent::class, ['iri' => $this->iri($component)]),
+            self::tool(ReorderComponentGroup::class, ['group' => $this->iri($group)]),
+        ] as $tool) {
+            $this->assertNothingSent(403, 'This needs the permission to make live changes', $tool, null);
+        }
+        $this->isLive = true;
+        $this->isGranted = false;
+        $this->assertNothingSent(403, 'This needs the permission to make live changes', self::tool(ReorderComponentGroup::class, ['group' => $this->iri($group)]), null);
+    }
+
+    public function test_with_the_live_changes_permission_the_live_tools_are_sent_and_public_places_are_written(): void
+    {
+        $this->isLive = true;
+        $public = $this->group('public');
+        $component = $this->persist(new DummyComponent());
+        [$published, $draft] = $this->publishedWithDraft();
+        $unpublished = $this->persist(new DummyPublishableComponent());
+        $live = $this->persist((new DummyPublishableComponent())->setPublishedAt(new \DateTime('-1 day')));
+        $this->entityManager->flush();
+        $this->entityManager->refresh($published);
+
+        foreach ([$published, $draft] as $either) {
+            $this->tools()->call(self::tool(PublishComponent::class, ['iri' => $this->iri($either)]));
+            $this->assertSent('PATCH', $this->iri($draft), ['publishedAt' => 'now']);
+        }
+        $this->tools()->call(self::tool(PublishComponent::class, ['iri' => $this->iri($unpublished), 'at' => '2030-01-01T00:00:00+00:00']));
+        $this->assertSent('PATCH', $this->iri($unpublished), ['publishedAt' => '2030-01-01T00:00:00+00:00']);
+        $this->assertNothingSent(409, 'no draft to publish', self::tool(PublishComponent::class, ['iri' => $this->iri($live)]), $this->iri($live));
+        $this->assertNothingSent(409, 'no draft to publish', self::tool(PublishComponent::class, ['iri' => $this->iri($component)]), $this->iri($component));
+
+        $this->tools()->call(self::tool(MoveComponent::class, ['iri' => $this->iri($component), 'from' => ['componentPosition' => '/p'], 'to' => ['componentGroup' => $this->iri($public)]]));
+        $this->assertSent('POST', $this->iri($component) . '/move', ['from' => ['componentPosition' => '/p'], 'to' => ['componentGroup' => $this->iri($public)]]);
+        $this->tools()->call(self::tool(ReorderComponentGroup::class, ['group' => $this->iri($public), 'componentPositions' => ['/b', '/a']]));
+        $this->assertSent('PATCH', $this->iri($public) . '/order', ['componentPositions' => ['/b', '/a']]);
+        $this->tools()->call(self::tool(UpdateComponent::class, ['iri' => $this->iri($component), 'fields' => ['uiComponent' => 'A']]));
+        $this->assertSent('PATCH', $this->iri($component), ['uiComponent' => 'A']);
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyComponent']));
+        $this->assertSent('POST', $this->iri(DummyComponent::class), ['componentPositions' => [['componentGroup' => $this->iri($public)]]]);
+        $this->tools()->call(self::tool(CreateComponentGroup::class, ['owner' => $this->iri($component), 'name' => 'n']));
+        $this->assertSame('POST', $this->sent->getMethod());
+    }
+
     public function test_cleaned_values_are_sent_and_every_change_is_noted(): void
     {
         $component = $this->persist(new DummyPublishableComponent());
@@ -288,6 +344,7 @@ final class ContentToolsTest extends ContentToolsTestCase
             new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
             $this->publishableComponents(),
             $this->hiddenContentChecker(),
+            $this->liveChanges(),
         );
     }
 
@@ -306,6 +363,17 @@ final class ContentToolsTest extends ContentToolsTestCase
         }
 
         return $tool;
+    }
+
+    /**
+     * @return array{DummyPublishableComponent, DummyPublishableComponent}
+     */
+    private function publishedWithDraft(): array
+    {
+        $published = $this->persist((new DummyPublishableComponent())->setPublishedAt(new \DateTime('-1 day')));
+        $draft = $this->persist((new DummyPublishableComponent())->setPublishedResource($published));
+
+        return [$published, $draft];
     }
 
     private function sentQuery(): array

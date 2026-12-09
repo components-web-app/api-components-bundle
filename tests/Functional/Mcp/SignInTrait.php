@@ -32,11 +32,14 @@ trait SignInTrait
     private const string CLAUDE = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
     private const string CLAUDE_REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
 
-    protected static function createSignInClient(string $routePrefix = ''): Client
+    /**
+     * @param array<string, mixed> $bundleConfig
+     */
+    protected static function createSignInClient(string $routePrefix = '', array $bundleConfig = []): Client
     {
         self::skipIfApiPlatformDoesNotFitTheMcpSdk();
         static::bootKernel([
-            'bundleConfig' => ['mcp' => ['enabled' => true, 'api_origin' => self::ORIGIN, 'front_end_origin' => 'https://www.example.com', 'sign_in' => ['enabled' => true]]],
+            'bundleConfig' => array_replace_recursive(['mcp' => ['enabled' => true, 'api_origin' => self::ORIGIN, 'front_end_origin' => 'https://www.example.com', 'sign_in' => ['enabled' => true]]], $bundleConfig),
             'routePrefix' => $routePrefix,
         ]);
         $manager = static::getEntityManager();

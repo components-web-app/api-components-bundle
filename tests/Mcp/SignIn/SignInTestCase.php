@@ -18,9 +18,12 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
+use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadata;
@@ -30,18 +33,25 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationReque
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListener;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RedirectUri;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 abstract class SignInTestCase extends TestCase
@@ -108,6 +118,26 @@ abstract class SignInTestCase extends TestCase
     protected function connections(?EntityManager $entityManager = null): Connections
     {
         return new Connections($entityManager ?? $this->entityManager, $this->clock, $this->allowedHosts($entityManager), new UserChecker(), new RoleHierarchy(AdminRoles::HIERARCHY), self::urls());
+    }
+
+    protected function liveChangesGrant(bool $isEnabled = true, bool $isGranted = true, int $attempts = 100): LiveChangesGrant
+    {
+        $registry = $this->createStub(ManagerRegistry::class);
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturn($isGranted);
+        $hasher = $this->createStub(UserPasswordHasherInterface::class);
+        $hasher->method('isPasswordValid')->willReturnCallback(static fn (object $user, string $password): bool => 'password' === $password);
+        $limiter = static fn (string $id): RateLimiterFactory => new RateLimiterFactory(['id' => $id, 'policy' => 'fixed_window', 'limit' => $attempts, 'interval' => '1 hour'], new InMemoryStorage());
+
+        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'true'), $hasher, new RequestLimiter($limiter('network'), $limiter('total')), $isEnabled);
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    protected static function json(Response $response): array
+    {
+        return json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
     }
 
     protected function requests(?EntityManager $entityManager = null): AuthorizationRequests

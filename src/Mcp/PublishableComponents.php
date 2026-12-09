@@ -51,6 +51,22 @@ final readonly class PublishableComponents
         }
     }
 
+    public function draftToPublish(AbstractComponent $component): ?AbstractComponent
+    {
+        if (!$this->isPublishable($component)) {
+            return null;
+        }
+        if (null !== $this->publishedVersion($component)) {
+            return $component;
+        }
+        $draft = $this->draftVersion($component);
+        if (null !== $draft) {
+            return $draft;
+        }
+
+        return $this->statusChecker->isActivePublishedAt($component) ? null : $component;
+    }
+
     public function publishedVersion(AbstractComponent $component): ?AbstractComponent
     {
         return $this->isPublishable($component) ? $this->read($component, $this->statusChecker->getAttributeReader()->getConfiguration($component)->associationName) : null;

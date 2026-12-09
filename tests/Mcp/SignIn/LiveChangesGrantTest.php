@@ -1,0 +1,79 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+
+#[CoversClass(LiveChangesGrant::class)]
+final class LiveChangesGrantTest extends SignInTestCase
+{
+    public static function bodies(): iterable
+    {
+        yield 'nothing asked' => [[], true, true, null];
+        yield 'turned off' => [['liveChanges' => false], true, true, null];
+        yield 'turned off on a site with the switch off' => [['liveChanges' => false], false, false, null];
+        yield 'not a boolean' => [['liveChanges' => 'yes', 'password' => 'password'], true, true, ['liveChanges', 'Send liveChanges as a boolean.']];
+        yield 'the site switch off' => [['liveChanges' => true, 'password' => 'password'], false, true, ['liveChanges', 'Live changes by assistants are switched off for this site.']];
+        yield 'no password' => [['liveChanges' => true], true, true, ['password', 'Enter your current password to let this assistant make live changes.']];
+        yield 'an empty password' => [['liveChanges' => true, 'password' => ''], true, true, ['password', 'Enter your current password to let this assistant make live changes.']];
+        yield 'a password that is not a string' => [['liveChanges' => true, 'password' => 1], true, true, ['password', 'Enter your current password to let this assistant make live changes.']];
+        yield 'a wrong password' => [['liveChanges' => true, 'password' => 'wrong'], true, true, ['password', 'The password is not correct.']];
+        yield 'the password' => [['liveChanges' => true, 'password' => 'password'], true, true, null];
+    }
+
+    /**
+     * @param array<string, mixed>       $body
+     * @param array{string, string}|null $violation
+     */
+    #[DataProvider('bodies')]
+    public function test_turning_it_on_needs_the_site_switch_and_the_password(array $body, bool $isEnabled, bool $isGranted, ?array $violation): void
+    {
+        $refusal = $this->liveChangesGrant($isEnabled, $isGranted)->refuse(new Request(), $this->user, $body);
+
+        self::assertSame(null === $violation ? null : ['title' => 'An error occurred', 'status' => 422, 'detail' => $violation[0] . ': ' . $violation[1], 'violations' => [['propertyPath' => $violation[0], 'message' => $violation[1]]]], null === $refusal ? null : self::json($refusal));
+        self::assertSame(null === $violation ? null : 'application/problem+json', $refusal?->headers->get('Content-Type'));
+    }
+
+    public function test_an_admin_who_cannot_publish_is_refused_before_the_password_is_checked(): void
+    {
+        $this->expectExceptionObject(new AccessDeniedHttpException('Only an admin who can publish can let an assistant make live changes.'));
+
+        $this->liveChangesGrant(true, false)->refuse(new Request(), $this->user, ['liveChanges' => true, 'password' => 'wrong']);
+    }
+
+    public function test_password_attempts_are_limited(): void
+    {
+        $grant = $this->liveChangesGrant(true, true, 1);
+        $grant->refuse(new Request(), $this->user, ['liveChanges' => true, 'password' => 'wrong']);
+
+        $this->expectException(TooManyRequestsHttpException::class);
+        $grant->refuse(new Request(), $this->user, ['liveChanges' => true, 'password' => 'password']);
+    }
+
+    public function test_it_is_offered_and_on_only_with_the_site_switch_and_the_permission(): void
+    {
+        $connection = new AssistantConnection($this->user, 'Claude', 'claude.ai', 'claude.ai', self::ENDPOINT, new \DateTimeImmutable());
+        $connection->liveChanges = true;
+
+        self::assertSame([true, true, ['content:read', 'content:draft', 'content:live']], [$this->liveChangesGrant(true, true)->isOffered(), $this->liveChangesGrant(true, true)->isOn($connection), $this->liveChangesGrant(true, true)->permissions($connection)]);
+        self::assertSame([false, false, ['content:read', 'content:draft']], [$this->liveChangesGrant(false, true)->isOffered(), $this->liveChangesGrant(false, true)->isOn($connection), $this->liveChangesGrant(false, true)->permissions($connection)]);
+        self::assertFalse($this->liveChangesGrant(true, false)->isOffered());
+        $connection->liveChanges = false;
+        self::assertSame([false, ['content:read', 'content:draft']], [$this->liveChangesGrant(true, true)->isOn($connection), $this->liveChangesGrant(true, true)->permissions($connection)]);
+    }
+}

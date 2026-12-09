@@ -11,12 +11,14 @@
 
 namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
 
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -36,6 +38,7 @@ final readonly class ConnectionsAction
         private CsrfTokens $csrfTokens,
         private SignInUrls $urls,
         private UrlGeneratorInterface $urlGenerator,
+        private LiveChangesGrant $liveChanges,
     ) {
     }
 
@@ -48,15 +51,8 @@ final readonly class ConnectionsAction
             '@type' => 'AssistantConnections',
             'endpoint' => $this->urls->endpoint(),
             'csrfToken' => $this->csrfTokens->forSettings($user),
-            'connections' => array_map(fn (AssistantConnection $connection): array => [
-                '@id' => $this->urlGenerator->generate(SignInRouteLoader::CONNECTION, ['id' => $connection->getId()]),
-                'clientName' => $connection->clientName,
-                'clientHost' => $connection->clientHost,
-                'redirectHost' => $connection->redirectHost,
-                'permissions' => SignInUrls::PERMISSIONS,
-                'createdAt' => $connection->createdAt->format(\DATE_ATOM),
-                'lastUsedAt' => $connection->lastUsedAt?->format(\DATE_ATOM),
-            ], $this->connections->of($user)),
+            'liveChangesOffered' => $this->liveChanges->isOffered(),
+            'connections' => array_map($this->connection(...), $this->connections->of($user)),
             'allowedHosts' => [
                 ...array_map(static fn (string $host): array => ['@id' => null, 'host' => $host, 'builtIn' => true], $this->allowedHosts->builtIn),
                 ...array_map($this->allowedHost(...), $this->allowedHosts->of($user)),
@@ -73,17 +69,27 @@ final readonly class ConnectionsAction
         return new Response(status: 204);
     }
 
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $user = $this->admin->get();
+        $body = $this->settingsBody($request, $user);
+        $connection = $this->connections->find($user, $id) ?? throw new NotFoundHttpException();
+        if (!\is_bool($body['liveChanges'] ?? null)) {
+            return LiveChangesGrant::violation('liveChanges', 'Send liveChanges as a boolean.');
+        }
+        $refusal = $this->liveChanges->refuse($request, $user, $body);
+        if (null !== $refusal) {
+            return $refusal;
+        }
+        $this->connections->setLiveChanges($connection, $body['liveChanges']);
+
+        return new JsonResponse($this->connection($connection));
+    }
+
     public function addHost(Request $request): JsonResponse
     {
         $user = $this->admin->get();
-        $body = SignedInAdmin::json($request);
-        $csrfToken = $body['csrfToken'] ?? null;
-        if (!\is_string($csrfToken)) {
-            throw new UnprocessableEntityHttpException('Send csrfToken as a string.');
-        }
-        if (!hash_equals($this->csrfTokens->forSettings($user), $csrfToken)) {
-            throw new AccessDeniedHttpException('The csrfToken is not valid.');
-        }
+        $body = $this->settingsBody($request, $user);
         $host = \is_string($body['host'] ?? null) ? AssistantHost::normalise($body['host']) : null;
         if (null === $host) {
             return self::hostViolation('Enter a host such as assistant.example, with no https://, path, wildcard or IP address.');
@@ -100,6 +106,40 @@ final readonly class ConnectionsAction
         $this->connections->disconnectHost($user, $host);
 
         return new Response(status: 204);
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function settingsBody(Request $request, AbstractUser $user): array
+    {
+        $body = SignedInAdmin::json($request);
+        $csrfToken = $body['csrfToken'] ?? null;
+        if (!\is_string($csrfToken)) {
+            throw new UnprocessableEntityHttpException('Send csrfToken as a string.');
+        }
+        if (!hash_equals($this->csrfTokens->forSettings($user), $csrfToken)) {
+            throw new AccessDeniedHttpException('The csrfToken is not valid.');
+        }
+
+        return $body;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function connection(AssistantConnection $connection): array
+    {
+        return [
+            '@id' => $this->urlGenerator->generate(SignInRouteLoader::CONNECTION, ['id' => $connection->getId()]),
+            'clientName' => $connection->clientName,
+            'clientHost' => $connection->clientHost,
+            'redirectHost' => $connection->redirectHost,
+            'permissions' => $this->liveChanges->permissions($connection),
+            'liveChanges' => $this->liveChanges->isOn($connection),
+            'createdAt' => $connection->createdAt->format(\DATE_ATOM),
+            'lastUsedAt' => $connection->lastUsedAt?->format(\DATE_ATOM),
+        ];
     }
 
     /**

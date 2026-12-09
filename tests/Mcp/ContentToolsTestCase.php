@@ -28,7 +28,9 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
+use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
@@ -43,11 +45,14 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 
 abstract class ContentToolsTestCase extends OrphanedResourceDatabaseTestCase
 {
     protected bool $isGranted = true;
+    protected bool $isLive = false;
 
     protected function setUp(): void
     {
@@ -79,6 +84,18 @@ abstract class ContentToolsTestCase extends OrphanedResourceDatabaseTestCase
         $authorizationChecker->method('isGranted')->willReturnCallback(fn (): bool => $this->isGranted);
 
         return new PublishableComponents(new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, 'true'));
+    }
+
+    protected function liveChanges(bool $isEnabled = true): LiveChanges
+    {
+        $authorizationChecker = self::createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturnCallback(fn (): bool => $this->isGranted);
+        $tokenStorage = new TokenStorage();
+        $token = new AssistantToken(new InMemoryUser('admin', null), 'assistant', ['ROLE_CMS_ADMIN']);
+        $token->setAttribute(AssistantToken::LIVE_CHANGES, $this->isLive);
+        $tokenStorage->setToken($token);
+
+        return new LiveChanges($tokenStorage, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, 'true'), $isEnabled);
     }
 
     protected function hiddenContentChecker(): HiddenContentChecker

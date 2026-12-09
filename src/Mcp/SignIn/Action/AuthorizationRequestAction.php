@@ -16,6 +16,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,6 +36,7 @@ final readonly class AuthorizationRequestAction
         private Connections $connections,
         private CsrfTokens $csrfTokens,
         private AssistantOAuthServer $server,
+        private LiveChangesGrant $liveChanges,
     ) {
     }
 
@@ -55,6 +57,7 @@ final readonly class AuthorizationRequestAction
             'clientHost' => $authorizationRequest->clientHost,
             'redirectHost' => $authorizationRequest->redirectHost,
             'permissions' => SignInUrls::PERMISSIONS,
+            'liveChangesOffered' => $this->liveChanges->isOffered(),
             'expiresAt' => $authorizationRequest->expiresAt->format(\DATE_ATOM),
             'csrfToken' => $this->csrfTokens->forRequest($authorizationRequest, $user),
         ]);
@@ -78,12 +81,16 @@ final readonly class AuthorizationRequestAction
 
             return new JsonResponse(['status' => self::HOST_NOT_ALLOWED, 'redirectHost' => $authorizationRequest->redirectHost], 409);
         }
+        $refusal = $isApproved ? $this->liveChanges->refuse($request, $user, $body) : null;
+        if (null !== $refusal) {
+            return $refusal;
+        }
         if (!$this->requests->decide($authorizationRequest)) {
             throw new NotFoundHttpException();
         }
 
         return new JsonResponse(['redirectUrl' => $isApproved
-            ? $this->server->approve($authorizationRequest, $this->connections->create($user, $authorizationRequest))
+            ? $this->server->approve($authorizationRequest, $this->connections->create($user, $authorizationRequest, true === ($body['liveChanges'] ?? false)))
             : $this->server->deny($authorizationRequest)]);
     }
 

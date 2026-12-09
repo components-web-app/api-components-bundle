@@ -27,6 +27,9 @@ class AssistantConnection implements SignInEntityInterface
     #[ORM\Column(name: 'last_used_at', type: 'datetime_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $lastUsedAt = null;
 
+    #[ORM\Column(name: 'live_changes', options: ['default' => false])]
+    public bool $liveChanges = false;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: AbstractUser::class)]
         #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]

@@ -20,12 +20,14 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\AccessControlledKernel;
+use Silverback\ApiComponentsBundle\Mcp\AssistantDeleteGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
 use Silverback\ApiComponentsBundle\Mcp\ContentTools;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
+use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\LoggedToolHandler;
 use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
@@ -122,8 +124,27 @@ return static function (ContainerConfigurator $configurator) {
             service('silverback.api_components.mcp.component_fields'),
             service('silverback.api_components.mcp.publishable_components'),
             service('silverback.api_components.mcp.hidden_content_checker'),
+            service('silverback.api_components.mcp.live_changes'),
         ])
         ->tag('mcp.tool');
+
+    $services
+        ->set('silverback.api_components.mcp.live_changes', LiveChanges::class)
+        ->autoconfigure(false)
+        ->args([
+            service('security.token_storage'),
+            service(PublishableStatusChecker::class),
+            param(LiveChanges::PARAMETER),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.assistant_delete_guard', AssistantDeleteGuard::class)
+        ->autoconfigure(false)
+        ->args([
+            service('request_stack'),
+            service(PublishableAttributeReader::class),
+        ])
+        ->tag('doctrine.event_listener', ['event' => 'onFlush', 'priority' => -1000]);
 
     $services
         ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)

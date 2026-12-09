@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Mcp;
 
+use Silverback\ApiComponentsBundle\ApiResource\ComponentGroupOrder;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -29,6 +30,10 @@ final class ContentClasses
         ComponentPosition::class,
         AbstractComponent::class,
         Route::class,
+    ];
+
+    public const array RESPONSES = [
+        ComponentGroupOrder::class,
     ];
 
     public static function contain(string $class): bool

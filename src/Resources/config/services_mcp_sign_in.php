@@ -13,6 +13,8 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events;
 use Silverback\ApiComponentsBundle\Command\PurgeAssistantConnectionsCommand;
+use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizationRequestAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizeAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\ConnectionsAction;
@@ -27,6 +29,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\AccountChangeListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\SignInRequestListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListener;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
@@ -92,6 +95,7 @@ return static function (ContainerConfigurator $configurator) {
         service($id . 'connections'),
         service($id . 'csrf_tokens'),
         service($id . 'oauth_server'),
+        service($id . 'live_changes_grant'),
     ])->tag('controller.service_arguments');
     $services->set(ConnectionsAction::class)->args([
         service($id . 'admin'),
@@ -100,7 +104,14 @@ return static function (ContainerConfigurator $configurator) {
         service($id . 'csrf_tokens'),
         service($id . 'urls'),
         service('router'),
+        service($id . 'live_changes_grant'),
     ])->tag('controller.service_arguments');
+    $services->set($id . 'live_changes_grant', LiveChangesGrant::class)->args([
+        service(PublishableStatusChecker::class),
+        service('security.user_password_hasher'),
+        service($id . 'authorize_limiter'),
+        param(LiveChanges::PARAMETER),
+    ]);
 
     $services->set($id . 'challenge', SignInChallenge::class)->args([service($id . 'urls')]);
     $services->set($id . 'authenticator', AssistantAuthenticator::class)->args([service($id . 'connections'), service($id . 'challenge')]);
