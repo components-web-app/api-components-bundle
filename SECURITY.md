@@ -9,6 +9,7 @@ Until 2.0.0 is released, only the latest `2.0.0` prerelease of `components-web-a
 fixes. Older alphas are not patched: upgrade to the latest release.
 
 The bundle, the Nuxt module and the template are released together, and follow the same policy.
+See [Versions and support](https://cwa.rocks/getting-started/releases#versions-and-support) for the full policy.
 
 Vulnerabilities in the Nuxt module or the template can be reported the same way, on
 [cwa-nuxt-module](https://github.com/components-web-app/cwa-nuxt-module) or
