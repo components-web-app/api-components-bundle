@@ -1,0 +1,160 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
+use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+
+final class AuditLogEndpointTest extends FunctionalTestCase
+{
+    use AuditLogTrait;
+    use AuthenticationTrait;
+    use ResourceTrait;
+
+    public function test_a_user_admin_reads_the_newest_entries_first_privately(): void
+    {
+        $client = static::createClient();
+        $admin = self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
+        self::write(new AuditLogRecord(AuditLog::SIGN_IN, actorId: (string) $admin->getId(), actorUsername: 'new_user', targetIri: self::iriOf($admin), targetType: 'User', clientAddress: '192.0.2.10', userAgent: 'Browser'));
+        self::write(new AuditLogRecord(AuditLog::SIGN_OUT, actorId: (string) $admin->getId(), actorUsername: 'new_user'));
+
+        $response = $client->request('GET', '/_/audit_log_entries');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        $body = $response->toArray();
+        self::assertSame('/_/audit_log_entries', $body['@id']);
+        self::assertSame('AuditLog', $body['@type']);
+        self::assertSame(50, $body['itemsPerPage']);
+        self::assertSame(1, $body['page']);
+        self::assertSame(['sign_out', 'sign_in'], \array_slice(array_column($body['entries'], 'event'), 0, 2));
+        $signIn = $body['entries'][1];
+        self::assertSame(['@id' => self::iriOf($admin), 'username' => 'new_user'], $signIn['actor']);
+        self::assertSame(['@id' => self::iriOf($admin), 'type' => 'User'], $signIn['target']);
+        self::assertSame('192.0.2.10', $signIn['clientAddress']);
+        self::assertSame('Browser', $signIn['userAgent']);
+        self::assertSame('success', $signIn['outcome']);
+        self::assertMatchesRegularExpression('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\z/', $signIn['createdAt']);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, int}>
+     */
+    public static function callers(): iterable
+    {
+        yield 'a user admin' => [['ROLE_USER_ADMIN'], 200];
+        yield 'a super admin' => [['ROLE_SUPER_ADMIN'], 200];
+        yield 'an admin' => [['ROLE_ADMIN'], 403];
+        yield 'a cms admin' => [['ROLE_CMS_ADMIN'], 403];
+        yield 'a plain user' => [['ROLE_USER'], 403];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('callers')]
+    public function test_only_a_user_admin_reads_the_audit_log(array $roles, int $status): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, $roles);
+
+        $client->request('GET', '/_/audit_log_entries');
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    public function test_an_anonymous_caller_is_refused(): void
+    {
+        $client = static::createClient();
+
+        $client->request('GET', '/_/audit_log_entries');
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function test_the_filters_narrow_the_list(): void
+    {
+        $client = static::createClient();
+        $admin = self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
+        self::deleteAuditRows();
+        self::write(new AuditLogRecord(AuditLog::SIGN_IN, actorId: (string) $admin->getId(), targetIri: '/users/a'));
+        self::write(new AuditLogRecord(AuditLog::SIGN_IN, AuditLog::FAILURE, targetIri: '/users/b'));
+        self::write(new AuditLogRecord(AuditLog::PASSWORD_CHANGED, actorId: (string) $admin->getId(), targetIri: '/users/b'));
+
+        $events = static fn (string $query): array => array_column($client->request('GET', '/_/audit_log_entries?' . $query)->toArray()['entries'], 'event');
+
+        self::assertSame(['password_changed', 'sign_in'], $events('actor=' . urlencode(self::iriOf($admin))));
+        self::assertSame(['sign_in', 'sign_in'], $events('event=sign_in'));
+        self::assertSame(['password_changed', 'sign_in'], $events('target=' . urlencode('/users/b')));
+        self::assertSame(['sign_in'], $events('outcome=failure'));
+        self::assertSame([], $events('createdAt[before]=2000-01-01T00:00:00Z'));
+        self::assertCount(3, $events('createdAt[after]=2000-01-01T00:00:00Z'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function badQueries(): iterable
+    {
+        yield 'a page of zero' => ['page=0', 'page must be a positive integer.'];
+        yield 'an unknown event' => ['event=coffee', 'event must be one of'];
+        yield 'an unknown outcome' => ['outcome=maybe', 'outcome must be one of success, failure.'];
+        yield 'an actor that is not a user' => ['actor=/_/pages/1', 'actor must be the IRI of a user.'];
+        yield 'a date that is not RFC 3339' => ['createdAt[after]=yesterday', 'createdAt[after] must be an RFC 3339 date and time.'];
+        yield 'an unknown date bound' => ['createdAt[on]=2026-01-01T00:00:00Z', 'createdAt takes only after and before.'];
+        yield 'a filter given twice' => ['event[]=sign_in', 'event must be a single value.'];
+    }
+
+    #[DataProvider('badQueries')]
+    public function test_a_bad_filter_is_a_400_naming_it(string $query, string $detail): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
+
+        $response = $client->request('GET', '/_/audit_log_entries?' . $query);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertStringContainsString($detail, $response->getContent(false));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function writeMethods(): iterable
+    {
+        yield 'POST' => ['POST'];
+        yield 'PUT' => ['PUT'];
+        yield 'PATCH' => ['PATCH'];
+        yield 'DELETE' => ['DELETE'];
+    }
+
+    #[DataProvider('writeMethods')]
+    public function test_the_audit_log_cannot_be_written_through_the_api(string $method): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN']);
+
+        $client->request($method, '/_/audit_log_entries', ['json' => []]);
+
+        self::assertResponseStatusCodeSame(405);
+    }
+
+    private static function write(AuditLogRecord $record): void
+    {
+        static::getContainer()->get('silverback.api_components.audit_log.writer')->write($record);
+    }
+}

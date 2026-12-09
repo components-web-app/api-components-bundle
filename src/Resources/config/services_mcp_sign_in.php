@@ -99,6 +99,7 @@ return static function (ContainerConfigurator $configurator) {
         service($id . 'csrf_tokens'),
         service($id . 'oauth_server'),
         service($id . 'live_changes_grant'),
+        service('silverback.api_components.audit_log'),
     ])->tag('controller.service_arguments');
     $services->set(ConnectionsAction::class)->args([
         service($id . 'admin'),

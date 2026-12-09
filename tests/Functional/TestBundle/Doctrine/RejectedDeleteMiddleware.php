@@ -23,17 +23,29 @@ final class RejectedDeleteMiddleware implements Middleware
 {
     public const MESSAGE = 'rejected-delete-test-double: the database refused the delete';
 
+    public const INSERT_MESSAGE = 'rejected-insert-test-double: the database refused the insert';
+
     private static bool $rejectDeletes = false;
+    private static ?string $rejectInsertsInto = null;
 
     public static function setRejectDeletes(bool $rejectDeletes): void
     {
         self::$rejectDeletes = $rejectDeletes;
     }
 
+    public static function setRejectInsertsInto(?string $table): void
+    {
+        self::$rejectInsertsInto = $table;
+    }
+
     public static function throwWhenRejected(string $sql): void
     {
-        if (self::$rejectDeletes && str_starts_with(strtoupper(ltrim($sql)), 'DELETE')) {
+        $statement = strtoupper(ltrim($sql));
+        if (self::$rejectDeletes && str_starts_with($statement, 'DELETE')) {
             throw new RejectedDeleteException(self::MESSAGE);
+        }
+        if (null !== self::$rejectInsertsInto && str_starts_with($statement, 'INSERT INTO ' . strtoupper(self::$rejectInsertsInto) . ' ')) {
+            throw new RejectedDeleteException(self::INSERT_MESSAGE);
         }
     }
 

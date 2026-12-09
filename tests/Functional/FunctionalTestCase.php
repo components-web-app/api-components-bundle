@@ -132,6 +132,7 @@ abstract class FunctionalTestCase extends ApiTestCase
         HubStub::clearPublished();
         UnreachableDatabaseMiddleware::setUnreachable(false);
         RejectedDeleteMiddleware::setRejectDeletes(false);
+        RejectedDeleteMiddleware::setRejectInsertsInto(null);
         QueryCountingMiddleware::reset();
         BeforeTransactionCallback::once(null);
         CountingFilesystemAdapter::reset();

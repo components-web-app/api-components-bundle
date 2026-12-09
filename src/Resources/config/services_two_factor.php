@@ -76,6 +76,7 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'code_limiter'),
         $logger,
         service('silverback.api_components.helper.user.mailer'),
+        service('silverback.api_components.audit_log'),
     ]);
     $alias(SecondFactor::class, $id . 'second_factor');
     $services->set($id . 'methods', TwoFactorMethods::class)

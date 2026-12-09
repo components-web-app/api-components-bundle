@@ -1127,6 +1127,30 @@ class ConfigurationTest extends TestCase
         $this->process($config);
     }
 
+    public function test_the_audit_log_keeps_entries_a_year_and_client_addresses_ninety_days(): void
+    {
+        self::assertSame(['max_age_days' => 365, 'client_address_max_age_days' => 90], $this->process(self::minimalConfig())['audit_log']);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function auditLogLimitsOutOfBounds(): iterable
+    {
+        yield 'no days' => ['max_age_days', 0];
+        yield 'more than ten years' => ['max_age_days', 3651];
+        yield 'no days for addresses' => ['client_address_max_age_days', 0];
+        yield 'more than ten years for addresses' => ['client_address_max_age_days', 3651];
+    }
+
+    #[DataProvider('auditLogLimitsOutOfBounds')]
+    public function test_an_audit_log_limit_out_of_bounds_is_refused(string $key, int $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.audit_log.' . $key);
+        $this->process(['audit_log' => [$key => $value]] + self::minimalConfig());
+    }
+
     public function test_the_change_history_is_on_by_default_and_keeps_thirty_days_and_ten_thousand_entries(): void
     {
         self::assertSame(['enabled' => true, 'max_age_days' => 30, 'max_entries' => 10000], $this->process(self::minimalConfig())['change_history']);

@@ -1,0 +1,135 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\AuditLog;
+
+use ApiPlatform\Metadata\Exception\ExceptionInterface;
+use ApiPlatform\Metadata\IriConverterInterface;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\DerivedKey;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+final readonly class AuditLog
+{
+    public const string SUCCESS = 'success';
+    public const string FAILURE = 'failure';
+    public const array OUTCOMES = [self::SUCCESS, self::FAILURE];
+
+    public const string SIGN_IN = 'sign_in';
+    public const string SIGN_OUT = 'sign_out';
+    public const string SESSION_REFRESH = 'session_refresh';
+    public const string PASSWORD_CHANGED = 'password_changed';
+    public const string PASSWORD_RESET_REQUESTED = 'password_reset_requested';
+    public const string PASSWORD_RESET_COMPLETED = 'password_reset_completed';
+    public const string EMAIL_ADDRESS_CHANGE_REQUESTED = 'email_address_change_requested';
+    public const string EMAIL_ADDRESS_CHANGED = 'email_address_changed';
+    public const string USER_CREATED = 'user_created';
+    public const string USER_ENABLED = 'user_enabled';
+    public const string USER_DISABLED = 'user_disabled';
+    public const string USER_DELETED = 'user_deleted';
+    public const string USER_ROLES_CHANGED = 'user_roles_changed';
+    public const string TWO_FACTOR_ENABLED = 'two_factor_enabled';
+    public const string TWO_FACTOR_DISABLED = 'two_factor_disabled';
+    public const string TWO_FACTOR_RESET = 'two_factor_reset';
+    public const string TWO_FACTOR_LOCKED = 'two_factor_locked';
+    public const string ASSISTANT_CONNECTED = 'assistant_connected';
+    public const string ASSISTANT_LIVE_CHANGES_ENABLED = 'assistant_live_changes_enabled';
+    public const string ASSISTANT_LIVE_CHANGES_DISABLED = 'assistant_live_changes_disabled';
+    public const string ASSISTANT_DISCONNECTED = 'assistant_disconnected';
+    public const string SIGN_OUT_EVERYWHERE = 'sign_out_everywhere';
+    public const string DATA_EXPORTED = 'data_exported';
+    public const string SITE_SETTING_CHANGED = 'site_setting_changed';
+
+    public const array EVENTS = [
+        self::SIGN_IN, self::SIGN_OUT, self::SESSION_REFRESH,
+        self::PASSWORD_CHANGED, self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED,
+        self::EMAIL_ADDRESS_CHANGE_REQUESTED, self::EMAIL_ADDRESS_CHANGED,
+        self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
+        self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED,
+        self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
+        self::SIGN_OUT_EVERYWHERE, self::DATA_EXPORTED, self::SITE_SETTING_CHANGED,
+    ];
+
+    private const string FINGERPRINT_PURPOSE = 'cwa audit log attempted identifier';
+
+    private string $fingerprintKey;
+
+    public function __construct(
+        private AuditLogWriter $writer,
+        private TokenStorageInterface $tokenStorage,
+        private RequestStack $requestStack,
+        private ClientAddressResolverInterface $clientAddresses,
+        private IriConverterInterface $iriConverter,
+        #[\SensitiveParameter]
+        string $secret,
+    ) {
+        $this->fingerprintKey = DerivedKey::from($secret, self::FINGERPRINT_PURPOSE);
+    }
+
+    /**
+     * @param array{?string, ?string}|null $assistant
+     */
+    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null): void
+    {
+        $token = $this->tokenStorage->getToken();
+        $actor ??= $token?->getUser();
+        $request = $this->requestStack->getMainRequest();
+        $assistant ??= $token instanceof AssistantToken ? [self::attribute($token, AssistantToken::CONNECTION), self::attribute($token, AssistantToken::CLIENT_NAME)] : [null, null];
+        $userAgent = $request?->headers->get('User-Agent');
+
+        $this->writer->write(new AuditLogRecord(
+            event: $event,
+            outcome: $outcome,
+            reason: $reason,
+            actorId: $actor instanceof AbstractUser && null !== $actor->getId() ? strtolower((string) $actor->getId()) : null,
+            actorUsername: $actor instanceof AbstractUser ? $actor->getUsername() : $actor?->getUserIdentifier(),
+            assistantId: $assistant[0],
+            assistantName: $assistant[1],
+            targetIri: $targetIri ?? (null === $target ? null : $this->iri($target)),
+            targetType: null === $target ? null : self::type($target),
+            clientAddress: null === $request ? null : $this->clientAddresses->resolve($request),
+            userAgent: '' === $userAgent ? null : $userAgent,
+            attemptFingerprint: null === $attemptedIdentifier ? null : $this->fingerprint($attemptedIdentifier),
+        ));
+    }
+
+    public function fingerprint(#[\SensitiveParameter] string $identifier): string
+    {
+        return hash_hmac('sha256', mb_strtolower(trim($identifier)), $this->fingerprintKey);
+    }
+
+    public function iri(object $resource): ?string
+    {
+        try {
+            $iri = $this->iriConverter->getIriFromResource($resource);
+        } catch (ExceptionInterface) {
+            return null;
+        }
+
+        return null === $iri || str_starts_with($iri, '/.well-known/genid/') ? null : $iri;
+    }
+
+    private static function type(object $target): string
+    {
+        return $target instanceof AbstractUser ? 'User' : new \ReflectionClass($target)->getShortName();
+    }
+
+    private static function attribute(AssistantToken $token, string $name): ?string
+    {
+        $value = $token->hasAttribute($name) ? $token->getAttribute($name) : null;
+
+        return \is_string($value) ? $value : null;
+    }
+}

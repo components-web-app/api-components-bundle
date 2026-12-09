@@ -12,8 +12,10 @@
 namespace Silverback\ApiComponentsBundle\TwoFactor;
 
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
+use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class SecondFactor
@@ -25,6 +27,7 @@ final readonly class SecondFactor
         private FailedCodeLimiter $limiter,
         private ?LoggerInterface $logger = null,
         private ?UserMailer $mailer = null,
+        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -64,6 +67,7 @@ final readonly class SecondFactor
         return function (\DateTimeImmutable $until) use ($user): void {
             $this->logger?->warning('Two-factor sign-in was blocked for {username} after too many wrong codes.', ['username' => $user->getUsername(), 'until' => $until->format(\DATE_ATOM)]);
             $this->mailer?->sendTwoFactorBlockedEmail($user, $until);
+            $this->auditLog?->record(AuditLog::TWO_FACTOR_LOCKED, $user, AuditLog::FAILURE, AttemptLimitException::LOCKED);
         };
     }
 
