@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
+use Silverback\ApiComponentsBundle\Privacy\UserErasure;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -177,7 +178,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         ], array_map(static fn (array $entry): array => [$entry['user']['username'], $entry['before'], $entry['after']], $entries));
     }
 
-    public function test_an_entry_stays_when_its_user_is_deleted_and_keeps_the_username(): void
+    public function test_an_entry_stays_when_its_user_is_deleted_and_names_them_by_the_audit_log_pseudonym(): void
     {
         $client = self::createHistoryClient();
         $editor = self::loginWithRoles($client, ['ROLE_ADMIN'], 'editor', 'editor@example.com');
@@ -189,9 +190,11 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         $entityManager = self::getEntityManager();
         $entityManager->remove($entityManager->find(User::class, $editor->getId()));
         $entityManager->flush();
+        $pseudonym = static::getContainer()->get(UserErasure::class)->pseudonym((string) $editor->getId());
         self::loginAsAdmin($client);
 
-        self::assertSame([['@id' => null, 'username' => 'editor']], array_column(self::entriesFor($client, $component), 'user'));
+        self::assertSame([['@id' => null, 'username' => $pseudonym]], array_column(self::entriesFor($client, $component), 'user'));
+        self::assertStringStartsWith(UserErasure::PSEUDONYM_PREFIX, $pseudonym);
     }
 
     public function test_changes_from_the_console_are_recorded_and_fixture_loads_are_not(): void

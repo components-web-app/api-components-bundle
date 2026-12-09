@@ -42,6 +42,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
 
     private const string SELF_ONLY_PROPERTY = 'adminPreferences';
     private const string SSO_ONLY = 'ssoOnly';
+    private const string CAN_DELETE_SELF = 'canDeleteSelf';
     private const string SSO_PROVIDERS = 'ssoProviders';
     private const string TWO_FACTOR_ENABLED = 'twoFactorEnabled';
     private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
@@ -59,6 +60,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly ?TwoFactorMethods $twoFactorMethods = null,
         private readonly ?SsoUserProviders $ssoProviders = null,
         private readonly ?IdleTimeout $idleTimeout = null,
+        private readonly bool $selfDeleteEnabled = true,
     ) {
     }
 
@@ -120,6 +122,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         if ($self) {
             $normalized[self::SELF_ONLY_PROPERTY] = $object->getAdminPreferences();
             $normalized[self::SSO_ONLY] = $object->isSsoOnly();
+            $normalized[self::CAN_DELETE_SELF] = $this->selfDeleteEnabled;
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }

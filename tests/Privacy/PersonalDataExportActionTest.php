@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataExportAction;
+use Silverback\ApiComponentsBundle\Privacy\PrivacyStepUp;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
 use Silverback\ApiComponentsBundle\Sso\SsoProof;
@@ -24,6 +25,7 @@ use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 #[CoversClass(PersonalDataExportAction::class)]
+#[CoversClass(PrivacyStepUp::class)]
 final class PersonalDataExportActionTest extends TestCase
 {
     use PersonalDataHarnessTrait;
@@ -198,7 +200,7 @@ final class PersonalDataExportActionTest extends TestCase
             UserManagementVoter::MANAGE_USER => $canManage,
         });
 
-        return new PersonalDataExportAction($this->requests, $authorization, $this->export(), $this->auditLog, new StepUp($this->secondFactor, $this->requests, $this->requestStack));
+        return new PersonalDataExportAction($this->requests, $authorization, $this->export(), $this->auditLog, new PrivacyStepUp($this->requests, new StepUp($this->secondFactor, $this->requests, $this->requestStack)));
     }
 
     /**

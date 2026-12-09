@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Action\User\ResendVerifyEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyNewEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\VerifyEmailAddressAction;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataExportAction;
+use Silverback\ApiComponentsBundle\Privacy\UserDeletionAction;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicyAction;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 
@@ -76,4 +77,14 @@ return static function (RoutingConfigurator $routes): void {
         ->add('api_components_resend_new_email_verification', '/resend-verify-new-email/{username}')
         ->methods(['POST'])
         ->controller(ResendVerifyNewEmailAddressAction::class);
+
+    $routes
+        ->add(UserDeletionAction::SELF_ROUTE, UserDeletionAction::SELF_PATH)
+        ->methods(['POST'])
+        ->controller([UserDeletionAction::class, 'self']);
+
+    $routes
+        ->add(UserDeletionAction::FORGET_ROUTE, UserDeletionAction::FORGET_PATH)
+        ->methods(['POST'])
+        ->controller([UserDeletionAction::class, 'forget']);
 };

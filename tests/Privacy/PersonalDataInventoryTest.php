@@ -28,12 +28,13 @@ use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
 #[CoversClass(PersonalDataInventory::class)]
 final class PersonalDataInventoryTest extends TestCase
 {
-    public function test_every_entry_names_a_purpose_a_retention_and_where_it_is_exported_or_that_it_never_is(): void
+    public function test_every_entry_names_a_purpose_a_retention_where_it_is_exported_and_what_erasure_does(): void
     {
         foreach (PersonalDataInventory::ENTRIES as $class => $entries) {
             foreach ($entries as $field => $entry) {
-                self::assertCount(3, $entry, $class . '::' . $field);
-                [$purpose, $retention, $export] = $entry;
+                self::assertCount(4, $entry, $class . '::' . $field);
+                [$purpose, $retention, $export, $erasure] = $entry;
+                self::assertTrue(\in_array($erasure, [PersonalDataInventory::DELETED, PersonalDataInventory::PSEUDONYMISED, PersonalDataInventory::CLEARED, PersonalDataInventory::SCRUBBED], true) || 1 === preg_match('/\Akept: \S.+\.\z/', $erasure), $class . '::' . $field . ' names no erasure behaviour.');
                 self::assertNotSame('', $purpose, $class . '::' . $field);
                 self::assertNotSame('', $retention, $class . '::' . $field);
                 self::assertTrue(null === $export || 1 === preg_match('/\A[a-zA-Z]+(?:\[\])?(?:\.[a-zA-Z@]+(?:\[\])?)*\z/', $export), $class . '::' . $field . ' names no export path.');

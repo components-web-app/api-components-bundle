@@ -80,6 +80,7 @@ use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Privacy\UserDeletionAction;
 use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
@@ -193,6 +194,15 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition('silverback.api_components.session.idle_session_guard')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
         $container->getDefinition('silverback.api_components.session.sign_out_everywhere')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
         $container->getDefinition(SignOutEverywhereAction::class)->setArgument(3, $cookieProvider);
+        $container->getDefinition(UserDeletionAction::class)
+            ->setArgument(7, $cookieProvider)
+            ->setArgument(8, $config['user']['self_delete']['enabled']);
+        $container->getDefinition('silverback.api_components.serializer.normalizer.user')
+            ->setArgument('$selfDeleteEnabled', $config['user']['self_delete']['enabled']);
+        $container->getDefinition('silverback.api_components.privacy.erasure')
+            ->setArgument(4, $config['user']['class_name'])
+            ->setArgument(6, $config['change_history']['enabled']);
+        $container->getDefinition('silverback.api_components.command.user_forget')->setArgument(2, $config['user']['class_name']);
         $container->getDefinition('silverback.api_components.privacy.export')
             ->setArgument(5, $config['refresh_token']['options']['class'] ?? null)
             ->setArgument(6, $config['change_history']['enabled']);

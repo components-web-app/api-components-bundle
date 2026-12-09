@@ -118,7 +118,16 @@ final class UserNormalizerTest extends TestCase
         $output = $this->createSelfNormalizer($user, $inner)->normalize(self::copyOf($user), null, ['groups' => ['User:output'], 'operation' => new Get()]);
 
         self::assertSame(['User:output', 'User:self'], $inner->context['groups']);
-        self::assertSame(['username' => 'new_user', 'adminPreferences' => ['topBar' => ['pages']], 'ssoOnly' => false], $output);
+        self::assertSame(['username' => 'new_user', 'adminPreferences' => ['topBar' => ['pages']], 'ssoOnly' => false, 'canDeleteSelf' => true], $output);
+    }
+
+    public function test_the_current_user_is_told_they_may_not_delete_their_own_account_when_self_deletion_is_off(): void
+    {
+        $user = self::savedUser();
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), false)->normalize($user, null, ['groups' => ['User:output']]);
+
+        self::assertFalse($output['canDeleteSelf']);
     }
 
     public function test_the_current_user_without_admin_preferences_carries_null(): void
@@ -128,7 +137,7 @@ final class UserNormalizerTest extends TestCase
 
         $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']))->normalize($user, null, ['groups' => ['User:output']]);
 
-        self::assertSame(['username' => 'new_user', 'adminPreferences' => null, 'ssoOnly' => false], $output);
+        self::assertSame(['username' => 'new_user', 'adminPreferences' => null, 'ssoOnly' => false, 'canDeleteSelf' => true], $output);
     }
 
     /**
@@ -250,7 +259,7 @@ final class UserNormalizerTest extends TestCase
         return clone $user;
     }
 
-    private function createSelfNormalizer(User $current, RecordingUserSerializer $inner): UserNormalizer
+    private function createSelfNormalizer(User $current, RecordingUserSerializer $inner, bool $selfDeleteEnabled = true): UserNormalizer
     {
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new UsernamePasswordToken($current, 'main', $current->getRoles()));
@@ -270,6 +279,7 @@ final class UserNormalizerTest extends TestCase
             new ResourceMetadataProvider(),
             $this->createStub(MercureAuthorization::class),
             new CurrentUserMatcher($tokenStorage),
+            selfDeleteEnabled: $selfDeleteEnabled,
         );
         $normalizer->setNormalizer($inner);
         $normalizer->setDenormalizer($inner);

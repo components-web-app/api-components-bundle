@@ -14,15 +14,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Privacy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\CredentialType;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataExport;
 use Silverback\ApiComponentsBundle\Privacy\PersonalDataInventory;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
 
 #[CoversClass(PersonalDataExport::class)]
 final class PersonalDataExportTest extends TestCase
@@ -218,35 +211,6 @@ final class PersonalDataExportTest extends TestCase
         $export = $this->export()->export($user, true);
 
         self::assertSame([[], [], []], [$export['sessions'], $export['changeHistory'], $export['auditLog']]);
-    }
-
-    private function userWithEverything(): User
-    {
-        [$user] = $this->enrolledUser();
-        $user->setAdminPreferences(['theme' => 'dark'])
-            ->setIdleTimeoutMinutes(20)
-            ->setNewEmailAddress('new@example.com')
-            ->setEmailAddressVerified(false)
-            ->setPasswordRequestedAt(new \DateTime('2026-01-04 03:04:05', new \DateTimeZone('UTC')))
-            ->setTwoFactorLastTotpStep(123456)
-            ->setModifiedAt(new \DateTime('2026-01-03 03:04:05', new \DateTimeZone('UTC')));
-        $passkey = new TwoFactorPasskey($user, 'Laptop', 'credential-id', 'public-key', 'user-handle', '00000000-0000-0000-0000-000000000000', ['internal'], 7, true, false, true, new \DateTimeImmutable('2026-10-01', new \DateTimeZone('UTC')));
-        $passkey->lastUsedAt = new \DateTimeImmutable('2026-10-02', new \DateTimeZone('UTC'));
-        $passkey->lastChallengeAt = 1790000000;
-        $this->entityManager->persist($passkey);
-        $this->entityManager->persist(new SsoIdentity($user, 'google', 'google-subject', 'user@example.com', new \DateTimeImmutable('2026-09-01', new \DateTimeZone('UTC'))));
-        $connection = new AssistantConnection($user, 'Claude', 'claude.ai', 'claude.ai', 'https://claude.ai/callback', 'https://api.example.com/_api/mcp', new \DateTimeImmutable('2026-08-01', new \DateTimeZone('UTC')));
-        $this->entityManager->persist($connection);
-        $this->entityManager->persist(new AssistantCredential(bin2hex(random_bytes(16)), CredentialType::Refresh, $connection, $this->clock->now()->modify('+1 day')));
-        $this->entityManager->persist(new AssistantAllowedHost($user, 'example.ai'));
-        $this->entityManager->flush();
-        $this->persistRefreshToken($user, '2026-11-01 00:00:00 UTC', '2026-11-01 01:00:00 UTC');
-        $this->persistRefreshToken($user, '2026-11-02 00:00:00 UTC', '2100-01-01 00:00:00 UTC', '2026-11-02 00:10:00 UTC');
-        $this->persistChange($user, '/page/1', 1);
-        $this->persistChange($user, '/page/2', 2, 'Claude');
-        $this->writeAudit(AuditLog::SIGN_IN, $user, $user, '192.0.2.1', AuditLog::FAILURE, 'fingerprint');
-
-        return $user;
     }
 
     /**
