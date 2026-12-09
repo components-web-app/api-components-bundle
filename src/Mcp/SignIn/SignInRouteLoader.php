@@ -27,6 +27,8 @@ final readonly class SignInRouteLoader
     public const string AUTHORIZE = 'api_components_assistant_authorize';
     public const string AUTHORIZE_PATH = '/_/assistant_oauth/authorize';
     public const string TOKEN = 'api_components_assistant_token';
+    public const string REQUEST = 'api_components_assistant_request';
+    public const string DECISION = 'api_components_assistant_decision';
     public const string CONNECTION = 'api_components_assistant_connection';
     public const string CONNECTIONS = 'api_components_assistant_connections';
     public const string ALLOWED_HOST = 'api_components_assistant_allowed_host';
@@ -45,8 +47,8 @@ final readonly class SignInRouteLoader
         return $this->collection([
             self::AUTHORIZE => ['GET', self::AUTHORIZE_PATH, AuthorizeAction::class, []],
             self::TOKEN => ['POST', '/_/assistant_oauth/token', TokenAction::class, []],
-            'api_components_assistant_request' => ['GET', '/_/assistant_authorization_requests/{id}', AuthorizationRequestAction::class . '::read', self::REQUEST_ID],
-            'api_components_assistant_decision' => ['POST', '/_/assistant_authorization_requests/{id}/decision', AuthorizationRequestAction::class . '::decide', self::REQUEST_ID],
+            self::REQUEST => ['GET', '/_/assistant_authorization_requests/{id}', AuthorizationRequestAction::class . '::read', self::REQUEST_ID],
+            self::DECISION => ['POST', '/_/assistant_authorization_requests/{id}/decision', AuthorizationRequestAction::class . '::decide', self::REQUEST_ID],
             self::CONNECTIONS => ['GET', '/_/assistant_connections', ConnectionsAction::class . '::read', []],
             self::CONNECTION => ['DELETE', '/_/assistant_connections/{id}', ConnectionsAction::class . '::disconnect', self::UUID],
             'api_components_assistant_connection_update' => ['PATCH', '/_/assistant_connections/{id}', ConnectionsAction::class . '::update', self::UUID],
