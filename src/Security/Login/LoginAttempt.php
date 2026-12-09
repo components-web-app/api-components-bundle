@@ -17,7 +17,7 @@ final readonly class LoginAttempt
         public string $key,
         public bool $accepted,
         public int $retryAfter,
-        public \DateTimeImmutable $windowStart,
+        public ?\DateTimeImmutable $windowStart,
     ) {
     }
 }

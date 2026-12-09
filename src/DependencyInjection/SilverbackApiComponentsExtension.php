@@ -138,7 +138,13 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument(0, $config['user']['password_policy']['min_length'])
             ->setArgument(1, $config['user']['password_policy']['not_compromised']);
         $container->getDefinition('silverback.api_components.security.login_throttle_listener')
-            ->setArgument(4, $config['user']['login_throttling']['enabled']);
+            ->setArgument(4, $config['user']['login_throttling']['enabled'])
+            ->setArgument(5, $config['user']['login_throttling']['user_limit'])
+            ->setArgument(6, $config['user']['login_throttling']['network_limit']);
+        $container->getDefinition('silverback.api_components.security.email_request_limiter')
+            ->setArgument(3, $config['user']['email_request_limit']['network_limit']);
+        $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')
+            ->setArgument(1, $config['user']['class_name']);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);

@@ -17,27 +17,44 @@ use Silverback\ApiComponentsBundle\Security\DerivedKey;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 
-final readonly class EmailRequestLimiter
+final class EmailRequestLimiter
 {
     public const int LIMIT = 10;
     public const int WINDOW_SECONDS = 900;
     public const string KEY_PREFIX = 'email_request_network:';
 
-    private string $key;
+    private readonly string $key;
+
+    /** @var \WeakMap<Request, LoginAttempt> */
+    private \WeakMap $attempts;
 
     public function __construct(
-        private LoginAttemptCounter $counter,
-        private ClientAddressResolverInterface $addresses,
+        private readonly LoginAttemptCounter $counter,
+        private readonly ClientAddressResolverInterface $addresses,
         #[\SensitiveParameter]
         string $secret,
+        private readonly int $limit = self::LIMIT,
     ) {
         $this->key = DerivedKey::from($secret, 'cwa email request limit');
+        $this->attempts = new \WeakMap();
     }
 
     public function consume(Request $request): ?RequestLimitReachedException
     {
-        $attempt = $this->counter->consume(self::KEY_PREFIX . hash_hmac('sha256', RequestLimiter::network($this->addresses->resolve($request)), $this->key), self::LIMIT, self::WINDOW_SECONDS);
+        $attempt = $this->counter->consume(self::KEY_PREFIX . hash_hmac('sha256', RequestLimiter::network($this->addresses->resolve($request)), $this->key), $this->limit, self::WINDOW_SECONDS);
+        if (!$attempt->accepted) {
+            return new RequestLimitReachedException($attempt->retryAfter);
+        }
+        $this->attempts[$request] = $attempt;
 
-        return $attempt->accepted ? null : new RequestLimitReachedException($attempt->retryAfter);
+        return null;
+    }
+
+    public function refund(Request $request): void
+    {
+        if (isset($this->attempts[$request])) {
+            $this->counter->refund($this->attempts[$request]);
+            unset($this->attempts[$request]);
+        }
     }
 }

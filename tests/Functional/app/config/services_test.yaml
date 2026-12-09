@@ -79,6 +79,7 @@ services:
 
     # Test service to provide responses to the mock http client
     Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback: ~
+    silverback.api_components.security.breach_check_client: '@http_client'
     Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\TemplatedEmailMessageEventSubscriber:
         tags:
             - { name: kernel.event_subscriber }

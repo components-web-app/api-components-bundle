@@ -11,10 +11,12 @@
 
 namespace Silverback\ApiComponentsBundle\Security\Login;
 
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
@@ -42,6 +44,8 @@ final class LoginThrottleListener
         #[\SensitiveParameter]
         string $secret,
         private readonly bool $enabled = true,
+        private readonly int $userLimit = self::USER_LIMIT,
+        private readonly int $networkLimit = self::NETWORK_LIMIT,
     ) {
         $this->key = DerivedKey::from($secret, 'cwa login throttle');
         $this->attempts = new \WeakMap();
@@ -53,22 +57,34 @@ final class LoginThrottleListener
         if (!$this->enabled || !$passport->hasBadge(PasswordCredentials::class) || !$passport->hasBadge(UserBadge::class)) {
             return;
         }
-        $badge = $passport->getBadge(UserBadge::class);
-        \assert($badge instanceof UserBadge);
-        $request = $this->requestStack->getMainRequest();
-        $network = RequestLimiter::network(null === $request ? null : $this->addresses->resolve($request));
-        $identifier = mb_strtolower(trim($badge->getUserIdentifier()));
-
-        $networkAttempt = $this->counter->consume(self::NETWORK_KEY_PREFIX . $this->hash($network), self::NETWORK_LIMIT, self::WINDOW_SECONDS);
+        $networkAttempt = $this->counter->consume(self::NETWORK_KEY_PREFIX . $this->hash($this->network()), $this->networkLimit, self::WINDOW_SECONDS);
         if (!$networkAttempt->accepted) {
             throw new LoginThrottledException($networkAttempt->retryAfter);
         }
-        $userAttempt = $this->counter->consume(self::USER_KEY_PREFIX . $this->hash($identifier . "\0" . $network), self::USER_LIMIT, self::WINDOW_SECONDS);
+        $this->attempts[$passport] = [$networkAttempt];
+    }
+
+    public function onCheckPassportUser(CheckPassportEvent $event): void
+    {
+        $passport = $event->getPassport();
+        if (!isset($this->attempts[$passport])) {
+            return;
+        }
+        $badge = $passport->getBadge(UserBadge::class);
+        \assert($badge instanceof UserBadge);
+        try {
+            $user = $badge->getUser();
+            $subject = 'user:' . ($user instanceof AbstractUser ? (string) $user->getId() : mb_strtolower($user->getUserIdentifier()));
+        } catch (UserNotFoundException) {
+            $subject = 'name:' . mb_strtolower(trim($badge->getUserIdentifier()));
+        }
+        $userAttempt = $this->counter->consume(self::USER_KEY_PREFIX . $this->hash($subject . "\0" . $this->network()), $this->userLimit, self::WINDOW_SECONDS);
         if (!$userAttempt->accepted) {
-            $this->counter->refund($networkAttempt);
+            $this->counter->refund($this->attempts[$passport][0]);
+            unset($this->attempts[$passport]);
             throw new LoginThrottledException($userAttempt->retryAfter);
         }
-        $this->attempts[$passport] = [$networkAttempt, $userAttempt];
+        $this->attempts[$passport] = [...$this->attempts[$passport], $userAttempt];
     }
 
     public function onLoginSuccess(LoginSuccessEvent $event): void
@@ -86,6 +102,13 @@ final class LoginThrottleListener
         if (null !== $passport) {
             unset($this->attempts[$passport]);
         }
+    }
+
+    private function network(): string
+    {
+        $request = $this->requestStack->getMainRequest();
+
+        return RequestLimiter::network(null === $request ? null : $this->addresses->resolve($request));
     }
 
     private function hash(string $value): string

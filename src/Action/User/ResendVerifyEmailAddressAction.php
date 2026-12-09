@@ -44,6 +44,8 @@ final readonly class ResendVerifyEmailAddressAction
         } catch (InvalidArgumentException) {
             return new Response(null, Response::HTTP_NOT_FOUND);
         } catch (RequestLimitReachedException $exception) {
+            $this->networkLimiter?->refund($request);
+
             return UserEmailResponse::tooManyRequests($exception);
         }
 

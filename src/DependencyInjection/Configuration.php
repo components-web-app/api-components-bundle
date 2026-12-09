@@ -32,6 +32,8 @@ use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
+use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
@@ -751,10 +753,30 @@ class Configuration implements ConfigurationInterface
                             ->end()
                         ->end()
                         ->arrayNode('login_throttling')
-                            ->info('Refuse a password sign-in after 5 wrong passwords for one username from one network, or 50 from one network, in 15 minutes, counted in the database.')
+                            ->info('Refuse a password sign-in after too many wrong passwords for one user from one network, or from one network for any username, in 15 minutes, counted in the database.')
                             ->addDefaultsIfNotSet()
                             ->children()
                                 ->booleanNode('enabled')->defaultTrue()->end()
+                                ->integerNode('user_limit')
+                                    ->info('Wrong passwords allowed for one user from one network in 15 minutes.')
+                                    ->min(1)
+                                    ->defaultValue(LoginThrottleListener::USER_LIMIT)
+                                ->end()
+                                ->integerNode('network_limit')
+                                    ->info('Wrong passwords allowed from one network, for any username, in 15 minutes. Raise it for many users behind one address.')
+                                    ->min(1)
+                                    ->defaultValue(LoginThrottleListener::NETWORK_LIMIT)
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('email_request_limit')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->integerNode('network_limit')
+                                    ->info('Password reset and verification email requests allowed from one network in 15 minutes.')
+                                    ->min(1)
+                                    ->defaultValue(EmailRequestLimiter::LIMIT)
+                                ->end()
                             ->end()
                         ->end()
                         ->arrayNode('email_verification')

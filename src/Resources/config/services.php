@@ -2112,6 +2112,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference(UserFactory::class),
+                new Reference('validator'),
             ]
         );
     $services->alias(UserCreateCommand::class, 'silverback.api_components.command.user_create');

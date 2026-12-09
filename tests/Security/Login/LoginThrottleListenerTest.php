@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Security\Login;
 
 use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Login\LoginAttemptCounter;
@@ -25,6 +26,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
@@ -39,7 +41,6 @@ final class LoginThrottleListenerTest extends TestCase
 {
     private EntityManager $entityManager;
     private RequestStack $requests;
-    private int $userLoads = 0;
 
     protected function setUp(): void
     {
@@ -57,7 +58,7 @@ final class LoginThrottleListenerTest extends TestCase
         }
 
         try {
-            $listener->onCheckPassport($this->check('alice'));
+            $this->checkFully($listener, $this->passport('alice'));
             self::fail('The sixth attempt was not refused.');
         } catch (LoginThrottledException $exception) {
             self::assertGreaterThan(890, $exception->retryAfter);
@@ -70,7 +71,7 @@ final class LoginThrottleListenerTest extends TestCase
         $listener = $this->listener();
         for ($attempt = 1; $attempt <= 10; ++$attempt) {
             $passport = $this->passport('alice');
-            $listener->onCheckPassport(new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $passport));
+            $this->checkFully($listener, $passport);
             $listener->onLoginSuccess($this->success($passport));
         }
         for ($attempt = 1; $attempt <= 5; ++$attempt) {
@@ -78,7 +79,7 @@ final class LoginThrottleListenerTest extends TestCase
         }
 
         $this->expectException(LoginThrottledException::class);
-        $listener->onCheckPassport($this->check('alice'));
+        $this->checkFully($listener, $this->passport('alice'));
     }
 
     public function test_the_username_is_counted_however_it_was_typed(): void
@@ -89,22 +90,73 @@ final class LoginThrottleListenerTest extends TestCase
         }
 
         $this->expectException(LoginThrottledException::class);
-        $listener->onCheckPassport($this->check('alice'));
+        $this->checkFully($listener, $this->passport('alice'));
     }
 
-    public function test_the_user_is_never_loaded_so_an_unknown_username_is_counted_the_same(): void
+    public function test_an_unknown_username_is_counted_the_same_as_a_known_one(): void
     {
         $listener = $this->listener();
         for ($attempt = 1; $attempt <= 5; ++$attempt) {
             $this->failedAttempt($listener, 'nobody');
         }
 
+        $this->expectException(LoginThrottledException::class);
+        $this->checkFully($listener, $this->passport('nobody'));
+    }
+
+    public function test_every_name_that_loads_one_user_shares_its_count(): void
+    {
+        $listener = $this->listener();
+        foreach (['alice@example.com', 'alice', 'Alice@Example.com', 'alice', 'ALICE@EXAMPLE.COM'] as $typed) {
+            $this->failedAttempt($listener, $typed);
+        }
+
+        $this->expectException(LoginThrottledException::class);
+        $this->checkFully($listener, $this->passport('alice'));
+    }
+
+    public function test_a_site_sets_its_own_limits(): void
+    {
+        $listener = $this->listener(userLimit: 2, networkLimit: 3);
+        $this->failedAttempt($listener, 'alice');
+        $this->failedAttempt($listener, 'alice');
         try {
-            $listener->onCheckPassport($this->check('nobody'));
-            self::fail('The sixth attempt was not refused.');
+            $this->checkFully($listener, $this->passport('alice'));
+            self::fail('The third attempt for one user was not refused.');
         } catch (LoginThrottledException) {
         }
-        self::assertSame(0, $this->userLoads);
+        $this->failedAttempt($listener, 'bob');
+
+        $this->expectException(LoginThrottledException::class);
+        $this->checkFully($listener, $this->passport('carol'));
+    }
+
+    public function test_inside_a_transaction_it_logs_an_error_and_lets_the_sign_in_through(): void
+    {
+        $logged = [];
+        $listener = $this->listener(logged: $logged);
+        $this->entityManager->getConnection()->beginTransaction();
+        for ($attempt = 1; $attempt <= 10; ++$attempt) {
+            $this->failedAttempt($listener, 'alice');
+        }
+        $this->entityManager->getConnection()->rollBack();
+
+        self::assertSame('error', $logged[0][0]);
+        self::assertSame(['exception' => \LogicException::class], $logged[0][2]);
+    }
+
+    public function test_a_refund_inside_a_transaction_is_logged_and_does_not_fail_the_sign_in(): void
+    {
+        $logged = [];
+        $listener = $this->listener(logged: $logged);
+        $passport = $this->passport('alice');
+        $this->checkFully($listener, $passport);
+        $this->entityManager->getConnection()->beginTransaction();
+
+        $listener->onLoginSuccess($this->success($passport));
+
+        $this->entityManager->getConnection()->rollBack();
+        self::assertSame([['error', 'An attempt could not be given back ({exception}).', ['exception' => \LogicException::class]], ['error', 'An attempt could not be given back ({exception}).', ['exception' => \LogicException::class]]], $logged);
     }
 
     public function test_another_network_and_another_username_have_their_own_count(): void
@@ -114,9 +166,9 @@ final class LoginThrottleListenerTest extends TestCase
             $this->failedAttempt($listener, 'alice');
         }
 
-        $listener->onCheckPassport($this->check('bob'));
+        $this->checkFully($listener, $this->passport('bob'));
         $this->onNetwork('2001:db8:9:9::7');
-        $listener->onCheckPassport($this->check('alice'));
+        $this->checkFully($listener, $this->passport('alice'));
         $this->addToAssertionCount(1);
     }
 
@@ -130,7 +182,7 @@ final class LoginThrottleListenerTest extends TestCase
         $this->onNetwork('2001:db8:1:2:ffff::1');
 
         $this->expectException(LoginThrottledException::class);
-        $listener->onCheckPassport($this->check('alice'));
+        $this->checkFully($listener, $this->passport('alice'));
     }
 
     public function test_fifty_wrong_passwords_from_one_network_refuse_any_username_from_it(): void
@@ -141,12 +193,12 @@ final class LoginThrottleListenerTest extends TestCase
         }
 
         try {
-            $listener->onCheckPassport($this->check('someone_new'));
+            $this->checkFully($listener, $this->passport('someone_new'));
             self::fail('The network was not refused.');
         } catch (LoginThrottledException) {
         }
         $this->onNetwork('192.0.2.1');
-        $listener->onCheckPassport($this->check('someone_new'));
+        $this->checkFully($listener, $this->passport('someone_new'));
         $this->addToAssertionCount(1);
     }
 
@@ -176,29 +228,45 @@ final class LoginThrottleListenerTest extends TestCase
         $listener = $this->listener();
         $passport = new Passport(new UserBadge('alice', $this->loadUser(...)), new CustomCredentials(static fn (): bool => true, null));
         for ($attempt = 1; $attempt <= 10; ++$attempt) {
-            $listener->onCheckPassport(new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $passport));
+            $this->checkFully($listener, $passport);
         }
 
         self::assertSame([], $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM _acb_attempt_counter'));
     }
 
-    private function listener(bool $enabled = true): LoginThrottleListener
+    /**
+     * @param list<array{string, string, array<string, mixed>}> $logged
+     */
+    private function listener(bool $enabled = true, int $userLimit = 5, int $networkLimit = 50, array &$logged = []): LoginThrottleListener
     {
-        $counter = new LoginAttemptCounter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), new NativeClock()));
+        $logger = new class($logged) extends AbstractLogger {
+            /** @param list<array{string, string, array<string, mixed>}> $logged */
+            public function __construct(private array &$logged)
+            {
+            }
 
-        return new LoginThrottleListener($counter, new ClientIpAddressResolver(), $this->requests, bin2hex(random_bytes(16)), $enabled);
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->logged[] = [(string) $level, (string) $message, $context];
+            }
+        };
+        $counter = new LoginAttemptCounter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), new NativeClock()), new NativeClock(), $logger);
+
+        return new LoginThrottleListener($counter, new ClientIpAddressResolver(), $this->requests, bin2hex(random_bytes(16)), $enabled, $userLimit, $networkLimit);
+    }
+
+    private function checkFully(LoginThrottleListener $listener, Passport $passport): void
+    {
+        $event = new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $passport);
+        $listener->onCheckPassport($event);
+        $listener->onCheckPassportUser($event);
     }
 
     private function failedAttempt(LoginThrottleListener $listener, string $username): void
     {
         $passport = $this->passport($username);
-        $listener->onCheckPassport(new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $passport));
+        $this->checkFully($listener, $passport);
         $listener->onLoginFailure(new LoginFailureEvent(new BadCredentialsException(), $this->createStub(AuthenticatorInterface::class), $this->requests->getMainRequest(), null, 'login', $passport));
-    }
-
-    private function check(string $username): CheckPassportEvent
-    {
-        return new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $this->passport($username));
     }
 
     private function success(Passport $passport): LoginSuccessEvent
@@ -213,9 +281,12 @@ final class LoginThrottleListenerTest extends TestCase
 
     private function loadUser(string $identifier): InMemoryUser
     {
-        ++$this->userLoads;
+        $name = mb_strtolower(trim($identifier));
+        if (\in_array($name, ['nobody', 'someone_new'], true) || str_starts_with($name, 'user')) {
+            throw new UserNotFoundException();
+        }
 
-        return new InMemoryUser($identifier, 'hash');
+        return new InMemoryUser(str_replace('@example.com', '', $name), 'hash');
     }
 
     private function onNetwork(string $address): void

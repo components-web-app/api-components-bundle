@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
 
 use ApiPlatform\Test\Client;
 use Monolog\LogRecord;
+use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
@@ -95,15 +96,38 @@ final class PasswordPolicyTest extends FunctionalTestCase
         self::assertNoEmailSent();
     }
 
-    public function test_the_console_refuses_a_short_password(): void
+    public function test_the_console_creates_a_user_with_a_password_outside_the_policy_and_warns(): void
+    {
+        static::bootKernel();
+        $short = substr(self::generatedSecret(), 0, 6);
+
+        $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => $short]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString('This password does not meet the password policy: Use at least 12 characters.', $tester->getDisplay());
+        self::assertSame(1, self::countUsersWithUsername('console_user'));
+    }
+
+    public function test_the_console_says_nothing_for_a_password_within_the_policy(): void
     {
         static::bootKernel();
 
-        $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => substr(self::generatedSecret(), 0, 5)]);
+        $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => self::generatedSecret()]);
 
-        self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('plainPassword: Use at least 12 characters.', $tester->getDisplay());
-        self::assertSame(0, self::countUsersWithUsername('console_user'));
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringNotContainsString('password policy', $tester->getDisplay());
+    }
+
+    public function test_the_user_factory_used_by_fixtures_creates_a_user_with_any_password(): void
+    {
+        static::bootKernel();
+        $short = substr(self::generatedSecret(), 0, 5);
+
+        static::getContainer()->get(UserFactory::class)->create('demo_user', $short, 'demo@example.com', superAdmin: true);
+
+        self::assertSame(1, self::countUsersWithUsername('demo_user'));
+        self::assertPasswordIs($short, 'demo_user');
+        self::assertSame([], MockClientCallback::breachRequests());
     }
 
     public function test_an_existing_short_password_still_signs_in(): void

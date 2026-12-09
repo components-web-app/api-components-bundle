@@ -66,7 +66,6 @@ class UserFactory
         $user
             ->setUsername($username)
             ->setPassword($encodedPassword)
-            ->setPlainPassword($password)
             ->setEmailAddress($email)
             ->setEnabled(!$inactive)
             ->setEmailAddressVerified(true)
@@ -74,7 +73,6 @@ class UserFactory
 
         $this->timestampedDataPersister->persistTimestampedFields($user, true);
         $violations = $this->validator->validate($user);
-        $user->eraseCredentials();
         if (\count($violations) > 0) {
             throw new ValidationFailedException($user, $violations);
         }

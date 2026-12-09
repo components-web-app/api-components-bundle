@@ -48,8 +48,12 @@ final class PasswordRequestAction
         } catch (InvalidArgumentException $e) {
             return new Response(null, Response::HTTP_NOT_FOUND);
         } catch (UnexpectedValueException $e) {
+            $this->networkLimiter?->refund($request);
+
             return new Response(null, Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (RequestLimitReachedException $e) {
+            $this->networkLimiter?->refund($request);
+
             return UserEmailResponse::tooManyRequests($e);
         }
 

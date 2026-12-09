@@ -119,6 +119,60 @@ final class LoginThrottlingTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function test_a_username_and_its_email_address_share_one_count(): void
+    {
+        $client = static::createClient();
+        $password = self::generatedSecret();
+        self::createUserWithRole('alice', $password, 'ROLE_USER', 'alice@example.com');
+        foreach (['alice', 'Alice@Example.com', 'ALICE', 'alice@example.com', ' alice '] as $typed) {
+            self::signIn($client, '192.0.2.10', $typed, strrev($password));
+            self::assertResponseStatusCodeSame(401);
+        }
+
+        self::signIn($client, '192.0.2.10', 'alice@example.com', $password);
+
+        self::assertResponseStatusCodeSame(429);
+    }
+
+    public function test_a_site_sets_its_own_limits(): void
+    {
+        static::bootKernel(['bundleConfig' => ['user' => ['login_throttling' => ['user_limit' => 2, 'network_limit' => 3], 'email_request_limit' => ['network_limit' => 1]]]]);
+        $client = static::createClient();
+        $password = self::generatedSecret();
+        self::createUserWithRole('alice', $password, 'ROLE_USER', 'alice@example.com');
+        self::signIn($client, '192.0.2.10', 'alice', strrev($password));
+        self::signIn($client, '192.0.2.10', 'alice', strrev($password));
+        self::signIn($client, '192.0.2.10', 'alice', $password);
+        self::assertResponseStatusCodeSame(429);
+        self::signIn($client, '192.0.2.10', 'bob', strrev($password));
+        self::assertResponseStatusCodeSame(401);
+        self::signIn($client, '192.0.2.10', 'carol', strrev($password));
+        self::assertResponseStatusCodeSame(429);
+
+        $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', '192.0.2.30');
+        $client->request('POST', '/password/reset/request/nobody');
+        self::assertResponseStatusCodeSame(404);
+        $client->request('POST', '/password/reset/request/nobody');
+        self::assertResponseStatusCodeSame(429);
+    }
+
+    public function test_an_email_request_refused_for_its_own_user_does_not_use_up_the_network(): void
+    {
+        $client = static::createClient();
+        $user = self::createUserWithRole('alice', self::generatedSecret(), 'ROLE_USER', 'alice@example.com');
+        self::givePasswordResetToken($user, self::generatedSecret(), 'now');
+        self::createUserWithRole('bob', self::generatedSecret(), 'ROLE_USER', 'bob@example.com');
+        $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', '192.0.2.30');
+        for ($request = 0; $request < 12; ++$request) {
+            $client->request('POST', '/password/reset/request/alice');
+            self::assertResponseStatusCodeSame(429);
+        }
+
+        $client->request('POST', '/password/reset/request/bob', ['headers' => ['referer' => 'http://www.website.com']]);
+
+        self::assertResponseStatusCodeSame(200);
+    }
+
     private static function signIn(Client $client, string $address, string $username, string $password): ResponseInterface
     {
         $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', $address);

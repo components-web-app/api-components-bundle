@@ -1132,7 +1132,8 @@ class ConfigurationTest extends TestCase
         $user = $this->process(self::minimalConfig())['user'];
 
         self::assertSame(['min_length' => 12, 'not_compromised' => true], $user['password_policy']);
-        self::assertSame(['enabled' => true], $user['login_throttling']);
+        self::assertSame(['enabled' => true, 'user_limit' => 5, 'network_limit' => 50], $user['login_throttling']);
+        self::assertSame(['network_limit' => 10], $user['email_request_limit']);
     }
 
     /**
