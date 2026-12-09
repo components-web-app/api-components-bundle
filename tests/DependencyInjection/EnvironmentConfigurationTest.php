@@ -27,9 +27,9 @@ use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
@@ -163,7 +163,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'MCP tools' => [['mcp', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.enabled'];
         yield 'assistant sign-in' => [['mcp', 'sign_in', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.enabled'];
         yield 'live changes by assistants' => [['mcp', 'sign_in', 'live_changes'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.live_changes'];
-        yield 'sign-in client address resolver' => [['mcp', 'sign_in', 'client_address_resolver'], '%env(CWA_CONFIG_TEST)%', 'mcp.sign_in.client_address_resolver'];
+        yield 'client address resolver' => [['client_address_resolver'], '%env(CWA_CONFIG_TEST)%', 'client_address_resolver'];
         yield 'change history' => [['change_history', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'change_history.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
     }
@@ -197,18 +197,14 @@ final class EnvironmentConfigurationTest extends TestCase
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
     }
 
-    public function test_the_sign_in_limits_take_the_address_from_the_configured_resolver(): void
+    public function test_the_sign_in_and_two_factor_limits_take_the_address_from_the_configured_resolver(): void
     {
-        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
-        $config = ['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => 'https://www.a.test', 'sign_in' => true]];
+        self::assertSame(ClientIpAddressResolver::SERVICE_ID, (string) self::compileConfiguration([])->getAlias(ClientAddressResolverInterface::SERVICE_ID));
+        self::assertSame('app.visitor_address', (string) self::compileConfiguration(['client_address_resolver' => 'app.visitor_address'])->getAlias(ClientAddressResolverInterface::SERVICE_ID));
 
-        self::assertSame(ClientIpAddressResolver::SERVICE_ID, (string) self::compileConfiguration($config)->getAlias(ClientAddressResolverInterface::SERVICE_ID));
-        $config['mcp']['sign_in'] = ['client_address_resolver' => 'app.visitor_address'];
-        self::assertSame('app.visitor_address', (string) self::compileConfiguration($config)->getAlias(ClientAddressResolverInterface::SERVICE_ID));
-
-        $config['mcp']['sign_in'] = ['client_address_resolver' => '%app.resolver%'];
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('mcp.sign_in.client_address_resolver is fixed when the container is compiled');
+        $this->expectExceptionMessage('client_address_resolver is fixed when the container is compiled');
+        $config = ['client_address_resolver' => '%app.resolver%'];
         self::compileConfiguration($config, ['app.resolver' => '%env(CWA_CONFIG_TEST)%']);
     }
 

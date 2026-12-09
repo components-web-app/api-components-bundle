@@ -27,10 +27,10 @@ use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -78,6 +78,12 @@ class Configuration implements ConfigurationInterface
                         ->end()
                         ->append(self::positiveIntegerOrNullNode('logo_width', 'The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width.'))
                     ->end()
+                ->end()
+                ->scalarNode('client_address_resolver')
+                    ->info('The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the assistant sign-in and two-factor limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards.')
+                    ->cannotBeEmpty()
+                    ->defaultValue(ClientIpAddressResolver::SERVICE_ID)
+                    ->beforeNormalization()->ifTrue(static fn (mixed $id): bool => EnvPlaceholder::isIn($id) || (\is_string($id) && str_contains($id, '%env(')))->then(self::refuseEnvironmentVariable('client_address_resolver'))->end()
                 ->end()
             ->end();
 
@@ -555,12 +561,6 @@ class Configuration implements ConfigurationInterface
                                         ->end()
                                     ->end()
                                     ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com'])
-                                ->end()
-                                ->scalarNode('client_address_resolver')
-                                    ->info('The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the sign-in limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards.')
-                                    ->cannotBeEmpty()
-                                    ->defaultValue(ClientIpAddressResolver::SERVICE_ID)
-                                    ->beforeNormalization()->ifTrue(static fn (mixed $id): bool => EnvPlaceholder::isIn($id) || (\is_string($id) && str_contains($id, '%env(')))->then(self::refuseEnvironmentVariable('mcp.sign_in.client_address_resolver'))->end()
                                 ->end()
                             ->end()
                         ->end()

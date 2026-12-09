@@ -23,8 +23,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\TokenAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
@@ -34,11 +32,12 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListe
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantAuthenticator;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -65,8 +64,6 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'http_client', NoPrivateNetworkHttpClient::class)->args([service('http_client')])->tag('kernel.reset', ['method' => 'reset']);
     $services->set($id . 'metadata_fetcher', ClientMetadataFetcher::class)->args([service($id . 'http_client')]);
 
-    $services->set(ClientIpAddressResolver::SERVICE_ID, ClientIpAddressResolver::class);
-    $services->alias(ClientIpAddressResolver::class, ClientIpAddressResolver::SERVICE_ID);
     $services->set($id . 'rate_limiter_storage', CacheStorage::class)->args([service(RequestLimiter::POOL)]);
     foreach (['authorize' => RequestLimiter::AUTHORIZE, 'token' => RequestLimiter::TOKEN] as $name => $limit) {
         $services->set($id . $name . '_limiter', RequestLimiter::class)->args([

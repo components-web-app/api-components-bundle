@@ -19,18 +19,18 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\ConnectionsAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\DiscoveryAction;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\TokenAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\SignInRequestListener;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantAuthenticator;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -106,7 +106,6 @@ final class SignInHttpTest extends SignInTestCase
 
         self::assertSame([RequestLimiter::AUTHORIZE, ClientAddressResolverInterface::SERVICE_ID], $limits('authorize'));
         self::assertSame([RequestLimiter::TOKEN, ClientAddressResolverInterface::SERVICE_ID], $limits('token'));
-        self::assertSame(ClientIpAddressResolver::class, $container->getDefinition(ClientIpAddressResolver::SERVICE_ID)->getClass());
     }
 
     public function test_the_default_resolver_answers_with_the_address_symfony_trusts(): void

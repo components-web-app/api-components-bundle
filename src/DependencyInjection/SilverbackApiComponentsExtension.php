@@ -74,13 +74,13 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\RoutableVoter;
@@ -120,6 +120,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
             $container->getDefinition('silverback.api_components.mcp.input_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         }
+        $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $config['client_address_resolver']);
         $this->loadAssistantSignIn($container, $config);
         $this->loadChangeHistory($container, $config);
 
@@ -495,7 +496,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument('$frontEndOrigin', self::frontEndOrigin($config))
             ->setArgument('$connectPath', $signIn['connect_path']);
         $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
-        $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $signIn['client_address_resolver']);
         foreach (['admin', 'user_association_listener'] as $name) {
             $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name)->setArgument('$userClass', $config['user']['class_name']);
         }
@@ -504,10 +504,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
     private function prependMcpConfiguration(ContainerBuilder $container, bool $isSignInEnabled): void
     {
         McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'), $isSignInEnabled, InstalledVersions::getVersion('api-platform/core'));
-
-        if ($isSignInEnabled) {
-            $container->prependExtensionConfig('framework', ['cache' => ['pools' => [RequestLimiter::POOL => ['adapter' => 'cache.app']]]]);
-        }
 
         $container->prependExtensionConfig('mcp', [
             'servers' => [
@@ -541,6 +537,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             'cache' => [
                 'pools' => [
                     RealtimeEventStateProcessor::RATE_LIMITER_POOL => ['adapter' => 'cache.app'],
+                    RequestLimiter::POOL => ['adapter' => 'cache.app'],
                 ],
             ],
         ]);

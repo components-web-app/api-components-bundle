@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\PasswordAttemptLimiter;
+use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 #[CoversClass(LiveChangesGrant::class)]

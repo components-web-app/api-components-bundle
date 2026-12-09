@@ -223,6 +223,7 @@ use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -1388,6 +1389,9 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(JWTEventListener::class, 'silverback.security.jwt_event_listener');
+
+    $services->set(ClientIpAddressResolver::SERVICE_ID, ClientIpAddressResolver::class);
+    $services->alias(ClientIpAddressResolver::class, ClientIpAddressResolver::SERVICE_ID);
 
     $services
         ->set('silverback.security.jwt_clear_token_listener')

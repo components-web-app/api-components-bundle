@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
+namespace Silverback\ApiComponentsBundle\Security;
 
 use Symfony\Component\HttpFoundation\Request;
 
 interface ClientAddressResolverInterface
 {
-    public const string SERVICE_ID = 'silverback.api_components.mcp.sign_in.client_address_resolver';
+    public const string SERVICE_ID = 'silverback.api_components.security.client_address_resolver';
 
     public function resolve(Request $request): ?string;
 }
