@@ -11,6 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Mcp;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,6 +64,20 @@ final class ComponentFieldsTest extends ContentToolsTestCase
         self::assertSame(['main', 'createdAt', 'id'], $this->fields()->refused(DummyComponentWithRelations::class, ['photo', 'main', 'uiComponent', 'createdAt', 'id']));
         self::assertSame([], $this->fields()->refused(DummyComponentWithRelations::class, ['photo']));
         self::assertSame(['reference'], (new ComponentFields(self::createStub(ManagerRegistry::class), $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)))->refused(DummyComponent::class, ['reference']));
+    }
+
+    public function test_a_component_column_named_as_a_route_publication_date_is_never_written(): void
+    {
+        $metadata = new ClassMetadata(DummyComponent::class);
+        foreach (['html', 'liveAt', 'liveUntil'] as $field) {
+            $metadata->mapField(['fieldName' => $field, 'type' => 'string']);
+        }
+        $entityManager = self::createStub(EntityManagerInterface::class);
+        $entityManager->method('getClassMetadata')->willReturn($metadata);
+        $registry = self::createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn($entityManager);
+
+        self::assertSame(['liveAt', 'liveUntil'], (new ComponentFields($registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)))->refused(DummyComponent::class, ['html', 'liveAt', 'liveUntil']));
     }
 
     public function test_a_relation_never_takes_a_document(): void

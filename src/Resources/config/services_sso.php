@@ -131,6 +131,7 @@ return static function (ContainerConfigurator $configurator): void {
         service('doctrine.orm.entity_manager'),
         service('silverback.api_components.helper.user.mailer'),
         service('silverback.api_components.two_factor.step_up'),
+        service($id . 'providers'),
         $logger,
         service('silverback.api_components.audit_log'),
     ])->tag('controller.service_arguments');

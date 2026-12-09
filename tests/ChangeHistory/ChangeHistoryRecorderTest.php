@@ -147,6 +147,34 @@ final class ChangeHistoryRecorderTest extends TestCase
         self::assertSame([[null, true], [null, true], [true, null]], array_map(static fn (array $entry): array => [json_decode($entry['before_data'], true)['liveAt'] ? true : null, json_decode($entry['after_data'], true)['liveAt'] ? true : null], $this->entries()));
     }
 
+    public function test_a_route_whose_live_until_brings_it_back_is_a_publish_and_any_other_live_until_change_or_a_live_at_on_an_ended_route_is_an_update(): void
+    {
+        $routes = [];
+        foreach (['/ended' => null, '/back' => '-1 hour', '/extended' => '-1 hour', '/ending' => null, '/still-ended' => '-1 hour', '/scheduled' => null] as $path => $liveUntil) {
+            $routes[] = $route = new Route();
+            $route->setPath($path)->setName(ltrim($path, '/'))->setLiveAt(new \DateTimeImmutable('-1 day'))->setLiveUntil(null === $liveUntil ? null : new \DateTimeImmutable($liveUntil));
+        }
+        $this->persist(...$routes);
+        $this->clearEntries();
+        $routes[0]->setLiveUntil(new \DateTimeImmutable('-1 minute'));
+        $routes[1]->setLiveUntil(null);
+        $routes[2]->setLiveUntil(new \DateTimeImmutable('+1 day'));
+        $routes[3]->setLiveUntil(new \DateTimeImmutable('+1 day'));
+        $routes[4]->setLiveAt(new \DateTimeImmutable('-2 days'));
+        $routes[5]->setLiveAt(new \DateTimeImmutable('+1 day'))->setLiveUntil(new \DateTimeImmutable('+2 days'));
+        $this->entityManager->flush();
+
+        self::assertSame([
+            ['ended', 'update'],
+            ['back', 'publish'],
+            ['extended', 'publish'],
+            ['ending', 'update'],
+            ['still-ended', 'update'],
+            ['scheduled', 'schedule'],
+        ], array_map(static fn (array $entry): array => [$entry['label'], $entry['kind']], $this->entries()));
+        self::assertSame([['liveUntil'], ['liveUntil'], ['liveUntil'], ['liveUntil'], ['liveAt'], ['liveAt', 'liveUntil']], array_map(static fn (array $entry): array => array_keys(json_decode($entry['after_data'], true)), $this->entries()));
+    }
+
     public function test_a_new_draft_of_a_published_component_is_an_edit_of_the_published_component(): void
     {
         $published = new DummyPublishableComponent();

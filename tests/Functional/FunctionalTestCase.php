@@ -27,6 +27,8 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 if (!class_exists(ApiTestCase::class)) {
@@ -143,6 +145,7 @@ abstract class FunctionalTestCase extends ApiTestCase
         SwitchableMailer::setUnreachable(false);
         KernelHttpClient::reset();
         SsoProviderStub::reset();
+        Clock::set(new NativeClock());
         foreach (self::RESET_ENV as $name) {
             unset($_SERVER[$name], $_ENV[$name]);
         }

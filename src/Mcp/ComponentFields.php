@@ -19,7 +19,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
 final readonly class ComponentFields
 {
-    private const array NEVER_WRITTEN = ['createdAt', 'modifiedAt', 'publishedAt', 'liveAt'];
+    private const array NEVER_WRITTEN = ['createdAt', 'modifiedAt', 'publishedAt', 'liveAt', 'liveUntil'];
 
     public function __construct(
         private ManagerRegistry $registry,

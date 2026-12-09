@@ -115,6 +115,10 @@ trait SsoTrait
             return $claims + ['iss' => MicrosoftProvider::BASE_URL . self::TENANT . '/v2.0', 'aud' => 'microsoft-client-id', 'tid' => self::TENANT, 'oid' => self::OBJECT_ID, 'nbf' => $now, 'email' => $email];
         }
 
+        if (SsoProviderStub::OIDC_PROVIDER === $provider) {
+            return $claims + ['iss' => SsoProviderStub::OIDC_ISSUER, 'aud' => 'acme-client-id', 'email' => $email, 'email_verified' => true];
+        }
+
         return $claims + ['iss' => 'https://accounts.google.com', 'aud' => 'google-client-id', 'email' => $email, 'email_verified' => true];
     }
 

@@ -20,6 +20,8 @@ use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
 
 trait TwoFactorTrait
 {
@@ -42,7 +44,11 @@ trait TwoFactorTrait
 
     protected static function totpCode(string $secret, int $offsetSteps = 0): string
     {
-        return TotpAuthenticator::codeAt($secret, time() + $offsetSteps * TotpAuthenticator::PERIOD);
+        if (!Clock::get() instanceof MockClock) {
+            Clock::set(new MockClock());
+        }
+
+        return TotpAuthenticator::codeAt($secret, Clock::get()->now()->getTimestamp() + $offsetSteps * TotpAuthenticator::PERIOD);
     }
 
     protected static function signIn(Client $client, string $username = 'new_user', string $password = 'password'): void
