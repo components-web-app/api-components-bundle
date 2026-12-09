@@ -45,9 +45,14 @@ final class TrustedDeviceTest extends FunctionalTestCase
     {
         $client = static::createClient();
         self::trust($client, self::enableTotp(self::createUser(['ROLE_USER']))['secret']);
-        $jar = $client->getKernelBrowser()->getCookieJar();
+        $cookiePaths = [];
+        foreach (self::getClient()->getResponse()->headers->getCookies() as $cookie) {
+            if (TwoFactorCookies::TRUSTED_DEVICE === $cookie->getName()) {
+                $cookiePaths[] = $cookie->getPath();
+            }
+        }
 
-        $sent = static fn (string $path): bool => \array_key_exists(TwoFactorCookies::TRUSTED_DEVICE, $jar->allValues('https://example.com' . $path));
+        $sent = static fn (string $path): bool => [] !== array_filter($cookiePaths, static fn (string $cookiePath): bool => $path === $cookiePath || (str_starts_with($path, $cookiePath) && (str_ends_with($cookiePath, '/') || '/' === $path[\strlen($cookiePath)])));
 
         self::assertSame(
             ['/login' => true, '/sso/google/callback' => true, '/sso/google/start' => true, '/' => false, '/me' => false, '/2fa/verify' => false, '/2fa' => false, '/token/refresh' => false, '/_/pages' => false, '/loginx' => false, '/ssox/' => false],

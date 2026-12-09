@@ -37,7 +37,7 @@ final readonly class JwksProvider
         $item = $this->cache->getItem('sso_jwks_' . hash('sha256', $uri));
         $entry = $item->isHit() ? $item->get() : null;
         $now = $this->clock->now()->getTimestamp();
-        if (!\is_array($entry) || !\is_int($entry['fetchedAt'] ?? null) || !\is_array($entry['keys'] ?? null)) {
+        if (!\is_array($entry) || !\is_int($entry['fetchedAt'] ?? null) || !\is_array($entry['keys'] ?? null) || $now - $entry['fetchedAt'] >= self::LIFETIME) {
             $entry = $this->fetch($uri, $item, $now);
         } elseif (!isset($entry['keys'][$kid]) && $now - $entry['fetchedAt'] >= self::REFETCH_INTERVAL) {
             $entry = $this->fetch($uri, $item, $now);

@@ -39,7 +39,7 @@ final class JwksProviderTest extends TestCase
     protected function setUp(): void
     {
         $this->clock = new MockClock('2026-12-09 12:00:00');
-        $this->cache = new ArrayAdapter(0, true, 0, 0, $this->clock);
+        $this->cache = new ArrayAdapter();
     }
 
     public function test_a_key_is_read_from_the_published_set_and_cached(): void

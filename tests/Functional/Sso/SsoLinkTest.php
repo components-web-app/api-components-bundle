@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheControlTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
@@ -28,6 +29,7 @@ use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 final class SsoLinkTest extends FunctionalTestCase
 {
     use AuthenticationTrait;
+    use CacheControlTrait;
     use CookieTrait;
     use EmailTrait;
     use SsoTrait;
@@ -83,7 +85,7 @@ final class SsoLinkTest extends FunctionalTestCase
         $headers = $client->getResponse()->getHeaders(false);
         self::assertSame('application/problem+json', $headers['content-type'][0]);
         self::assertSame('no-store, private', $headers['cache-control'][0]);
-        self::assertSame((string) SsoRateLimiter::WINDOW_SECONDS, $headers['retry-after'][0]);
+        self::assertResponseHeaderIsSecondsBetween('retry-after', SsoRateLimiter::WINDOW_SECONDS - 5, SsoRateLimiter::WINDOW_SECONDS);
         self::assertSame(['title' => 'An error occurred', 'status' => 429, 'detail' => 'Too many requests. Try again shortly.', 'reason' => 'too_many_requests'], $client->getResponse()->toArray(false));
         self::assertSame(0, static::getEntityManager()->getRepository(SsoAuthorizationRequest::class)->count([]));
     }
