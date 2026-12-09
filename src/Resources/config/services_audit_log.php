@@ -62,7 +62,7 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('doctrine.event_listener', ['event' => Events::postFlush])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->set($id . 'sign_in_listener', SignInAuditListener::class)
-        ->args([service('silverback.api_components.audit_log')])
+        ->args([service('silverback.api_components.audit_log'), service('request_stack')])
         ->tag('kernel.event_listener', ['event' => JwtEvents::AUTHENTICATION_SUCCESS, 'method' => 'onAuthenticationSuccess'])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure'])
         ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'onLogout', 'priority' => 64]);

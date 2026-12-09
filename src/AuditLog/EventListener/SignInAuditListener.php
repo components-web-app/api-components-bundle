@@ -14,6 +14,8 @@ namespace Silverback\ApiComponentsBundle\AuditLog\EventListener;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\TwoFactor\SessionIssuer;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\AccountStatusException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
@@ -28,15 +30,16 @@ final readonly class SignInAuditListener
     public const string INVALID_CREDENTIALS = 'invalid_credentials';
     public const string ACCOUNT_STATUS = 'account_status';
     public const string TOO_MANY_ATTEMPTS = 'too_many_attempts';
+    public const string INVALID_CODE = 'invalid_code';
 
-    public function __construct(private AuditLog $auditLog)
+    public function __construct(private AuditLog $auditLog, private RequestStack $requestStack)
     {
     }
 
     public function onAuthenticationSuccess(AuthenticationSuccessEvent $event): void
     {
         $user = $event->getUser();
-        if ($user instanceof AbstractUser) {
+        if ($user instanceof AbstractUser && true !== $this->requestStack->getCurrentRequest()?->attributes->get(SessionIssuer::REISSUE_ATTRIBUTE)) {
             $this->auditLog->record(AuditLog::SIGN_IN, $user, actor: $user);
         }
     }

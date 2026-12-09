@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\TwoFactor;
 
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
@@ -44,6 +45,9 @@ final readonly class SecondFactor
         $method = null;
         $this->limiter->verify($user, $request, function () use ($user, $factor, $binding, &$method): bool {
             $method = $this->check($user, $factor, $binding);
+            if (null === $method) {
+                $this->auditLog?->record(AuditLog::SIGN_IN, $user, AuditLog::FAILURE, SignInAuditListener::INVALID_CODE);
+            }
 
             return null !== $method;
         }, $this->onBlocked($user));

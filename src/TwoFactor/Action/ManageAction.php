@@ -106,7 +106,7 @@ final readonly class ManageAction
         $codes = $this->store->enable($user);
         $this->sessions->expireAll($user);
         $this->logger?->notice('Two-factor sign-in was turned on by {username}.', ['username' => $user->getUsername()]);
-        $response = $this->withSession(new JsonResponse(['recoveryCodes' => $codes]), $user, true);
+        $response = $this->withSession($request, new JsonResponse(['recoveryCodes' => $codes]), $user, true, null !== $enrolling);
         if (null !== $enrolling) {
             $response->headers->setCookie($this->cookies->clearEnrolment());
         }
@@ -134,7 +134,7 @@ final readonly class ManageAction
         $this->sessions->expireAll($user);
         $this->logger?->notice('Two-factor sign-in was turned off by {username}.', ['username' => $user->getUsername()]);
 
-        return $this->withSession(new JsonResponse(null, 204), $user, false);
+        return $this->withSession($request, new JsonResponse(null, 204), $user, false, false);
     }
 
     public function recoveryCodes(Request $request): Response
@@ -250,9 +250,10 @@ final readonly class ManageAction
         return null !== $user && TwoFactorCookies::isCurrentFor($token, $user) ? $user : null;
     }
 
-    private function withSession(JsonResponse $response, AbstractUser $user, bool $isTwoFactorVerified): JsonResponse
+    private function withSession(Request $request, JsonResponse $response, AbstractUser $user, bool $isTwoFactorVerified, bool $isSignIn): JsonResponse
     {
-        foreach ($this->sessions->issue($user, $isTwoFactorVerified)->headers->getCookies() as $cookie) {
+        $session = $isSignIn ? $this->sessions->issue($user, $isTwoFactorVerified) : $this->sessions->reissue($request, $user, $isTwoFactorVerified);
+        foreach ($session->headers->getCookies() as $cookie) {
             $response->headers->setCookie($cookie);
         }
 

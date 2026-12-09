@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
 use ApiPlatform\Test\Client;
 use Monolog\LogRecord;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
@@ -23,6 +24,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 
 final class AuditLogEventsTest extends FunctionalTestCase
 {
@@ -37,9 +39,10 @@ final class AuditLogEventsTest extends FunctionalTestCase
     public function test_a_sign_in_names_the_user_their_address_and_browser(): void
     {
         $client = static::createClient();
-        $user = self::createUserWithRole('alice', 'alice-sign-in-value', 'ROLE_USER', 'alice@example.com');
+        $secret = self::generatedSecret();
+        $user = self::createUserWithRole('alice', $secret, 'ROLE_USER', 'alice@example.com');
 
-        self::passwordSignIn($client, 'alice', 'alice-sign-in-value');
+        self::passwordSignIn($client, 'alice', $secret);
 
         self::assertResponseStatusCodeSame(204);
         $row = self::assertOneAuditRow(AuditLog::SIGN_IN);
@@ -56,9 +59,10 @@ final class AuditLogEventsTest extends FunctionalTestCase
     public function test_a_wrong_password_for_a_known_user_names_the_user_as_its_target(): void
     {
         $client = static::createClient();
-        $user = self::createUserWithRole('alice', 'alice-sign-in-value', 'ROLE_USER', 'alice@example.com');
+        $secret = self::generatedSecret();
+        $user = self::createUserWithRole('alice', $secret, 'ROLE_USER', 'alice@example.com');
 
-        self::passwordSignIn($client, 'alice', 'alice-other-value');
+        self::passwordSignIn($client, 'alice', strrev($secret));
 
         self::assertResponseStatusCodeSame(401);
         $row = self::assertOneAuditRow(AuditLog::SIGN_IN);
@@ -73,8 +77,8 @@ final class AuditLogEventsTest extends FunctionalTestCase
     {
         $client = static::createClient();
 
-        self::passwordSignIn($client, 'Ghost.User', 'whatever');
-        self::passwordSignIn($client, ' ghost.user ', 'whatever');
+        self::passwordSignIn($client, 'Ghost.User', self::generatedSecret());
+        self::passwordSignIn($client, ' ghost.user ', self::generatedSecret());
 
         $rows = self::auditRows(AuditLog::SIGN_IN);
         self::assertCount(2, $rows);
@@ -89,11 +93,12 @@ final class AuditLogEventsTest extends FunctionalTestCase
     public function test_a_disabled_user_signing_in_is_a_failure_for_their_account_status(): void
     {
         $client = static::createClient();
-        $user = self::createUserWithRole('alice', 'alice-sign-in-value', 'ROLE_USER', 'alice@example.com');
+        $secret = self::generatedSecret();
+        $user = self::createUserWithRole('alice', $secret, 'ROLE_USER', 'alice@example.com');
         self::disableUser($user);
         self::deleteAuditRows();
 
-        self::passwordSignIn($client, 'alice', 'alice-sign-in-value');
+        self::passwordSignIn($client, 'alice', $secret);
 
         self::assertSame('account_status', self::assertOneAuditRow(AuditLog::SIGN_IN)['reason']);
     }
@@ -251,13 +256,13 @@ final class AuditLogEventsTest extends FunctionalTestCase
         $password = self::generatedSecret();
         $newPassword = self::generatedSecret();
         $user = self::createUserWithRole('alice', $password, 'ROLE_USER', 'alice@example.com');
-        self::passwordSignIn($client, 'alice', 'wrong-' . $password);
+        self::passwordSignIn($client, 'alice', strrev($password));
         self::passwordSignIn($client, 'alice', $password);
         self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['oldPassword' => $password, 'plainPassword' => $newPassword]);
         $stored = self::findUserByUsername('alice');
 
         $log = (string) json_encode(self::auditRows());
-        foreach ([$password, $newPassword, $stored?->getPassword(), 'wrong-'] as $secret) {
+        foreach ([$password, $newPassword, strrev($password), $stored?->getPassword()] as $secret) {
             self::assertStringNotContainsString((string) $secret, $log);
         }
         self::assertGreaterThanOrEqual(3, \count(self::auditRows()));
@@ -266,15 +271,85 @@ final class AuditLogEventsTest extends FunctionalTestCase
     public function test_a_failed_audit_write_is_logged_and_the_request_still_succeeds(): void
     {
         $client = static::createClient();
-        self::createUserWithRole('alice', 'alice-sign-in-value', 'ROLE_USER', 'alice@example.com');
+        $secret = self::generatedSecret();
+        self::createUserWithRole('alice', $secret, 'ROLE_USER', 'alice@example.com');
         RejectedDeleteMiddleware::setRejectInsertsInto('_acb_audit_log_entry');
 
-        self::passwordSignIn($client, 'alice', 'alice-sign-in-value');
+        self::passwordSignIn($client, 'alice', $secret);
 
         self::assertResponseStatusCodeSame(204);
         self::assertLogged('a failed audit write', static fn (LogRecord $record): bool => 'ERROR' === $record->level->getName() && str_starts_with($record->message, 'The audit log entry {event} could not be written'));
         RejectedDeleteMiddleware::setRejectInsertsInto(null);
         self::assertSame([], self::auditRows(AuditLog::SIGN_IN));
+    }
+
+    public function test_turning_two_factor_on_and_off_while_signed_in_issues_cookies_but_is_not_a_sign_in(): void
+    {
+        $client = static::createClient();
+        self::createUser(['ROLE_USER']);
+        self::signIn($client);
+        self::postJson($client, '/2fa/totp', ['password' => 'password']);
+        parse_str((string) parse_url($client->getResponse()->toArray()['otpauthUri'], \PHP_URL_QUERY), $query);
+        $secret = (string) $query['secret'];
+
+        self::postJson($client, '/2fa/totp/confirm', ['code' => TotpAuthenticator::codeAt($secret, time())]);
+        self::assertResponseIsSuccessful();
+        self::postJson($client, '/2fa/disable', ['password' => 'password', 'code' => self::totpCode($secret, 1)]);
+        self::assertResponseStatusCodeSame(204);
+
+        self::assertOneAuditRow(AuditLog::SIGN_IN);
+    }
+
+    public function test_confirming_a_required_enrolment_is_the_sign_in(): void
+    {
+        static::bootKernel(['bundleConfig' => ['two_factor' => ['required_roles' => ['ROLE_CMS_ADMIN']]]]);
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_ADMIN']);
+        self::signIn($client);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], self::auditRows(AuditLog::SIGN_IN));
+        self::postJson($client, '/2fa/totp');
+        parse_str((string) parse_url($client->getResponse()->toArray()['otpauthUri'], \PHP_URL_QUERY), $query);
+
+        self::postJson($client, '/2fa/totp/confirm', ['code' => TotpAuthenticator::codeAt((string) $query['secret'], time())]);
+
+        self::assertResponseIsSuccessful();
+        $row = self::assertOneAuditRow(AuditLog::SIGN_IN);
+        self::assertSame([AuditLog::SUCCESS, self::iriOf($user)], [$row['outcome'], $row['target_iri']]);
+    }
+
+    public function test_each_wrong_two_factor_code_is_a_failed_sign_in_including_a_step_up(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        $secret = self::enableTotp($user)['secret'];
+        self::signIn($client);
+
+        self::postJson($client, '/2fa/verify', ['code' => 'WRONGCODE0']);
+        self::postJson($client, '/2fa/verify', ['code' => '000000']);
+        $rows = self::auditRows(AuditLog::SIGN_IN);
+        self::assertSame([[AuditLog::FAILURE, SignInAuditListener::INVALID_CODE, self::iriOf($user), null], [AuditLog::FAILURE, SignInAuditListener::INVALID_CODE, self::iriOf($user), null]], array_map(static fn (array $row): array => [$row['outcome'], $row['reason'], $row['target_iri'], $row['actor_id']], $rows));
+
+        self::signInWithCode($client, $secret);
+        self::deleteAuditRows();
+        self::postJson($client, '/2fa/disable', ['password' => 'password', 'code' => 'WRONGCODE0']);
+
+        self::assertResponseStatusCodeSame(422);
+        $row = self::assertOneAuditRow(AuditLog::SIGN_IN);
+        self::assertSame([AuditLog::FAILURE, SignInAuditListener::INVALID_CODE, strtolower((string) $user->getId())], [$row['outcome'], $row['reason'], $row['actor_id']]);
+    }
+
+    public function test_a_username_change_is_recorded_against_the_user(): void
+    {
+        $client = static::createClient();
+        $admin = self::loginWithRoles($client, ['ROLE_SUPER_ADMIN']);
+        $user = self::createUserWithRole('before_name', self::generatedSecret(), 'ROLE_USER', 'renamed@example.com');
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['username' => 'after_name']);
+
+        self::assertResponseStatusCodeSame(200);
+        $row = self::assertOneAuditRow(AuditLog::USERNAME_CHANGED);
+        self::assertSame([self::iriOf($user), strtolower((string) $admin->getId())], [$row['target_iri'], $row['actor_id']]);
     }
 
     private static function passwordSignIn(Client $client, string $username, string $password): void

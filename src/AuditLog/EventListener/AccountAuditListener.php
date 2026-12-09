@@ -129,6 +129,9 @@ final class AccountAuditListener implements ResetInterface
         if (isset($changeSet['emailAddress'])) {
             $events[] = AuditLog::EMAIL_ADDRESS_CHANGED;
         }
+        if (isset($changeSet['username'])) {
+            $events[] = AuditLog::USERNAME_CHANGED;
+        }
         if (isset($changeSet['enabled'])) {
             $events[] = $entity->isEnabled() ? AuditLog::USER_ENABLED : AuditLog::USER_DISABLED;
         }

@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
 
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
@@ -39,7 +38,6 @@ final readonly class ConnectionsAction
         private SignInUrls $urls,
         private UrlGeneratorInterface $urlGenerator,
         private LiveChangesGrant $liveChanges,
-        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -63,12 +61,9 @@ final readonly class ConnectionsAction
 
     public function disconnect(string $id): Response
     {
-        $user = $this->admin->get();
-        $connection = $this->connections->find($user, $id);
-        if (!$this->connections->disconnect($user, $id)) {
+        if (!$this->connections->disconnect($this->admin->get(), $id)) {
             throw new NotFoundHttpException();
         }
-        $this->auditLog?->record(AuditLog::ASSISTANT_DISCONNECTED, $user, assistant: [$id, $connection?->clientName]);
 
         return new Response(status: 204);
     }

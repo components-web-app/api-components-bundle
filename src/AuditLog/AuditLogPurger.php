@@ -31,7 +31,7 @@ final readonly class AuditLogPurger
     {
         $limits = new AuditLogLimits($this->maxAgeDays, $this->clientAddressMaxAgeDays);
         [$connection, $table, $columns] = $this->writer->table();
-        $now = $this->clock->now();
+        $now = AuditLogWriter::utc($this->clock->now());
 
         $expired = (int) $connection->createQueryBuilder()
             ->delete($table)

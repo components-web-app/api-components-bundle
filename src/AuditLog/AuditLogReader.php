@@ -48,6 +48,7 @@ final class AuditLogReader
         $total = (int) (clone $query)->select('COUNT(*)')->executeQuery()->fetchOne();
         $rows = $query->select('*')
             ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
             ->setFirstResult(($page - 1) * self::PER_PAGE)
             ->setMaxResults(self::PER_PAGE)
             ->executeQuery()
@@ -69,6 +70,7 @@ final class AuditLogReader
             ->setParameter('id', strtolower($userId))
             ->setParameter('iri', $userIri)
             ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
             ->setMaxResults(self::EXPORT_LIMIT)
             ->executeQuery()
             ->fetchAllAssociative();
@@ -98,10 +100,10 @@ final class AuditLogReader
             }
         }
         if (null !== $filters->after) {
-            $query->andWhere($columns['createdAt'] . ' >= :after')->setParameter('after', $filters->after, Types::DATETIME_IMMUTABLE);
+            $query->andWhere($columns['createdAt'] . ' >= :after')->setParameter('after', AuditLogWriter::utc($filters->after), Types::DATETIME_IMMUTABLE);
         }
         if (null !== $filters->before) {
-            $query->andWhere($columns['createdAt'] . ' <= :before')->setParameter('before', $filters->before, Types::DATETIME_IMMUTABLE);
+            $query->andWhere($columns['createdAt'] . ' <= :before')->setParameter('before', AuditLogWriter::utc($filters->before), Types::DATETIME_IMMUTABLE);
         }
     }
 
@@ -114,8 +116,9 @@ final class AuditLogReader
     private function entry(array $row, array $columns): array
     {
         [$connection] = $this->writer->table();
-        $createdAt = $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE);
-        \assert($createdAt instanceof \DateTimeImmutable);
+        $stored = $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE);
+        \assert($stored instanceof \DateTimeImmutable);
+        $createdAt = new \DateTimeImmutable($stored->format('Y-m-d H:i:s'), new \DateTimeZone('UTC'));
         $value = static fn (string $field): ?string => null === $row[$columns[$field]] ? null : (string) $row[$columns[$field]];
         $actorId = $value('actorId');
 

@@ -35,8 +35,8 @@ final readonly class AuditLogWriter
     {
         try {
             [$connection, $table, $columns] = $this->table();
-            $now = $this->clock->now();
-            $connection->transactional(static fn (Connection $connection): int|string => $connection->insert($table, [
+            $now = self::utc($this->clock->now());
+            $insert = static fn (Connection $connection): int|string => $connection->insert($table, [
                 $columns['id'] => Uuid::uuid4()->toString(),
                 $columns['sequence'] => self::sequence($now),
                 $columns['createdAt'] => $now,
@@ -55,7 +55,8 @@ final readonly class AuditLogWriter
             ], [
                 $columns['sequence'] => ParameterType::INTEGER,
                 $columns['createdAt'] => Types::DATETIME_IMMUTABLE,
-            ]));
+            ]);
+            $connection->isTransactionActive() ? $connection->transactional($insert) : $insert($connection);
         } catch (DBALException $exception) {
             $this->logger?->error('The audit log entry {event} could not be written: {message}', ['event' => $record->event, 'message' => $exception->getMessage(), 'exception' => $exception]);
         }
@@ -75,6 +76,11 @@ final readonly class AuditLogWriter
         }
 
         return [$entityManager->getConnection(), $metadata->getTableName(), $columns];
+    }
+
+    public static function utc(\DateTimeImmutable $time): \DateTimeImmutable
+    {
+        return $time->setTimezone(new \DateTimeZone('UTC'));
     }
 
     private static function cut(?string $value, int $length): ?string

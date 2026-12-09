@@ -29,12 +29,12 @@ final readonly class AuditLog
 
     public const string SIGN_IN = 'sign_in';
     public const string SIGN_OUT = 'sign_out';
-    public const string SESSION_REFRESH = 'session_refresh';
     public const string PASSWORD_CHANGED = 'password_changed';
     public const string PASSWORD_RESET_REQUESTED = 'password_reset_requested';
     public const string PASSWORD_RESET_COMPLETED = 'password_reset_completed';
     public const string EMAIL_ADDRESS_CHANGE_REQUESTED = 'email_address_change_requested';
     public const string EMAIL_ADDRESS_CHANGED = 'email_address_changed';
+    public const string USERNAME_CHANGED = 'username_changed';
     public const string USER_CREATED = 'user_created';
     public const string USER_ENABLED = 'user_enabled';
     public const string USER_DISABLED = 'user_disabled';
@@ -48,18 +48,16 @@ final readonly class AuditLog
     public const string ASSISTANT_LIVE_CHANGES_ENABLED = 'assistant_live_changes_enabled';
     public const string ASSISTANT_LIVE_CHANGES_DISABLED = 'assistant_live_changes_disabled';
     public const string ASSISTANT_DISCONNECTED = 'assistant_disconnected';
-    public const string SIGN_OUT_EVERYWHERE = 'sign_out_everywhere';
-    public const string DATA_EXPORTED = 'data_exported';
     public const string SITE_SETTING_CHANGED = 'site_setting_changed';
 
     public const array EVENTS = [
-        self::SIGN_IN, self::SIGN_OUT, self::SESSION_REFRESH,
+        self::SIGN_IN, self::SIGN_OUT,
         self::PASSWORD_CHANGED, self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED,
-        self::EMAIL_ADDRESS_CHANGE_REQUESTED, self::EMAIL_ADDRESS_CHANGED,
+        self::EMAIL_ADDRESS_CHANGE_REQUESTED, self::EMAIL_ADDRESS_CHANGED, self::USERNAME_CHANGED,
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
         self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
-        self::SIGN_OUT_EVERYWHERE, self::DATA_EXPORTED, self::SITE_SETTING_CHANGED,
+        self::SITE_SETTING_CHANGED,
     ];
 
     private const string FINGERPRINT_PURPOSE = 'cwa audit log attempted identifier';

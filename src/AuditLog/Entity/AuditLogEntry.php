@@ -20,6 +20,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'audit_log_actor', columns: ['actor_id', 'sequence'])]
 #[ORM\Index(name: 'audit_log_target', columns: ['target_iri', 'sequence'])]
 #[ORM\Index(name: 'audit_log_event', columns: ['event', 'sequence'])]
+#[ORM\Index(name: 'audit_log_outcome', columns: ['outcome', 'sequence'])]
 class AuditLogEntry
 {
     #[ORM\Id]

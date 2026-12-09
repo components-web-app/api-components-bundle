@@ -13,7 +13,9 @@ namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
 
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Psr\Clock\ClockInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
@@ -34,6 +36,7 @@ final readonly class Connections
         private UserCheckerInterface $userChecker,
         private RoleHierarchyInterface $roleHierarchy,
         private SignInUrls $urls,
+        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -208,12 +211,23 @@ final readonly class Connections
      */
     private function delete(string $condition, array $ids, ?string $host = null): int
     {
-        $query = $this->entityManager->createQuery(\sprintf('DELETE FROM %s c WHERE %s', AssistantConnection::class, $condition));
-        foreach ($ids as $name => $id) {
-            $query->setParameter($name, $id, 'uuid');
-        }
-        null !== $host && $query->setParameter('host', $host);
+        $bind = static function (Query $query) use ($ids, $host): Query {
+            foreach ($ids as $name => $id) {
+                $query->setParameter($name, $id, 'uuid');
+            }
+            null !== $host && $query->setParameter('host', $host);
 
-        return $query->execute();
+            return $query;
+        };
+        $disconnected = null === $this->auditLog ? [] : $bind($this->entityManager->createQuery(\sprintf('SELECT c.id AS id, c.clientName AS clientName, IDENTITY(c.user) AS user FROM %s c WHERE %s', AssistantConnection::class, $condition)))->getScalarResult();
+        $deleted = $bind($this->entityManager->createQuery(\sprintf('DELETE FROM %s c WHERE %s', AssistantConnection::class, $condition)))->execute();
+        if ($deleted > 0 && null !== $this->auditLog) {
+            $userClass = $this->entityManager->getClassMetadata(AssistantConnection::class)->getAssociationTargetClass('user');
+            foreach ($disconnected as $connection) {
+                $this->auditLog->record(AuditLog::ASSISTANT_DISCONNECTED, $this->entityManager->find($userClass, $connection['user']), assistant: [(string) $connection['id'], $connection['clientName']]);
+            }
+        }
+
+        return $deleted;
     }
 }

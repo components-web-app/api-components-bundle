@@ -14,11 +14,13 @@ namespace Silverback\ApiComponentsBundle\Tests\AuditLog;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Logging\Middleware as LoggingMiddleware;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\AbstractLogger;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
@@ -36,11 +38,25 @@ trait AuditLogDatabaseTrait
     private EntityManager $entityManager;
     private ManagerRegistry $registry;
     private MockClock $clock;
+    /** @var list<string> */
+    private array $statements = [];
 
     private function setUpAuditLogDatabase(): void
     {
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/AuditLog/Entity'], true);
         $configuration->enableNativeLazyObjects(true);
+        $statements = &$this->statements;
+        $configuration->setMiddlewares([new LoggingMiddleware(new class($statements) extends AbstractLogger {
+            /** @param list<string> $statements */
+            public function __construct(private array &$statements)
+            {
+            }
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->statements[] = \is_string($context['sql'] ?? null) ? $context['sql'] : (string) $message;
+            }
+        })]);
         $connectionParameters = self::connectionParameters();
         $this->entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);
         $this->entityManager->getEventManager()->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));

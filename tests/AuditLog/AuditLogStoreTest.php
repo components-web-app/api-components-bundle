@@ -21,7 +21,9 @@ use Silverback\ApiComponentsBundle\AuditLog\AuditLogPurger;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogWriter;
+use Silverback\ApiComponentsBundle\AuditLog\Entity\AuditLogEntry;
 use Silverback\ApiComponentsBundle\Command\PurgeAuditLogCommand;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class AuditLogStoreTest extends TestCase
@@ -153,6 +155,67 @@ final class AuditLogStoreTest extends TestCase
         self::assertSame([], $events(new AuditLogFilters(actorId: self::BOB, outcome: AuditLog::SUCCESS)));
     }
 
+    public function test_a_date_filter_is_compared_at_its_own_utc_offset(): void
+    {
+        $this->write(AuditLog::SIGN_IN, self::ALICE);
+
+        $events = fn (AuditLogFilters $filters): array => array_column($this->reader()->list($filters, 1)['entries'], 'event');
+
+        self::assertSame(['sign_in'], $events(new AuditLogFilters(after: new \DateTimeImmutable('2026-12-01T13:30:00+02:00'))));
+        self::assertSame([], $events(new AuditLogFilters(before: new \DateTimeImmutable('2026-12-01T13:30:00+02:00'))));
+        self::assertSame([], $events(new AuditLogFilters(after: new \DateTimeImmutable('2026-12-01T07:30:00-05:00'))));
+        self::assertSame(['sign_in'], $events(new AuditLogFilters(before: new \DateTimeImmutable('2026-12-01T07:30:00-05:00'))));
+    }
+
+    public function test_an_entry_is_stored_and_read_in_utc_whatever_the_clock_zone(): void
+    {
+        $this->clock = new MockClock('2026-12-01 14:00:00', 'Europe/Paris');
+
+        $this->write(AuditLog::SIGN_IN, self::ALICE);
+
+        self::assertSame('2026-12-01 13:00:00', substr((string) $this->rows()[0]['created_at'], 0, 19));
+        self::assertSame('2026-12-01T13:00:00+00:00', $this->reader()->list(new AuditLogFilters(), 1)['entries'][0]['createdAt']);
+    }
+
+    public function test_entries_written_at_one_instant_are_paged_without_repeating_or_skipping_one(): void
+    {
+        [$connection, $table, $columns] = $this->writer()->table();
+        foreach (range(1, 51) as $i) {
+            $this->write(AuditLog::SIGN_IN, self::ALICE);
+        }
+        $connection->executeStatement(\sprintf('UPDATE %s SET %s = 1', $table, $columns['sequence']));
+
+        $ids = array_merge(...array_map(fn (int $page): array => array_column($this->reader()->list(new AuditLogFilters(), $page)['entries'], 'id'), [1, 2]));
+
+        self::assertCount(51, array_unique($ids));
+        self::assertSame($ids, array_column($this->rowsByIdDescending(), 'id'));
+    }
+
+    public function test_an_entry_outside_a_transaction_is_a_plain_insert_and_inside_one_a_savepoint(): void
+    {
+        [$connection] = $this->writer()->table();
+        $this->statements = [];
+
+        $this->write(AuditLog::SIGN_IN, self::ALICE);
+
+        self::assertSame([], array_values(array_filter($this->statements, static fn (string $statement): bool => 1 === preg_match('/transaction|savepoint|commit/i', $statement))));
+
+        $connection->beginTransaction();
+        $this->statements = [];
+        $this->write(AuditLog::SIGN_OUT, self::ALICE);
+        $connection->commit();
+
+        self::assertNotSame([], array_filter($this->statements, static fn (string $statement): bool => 1 === preg_match('/^SAVEPOINT /i', $statement)));
+        self::assertCount(2, $this->rows());
+    }
+
+    public function test_entries_are_indexed_for_the_outcome_filter_in_list_order(): void
+    {
+        $indexes = array_map(static fn (array $index): array => $index['columns'], $this->entityManager->getClassMetadata(AuditLogEntry::class)->table['indexes']);
+
+        self::assertContains(['outcome', 'sequence'], $indexes);
+    }
+
     public function test_the_entries_about_a_user_are_those_they_made_and_those_naming_them(): void
     {
         $this->write(AuditLog::SIGN_IN, self::ALICE, '/users/' . self::ALICE);
@@ -226,5 +289,15 @@ final class AuditLogStoreTest extends TestCase
     private function purger(mixed $maxAgeDays, mixed $clientAddressMaxAgeDays): AuditLogPurger
     {
         return new AuditLogPurger($this->writer(), $this->clock, $maxAgeDays, $clientAddressMaxAgeDays);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rowsByIdDescending(): array
+    {
+        [$connection, $table, $columns] = $this->writer()->table();
+
+        return $connection->fetchAllAssociative(\sprintf('SELECT %s AS id FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['id']));
     }
 }
