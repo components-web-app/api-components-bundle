@@ -11,14 +11,17 @@
 
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
+use Composer\InstalledVersions;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
@@ -70,6 +73,10 @@ use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientAddressResolverInterface;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
@@ -109,6 +116,12 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $config = $this->processConfiguration($configuration, $configs);
 
         $this->loadServiceConfig($container);
+        if ($config['mcp']['enabled']) {
+            (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
+            $container->getDefinition('silverback.api_components.mcp.input_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
+        }
+        $this->loadAssistantSignIn($container, $config);
+        $this->loadChangeHistory($container, $config);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -435,6 +448,75 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->prependFrameworkConfiguration($container);
         $this->prependSecurityConfiguration($container);
         $this->prependMercureConfiguration($container);
+        if ($config['mcp']['enabled']) {
+            $this->prependMcpConfiguration($container, $config['mcp']['sign_in']['enabled']);
+        }
+    }
+
+    private static function frontEndOrigin(array $config): ?string
+    {
+        return $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'];
+    }
+
+    private function loadChangeHistory(ContainerBuilder $container, array $config): void
+    {
+        $history = $config['change_history'];
+        $container->register('silverback.api_components.change_history.route_loader', ChangeHistoryRouteLoader::class)
+            ->setArgument('$isEnabled', $history['enabled'])
+            ->addTag('routing.route_loader');
+        $container->setParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER, $history['enabled']);
+        if (!$history['enabled']) {
+            return;
+        }
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_change_history.php');
+        $container->getDefinition('silverback.api_components.change_history.reader')->setArgument(4, $config['user']['class_name']);
+        $container->getDefinition('silverback.api_components.change_history.user_association_listener')->setArgument(0, $config['user']['class_name']);
+        $container->getDefinition('silverback.api_components.change_history.purger')
+            ->setArgument(2, $history['max_age_days'])
+            ->setArgument(3, $history['max_entries']);
+    }
+
+    private function loadAssistantSignIn(ContainerBuilder $container, array $config): void
+    {
+        $signIn = $config['mcp']['sign_in'];
+        $isEnabled = $config['mcp']['enabled'] && $signIn['enabled'];
+        $container->register('silverback.api_components.mcp.sign_in.route_loader', SignInRouteLoader::class)
+            ->setArguments([$isEnabled])
+            ->addTag('routing.route_loader');
+        $container->setParameter(SignInRouteLoader::ENABLED_PARAMETER, $isEnabled);
+        $container->setParameter(LiveChanges::PARAMETER, $isEnabled && $signIn['live_changes']);
+        if (!$isEnabled) {
+            return;
+        }
+
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp_sign_in.php');
+        $container->getDefinition('silverback.api_components.mcp.sign_in.urls')
+            ->setArgument('$apiOrigin', $config['mcp']['api_origin'])
+            ->setArgument('$frontEndOrigin', self::frontEndOrigin($config))
+            ->setArgument('$connectPath', $signIn['connect_path']);
+        $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
+        $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $signIn['client_address_resolver']);
+        foreach (['admin', 'user_association_listener'] as $name) {
+            $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name)->setArgument('$userClass', $config['user']['class_name']);
+        }
+    }
+
+    private function prependMcpConfiguration(ContainerBuilder $container, bool $isSignInEnabled): void
+    {
+        McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'), $isSignInEnabled, InstalledVersions::getVersion('api-platform/core'));
+
+        if ($isSignInEnabled) {
+            $container->prependExtensionConfig('framework', ['cache' => ['pools' => [RequestLimiter::POOL => ['adapter' => 'cache.app']]]]);
+        }
+
+        $container->prependExtensionConfig('mcp', [
+            'servers' => [
+                'cwa' => [
+                    'http' => ['path' => '/mcp'],
+                    'registry' => ['tools' => [McpCompilerPass::TOOLS_ID]],
+                ],
+            ],
+        ]);
     }
 
     private function prependMercureConfiguration(ContainerBuilder $container): void
@@ -490,6 +572,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         ];
         if ($config['realtime']['enabled']) {
             $mappingPaths[] = $srcBase . '/Realtime/ApiResource';
+        }
+        if ($config['mcp']['enabled']) {
+            $mappingPaths[] = $srcBase . '/Mcp/ApiResource';
         }
 
         $websiteName = $config['website_name'];

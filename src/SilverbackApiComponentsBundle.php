@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformC
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
@@ -41,6 +42,7 @@ class SilverbackApiComponentsBundle extends Bundle
         $container->addCompilerPass(new SerializerCompilerPass());
         $container->addCompilerPass(new ValidatorCompilerPass());
         $container->addCompilerPass(new FlysystemCompilerPass());
+        $container->addCompilerPass(new McpCompilerPass());
         $container->addCompilerPass(new RealtimeHubCompilerPass());
         $container->addCompilerPass(new PublishableAwareHubCompilerPass());
         $container->addCompilerPass(new AccessTokenRefreshCompilerPass(), PassConfig::TYPE_BEFORE_REMOVING);

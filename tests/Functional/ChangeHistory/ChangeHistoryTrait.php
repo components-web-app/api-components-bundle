@@ -1,0 +1,65 @@
+<?php
+
+/*
+ * This file is part of the Silverback API Components Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
+
+use ApiPlatform\Test\Client;
+use Symfony\Contracts\HttpClient\ResponseInterface;
+
+trait ChangeHistoryTrait
+{
+    /**
+     * @param array<string, mixed> $bundleConfig
+     */
+    protected static function createHistoryClient(array $bundleConfig = []): Client
+    {
+        static::bootKernel([] === $bundleConfig ? [] : ['bundleConfig' => $bundleConfig]);
+
+        return static::createClient();
+    }
+
+    protected static function clearHistory(): void
+    {
+        [$connection, $table] = static::getContainer()->get('silverback.api_components.change_history.writer')->table();
+        $connection->executeStatement('DELETE FROM ' . $table);
+    }
+
+    /**
+     * @param array<string, string> $query
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected static function historyEntries(Client $client, array $query = []): array
+    {
+        $response = $client->request('GET', '/_/change_history_entries' . ([] === $query ? '' : '?' . http_build_query($query)));
+        self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
+
+        return $response->toArray()['entries'];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    protected static function entriesFor(Client $client, string $iri): array
+    {
+        return self::historyEntries($client, ['resource' => $iri]);
+    }
+
+    protected static function restore(Client $client, string $id): ResponseInterface
+    {
+        return $client->request('POST', '/_/change_history_entries/' . $id . '/restore', ['json' => []]);
+    }
+
+    protected static function previewRestore(Client $client, string $id): ResponseInterface
+    {
+        return $client->request('GET', '/_/change_history_entries/' . $id . '/restore');
+    }
+}

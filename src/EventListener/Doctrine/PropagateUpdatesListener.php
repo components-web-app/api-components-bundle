@@ -38,6 +38,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\SignInEntityInterface;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
@@ -152,7 +153,7 @@ class PropagateUpdatesListener implements ResetInterface
 
     private function gatherResourceAndAssociated(object $entity, string $type, EntityManagerInterface $em, UnitOfWork $uow): void
     {
-        if ($entity instanceof CollaborationState) {
+        if ($entity instanceof CollaborationState || $entity instanceof SignInEntityInterface) {
             return;
         }
 

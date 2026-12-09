@@ -42,6 +42,33 @@ class AppKernel extends Kernel
                 yield new $class();
             }
         }
+        if ($this->isMcpEnabled()) {
+            self::treatObjectMapperAsARuntimeRequirement();
+            yield new Symfony\AI\McpBundle\McpBundle();
+        }
+    }
+
+    private static function treatObjectMapperAsARuntimeRequirement(): void
+    {
+        Composer\InstalledVersions::getAllRawData();
+        $property = new ReflectionProperty(Composer\InstalledVersions::class, 'installedByVendor');
+        $installed = $property->getValue();
+        foreach ($installed as $vendorDir => $data) {
+            if (isset($data['versions']['symfony/object-mapper'])) {
+                $installed[$vendorDir]['versions']['symfony/object-mapper']['dev_requirement'] = false;
+            }
+        }
+        $property->setValue(null, $installed);
+    }
+
+    private function isMcpEnabled(): bool
+    {
+        return $this->bundleConfig['mcp']['enabled'] ?? false;
+    }
+
+    private function isAssistantSignInEnabled(): bool
+    {
+        return $this->isMcpEnabled() && ($this->bundleConfig['mcp']['sign_in']['enabled'] ?? false);
     }
 
     public function getCacheDir(): string
@@ -129,6 +156,11 @@ class AppKernel extends Kernel
     {
         $routes->import($this->getProjectDir() . '/../../../src/Resources/config/routing/*' . self::CONFIG_EXTS)->prefix($this->routePrefix);
 
+        if ($this->isMcpEnabled()) {
+            $routes->import('.', 'mcp')->prefix($this->routePrefix);
+        }
+        $routes->import($this->getProjectDir() . '/../../../src/Resources/config/routing/root/assistant_discovery.php');
+
         $configDir = $this->getProjectDir() . '/config';
         if (is_dir($configDir . '/routes/')) {
             $routes->import($configDir . '/routes/*' . self::CONFIG_EXTS)->prefix($this->routePrefix);
@@ -142,6 +174,22 @@ class AppKernel extends Kernel
     protected function configureContainer(ContainerConfigurator $container, LoaderInterface $loader, ContainerBuilder $builder): void
     {
         $confDir = $this->getProjectDir() . '/config';
+        if ($this->isAssistantSignInEnabled()) {
+            $container->extension('security', ['firewalls' => [
+                'dev' => [],
+                'login' => [],
+                'assistant' => [
+                    'pattern' => '^(/_api)?/mcp$',
+                    'stateless' => true,
+                    'provider' => 'database',
+                    'custom_authenticators' => ['silverback.api_components.mcp.sign_in.authenticator'],
+                ],
+                'main' => [],
+            ]]);
+            $container->services()
+                ->set('silverback.api_components.mcp.sign_in.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
+                ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\ClientMetadataStub::class)]);
+        }
         $container->import($confDir . '/packages/*' . self::CONFIG_EXTS);
         $container->import($confDir . '/database/' . (self::usesDatabaseUrl() ? 'url' : 'sqlite') . '.yaml');
         if (is_dir($confDir . '/packages/' . $this->environment)) {
@@ -161,6 +209,16 @@ class AppKernel extends Kernel
 
         if ([] !== $this->bundleConfig) {
             $container->extension('silverback_api_components', $this->bundleConfig);
+        }
+
+        if ($this->isMcpEnabled()) {
+            $container->extension('mcp', ['servers' => [
+                'cwa' => ['http' => ['allowed_hosts' => ['example.com', 'locked.example.com']]],
+                'default' => ['http' => ['path' => '/other-mcp', 'allowed_hosts' => ['example.com']], 'registry' => '*'],
+            ]]);
+            $container->services()
+                ->set(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Mcp\ApplicationTool::class)
+                ->tag('mcp.tool', ['method' => 'greet']);
         }
 
         if (!$this->httpCacheInvalidation) {

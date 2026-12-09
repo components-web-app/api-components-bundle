@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection;
 
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
+use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryLimits;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
@@ -24,6 +25,9 @@ use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
@@ -79,6 +83,7 @@ class Configuration implements ConfigurationInterface
 
         $this->addMercureNode($rootNode);
         $this->addRealtimeNode($rootNode);
+        $this->addMcpNode($rootNode);
         $this->addRouteSecurityNode($rootNode);
         $this->addRoutableSecurityNode($rootNode);
         $this->addRefreshTokenNode($rootNode);
@@ -92,6 +97,7 @@ class Configuration implements ConfigurationInterface
         $this->addUploadableNode($rootNode);
         $this->addFixturesNode($rootNode);
         $this->addUuidUriVariablesNode($rootNode);
+        $this->addChangeHistoryNode($rootNode);
 
         return $treeBuilder;
     }
@@ -103,6 +109,7 @@ class Configuration implements ConfigurationInterface
         $rootNode->ignoreExtraKeys();
         $this->addWebsiteNameNode($rootNode);
         $this->addRealtimeNode($rootNode);
+        $this->addMcpNode($rootNode, false);
 
         return $treeBuilder;
     }
@@ -450,6 +457,113 @@ class Configuration implements ConfigurationInterface
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('realtime.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    private function addChangeHistoryNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('change_history')
+                    ->info('A site-wide history of content changes, readable and restorable by whoever may publish. On by default and needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.')
+                    ->canBeDisabled()
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                        ->then(self::refuseEnvironmentVariable('change_history.enabled'))
+                    ->end()
+                    ->children()
+                        ->integerNode('max_age_days')
+                            ->info(\sprintf('Days an entry is kept before the purge command removes it, from %d to %d.', ChangeHistoryLimits::MIN_AGE_DAYS, ChangeHistoryLimits::MAX_AGE_DAYS))
+                            ->min(ChangeHistoryLimits::MIN_AGE_DAYS)
+                            ->max(ChangeHistoryLimits::MAX_AGE_DAYS)
+                            ->defaultValue(ChangeHistoryLimits::DEFAULT_AGE_DAYS)
+                        ->end()
+                        ->integerNode('max_entries')
+                            ->info(\sprintf('The most entries the purge command keeps, oldest removed first, from %d to %d. The latest publish of each component is always kept, so the history can exceed it by one entry per published component.', ChangeHistoryLimits::MIN_ENTRIES, ChangeHistoryLimits::MAX_ENTRIES))
+                            ->min(ChangeHistoryLimits::MIN_ENTRIES)
+                            ->max(ChangeHistoryLimits::MAX_ENTRIES)
+                            ->defaultValue(ChangeHistoryLimits::DEFAULT_ENTRIES)
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    private function addMcpNode(ArrayNodeDefinition $rootNode, bool $areValuesResolved = true): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('mcp')
+                    ->info('Experimental. MCP tools that let an admin\'s assistant read the site and prepare content as drafts, with that admin\'s permissions. Needs symfony/mcp-bundle, mcp/sdk, symfony/html-sanitizer, symfony/object-mapper and a PSR-17 implementation. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.')
+                    ->canBeEnabled()
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                        ->then(static fn (): never => throw new InvalidConfigurationException('mcp.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                    ->validate()
+                        ->ifTrue(static fn (array $mcp): bool => $mcp['enabled'] && $mcp['sign_in']['enabled'] && null === $mcp['api_origin'])
+                        ->thenInvalid('mcp.sign_in needs mcp.api_origin, the public origin of this API.')
+                    ->end()
+                    ->children()
+                        ->scalarNode('api_origin')
+                            ->info('The public origin of this API, such as https://www.example.com. Assistants are sent to it, so it never comes from a request.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode('front_end_origin')
+                            ->info('The origin of the front end, whose connect page approves an assistant. Null uses `user.email_links.default_origin`.')
+                            ->defaultNull()
+                        ->end()
+                        ->arrayNode('image_hosts')
+                            ->info('More hosts, such as a CDN or storage bucket, whose images a tool may put in HTML. Relative images, `api_origin` and the front end origin are always allowed; any other image is removed.')
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $host): bool => $areValuesResolved && (!\is_string($host) || 1 === preg_match('~[/\\\\@?#*\s]~', $host) || null === InputCleaner::normaliseHost($host)))
+                                    ->thenInvalid('%s is not a host such as cdn.example.com.')
+                                ->end()
+                            ->end()
+                            ->defaultValue([])
+                        ->end()
+                        ->arrayNode('sign_in')
+                            ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else. Sign-in requests are limited per network only, by the address `client_address_resolver` gives.')
+                            ->canBeEnabled()
+                            ->beforeNormalization()
+                                ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                                ->then(self::refuseEnvironmentVariable('mcp.sign_in.enabled'))
+                            ->end()
+                            ->beforeNormalization()
+                                ->ifTrue(static fn (mixed $value): bool => \is_array($value) && \is_string($value['live_changes'] ?? null))
+                                ->then(self::refuseEnvironmentVariable('mcp.sign_in.live_changes'))
+                            ->end()
+                            ->children()
+                                ->booleanNode('live_changes')
+                                    ->info('Lets an admin who can publish allow one of their assistants to publish, schedule, make pages live and change live pages, after entering their password. Never deletes. Off by default; a literal boolean.')
+                                    ->defaultFalse()
+                                ->end()
+                                ->scalarNode('connect_path')
+                                    ->info('The path of the front end page that asks the admin to approve an assistant.')
+                                    ->cannotBeEmpty()
+                                    ->defaultValue('/_cwa/connect')
+                                ->end()
+                                ->arrayNode('built_in_hosts')
+                                    ->info('The hosts an approved assistant may be sent back to without the admin adding them.')
+                                    ->scalarPrototype()
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $host): bool => $areValuesResolved && (!\is_string($host) || AssistantHost::normalise($host) !== $host))
+                                            ->thenInvalid('%s is not a host such as assistant.example.')
+                                        ->end()
+                                    ->end()
+                                    ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com'])
+                                ->end()
+                                ->scalarNode('client_address_resolver')
+                                    ->info('The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the sign-in limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards.')
+                                    ->cannotBeEmpty()
+                                    ->defaultValue(ClientIpAddressResolver::SERVICE_ID)
+                                    ->beforeNormalization()->ifTrue(static fn (mixed $id): bool => EnvPlaceholder::isIn($id) || (\is_string($id) && str_contains($id, '%env(')))->then(self::refuseEnvironmentVariable('mcp.sign_in.client_address_resolver'))->end()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
             ->end();

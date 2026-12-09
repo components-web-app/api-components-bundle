@@ -368,7 +368,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(OrphanedResourceDeleter::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, self::DETECTOR_ID, 'silverback.helper.orphaned_resource_helper', IriConverterInterface::class],
+            [ManagerRegistry::class, self::DETECTOR_ID, 'silverback.helper.orphaned_resource_helper', IriConverterInterface::class, 'silverback.api_components.change_history.requested_deletions'],
             array_map('strval', $definition->getArguments())
         );
         self::assertSame('silverback.api_components.orphaned_resource.deleter', (string) $container->getAlias(OrphanedResourceDeleter::class));

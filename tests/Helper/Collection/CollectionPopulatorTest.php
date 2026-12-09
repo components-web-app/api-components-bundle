@@ -24,8 +24,10 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Exception\OutOfBoundsException;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -45,6 +47,8 @@ class CollectionPopulatorTest extends TestCase
     /** @var list<object> */
     private array $providedOperations = [];
     private ?GetCollection $parameterOperation = null;
+    private ?Request $subRequest = null;
+    private string $resourceClass = DummyComponent::class;
 
     protected function setUp(): void
     {
@@ -118,6 +122,36 @@ class CollectionPopulatorTest extends TestCase
 
         $this->expectException(OutOfBoundsException::class);
         $this->populator()->populate($this->collection());
+    }
+
+    public function test_a_tool_lists_content_with_its_own_request(): void
+    {
+        $this->subRequest = Request::create('/component', 'GET', ['search' => 'tool']);
+        ToolRequest::mark($this->mainRequest, $this->subRequest);
+        $collection = $this->collection();
+
+        $this->populator()->populate($collection);
+
+        self::assertSame('tool', $this->providedContexts[0]['filters']['search']);
+        self::assertNotNull($collection->getCollection());
+        self::assertNull(ToolRequest::getRefusedListing($this->subRequest));
+    }
+
+    public function test_a_tool_never_lists_anything_but_content(): void
+    {
+        $this->resourceClass = User::class;
+        $collection = $this->collection();
+        $this->populator()->populate($collection);
+        self::assertCount(1, $this->providedContexts);
+
+        $this->subRequest = Request::create('/component');
+        ToolRequest::mark($this->mainRequest, $this->subRequest);
+        $collection = $this->collection();
+
+        self::assertSame($collection, $this->populator()->populate($collection));
+        self::assertNull($collection->getCollection());
+        self::assertCount(1, $this->providedContexts);
+        self::assertSame($collection->getResourceIri(), ToolRequest::getRefusedListing($this->subRequest));
     }
 
     public function test_the_collection_is_left_empty_outside_a_request(): void
@@ -196,11 +230,14 @@ class CollectionPopulatorTest extends TestCase
     private function populator(?Operations $operations = null, ?SerializerContextBuilderInterface $contextBuilder = null): CollectionPopulator
     {
         $router = $this->createStub(RouterInterface::class);
-        $router->method('match')->willReturn(['_api_resource_class' => DummyComponent::class, '_api_operation_name' => 'get_collection']);
+        $router->method('match')->willReturn(['_api_resource_class' => $this->resourceClass, '_api_operation_name' => 'get_collection']);
 
         $requestStack = new RequestStack();
         if ($this->mainRequest) {
             $requestStack->push($this->mainRequest);
+        }
+        if ($this->subRequest) {
+            $requestStack->push($this->subRequest);
         }
 
         if (null === $contextBuilder) {

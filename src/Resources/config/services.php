@@ -222,6 +222,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
+use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -2165,6 +2166,9 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(ActiveSuperAdmins::class, 'silverback.api_components.helper.user.active_super_admins');
+
+    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('doctrine'), new Reference('clock')]);
+    $services->alias(AttemptCounter::class, 'silverback.api_components.security.attempt_counter');
 
     $services
         ->set('silverback.api_components.api_platform.state_processor.last_super_admin')

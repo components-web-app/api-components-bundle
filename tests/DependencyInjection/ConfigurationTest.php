@@ -556,6 +556,54 @@ class ConfigurationTest extends TestCase
         self::assertSame(['accept_any_identifier' => ['App\\Entity\\Foo']], $this->process($config)['uuid_uri_variables']);
     }
 
+    public function test_the_mcp_tools_are_off_by_default(): void
+    {
+        self::assertSame([
+            'enabled' => false,
+            'api_origin' => null,
+            'front_end_origin' => null,
+            'image_hosts' => [],
+            'sign_in' => ['enabled' => false, 'live_changes' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com'], 'client_address_resolver' => 'silverback.api_components.mcp.sign_in.client_ip_address_resolver'],
+        ], $this->process(self::minimalConfig())['mcp']);
+    }
+
+    public function test_the_assistant_sign_in_needs_the_public_origin_of_the_api(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('mcp.sign_in needs mcp.api_origin');
+
+        $this->process(['mcp' => ['enabled' => true, 'sign_in' => true]] + self::minimalConfig());
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidImageHosts(): iterable
+    {
+        foreach (['https://cdn.example', 'cdn.example/images', '*.example', 'a b', 'user@cdn.example', '', 1] as $host) {
+            yield json_encode($host) => [$host];
+        }
+    }
+
+    #[DataProvider('invalidImageHosts')]
+    public function test_an_image_host_is_a_host(mixed $host): void
+    {
+        self::assertSame(['cdn.example', 'minio:9000'], $this->process(['mcp' => ['image_hosts' => ['cdn.example', 'minio:9000']]] + self::minimalConfig())['mcp']['image_hosts']);
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a host such as cdn.example.com.');
+
+        $this->process(['mcp' => ['image_hosts' => [$host]]] + self::minimalConfig());
+    }
+
+    public function test_a_built_in_assistant_host_is_a_host(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a host such as assistant.example.');
+
+        $this->process(['mcp' => ['sign_in' => ['built_in_hosts' => ['https://claude.ai']]]] + self::minimalConfig());
+    }
+
     public function test_the_realtime_channel_is_enabled_by_default(): void
     {
         self::assertSame(['enabled' => true], $this->process(self::minimalConfig())['realtime']);
@@ -1020,5 +1068,47 @@ class ConfigurationTest extends TestCase
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
+    }
+
+    public function test_the_change_history_is_on_by_default_and_keeps_thirty_days_and_ten_thousand_entries(): void
+    {
+        self::assertSame(['enabled' => true, 'max_age_days' => 30, 'max_entries' => 10000], $this->process(self::minimalConfig())['change_history']);
+        self::assertSame(['enabled' => false, 'max_age_days' => 30, 'max_entries' => 10000], $this->process(['change_history' => false] + self::minimalConfig())['change_history']);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function changeHistoryLimitsOutOfBounds(): iterable
+    {
+        yield 'no days' => ['max_age_days', 0];
+        yield 'more than sixty days' => ['max_age_days', 61];
+        yield 'fewer than a hundred entries' => ['max_entries', 99];
+        yield 'more than fifty thousand entries' => ['max_entries', 50001];
+    }
+
+    #[DataProvider('changeHistoryLimitsOutOfBounds')]
+    public function test_a_change_history_limit_out_of_bounds_is_refused(string $key, int $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.change_history.' . $key);
+        $this->process(['change_history' => [$key => $value]] + self::minimalConfig());
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function changeHistoryLimitsAtTheBounds(): iterable
+    {
+        yield 'one day' => ['max_age_days', 1];
+        yield 'sixty days' => ['max_age_days', 60];
+        yield 'a hundred entries' => ['max_entries', 100];
+        yield 'fifty thousand entries' => ['max_entries', 50000];
+    }
+
+    #[DataProvider('changeHistoryLimitsAtTheBounds')]
+    public function test_a_change_history_limit_at_its_bounds_is_kept(string $key, int $value): void
+    {
+        self::assertSame($value, $this->process(['change_history' => [$key => $value]] + self::minimalConfig())['change_history'][$key]);
     }
 }

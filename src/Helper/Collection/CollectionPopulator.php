@@ -24,6 +24,8 @@ use ApiPlatform\State\UriVariablesResolverTrait;
 use ApiPlatform\State\Util\RequestParser;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Exception\OutOfBoundsException;
+use Silverback\ApiComponentsBundle\Mcp\ContentClasses;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -54,11 +56,16 @@ final class CollectionPopulator
     {
         $parameters = $this->resourceRouteFinder->findByIri($object->getResourceIri());
         $attributes = AttributesExtractor::extractAttributes($parameters);
-        $request = $this->requestStack->getMainRequest();
+        $request = ToolRequest::getApiRequest($this->requestStack);
         if (!$request) {
             return $object;
         }
         $resourceClass = $attributes['resource_class'];
+        if (ToolRequest::isReadByTool($request) && !ContentClasses::contain($resourceClass)) {
+            ToolRequest::refuseListing($request, $object->getResourceIri());
+
+            return $object;
+        }
 
         $getCollectionOperation = $this->findGetCollectionOperation($resourceClass);
         if (!$getCollectionOperation) {
