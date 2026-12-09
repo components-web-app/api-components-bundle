@@ -218,9 +218,9 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         self::assertSame([[null, ['html' => null], ['html' => '<p>Console</p>']]], array_map(static fn (array $entry): array => [$entry['user'], $entry['before'], $entry['after']], self::entriesFor($client, $iri)));
     }
 
-    public function test_only_those_who_can_publish_read_the_history_and_it_is_never_stored_or_published(): void
+    public function test_only_those_who_can_edit_drafts_read_the_history_and_it_is_never_stored_or_published(): void
     {
-        $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
+        $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')", 'draft_permission' => "is_granted('ROLE_PUBLISHER')"]]);
         $component = self::iriOf(self::createRoutedPageWithComponent('/private', new DummyHtmlContent())['component']);
         self::clearHistory();
         static::rebootKernel();

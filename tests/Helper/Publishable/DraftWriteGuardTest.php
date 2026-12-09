@@ -16,12 +16,12 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
+use Silverback\ApiComponentsBundle\Exception\PublishPermissionRequiredException;
 use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class DraftWriteGuardTest extends TestCase
@@ -47,12 +47,24 @@ final class DraftWriteGuardTest extends TestCase
     {
         try {
             $check();
-        } catch (AccessDeniedHttpException $exception) {
-            self::assertSame($message, $exception->getMessage());
+        } catch (PublishPermissionRequiredException $exception) {
+            self::assertSame([$message, DraftWriteGuard::REASONS[$message], 403], [$exception->getMessage(), $exception->reason, $exception->getStatusCode()]);
 
             return;
         }
         self::fail('The write was not refused.');
+    }
+
+    public function test_every_refusal_has_its_own_reason(): void
+    {
+        self::assertSame([
+            DraftWriteGuard::PUBLISH_REQUIRED => 'publish_permission_live_change',
+            DraftWriteGuard::PUBLICATION_DATE => 'publish_permission_publish',
+            DraftWriteGuard::PUBLISHED_WRITE => 'publish_permission_published_version',
+            DraftWriteGuard::DELETE_PUBLISHED => 'publish_permission_delete',
+            DraftWriteGuard::NEW_DRAFT_ONLY => 'publish_permission_new_draft_only',
+            DraftWriteGuard::EMPTY_GROUP_ONLY => 'publish_permission_empty_group',
+        ], DraftWriteGuard::REASONS);
     }
 
     private function published(?\DateTime $publishedAt = null): DummyPublishableComponent

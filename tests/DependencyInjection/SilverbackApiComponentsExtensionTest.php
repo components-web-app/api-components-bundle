@@ -559,8 +559,14 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
             self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $routableSecured, '$securityStr'));
         }
-        foreach ([[PublishableStatusChecker::class, '$draftPermission'], [PublishableStatusChecker::class, '$publishPermission'], [RouteExtension::class, '$publicationPermission'], [RouteVoter::class, '$publicationPermission'], [RouteNormalizer::class, '$publicationPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$draftPermission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission']] as [$published, $argument]) {
+        foreach ([[PublishableStatusChecker::class, '$publishPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission']] as [$published, $argument]) {
             self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $published, $argument));
+        }
+        foreach ([[PublishableStatusChecker::class, '$draftPermission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$draftPermission']] as [$drafted, $argument]) {
+            self::assertSame("is_granted('ROLE_CMS_EDITOR')", $this->argument($container, $drafted, $argument));
+        }
+        foreach ([[RouteExtension::class, '$publicationPermission'], [RouteVoter::class, '$publicationPermission'], [RouteNormalizer::class, '$publicationPermission'], [MercureAuthorization::class, '$realtimeSecurity']] as [$draftRead, $argument]) {
+            self::assertSame("(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_CMS_ADMIN'))", $this->argument($container, $draftRead, $argument));
         }
 
         self::assertSame('%lexik_jwt_authentication.token_ttl%', $container->findDefinition(MercureAuthorization::class)->getArgument(9));
@@ -624,7 +630,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame($config['route_security'], $this->argument($container, RouteVoter::class, '$config'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, RoutableVoter::class, '$securityStr'));
-        self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$draftPermission'));
+        self::assertSame("is_granted('ROLE_CMS_EDITOR')", $this->argument($container, PublishableStatusChecker::class, '$draftPermission'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$publishPermission'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, SiteConfigParameterVoter::class, '$permission'));
 
@@ -641,19 +647,20 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_a_draft_permission_apart_from_publishing_reaches_draft_reads_and_publishing_stays_with_the_publish_permission(): void
     {
         $config = self::minimalConfig();
-        $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')"];
+        $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_DRAFTER')"];
 
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        $draft = "(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_ADMIN'))";
-        self::assertSame("is_granted('ROLE_CMS_EDITOR')", $this->argument($container, PublishableStatusChecker::class, '$draftPermission'));
+        $draft = "(is_granted('ROLE_DRAFTER')) or (is_granted('ROLE_ADMIN'))";
+        self::assertSame("is_granted('ROLE_DRAFTER')", $this->argument($container, PublishableStatusChecker::class, '$draftPermission'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, PublishableStatusChecker::class, '$publishPermission'));
-        self::assertSame("is_granted('ROLE_CMS_EDITOR')", $this->argument($container, ContentWriteSecurityResourceMetadataCollectionFactory::class, '$draftPermission'));
+        self::assertSame("is_granted('ROLE_DRAFTER')", $this->argument($container, ContentWriteSecurityResourceMetadataCollectionFactory::class, '$draftPermission'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission'));
         self::assertSame($draft, $this->argument($container, RouteExtension::class, '$publicationPermission'));
         self::assertSame($draft, $this->argument($container, RouteVoter::class, '$publicationPermission'));
         self::assertSame($draft, $this->argument($container, RouteNormalizer::class, '$publicationPermission'));
+        self::assertSame($draft, $this->argument($container, MercureAuthorization::class, '$realtimeSecurity'));
         self::assertSame("is_granted('ROLE_ADMIN')", $this->argument($container, SiteConfigParameterVoter::class, '$permission'));
     }
 

@@ -86,6 +86,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvide
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PageDataMetadataStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishPermissionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceManifestStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
@@ -109,6 +110,7 @@ use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\ComponentPositionEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\FormApiEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\PublishableEventListener;
+use Silverback\ApiComponentsBundle\EventListener\Api\PublishPermissionExceptionListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\ResourceVersionResponseListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\UnpublishedRouteExceptionListener;
 use Silverback\ApiComponentsBundle\EventListener\Console\ConsoleOutputListener;
@@ -437,6 +439,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.api_components.serializer.context_builder.component_position.inner'),
                 new Reference(RoleHierarchyInterface::class),
                 new Reference(Security::class),
+                new Reference(PublishableStatusChecker::class),
             ]
         )
         ->autoconfigure(false);
@@ -794,6 +797,13 @@ return static function (ContainerConfigurator $configurator) {
         ->decorate('api_platform.state_provider.read', null, -80)
         ->args([new Reference('silverback.api_components.api_platform.state_provider.query_string.inner')]);
     $services->alias(QueryStringStateProvider::class, 'silverback.api_components.api_platform.state_provider.query_string');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_provider.publish_permission')
+        ->class(PublishPermissionStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -15)
+        ->args([new Reference('silverback.api_components.api_platform.state_provider.publish_permission.inner'), new Reference(PublishableStatusChecker::class)]);
+    $services->alias(PublishPermissionStateProvider::class, 'silverback.api_components.api_platform.state_provider.publish_permission');
 
     $services
         ->set('silverback.api_components.command.prefix_page_ui_components')
@@ -1715,6 +1725,11 @@ return static function (ContainerConfigurator $configurator) {
         ->class(UnpublishedRouteExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 10, 'method' => 'onKernelException']);
     $services->alias(UnpublishedRouteExceptionListener::class, 'silverback.api_components.event_listener.api.unpublished_route_exception');
+
+    $services
+        ->set('silverback.api_components.event_listener.api.publish_permission_exception')
+        ->class(PublishPermissionExceptionListener::class)
+        ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 11, 'method' => 'onKernelException']);
 
     $services
         ->set('silverback.helper.route_generator')

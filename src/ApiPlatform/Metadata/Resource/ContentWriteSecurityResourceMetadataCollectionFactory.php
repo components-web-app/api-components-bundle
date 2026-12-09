@@ -34,6 +34,8 @@ use Silverback\ApiComponentsBundle\Security\PublishablePermissions;
 final readonly class ContentWriteSecurityResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
     public const string OPT_OUT_EXTRA_PROPERTY = 'publishable_permission';
+    public const string PUBLISH_ONLY_EXTRA_PROPERTY = 'silverback_publish_only';
+    public const string DRAFT_PERMISSION_EXTRA_PROPERTY = 'silverback_draft_permission';
 
     private const array CONTENT_CLASSES = [
         Page::class,
@@ -68,10 +70,7 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
     {
         $resourceMetadataCollection = $this->decorated->create($resourceClass);
 
-        if (!self::isContent($resourceClass)) {
-            return $resourceMetadataCollection;
-        }
-
+        $isContent = self::isContent($resourceClass);
         $configuration = $this->publishableAttributeReader->isConfigured($resourceClass) ? $this->publishableAttributeReader->getConfiguration($resourceClass) : null;
         $draftPermission = $this->permissions->draft($configuration);
         $publishPermission = $this->permissions->publish($configuration);
@@ -81,14 +80,21 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
                 continue;
             }
             foreach ($operations as $key => $operation) {
+                if (true === ($operation->getExtraProperties()[self::DRAFT_PERMISSION_EXTRA_PROPERTY] ?? null)) {
+                    $operations->add($key, $operation->withSecurity($draftPermission));
+                    continue;
+                }
                 $listsComponents = self::listsComponents($resourceClass, $operation);
-                if ((!$listsComponents && !\in_array($operation->getMethod(), self::WRITE_METHODS, true)) || false === ($operation->getExtraProperties()[self::OPT_OUT_EXTRA_PROPERTY] ?? true)) {
+                if (!$isContent || (!$listsComponents && !\in_array($operation->getMethod(), self::WRITE_METHODS, true)) || false === ($operation->getExtraProperties()[self::OPT_OUT_EXTRA_PROPERTY] ?? true)) {
                     continue;
                 }
                 $isDraft = $listsComponents || self::writesDraft($resourceClass, null !== $configuration, $operation);
                 $secured = $operation->withSecurity(self::security($isDraft ? $draftPermission : $publishPermission, $operation->getSecurity()));
-                if (!$isDraft && $draftPermission !== $publishPermission && null === $secured->getSecurityMessage()) {
-                    $secured = $secured->withSecurityMessage(DraftWriteGuard::PUBLISH_REQUIRED);
+                if (!$isDraft && $draftPermission !== $publishPermission) {
+                    $secured = $secured->withExtraProperties([...$secured->getExtraProperties(), self::PUBLISH_ONLY_EXTRA_PROPERTY => true]);
+                    if (null === $secured->getSecurityMessage()) {
+                        $secured = $secured->withSecurityMessage(DraftWriteGuard::PUBLISH_REQUIRED);
+                    }
                 }
                 $operations->add($key, $listsComponents ? $secured->withCacheHeaders(['public' => false, 'no_store' => true]) : $secured);
             }

@@ -51,6 +51,26 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
     private const string PUBLISH = "is_granted('ROLE_CMS_ADMIN')";
     private const string EITHER = "(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_CMS_ADMIN'))";
 
+    #[DataProvider('draftPermissionClasses')]
+    public function test_an_operation_marked_for_the_draft_permission_takes_it_in_place_of_its_own_security(string $resourceClass, string $expected): void
+    {
+        $collection = $this->factory(self::collection($resourceClass, [
+            'marked' => new Get(security: self::PUBLISH, extraProperties: [ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true]),
+            'unmarked' => new Get(security: self::PUBLISH),
+            'opted_out' => new Patch(security: self::PUBLISH, extraProperties: [ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true, ContentWriteSecurityResourceMetadataCollectionFactory::OPT_OUT_EXTRA_PROPERTY => false]),
+        ]), self::DRAFT, self::PUBLISH)->create($resourceClass);
+
+        self::assertSame(['marked' => $expected, 'unmarked' => self::PUBLISH, 'opted_out' => $expected], self::securities($collection));
+        self::assertSame(['marked' => null, 'unmarked' => null, 'opted_out' => null], self::messages($collection));
+    }
+
+    public static function draftPermissionClasses(): iterable
+    {
+        yield 'a resource that is not content' => [CollaborationState::class, self::EITHER];
+        yield 'a component' => [DummyComponent::class, self::EITHER];
+        yield 'a publishable class with its own permission' => [DummyPublishableWithSecurityGroups::class, "is_granted('ROLE_USER')"];
+    }
+
     #[DataProvider('contentClasses')]
     public function test_every_write_operation_of_a_content_class_requires_the_permission_and_reads_are_unchanged(string $resourceClass): void
     {
@@ -161,6 +181,7 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
             'patch' => DraftWriteGuard::PUBLISH_REQUIRED,
             'delete' => DraftWriteGuard::PUBLISH_REQUIRED,
         ], self::messages($collection));
+        self::assertSame(['get' => false, 'get_collection' => false, 'post' => true, 'put' => true, 'patch' => true, 'delete' => true], self::publishOnly($collection));
     }
 
     public static function publishOnlyClasses(): iterable
@@ -193,6 +214,7 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
             'patch' => DraftWriteGuard::PUBLISH_REQUIRED,
             'delete' => DraftWriteGuard::PUBLISH_REQUIRED,
         ], self::messages($collection));
+        self::assertSame(['get' => false, 'get_collection' => false, 'post' => false, 'put' => true, 'patch' => true, 'delete' => true], self::publishOnly($collection));
     }
 
     public static function draftCreatedClasses(): iterable
@@ -216,6 +238,7 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         ], self::securities($collection));
         self::assertSame(DraftWriteGuard::PUBLISH_REQUIRED, self::messages($collection)['move']);
         self::assertNull(self::messages($collection)['patch']);
+        self::assertSame(['get' => false, 'get_collection' => false, 'post' => false, 'put' => false, 'patch' => false, 'delete' => false, 'move' => true], self::publishOnly($collection));
     }
 
     public function test_with_a_draft_permission_apart_a_component_that_is_not_publishable_is_listed_with_the_draft_permission_and_written_with_the_publish_permission(): void
@@ -234,9 +257,10 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
 
     public function test_a_publish_only_operation_keeps_its_own_security_message(): void
     {
-        $collection = $this->factory(self::collection(Page::class, ['patch' => new Patch(securityMessage: 'Its own.')]), self::DRAFT, self::PUBLISH)->create(Page::class);
+        $collection = $this->factory(self::collection(Page::class, ['patch' => new Patch(securityMessage: 'Its own.', extraProperties: ['own' => 1])]), self::DRAFT, self::PUBLISH)->create(Page::class);
 
         self::assertSame(['patch' => 'Its own.'], self::messages($collection));
+        self::assertSame(['own' => 1, ContentWriteSecurityResourceMetadataCollectionFactory::PUBLISH_ONLY_EXTRA_PROPERTY => true], $collection->getOperation('patch')->getExtraProperties());
     }
 
     public function test_with_one_permission_for_both_no_security_message_is_added(): void
@@ -244,6 +268,7 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         $collection = $this->factory(self::collection(Page::class, self::operations()))->create(Page::class);
 
         self::assertSame(['get' => null, 'get_collection' => null, 'post' => null, 'put' => null, 'patch' => null, 'delete' => null], self::messages($collection));
+        self::assertSame(['get' => false, 'get_collection' => false, 'post' => false, 'put' => false, 'patch' => false, 'delete' => false], self::publishOnly($collection));
     }
 
     public function test_a_publishable_class_with_its_own_permission_is_moved_with_it_too(): void
@@ -351,6 +376,21 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         $decorated->expects(self::once())->method('create')->willReturn($collection);
 
         return new ContentWriteSecurityResourceMetadataCollectionFactory($decorated, new PublishableAttributeReader($this->createStub(ManagerRegistry::class)), $draftPermission, $publishPermission);
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private static function publishOnly(ResourceMetadataCollection $collection): array
+    {
+        $publishOnly = [];
+        foreach ($collection as $resource) {
+            foreach ($resource->getOperations() ?? [] as $key => $operation) {
+                $publishOnly[$key] = $operation->getExtraProperties()[ContentWriteSecurityResourceMetadataCollectionFactory::PUBLISH_ONLY_EXTRA_PROPERTY] ?? false;
+            }
+        }
+
+        return $publishOnly;
     }
 
     /**

@@ -15,9 +15,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Exception\PublishPermissionRequiredException;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final class DraftWriteGuard
 {
@@ -29,6 +29,14 @@ final class DraftWriteGuard
     public const string DELETE_PUBLISHED = 'Deleting published or scheduled content needs the permission to publish.';
     public const string NEW_DRAFT_ONLY = 'Without the permission to publish, a component can only be added to a group as a new draft.';
     public const string EMPTY_GROUP_ONLY = 'Without the permission to publish, a new component group must be empty.';
+    public const array REASONS = [
+        self::PUBLISH_REQUIRED => 'publish_permission_live_change',
+        self::PUBLICATION_DATE => 'publish_permission_publish',
+        self::PUBLISHED_WRITE => 'publish_permission_published_version',
+        self::DELETE_PUBLISHED => 'publish_permission_delete',
+        self::NEW_DRAFT_ONLY => 'publish_permission_new_draft_only',
+        self::EMPTY_GROUP_ONLY => 'publish_permission_empty_group',
+    ];
 
     public function __construct(private readonly PublishableStatusChecker $checker, ManagerRegistry $registry)
     {
@@ -41,7 +49,7 @@ final class DraftWriteGuard
             return;
         }
 
-        throw new AccessDeniedHttpException(self::PUBLICATION_DATE);
+        throw self::refusal(self::PUBLICATION_DATE);
     }
 
     public function assertMayWrite(object $data, string $method, ?Request $request): void
@@ -55,10 +63,10 @@ final class DraftWriteGuard
             return;
         }
         if ($data instanceof ComponentPosition && !$this->holdsNewDraft($data)) {
-            throw new AccessDeniedHttpException(self::NEW_DRAFT_ONLY);
+            throw self::refusal(self::NEW_DRAFT_ONLY);
         }
         if ($data instanceof ComponentGroup && !$data->componentPositions->isEmpty()) {
-            throw new AccessDeniedHttpException(self::EMPTY_GROUP_ONLY);
+            throw self::refusal(self::EMPTY_GROUP_ONLY);
         }
     }
 
@@ -68,11 +76,11 @@ final class DraftWriteGuard
             return;
         }
         if (null !== $request && $this->checker->isRequestForPublished($request)) {
-            throw new AccessDeniedHttpException(self::PUBLISHED_WRITE);
+            throw self::refusal(self::PUBLISHED_WRITE);
         }
         if (Request::METHOD_DELETE === $method) {
             if ($this->checker->hasPublicationDate($data)) {
-                throw new AccessDeniedHttpException(self::DELETE_PUBLISHED);
+                throw self::refusal(self::DELETE_PUBLISHED);
             }
 
             return;
@@ -83,9 +91,14 @@ final class DraftWriteGuard
         $entityManager = $this->getEntityManager($data);
         foreach ($data->getComponentPositions() as $position) {
             if (!$entityManager->contains($position)) {
-                throw new AccessDeniedHttpException(self::NEW_DRAFT_ONLY);
+                throw self::refusal(self::NEW_DRAFT_ONLY);
             }
         }
+    }
+
+    private static function refusal(string $message): PublishPermissionRequiredException
+    {
+        return new PublishPermissionRequiredException(self::REASONS[$message], $message);
     }
 
     private function holdsNewDraft(ComponentPosition $position): bool

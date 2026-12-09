@@ -34,6 +34,7 @@ final class IdleTimeoutTest extends TestCase
     {
         yield 'a content admin gets the default' => [['ROLE_CMS_ADMIN'], null, 30, 30];
         yield 'a super admin reaches a default role' => [['ROLE_SUPER_ADMIN'], null, 30, 30];
+        yield 'a content editor gets the default' => [['ROLE_CMS_EDITOR'], null, 30, 30];
         yield 'a plain user has no limit' => [['ROLE_USER'], null, 30, null];
         yield 'their own limit wins over the default' => [['ROLE_CMS_ADMIN'], 120, 30, 120];
         yield 'their own limit applies without a default role' => [['ROLE_USER'], 10, 30, 10];
@@ -166,6 +167,7 @@ final class IdleTimeoutTest extends TestCase
         yield 'a content admin with the site at 60 and no configured default' => ['60', null, ['ROLE_CMS_ADMIN'], null, 60];
         yield 'a content admin with their own limit and the site at 60' => ['60', 30, ['ROLE_CMS_ADMIN'], 10, 10];
         yield 'a plain user with the site at 60' => ['60', 30, ['ROLE_USER'], null, null];
+        yield 'a content editor with the site at 60' => ['60', 30, ['ROLE_CMS_EDITOR'], null, 60];
     }
 
     #[DataProvider('siteSettings')]

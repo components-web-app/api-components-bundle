@@ -18,6 +18,7 @@ final class AdminRoles
     public const string CMS_EDITOR = 'ROLE_CMS_EDITOR';
     public const string USER_ADMIN = 'ROLE_USER_ADMIN';
     public const string CMS_ADMIN_SECURITY = "is_granted('ROLE_CMS_ADMIN')";
+    public const string CMS_EDITOR_SECURITY = "is_granted('ROLE_CMS_EDITOR')";
     public const string USER_ADMIN_SECURITY = "is_granted('ROLE_USER_ADMIN')";
 
     public const array HIERARCHY = [

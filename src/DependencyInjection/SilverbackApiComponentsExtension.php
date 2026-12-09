@@ -238,7 +238,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$userProvider', new Reference(\sprintf('security.user.provider.concrete.%s', $config['refresh_token']['database_user_provider'])));
         $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
 
-        $draftPermission = $config['publishable']['draft_permission'] ?? $config['publishable']['permission'];
+        $draftPermission = $config['publishable']['draft_permission'];
         $publishPermission = $config['publishable']['publish_permission'] ?? $config['publishable']['permission'];
         $draftReadPermission = new PublishablePermissions($draftPermission, $publishPermission)->draft(null);
 
@@ -392,6 +392,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$hubName', $config['mercure']['hub_name']);
         $definition->setArgument('$secureSubscriptions', $config['mercure']['secure_subscriptions']);
         $definition->setArgument('$realtimeEnabled', $config['realtime']['enabled']);
+        $definition->setArgument('$realtimeSecurity', $draftReadPermission);
 
         $container->setParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER, $config['mercure']['hub_name']);
     }

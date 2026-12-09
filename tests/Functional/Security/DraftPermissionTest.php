@@ -17,8 +17,10 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory\ChangeHistoryTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
@@ -36,7 +38,6 @@ final class DraftPermissionTest extends FunctionalTestCase
 
     private static function editor(): Client
     {
-        static::bootKernel(['bundleConfig' => ['publishable' => ['draft_permission' => "is_granted('ROLE_CMS_EDITOR')"]]]);
         $client = static::createClient();
         self::loginWithRoles($client, ['ROLE_CMS_EDITOR'], 'editor', 'editor@example.com');
 
@@ -56,10 +57,10 @@ final class DraftPermissionTest extends FunctionalTestCase
         return $component;
     }
 
-    private static function assertRefused(string $detail): void
+    private static function assertRefused(string $detail, string $reason): void
     {
         self::assertResponseStatusCodeSame(403);
-        self::assertJsonContains(['detail' => $detail]);
+        self::assertJsonContains(['detail' => $detail, 'reason' => $reason]);
     }
 
     public function test_an_editor_creates_a_draft(): void
@@ -155,7 +156,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, null === $component ? 'POST' : 'PATCH', $component ?? self::COMPONENTS, ['reference' => 'x', 'customPublishedAt' => $sent]);
 
-        self::assertRefused(DraftWriteGuard::PUBLICATION_DATE);
+        self::assertRefused(DraftWriteGuard::PUBLICATION_DATE, 'publish_permission_publish');
     }
 
     public static function publicationDates(): iterable
@@ -172,7 +173,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'PATCH', self::iriOf(self::component('-1 day')) . '?published=true', ['reference' => 'live']);
 
-        self::assertRefused(DraftWriteGuard::PUBLISHED_WRITE);
+        self::assertRefused(DraftWriteGuard::PUBLISHED_WRITE, 'publish_permission_published_version');
     }
 
     public function test_an_editor_may_not_delete_a_published_component(): void
@@ -181,7 +182,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'DELETE', self::iriOf(self::component('-1 day')));
 
-        self::assertRefused(DraftWriteGuard::DELETE_PUBLISHED);
+        self::assertRefused(DraftWriteGuard::DELETE_PUBLISHED, 'publish_permission_delete');
     }
 
     public function test_an_editor_may_not_place_a_published_component(): void
@@ -192,7 +193,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'POST', '/_/component_positions', ['componentGroup' => $group, 'component' => $published]);
 
-        self::assertRefused(DraftWriteGuard::NEW_DRAFT_ONLY);
+        self::assertRefused(DraftWriteGuard::NEW_DRAFT_ONLY, 'publish_permission_new_draft_only');
     }
 
     public function test_an_editor_may_not_place_the_draft_of_a_published_component_again(): void
@@ -203,7 +204,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'PATCH', $draft, ['componentPositions' => [['componentGroup' => $group]]]);
 
-        self::assertRefused(DraftWriteGuard::NEW_DRAFT_ONLY);
+        self::assertRefused(DraftWriteGuard::NEW_DRAFT_ONLY, 'publish_permission_new_draft_only');
     }
 
     public function test_an_editor_may_not_create_a_group_holding_positions(): void
@@ -213,7 +214,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'POST', '/_/component_groups', ['reference' => 'new-group', 'location' => 'primary', 'componentPositions' => [$position]]);
 
-        self::assertRefused(DraftWriteGuard::EMPTY_GROUP_ONLY);
+        self::assertRefused(DraftWriteGuard::EMPTY_GROUP_ONLY, 'publish_permission_empty_group');
     }
 
     #[DataProvider('publishOnlyWrites')]
@@ -234,7 +235,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::requestJsonLd($client, $method, $url, $body);
 
-        self::assertRefused(DraftWriteGuard::PUBLISH_REQUIRED);
+        self::assertRefused(DraftWriteGuard::PUBLISH_REQUIRED, 'publish_permission_live_change');
     }
 
     public static function publishOnlyWrites(): iterable
@@ -285,13 +286,41 @@ final class DraftPermissionTest extends FunctionalTestCase
         $response = self::restore($client, $first);
 
         self::assertSame(403, $response->getStatusCode());
-        self::assertSame(DraftWriteGuard::PUBLISH_REQUIRED, $response->toArray(false)['detail']);
+        self::assertSame([DraftWriteGuard::PUBLISH_REQUIRED, 'publish_permission_live_change'], [$response->toArray(false)['detail'], $response->toArray(false)['reason'] ?? null]);
         self::assertSame('<p>Second</p>', self::findByIri($component)->html);
+    }
+
+    public function test_an_editor_reads_which_page_data_property_a_position_is_bound_to(): void
+    {
+        $client = self::editor();
+        $page = static::newPage('bound-page');
+        $group = static::newComponentGroup('bound-group');
+        $page->addComponentGroup($group);
+        $position = static::newComponentPosition($group, new DummyComponent(), 0);
+        $position->pageDataProperty = 'component';
+        $position->pageDataClass = PageData::class;
+        static::persistAndFlush($page, $group, $position->component, $position, static::newRoute('/bound')->setPage($page));
+
+        self::requestJsonLd($client, 'GET', self::iriOf($position));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonContains(['pageDataProperty' => 'component', 'pageDataClass' => PageData::class]);
+    }
+
+    public function test_an_editor_reads_collaboration_states_and_where_a_component_is_used(): void
+    {
+        $client = self::editor();
+        $component = self::iriOf(self::component());
+
+        self::requestJsonLd($client, 'GET', '/_/collaboration_states');
+        self::assertResponseStatusCodeSame(200);
+
+        self::requestJsonLd($client, 'GET', $component . '/usage');
+        self::assertResponseStatusCodeSame(200);
     }
 
     public function test_an_admin_publishes(): void
     {
-        static::bootKernel(['bundleConfig' => ['publishable' => ['draft_permission' => "is_granted('ROLE_CMS_EDITOR')"]]]);
         $client = static::createClient();
         self::loginAsAdmin($client);
 

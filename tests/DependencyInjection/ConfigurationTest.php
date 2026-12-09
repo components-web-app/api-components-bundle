@@ -81,7 +81,7 @@ class ConfigurationTest extends TestCase
 
     public function test_publishing_needs_the_cms_admin_role_by_default(): void
     {
-        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => null, 'publish_permission' => null], $this->process(self::minimalConfig())['publishable']);
+        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')", 'publish_permission' => null], $this->process(self::minimalConfig())['publishable']);
     }
 
     public function test_an_empty_publishable_node_takes_the_cms_admin_permission(): void
@@ -89,7 +89,7 @@ class ConfigurationTest extends TestCase
         $config = self::minimalConfig();
         $config['publishable'] = [];
 
-        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => null, 'publish_permission' => null], $this->process($config)['publishable']);
+        self::assertSame(['permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')", 'publish_permission' => null], $this->process($config)['publishable']);
     }
 
     public function test_an_empty_publishable_permission_is_rejected(): void
@@ -108,17 +108,17 @@ class ConfigurationTest extends TestCase
         $config = self::minimalConfig();
         $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')"];
 
-        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => null, 'publish_permission' => null], $this->process($config)['publishable']);
+        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')", 'publish_permission' => null], $this->process($config)['publishable']);
     }
 
-    public function test_the_draft_and_publish_permissions_are_unset_unless_configured(): void
+    public function test_drafts_need_the_cms_editor_role_and_publishing_the_permission_unless_configured(): void
     {
         $config = self::minimalConfig();
-        $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')"];
-        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')", 'publish_permission' => null], $this->process($config)['publishable']);
+        $config['publishable'] = ['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_DRAFTER')"];
+        self::assertSame(['permission' => "is_granted('ROLE_ADMIN')", 'draft_permission' => "is_granted('ROLE_DRAFTER')", 'publish_permission' => null], $this->process($config)['publishable']);
 
         $config['publishable'] = ['publish_permission' => "is_granted('ROLE_SUPER_ADMIN')"];
-        self::assertSame(['publish_permission' => "is_granted('ROLE_SUPER_ADMIN')", 'permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => null], $this->process($config)['publishable']);
+        self::assertSame(['publish_permission' => "is_granted('ROLE_SUPER_ADMIN')", 'permission' => "is_granted('ROLE_CMS_ADMIN')", 'draft_permission' => "is_granted('ROLE_CMS_EDITOR')"], $this->process($config)['publishable']);
     }
 
     #[DataProvider('emptyDraftOrPublishPermissions')]
@@ -1199,7 +1199,7 @@ class ConfigurationTest extends TestCase
 
     public function test_an_idle_admin_session_ends_after_30_minutes_by_default(): void
     {
-        self::assertSame(['default_minutes' => 30, 'roles' => ['ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN']], $this->process(self::minimalConfig())['user']['idle_timeout']);
+        self::assertSame(['default_minutes' => 30, 'roles' => ['ROLE_CMS_EDITOR', 'ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN']], $this->process(self::minimalConfig())['user']['idle_timeout']);
     }
 
     /**

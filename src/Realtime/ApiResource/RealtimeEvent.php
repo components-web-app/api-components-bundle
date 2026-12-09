@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model\MediaType;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\OpenApi\Model\RequestBody;
+use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
 
 #[ApiResource]
@@ -43,6 +44,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventSta
     input: false,
     output: false,
     security: self::SECURITY,
+    extraProperties: [ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true],
     processor: RealtimeEventStateProcessor::class,
 )]
 class RealtimeEvent

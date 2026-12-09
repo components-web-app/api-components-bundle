@@ -32,6 +32,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DenyAccessStatePro
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishPermissionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\SsoProvidersStateProvider;
@@ -82,6 +83,12 @@ class StateDecoratorServicesTest extends TestCase
             SsoProvidersStateProvider::class,
             'api_platform.state_provider.read',
             -76,
+        ];
+        yield 'publish permission refusal just outside the access checks, so a drafts-only caller is told why' => [
+            'silverback.api_components.api_platform.state_provider.publish_permission',
+            PublishPermissionStateProvider::class,
+            'api_platform.state_provider.read',
+            -15,
         ];
         yield 'query string check outermost on the read, so nothing is read with a value a database refuses' => [
             'silverback.api_components.api_platform.state_provider.query_string',

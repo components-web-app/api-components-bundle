@@ -65,6 +65,16 @@ final class RealtimeEventTest extends FunctionalTestCase
         self::assertNoMercureUpdatePublished();
     }
 
+    public function test_a_content_editor_may_publish_an_event(): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, ['ROLE_CMS_EDITOR'], 'editor', 'editor@example.com');
+
+        self::send($client, self::body());
+
+        self::assertResponseStatusCodeSame(202);
+    }
+
     public function test_the_operation_cannot_be_reached_with_get(): void
     {
         $client = static::createClient();
@@ -382,6 +392,18 @@ final class RealtimeEventTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(204);
         self::assertContains('http://example.com/_/realtime\?', self::mercureCookieTopics());
+        self::assertMercureCookieGrantsTopic('http://example.com/_/realtime');
+    }
+
+    public function test_a_content_editors_mercure_cookie_grants_the_realtime_topic(): void
+    {
+        $client = static::createClient();
+        $secret = bin2hex(random_bytes(8));
+        self::createUser(['ROLE_CMS_EDITOR'], 'editor', 'editor@example.com', $secret);
+
+        self::requestJsonLd($client, 'POST', '/login', ['username' => 'editor', 'password' => $secret]);
+
+        self::assertResponseStatusCodeSame(204);
         self::assertMercureCookieGrantsTopic('http://example.com/_/realtime');
     }
 
