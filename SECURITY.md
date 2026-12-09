@@ -2,8 +2,13 @@
 
 ## Supported versions
 
-Only the latest `2.0.0` prerelease of `components-web-app/api-components-bundle` gets security fixes. Older alphas are not
-patched: upgrade to the latest release.
+Each major version gets security fixes for **three years from its first stable release** (for example, 2.x from the
+release of 2.0.0). Fixes go into the latest release of that major version, so upgrade within it to receive them.
+
+Until 2.0.0 is released, only the latest `2.0.0` prerelease of `components-web-app/api-components-bundle` gets security
+fixes. Older alphas are not patched: upgrade to the latest release.
+
+The bundle, the Nuxt module and the template are released together, and follow the same policy.
 
 Vulnerabilities in the Nuxt module or the template can be reported the same way, on
 [cwa-nuxt-module](https://github.com/components-web-app/cwa-nuxt-module) or
