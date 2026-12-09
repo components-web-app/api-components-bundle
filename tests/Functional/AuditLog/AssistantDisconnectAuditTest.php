@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 
 final class AssistantDisconnectAuditTest extends FunctionalTestCase
 {
@@ -77,6 +78,44 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
         $rows = self::auditRows(AuditLog::ASSISTANT_DISCONNECTED);
         self::assertCount(2, $rows);
         self::assertSame([self::iriOf($user)], array_values(array_unique(array_column($rows, 'target_iri'))));
+        self::assertSame(0, self::countEntities(AssistantConnection::class));
+    }
+
+    public function test_turning_two_factor_on_or_off_records_every_assistant_it_disconnects(): void
+    {
+        $client = self::createSignInClient();
+        $user = self::signIn($client);
+        self::connect($client);
+        $store = static::getContainer()->get(TwoFactorStore::class);
+        $manager = self::getEntityManager();
+        $managed = $manager->find(User::class, $user->getId());
+        $store->startEnrolment($managed);
+        $store->enable($managed);
+
+        self::assertSame([self::iriOf($user)], array_column(self::auditRows(AuditLog::ASSISTANT_DISCONNECTED), 'target_iri'));
+
+        self::connect($client);
+        $store->disable($manager->find(User::class, $user->getId()));
+
+        self::assertCount(2, self::auditRows(AuditLog::ASSISTANT_DISCONNECTED));
+    }
+
+    public function test_a_two_factor_reset_records_every_assistant_it_disconnects(): void
+    {
+        $client = self::createSignInClient();
+        $user = self::signIn($client);
+        self::connect($client);
+        $store = static::getContainer()->get(TwoFactorStore::class);
+        $manager = self::getEntityManager();
+        $managed = $manager->find(User::class, $user->getId());
+        $store->startEnrolment($managed);
+        $store->enable($managed);
+        self::connect($client);
+
+        static::getContainer()->get('silverback.api_components.two_factor.reset')->reset(self::getEntityManager()->find(User::class, $user->getId()), 'console');
+
+        $rows = self::auditRows(AuditLog::ASSISTANT_DISCONNECTED);
+        self::assertCount(2, $rows);
         self::assertSame(0, self::countEntities(AssistantConnection::class));
     }
 
