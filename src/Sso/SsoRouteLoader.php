@@ -31,7 +31,7 @@ final readonly class SsoRouteLoader
     public const string IDENTITIES = 'api_components_sso_identities';
     public const string UNLINK = 'api_components_sso_unlink';
 
-    private const array PROVIDER = ['provider' => '[a-z]+'];
+    private const array PROVIDER = ['provider' => '[a-z][a-z0-9_-]{0,31}'];
 
     public function __construct(private bool $isEnabled)
     {

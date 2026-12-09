@@ -118,7 +118,7 @@ trait SsoHarnessTrait
 
     private function identitiesAction(): IdentitiesAction
     {
-        return new IdentitiesAction($this->requests, $this->accounts, $this->entityManager, $this->mailer, new StepUp($this->secondFactor, $this->requests, new RequestStack()), $this->logger());
+        return new IdentitiesAction($this->requests, $this->accounts, $this->entityManager, $this->mailer, new StepUp($this->secondFactor, $this->requests, new RequestStack()), $this->providers, $this->logger());
     }
 
     private function logger(): AbstractLogger

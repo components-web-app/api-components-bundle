@@ -36,6 +36,7 @@ final readonly class IdentitiesAction
         private EntityManagerInterface $entityManager,
         private UserMailer $mailer,
         private StepUp $stepUp,
+        private SsoProviders $providers,
         private ?LoggerInterface $logger = null,
         private ?AuditLog $auditLog = null,
     ) {
@@ -50,9 +51,9 @@ final readonly class IdentitiesAction
 
         $isAdmin = $this->accounts->isAdmin($user);
 
-        return TwoFactorResponses::private(new JsonResponse(['identities' => array_map(static fn (SsoIdentity $identity): array => [
+        return TwoFactorResponses::private(new JsonResponse(['identities' => array_map(fn (SsoIdentity $identity): array => [
             'provider' => $identity->provider,
-            'name' => SsoProviders::name($identity->provider),
+            'name' => $this->providers->label($identity->provider),
             'email' => $identity->emailAddress,
             'linkedAt' => $identity->createdAt->format(\DATE_ATOM),
             'lastUsedAt' => $identity->lastUsedAt?->format(\DATE_ATOM),
@@ -97,7 +98,7 @@ final readonly class IdentitiesAction
         }
         $this->logger?->notice('A {provider} account was unlinked from {username}.', ['provider' => $provider, 'username' => $user->getUsername()]);
         $this->auditLog?->record(AuditLog::SSO_UNLINKED, $user, reason: $provider, actor: $user);
-        $this->mailer->sendSsoAccountUnlinkedEmail($user, SsoProviders::name($provider), $email);
+        $this->mailer->sendSsoAccountUnlinkedEmail($user, $this->providers->label($provider), $email);
 
         return TwoFactorResponses::private(new JsonResponse(null, 204));
     }

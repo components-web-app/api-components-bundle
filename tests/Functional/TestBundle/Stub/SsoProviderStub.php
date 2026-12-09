@@ -24,6 +24,12 @@ final class SsoProviderStub
     public const string MICROSOFT_ACCESS_TOKEN = 'eyJ0.stub-microsoft-access-token';
     public const string GITHUB_ACCESS_TOKEN = 'gho_stubGitHubAccessToken';
     public const string REFRESH_TOKEN = 'stub-provider-refresh-token';
+    public const string OIDC_PROVIDER = 'acme';
+    public const string OIDC_ISSUER = 'https://idp.example.org/realms/acme';
+    public const string OIDC_AUTHORIZATION_ENDPOINT = self::OIDC_ISSUER . '/protocol/openid-connect/auth';
+    public const string OIDC_TOKEN_ENDPOINT = self::OIDC_ISSUER . '/protocol/openid-connect/token';
+    public const string OIDC_JWKS_URI = self::OIDC_ISSUER . '/protocol/openid-connect/certs';
+    public const string OIDC_ACCESS_TOKEN = 'stub-oidc-access-token';
 
     /** @var array<string, string>|null */
     private static ?array $keyPair = null;
@@ -37,6 +43,11 @@ final class SsoProviderStub
     private static ?string $expectedChallenge = null;
 
     private static ?string $tokenError = null;
+
+    private static bool $isDiscoveryDown = false;
+
+    /** @var array<string, mixed> */
+    private static array $discoveryOverrides = [];
 
     /** @var array<string, mixed>|null */
     private static ?array $gitHubUser = null;
@@ -53,6 +64,8 @@ final class SsoProviderStub
         self::$rawIdTokens = [];
         self::$expectedChallenge = null;
         self::$tokenError = null;
+        self::$isDiscoveryDown = false;
+        self::$discoveryOverrides = [];
         self::$gitHubUser = null;
         self::$gitHubEmails = null;
         self::$requests = [];
@@ -79,6 +92,32 @@ final class SsoProviderStub
     public static function failTokenRequestWith(string $error): void
     {
         self::$tokenError = $error;
+    }
+
+    public static function takeDiscoveryDown(): void
+    {
+        self::$isDiscoveryDown = true;
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    public static function discoveryDocumentWith(array $overrides): void
+    {
+        self::$discoveryOverrides = $overrides;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function discoveryDocument(): array
+    {
+        return self::$discoveryOverrides + [
+            'issuer' => self::OIDC_ISSUER,
+            'authorization_endpoint' => self::OIDC_AUTHORIZATION_ENDPOINT,
+            'token_endpoint' => self::OIDC_TOKEN_ENDPOINT,
+            'jwks_uri' => self::OIDC_JWKS_URI,
+        ];
     }
 
     /**
@@ -142,7 +181,9 @@ final class SsoProviderStub
         $authorization = implode(',', array_filter($options['headers'] ?? [], static fn (string $header): bool => str_starts_with(strtolower($header), 'authorization:')));
 
         return match (true) {
-            GoogleProvider::JWKS_URL === $url, str_starts_with($url, MicrosoftProvider::BASE_URL) && str_ends_with($url, '/discovery/v2.0/keys') => self::json(self::jwks()),
+            self::OIDC_ISSUER . '/.well-known/openid-configuration' === $url => self::$isDiscoveryDown ? new MockResponse('', ['http_code' => 503]) : self::json(self::discoveryDocument()),
+            self::OIDC_TOKEN_ENDPOINT === $url => $this->token($body, self::OIDC_PROVIDER, self::OIDC_ACCESS_TOKEN),
+            self::OIDC_JWKS_URI === $url, GoogleProvider::JWKS_URL === $url, str_starts_with($url, MicrosoftProvider::BASE_URL) && str_ends_with($url, '/discovery/v2.0/keys') => self::json(self::jwks()),
             GoogleProvider::TOKEN_URL === $url => $this->token($body, 'google', self::GOOGLE_ACCESS_TOKEN),
             str_starts_with($url, MicrosoftProvider::BASE_URL) && str_ends_with($url, '/oauth2/v2.0/token') => $this->token($body, 'microsoft', self::MICROSOFT_ACCESS_TOKEN),
             GitHubProvider::TOKEN_URL === $url => $this->token($body, 'github', self::GITHUB_ACCESS_TOKEN),

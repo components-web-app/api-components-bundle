@@ -18,6 +18,7 @@ final readonly class SsoProviders
     public const string GOOGLE = 'google';
     public const string MICROSOFT = 'microsoft';
     public const string GITHUB = 'github';
+    public const string OIDC = 'oidc';
     public const array PRESETS = [self::GOOGLE => 'Google', self::MICROSOFT => 'Microsoft', self::GITHUB => 'GitHub'];
 
     /** @var array<string, SsoProviderInterface> */
@@ -48,8 +49,13 @@ final readonly class SsoProviders
         return array_values($this->providers);
     }
 
-    public static function name(string $id): string
+    public function label(string $id): string
     {
-        return self::PRESETS[$id] ?? $id;
+        return $this->get($id)?->label() ?? self::PRESETS[$id] ?? $id;
+    }
+
+    public static function preset(string $id): string
+    {
+        return \array_key_exists($id, self::PRESETS) ? $id : self::OIDC;
     }
 }

@@ -40,12 +40,12 @@ final class SsoComponentsTest extends TestCase
         }
         self::assertSame([
             SsoRouteLoader::PROVIDERS => [['GET'], '/sso/providers', ProvidersAction::class, null, 'json'],
-            SsoRouteLoader::START => [['GET'], '/sso/{provider}/start', StartAction::class, '[a-z]+', 'json'],
-            SsoRouteLoader::CALLBACK => [['GET'], '/sso/{provider}/callback', CallbackAction::class, '[a-z]+', 'json'],
-            SsoRouteLoader::LINK => [['POST'], '/sso/{provider}/link', StartAction::class . '::link', '[a-z]+', 'json'],
-            SsoRouteLoader::REAUTHENTICATE => [['POST'], '/sso/{provider}/reauthenticate', StartAction::class . '::reauthenticate', '[a-z]+', 'json'],
+            SsoRouteLoader::START => [['GET'], '/sso/{provider}/start', StartAction::class, '[a-z][a-z0-9_-]{0,31}', 'json'],
+            SsoRouteLoader::CALLBACK => [['GET'], '/sso/{provider}/callback', CallbackAction::class, '[a-z][a-z0-9_-]{0,31}', 'json'],
+            SsoRouteLoader::LINK => [['POST'], '/sso/{provider}/link', StartAction::class . '::link', '[a-z][a-z0-9_-]{0,31}', 'json'],
+            SsoRouteLoader::REAUTHENTICATE => [['POST'], '/sso/{provider}/reauthenticate', StartAction::class . '::reauthenticate', '[a-z][a-z0-9_-]{0,31}', 'json'],
             SsoRouteLoader::IDENTITIES => [['GET'], '/sso/identities', IdentitiesAction::class . '::list', null, 'json'],
-            SsoRouteLoader::UNLINK => [['POST'], '/sso/identities/{provider}/unlink', IdentitiesAction::class . '::unlink', '[a-z]+', 'json'],
+            SsoRouteLoader::UNLINK => [['POST'], '/sso/identities/{provider}/unlink', IdentitiesAction::class . '::unlink', '[a-z][a-z0-9_-]{0,31}', 'json'],
         ], $summary);
         self::assertEquals([new ContainerParametersResource([SsoRouteLoader::ENABLED_PARAMETER => true])], $routes->getResources());
     }
@@ -68,8 +68,21 @@ final class SsoComponentsTest extends TestCase
         self::assertSame($github, $providers->get('github'));
         self::assertNull($providers->get('microsoft'));
         self::assertSame([], (new SsoProviders([]))->all());
-        self::assertSame('Microsoft', SsoProviders::name('microsoft'));
-        self::assertSame('okta', SsoProviders::name('okta'));
+        self::assertSame('Microsoft', $providers->label('microsoft'));
+        self::assertSame('okta', $providers->label('okta'));
+    }
+
+    public function test_a_generic_provider_is_listed_after_the_presets_by_its_own_label(): void
+    {
+        $okta = new FakeSsoProvider('okta', 'Company sign-in');
+        $github = new FakeSsoProvider('github');
+        $providers = new SsoProviders([$okta, $github]);
+
+        self::assertSame([$github, $okta], $providers->all());
+        self::assertSame('Company sign-in', $providers->label('okta'));
+        self::assertSame('GitHub', $providers->label('github'));
+        self::assertSame('oidc', SsoProviders::preset('okta'));
+        self::assertSame('github', SsoProviders::preset('github'));
     }
 
     public function test_urls_use_the_configured_origins_and_the_route_prefix(): void
