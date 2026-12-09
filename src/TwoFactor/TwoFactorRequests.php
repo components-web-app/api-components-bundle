@@ -108,6 +108,6 @@ final readonly class TwoFactorRequests
             return SsoProof::violation();
         }
 
-        return TwoFactorResponses::violation('password', \is_string($password) && '' !== $password ? 'The password is not correct.' : 'Enter your current password.');
+        return TwoFactorResponses::passwordViolation($password);
     }
 }

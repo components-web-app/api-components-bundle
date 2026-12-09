@@ -54,7 +54,7 @@ final readonly class ResetAction
         if ($admin->isTwoFactorEnabled()) {
             $body = TwoFactorRequests::json($request);
             if (!$this->requests->isPasswordValid($admin, $body['password'] ?? null)) {
-                return TwoFactorResponses::passwordViolation($body['password'] ?? null);
+                return TwoFactorRequests::passwordViolation($admin, $body['password'] ?? null);
             }
             $refusal = $this->stepUp->refusal($admin, $body[TwoFactorResponses::CODE_PROPERTY] ?? null);
             if (null !== $refusal) {

@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class SsoSignInTest extends FunctionalTestCase
@@ -288,7 +289,8 @@ final class SsoSignInTest extends FunctionalTestCase
         self::signInWith($client, 'google');
 
         self::assertSame(self::FRONT_END . '/', self::location());
-        self::responseCookie('api_components');
+        $payload = json_decode((string) base64_decode(strtr(explode('.', (string) self::responseCookie('api_components')->getValue())[1], '-_', '+/'), true), true);
+        self::assertTrue($payload[TwoFactorProof::CLAIM] ?? null);
     }
 
     public function test_a_user_who_must_enrol_in_two_factor_is_sent_to_enrol(): void
