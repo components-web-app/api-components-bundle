@@ -1127,6 +1127,34 @@ class ConfigurationTest extends TestCase
         $this->process($config);
     }
 
+    public function test_passwords_need_twelve_characters_and_no_breach_and_sign_ins_are_throttled_by_default(): void
+    {
+        $user = $this->process(self::minimalConfig())['user'];
+
+        self::assertSame(['min_length' => 12, 'not_compromised' => true], $user['password_policy']);
+        self::assertSame(['enabled' => true], $user['login_throttling']);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function passwordMinimumsOutOfBounds(): iterable
+    {
+        yield 'seven characters' => [7];
+        yield 'more than the maximum' => [4097];
+    }
+
+    #[DataProvider('passwordMinimumsOutOfBounds')]
+    public function test_a_password_minimum_out_of_bounds_is_refused(int $minLength): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['password_policy']['min_length'] = $minLength;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('silverback_api_components.user.password_policy.min_length');
+        $this->process($config);
+    }
+
     public function test_the_audit_log_keeps_entries_a_year_and_client_addresses_ninety_days(): void
     {
         self::assertSame(['max_age_days' => 365, 'client_address_max_age_days' => 90], $this->process(self::minimalConfig())['audit_log']);

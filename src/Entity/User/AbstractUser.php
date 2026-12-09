@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Annotation as Silverback;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
 use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -72,7 +73,7 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     protected string $password;
 
     #[Assert\NotBlank(message: 'Please enter your desired password.', groups: ['User:password:create'])]
-    #[Assert\Length(min: 6, max: 4096, minMessage: 'Your password must be more than 6 characters long.', maxMessage: 'Your password cannot be over 4096 characters', groups: ['Default', 'User:password:create'])]
+    #[PasswordPolicy(groups: ['Default', 'User:password:create'])]
     #[ApiProperty(readable: false)]
     #[Groups(['User:input'])]
     protected ?string $plainPassword = null;

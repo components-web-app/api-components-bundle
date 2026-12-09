@@ -32,6 +32,7 @@ use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -733,6 +734,28 @@ class Configuration implements ConfigurationInterface
                         ->scalarNode('class_name')
                             ->cannotBeEmpty()
                             ->isRequired()
+                        ->end()
+                        ->arrayNode('password_policy')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->integerNode('min_length')
+                                    ->info(\sprintf('The fewest characters a new password may have, from %d to %d.', PasswordPolicy::LOWEST_MIN_LENGTH, PasswordPolicy::MAX_LENGTH))
+                                    ->min(PasswordPolicy::LOWEST_MIN_LENGTH)
+                                    ->max(PasswordPolicy::MAX_LENGTH)
+                                    ->defaultValue(PasswordPolicy::DEFAULT_MIN_LENGTH)
+                                ->end()
+                                ->booleanNode('not_compromised')
+                                    ->info('Refuse a new password found in a data breach (Have I Been Pwned). Only the first five characters of its SHA-1 hash leave the server; an unreachable service lets the password through.')
+                                    ->defaultTrue()
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('login_throttling')
+                            ->info('Refuse a password sign-in after 5 wrong passwords for one username from one network, or 50 from one network, in 15 minutes, counted in the database.')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->booleanNode('enabled')->defaultTrue()->end()
+                            ->end()
                         ->end()
                         ->arrayNode('email_verification')
                             ->canBeDisabled()

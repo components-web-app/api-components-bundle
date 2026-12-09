@@ -23,7 +23,7 @@ final class UserPasswordTest extends FunctionalTestCase
      */
     public static function invalidPasswords(): iterable
     {
-        yield 'shorter than 6 characters' => ['abc', 'Your password must be more than 6 characters long.'];
+        yield 'shorter than 12 characters' => ['abc', 'Use at least 12 characters.'];
         yield 'over 4096 characters' => [str_repeat('a', 4097), 'Your password cannot be over 4096 characters'];
     }
 
