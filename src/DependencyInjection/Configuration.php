@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
@@ -105,7 +106,7 @@ class Configuration implements ConfigurationInterface
         $rootNode->ignoreExtraKeys();
         $this->addWebsiteNameNode($rootNode);
         $this->addRealtimeNode($rootNode);
-        $this->addMcpNode($rootNode);
+        $this->addMcpNode($rootNode, false);
 
         return $treeBuilder;
     }
@@ -458,7 +459,7 @@ class Configuration implements ConfigurationInterface
             ->end();
     }
 
-    private function addMcpNode(ArrayNodeDefinition $rootNode): void
+    private function addMcpNode(ArrayNodeDefinition $rootNode, bool $areValuesResolved = true): void
     {
         $rootNode
             ->children()
@@ -482,6 +483,16 @@ class Configuration implements ConfigurationInterface
                             ->info('The origin of the front end, whose connect page approves an assistant. Null uses `user.email_links.default_origin`.')
                             ->defaultNull()
                         ->end()
+                        ->arrayNode('image_hosts')
+                            ->info('More hosts, such as a CDN or storage bucket, whose images a tool may put in HTML. Relative images, `api_origin` and the front end origin are always allowed; any other image is removed.')
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $host): bool => $areValuesResolved && (!\is_string($host) || 1 === preg_match('~[/\\\\@?#*\s]~', $host) || null === InputCleaner::normaliseHost($host)))
+                                    ->thenInvalid('%s is not a host such as cdn.example.com.')
+                                ->end()
+                            ->end()
+                            ->defaultValue([])
+                        ->end()
                         ->arrayNode('sign_in')
                             ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else.')
                             ->canBeEnabled()
@@ -499,7 +510,7 @@ class Configuration implements ConfigurationInterface
                                     ->info('The hosts an approved assistant may be sent back to without the admin adding them.')
                                     ->scalarPrototype()
                                         ->validate()
-                                            ->ifTrue(static fn (mixed $host): bool => !\is_string($host) || AssistantHost::normalise($host) !== $host)
+                                            ->ifTrue(static fn (mixed $host): bool => $areValuesResolved && (!\is_string($host) || AssistantHost::normalise($host) !== $host))
                                             ->thenInvalid('%s is not a host such as assistant.example.')
                                         ->end()
                                     ->end()

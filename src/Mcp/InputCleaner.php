@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Mcp;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
+use Uri\WhatWg\Url;
 
 final readonly class InputCleaner
 {
@@ -75,10 +76,21 @@ final readonly class InputCleaner
 
     private const array READABLE_CHARACTERS = ['&#43;' => '+', '&#61;' => '=', '&#64;' => '@', '&#039;' => "'"];
 
+    private const string RELATIVE_HOST = 'relative.invalid';
+
     private HtmlSanitizerInterface $sanitizer;
 
-    public function __construct()
+    /**
+     * @var list<string>
+     */
+    private array $imageHosts;
+
+    /**
+     * @param array<?string> $imageHosts
+     */
+    public function __construct(array $imageHosts = [])
     {
+        $this->imageHosts = array_values(array_filter(array_map(self::normaliseHost(...), $imageHosts)));
         $config = (new HtmlSanitizerConfig())
             ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
             ->allowRelativeLinks()
@@ -137,10 +149,39 @@ final readonly class InputCleaner
             throw new ToolRefusedException(\sprintf('%s: markup can be nested %d levels deep at most.', $path, self::MAX_NESTING));
         }
 
-        $cleaned = strtr($this->sanitizer->sanitize($value), self::READABLE_CHARACTERS);
+        $cleaned = (string) preg_replace_callback('~<img\b[^>]*>~', fn (array $matches): string => $this->isAllowedImage($matches[0]) ? $matches[0] : '', $this->sanitizer->sanitize($value));
+        $cleaned = strtr($cleaned, self::READABLE_CHARACTERS);
         $this->refuseUnsafeUrl($cleaned, $path);
 
         return $cleaned;
+    }
+
+    public static function normaliseHost(?string $hostOrOrigin): ?string
+    {
+        $url = Url::parse(str_contains((string) $hostOrOrigin, '://') ? (string) $hostOrOrigin : 'https://' . $hostOrOrigin);
+
+        return null === $url ? null : self::hostOf($url);
+    }
+
+    private static function hostOf(Url $url): string
+    {
+        return $url->getAsciiHost() . (null === $url->getPort() ? '' : ':' . $url->getPort());
+    }
+
+    private function isAllowedImage(string $tag): bool
+    {
+        $source = self::parse($tag)->querySelector('img')?->getAttribute('src');
+        if (null === $source) {
+            return false;
+        }
+        foreach (['http', 'https'] as $scheme) {
+            $url = Url::parse($source, new Url($scheme . '://' . self::RELATIVE_HOST));
+            if (null === $url || !\in_array($url->getScheme(), ['http', 'https'], true) || !\in_array(self::hostOf($url), [self::RELATIVE_HOST, ...$this->imageHosts], true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function refuseUnsafeUrl(string $value, string $path): void

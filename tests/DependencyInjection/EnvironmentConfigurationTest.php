@@ -181,8 +181,17 @@ final class EnvironmentConfigurationTest extends TestCase
         self::assertSame('https://www.a.test', $urls->getArgument('$frontEndOrigin'));
         self::assertSame('/_cwa/connect', $urls->getArgument('$connectPath'));
 
-        $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => $origin, 'sign_in' => true]]);
+        $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => $origin, 'sign_in' => ['built_in_hosts' => [$origin, 'claude.ai']]]]);
+        self::assertSame(['https://a.test', 'claude.ai'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'), true));
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
+    }
+
+    public function test_the_mcp_tools_keep_images_of_the_configured_hosts_only(): void
+    {
+        $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test', 'image_hosts' => ['%env(CWA_CONFIG_TEST)%', 'cdn.b.test']], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
+        $_ENV[self::ENV] = 'cdn.a.test';
+
+        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.input_cleaner')->getArgument('$imageHosts'), true));
     }
 
     public function test_the_last_configuration_wins_when_prepending(): void

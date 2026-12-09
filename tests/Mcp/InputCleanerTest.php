@@ -50,6 +50,58 @@ final class InputCleanerTest extends TestCase
         self::assertEquals(new CleanedInput(['v' => '<img src="/a.jpg" alt="A" title="T" width="1" height="2" loading="lazy" class="c" />'], []), $input);
     }
 
+    public static function imageSources(): iterable
+    {
+        foreach ([
+            'a path' => ['/a.jpg', true],
+            'a relative path' => ['images/a.jpg?w=1', true],
+            'the API' => ['https://api.example.com/a.jpg', true],
+            'the API without a scheme' => ['//API.example.com/a.jpg', true],
+            'the front end on its port' => ['http://localhost:3000/a.jpg', true],
+            'a configured host' => ['https://cdn.example/a.jpg', true],
+            'a configured host with its usual port' => ['https://cdn.example:443/a.jpg', true],
+            'a configured international host' => ['https://bücher.example/a.jpg', true],
+            'another host' => ['https://evil.example/a.jpg', false],
+            'a subdomain of a configured host' => ['https://a.cdn.example/a.jpg', false],
+            'a host ending in a configured one' => ['https://evilcdn.example/a.jpg', false],
+            'another port' => ['https://cdn.example:8443/a.jpg', false],
+            'a configured host as the user name' => ['https://cdn.example@evil.example/a.jpg', false],
+            'no scheme' => ['//evil.example/a.jpg', false],
+            'three slashes' => ['///evil.example/a.jpg', false],
+            'backslashes' => ['\\\\evil.example/a.jpg', false],
+            'a slash and a backslash' => ['/\\evil.example/a.jpg', false],
+            'a backslash and a slash' => ['\\/evil.example/a.jpg', false],
+            'a tab between the slashes' => ['/&#9;/evil.example/a.jpg', false],
+            'a line break between the slashes' => ["/\n/evil.example/a.jpg", false],
+            'a space before the slashes' => [' //evil.example/a.jpg', false],
+            'a control character before the slashes' => ["\x01//evil.example/a.jpg", false],
+            'a scheme with no slashes' => ['https:evil.example/a.jpg', false],
+            'an http scheme with no slashes' => ['http:evil.example/a.jpg', false],
+            'a scheme with one slash' => ['https:/evil.example/a.jpg', false],
+            'a scheme with a backslash' => ['https:\\evil.example/a.jpg', false],
+            'a file' => ['file:///a.jpg', false],
+        ] as $name => $source) {
+            yield $name => $source;
+        }
+    }
+
+    #[DataProvider('imageSources')]
+    public function test_an_image_is_kept_only_when_opening_the_draft_contacts_no_unknown_server(string $source, bool $isKept): void
+    {
+        $cleaner = new InputCleaner(['https://api.example.com', 'http://localhost:3000', null, '', 'cdn.example', 'bücher.example']);
+
+        $cleaned = $cleaner->clean(['v' => 'a<img alt=" src=&quot;/ok.jpg&quot; /&gt;" src="' . $source . '" class="c">b<img src="/b.jpg">']);
+
+        self::assertSame($isKept ? 2 : 1, substr_count($cleaned->values['v'], '<img '), $cleaned->values['v']);
+        self::assertStringEndsWith('b<img src="/b.jpg" />', $cleaned->values['v']);
+        $isKept || self::assertEquals(new CleanedInput(['v' => 'ab<img src="/b.jpg" />'], ['v']), $cleaned);
+    }
+
+    public function test_only_relative_images_are_kept_when_no_host_is_configured(): void
+    {
+        self::assertSame(['<img src="/a.jpg" />'], (new InputCleaner())->clean(['<img src="/a.jpg"><img src="https://example.com/a.jpg"><img alt="none">'])->values);
+    }
+
     public static function changedValues(): iterable
     {
         yield 'a script' => ['a<script>alert(1)</script>b', 'ab'];
@@ -57,7 +109,7 @@ final class InputCleanerTest extends TestCase
         yield 'an attribute the module would pass on as a link property' => ['<a href="/ok" to="javascript:alert(1)">x</a>', '<a href="/ok">x</a>'];
         yield 'a script link with a hidden tab' => ['<a href="Java&#9;script:alert(1)">x</a>', '<a>x</a>'];
         yield 'a data link' => ['<a href="data:text/html,x">x</a>', '<a>x</a>'];
-        yield 'a data image' => ['<img alt="a" src="data:image/png;base64,AA">', '<img alt="a" />'];
+        yield 'a data image' => ['a<img alt="a" src="data:image/png;base64,AA">', 'a'];
         yield 'styles and ids' => ['<p style="position:fixed" id="__NUXT_DATA__" data-x="1">x</p>', '<p>x</p>'];
         yield 'a frame' => ['a<iframe src="https://example.com"><p>b</p></iframe>', 'a'];
         yield 'a form keeps its text' => ['<form action="/x"><label>Name</label><input name="a"><button>Go</button></form>', 'NameGo'];

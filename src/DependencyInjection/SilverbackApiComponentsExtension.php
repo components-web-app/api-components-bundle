@@ -115,6 +115,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->loadServiceConfig($container);
         if ($config['mcp']['enabled']) {
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
+            $container->getDefinition('silverback.api_components.mcp.input_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         }
         $this->loadAssistantSignIn($container, $config);
 
@@ -448,6 +449,11 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         }
     }
 
+    private static function frontEndOrigin(array $config): ?string
+    {
+        return $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'];
+    }
+
     private function loadAssistantSignIn(ContainerBuilder $container, array $config): void
     {
         $signIn = $config['mcp']['sign_in'];
@@ -463,7 +469,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp_sign_in.php');
         $container->getDefinition('silverback.api_components.mcp.sign_in.urls')
             ->setArgument('$apiOrigin', $config['mcp']['api_origin'])
-            ->setArgument('$frontEndOrigin', $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'])
+            ->setArgument('$frontEndOrigin', self::frontEndOrigin($config))
             ->setArgument('$connectPath', $signIn['connect_path']);
         $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
         foreach (['admin', 'user_association_listener'] as $name) {

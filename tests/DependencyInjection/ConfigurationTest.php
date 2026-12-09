@@ -562,6 +562,7 @@ class ConfigurationTest extends TestCase
             'enabled' => false,
             'api_origin' => null,
             'front_end_origin' => null,
+            'image_hosts' => [],
             'sign_in' => ['enabled' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com', 'vscode.dev']],
         ], $this->process(self::minimalConfig())['mcp']);
     }
@@ -572,6 +573,27 @@ class ConfigurationTest extends TestCase
         $this->expectExceptionMessage('mcp.sign_in needs mcp.api_origin');
 
         $this->process(['mcp' => ['enabled' => true, 'sign_in' => true]] + self::minimalConfig());
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidImageHosts(): iterable
+    {
+        foreach (['https://cdn.example', 'cdn.example/images', '*.example', 'a b', 'user@cdn.example', '', 1] as $host) {
+            yield json_encode($host) => [$host];
+        }
+    }
+
+    #[DataProvider('invalidImageHosts')]
+    public function test_an_image_host_is_a_host(mixed $host): void
+    {
+        self::assertSame(['cdn.example', 'minio:9000'], $this->process(['mcp' => ['image_hosts' => ['cdn.example', 'minio:9000']]] + self::minimalConfig())['mcp']['image_hosts']);
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a host such as cdn.example.com.');
+
+        $this->process(['mcp' => ['image_hosts' => [$host]]] + self::minimalConfig());
     }
 
     public function test_a_built_in_assistant_host_is_a_host(): void
