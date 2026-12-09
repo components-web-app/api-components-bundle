@@ -60,7 +60,7 @@ final class SecurityTest extends FunctionalTestCase
         self::assertRefreshTokenCount(1);
         self::assertResponseCookieAttributes(self::mercureCookieName(), '/.well-known/mercure', 'strict');
         self::assertFalse(self::mercureCookieGrantsDrafts(), 'The cookie allows a user to be subscribed to draft resources');
-        self::assertMercureCookieAndTokenExpireIn(604800);
+        self::assertMercureCookieAndTokenExpireIn(3600);
     }
 
     public function test_a_username_with_an_upper_case_accented_letter_signs_in(): void
@@ -440,7 +440,7 @@ final class SecurityTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertNotSame('x.x.x', self::responseCookie('api_components')->getValue());
         self::assertFalse(self::responseCookie('api_components')->isCleared());
-        self::assertMercureCookieAndTokenExpireIn(604800);
+        self::assertMercureCookieAndTokenExpireIn(3600);
     }
 
     public static function logoutMethods(): iterable

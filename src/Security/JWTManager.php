@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
 use Silverback\ApiComponentsBundle\Exception\UnsupportedAccessTokenConfigurationException;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -45,12 +46,12 @@ final class JWTManager implements JWTTokenManagerInterface
     private AccessTokenRefreshChecker $refreshChecker;
     private UserCheckerInterface $userChecker;
     private ?LoggerInterface $logger;
-    private ?IdleTimeout $idleTimeout;
+    private ?IdleSessionGuard $idleSessionGuard;
     private ?AuditLog $auditLog;
 
-    public function __construct(JWTTokenManagerInterface $decorated, EventDispatcherInterface $dispatcher, UserProviderInterface $userProvider, RefreshTokenStorageInterface $storage, AccessTokenRefreshChecker $refreshChecker, UserCheckerInterface $userChecker, ?LoggerInterface $logger = null, ?IdleTimeout $idleTimeout = null, ?AuditLog $auditLog = null)
+    public function __construct(JWTTokenManagerInterface $decorated, EventDispatcherInterface $dispatcher, UserProviderInterface $userProvider, RefreshTokenStorageInterface $storage, AccessTokenRefreshChecker $refreshChecker, UserCheckerInterface $userChecker, ?LoggerInterface $logger = null, ?IdleSessionGuard $idleSessionGuard = null, ?AuditLog $auditLog = null)
     {
-        $this->idleTimeout = $idleTimeout;
+        $this->idleSessionGuard = $idleSessionGuard;
         $this->auditLog = $auditLog;
         $this->decorated = $decorated;
         $this->dispatcher = $dispatcher;
@@ -120,14 +121,12 @@ final class JWTManager implements JWTTokenManagerInterface
             throw $exception;
         }
 
-        if ($user instanceof AbstractUser && null !== $this->idleTimeout && \is_int($payload['exp'] ?? null) && $this->idleTimeout->isIdle($user, $payload['exp'], time())) {
-            $this->storage->expire($user, $sessionId);
-            $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REASON);
-
+        $session = $this->storage->findLive($user, $sessionId);
+        if (null !== $session && true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
             throw $exception;
         }
 
-        if (!$this->storage->extend($user, $sessionId)) {
+        if (null === $session || !$this->storage->extend($user, $sessionId)) {
             $user instanceof AbstractUser && $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON);
 
             throw $exception;

@@ -250,7 +250,7 @@ trait UserTrait
         return $email;
     }
 
-    protected static function createRefreshToken(User $user, string $expiresAt = '+10 seconds'): void
+    protected static function createRefreshToken(User $user, string $expiresAt = '+10 seconds', ?string $lastActivityAt = null): void
     {
         $manager = static::getEntityManager();
         $manager->clear();
@@ -263,7 +263,8 @@ trait UserTrait
             ->setUser($stored)
             ->setSessionId(static::sessionIdOf($user))
             ->setCreatedAt(new \DateTimeImmutable())
-            ->setExpiresAt(new \DateTimeImmutable($expiresAt));
+            ->setExpiresAt(new \DateTimeImmutable($expiresAt))
+            ->setLastActivityAt(null === $lastActivityAt ? null : new \DateTimeImmutable($lastActivityAt, new \DateTimeZone('UTC')));
         $manager->persist($refreshToken);
         $manager->flush();
         static::rebootKernel();

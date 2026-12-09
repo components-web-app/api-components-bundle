@@ -11,10 +11,12 @@
 
 namespace Silverback\ApiComponentsBundle\RefreshToken\Storage;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -52,6 +54,7 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $refreshToken->setExpiresAt($this->newExpiry());
         $refreshToken->setUser($user);
         $refreshToken->setSessionId($sessionId);
+        $refreshToken->setLastActivityAt(self::utc(new \DateTimeImmutable()));
 
         $em = $this->getEntityManager();
         $em->persist($refreshToken);
@@ -77,16 +80,45 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $query->getQuery()->execute();
     }
 
-    public function isLive(UserInterface $user, string $sessionId): bool
+    public function findLive(UserInterface $user, string $sessionId): ?LiveSession
     {
-        return 0 < (int) $this->getEntityManager()->createQueryBuilder()
-            ->select('COUNT(rt)')
+        $entityManager = $this->getEntityManager();
+        $query = $entityManager->createQueryBuilder()
+            ->select('rt.lastActivityAt')
             ->from($this->className, 'rt')
             ->where('rt.user = :user')->setParameter('user', $user)
             ->andWhere('rt.sessionId = :sessionId')->setParameter('sessionId', $sessionId)
             ->andWhere('rt.expiresAt > :now')->setParameter('now', new \DateTimeImmutable())
+            ->setMaxResults(1);
+        $withUser = is_a($entityManager->getClassMetadata($this->className)->getAssociationTargetClass('user'), AbstractUser::class, true);
+        if ($withUser) {
+            $query->join('rt.user', 'u')->addSelect('u.roles', 'u.idleTimeoutMinutes');
+        }
+        $rows = $query->getQuery()->getArrayResult();
+        if ([] === $rows) {
+            return null;
+        }
+        $row = $rows[0];
+        $lastActivityAt = $row['lastActivityAt'];
+
+        return new LiveSession(
+            $lastActivityAt instanceof \DateTimeInterface ? new \DateTimeImmutable($lastActivityAt->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) : null,
+            $withUser ? array_values($row['roles']) : null,
+            $withUser ? $row['idleTimeoutMinutes'] : null,
+        );
+    }
+
+    public function recordActivity(UserInterface $user, string $sessionId, \DateTimeImmutable $at): void
+    {
+        $at = self::utc($at);
+        $this->getEntityManager()->createQueryBuilder()
+            ->update($this->className, 'rt')
+            ->set('rt.lastActivityAt', ':at')->setParameter('at', $at, Types::DATETIME_IMMUTABLE)
+            ->where('rt.user = :user')->setParameter('user', $user)
+            ->andWhere('rt.sessionId = :sessionId')->setParameter('sessionId', $sessionId)
+            ->andWhere('rt.lastActivityAt IS NULL OR rt.lastActivityAt <= :due')->setParameter('due', $at->sub(new \DateInterval(\sprintf('PT%dS', LiveSession::ACTIVITY_PRECISION_SECONDS))), Types::DATETIME_IMMUTABLE)
             ->getQuery()
-            ->getSingleScalarResult();
+            ->execute();
     }
 
     public function expireAllUsers(): void
@@ -115,6 +147,11 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
     private function newExpiry(): \DateTimeImmutable
     {
         return new \DateTimeImmutable("$this->ttl seconds");
+    }
+
+    private static function utc(\DateTimeImmutable $at): \DateTimeImmutable
+    {
+        return $at->setTimezone(new \DateTimeZone('UTC'));
     }
 
     private static function ended(): \DateTimeImmutable

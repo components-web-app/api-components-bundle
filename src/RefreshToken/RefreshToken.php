@@ -25,6 +25,8 @@ class RefreshToken
 
     protected ?string $sessionId = null;
 
+    protected ?\DateTimeImmutable $lastActivityAt = null;
+
     public function getCreatedAt(): ?\DateTimeInterface
     {
         return $this->createdAt;
@@ -81,6 +83,21 @@ class RefreshToken
     public function setSessionId(string $sessionId)
     {
         $this->sessionId = $sessionId;
+
+        return $this;
+    }
+
+    public function getLastActivityAt(): ?\DateTimeImmutable
+    {
+        return $this->lastActivityAt;
+    }
+
+    /**
+     * @return static
+     */
+    public function setLastActivityAt(?\DateTimeImmutable $lastActivityAt)
+    {
+        $this->lastActivityAt = $lastActivityAt;
 
         return $this;
     }

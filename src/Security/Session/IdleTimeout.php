@@ -12,8 +12,10 @@
 namespace Silverback\ApiComponentsBundle\Security\Session;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 final readonly class IdleTimeout
 {
@@ -34,27 +36,61 @@ final readonly class IdleTimeout
         int|string|null $defaultMinutes = self::DEFAULT_MINUTES,
         private array $roles = self::DEFAULT_ROLES,
     ) {
-        $this->defaultMinutes = null === $defaultMinutes || '' === $defaultMinutes ? null : (int) $defaultMinutes;
+        $this->defaultMinutes = self::validDefault($defaultMinutes);
     }
 
     public function minutesFor(AbstractUser $user): ?int
     {
-        return $user->getIdleTimeoutMinutes() ?? $this->defaultFor($user);
+        return $this->limit($user->getIdleTimeoutMinutes(), $user->getRoles());
+    }
+
+    /**
+     * @param array<string> $roles
+     */
+    public function limit(?int $ownMinutes, array $roles): ?int
+    {
+        return $ownMinutes ?? $this->defaultForRoles($roles);
     }
 
     public function defaultFor(AbstractUser $user): ?int
+    {
+        return $this->defaultForRoles($user->getRoles());
+    }
+
+    /**
+     * @param array<string> $roles
+     */
+    public function defaultForRoles(array $roles): ?int
     {
         if (null === $this->defaultMinutes) {
             return null;
         }
 
-        return [] === array_intersect($this->roles, $this->roleHierarchy->getReachableRoleNames($user->getRoles())) ? null : $this->defaultMinutes;
+        return [] === array_intersect($this->roles, $this->roleHierarchy->getReachableRoleNames(array_values($roles))) ? null : $this->defaultMinutes;
     }
 
-    public function isIdle(AbstractUser $user, int $expiredAt, int $now): bool
+    public function isIdle(UserInterface $user, LiveSession $session, \DateTimeInterface $now): bool
     {
-        $minutes = $this->minutesFor($user);
+        $minutes = match (true) {
+            null !== $session->roles => $this->limit($session->idleTimeoutMinutes, $session->roles),
+            $user instanceof AbstractUser => $this->minutesFor($user),
+            default => null,
+        };
+        $seconds = $session->secondsSinceActivity($now);
 
-        return null !== $minutes && $now - $expiredAt > $minutes * 60;
+        return null !== $minutes && null !== $seconds && $seconds > $minutes * 60;
+    }
+
+    private static function validDefault(int|string|null $minutes): ?int
+    {
+        if (null === $minutes || '' === $minutes) {
+            return null;
+        }
+        $value = \is_int($minutes) ? $minutes : (1 === preg_match('/\A[0-9]+\z/', $minutes) ? (int) $minutes : null);
+        if (null === $value || $value < self::MIN_MINUTES || $value > self::MAX_MINUTES) {
+            throw new \InvalidArgumentException(\sprintf('silverback_api_components.user.idle_timeout.default_minutes must be a whole number of minutes from %d to %d, or empty for none, got "%s".', self::MIN_MINUTES, self::MAX_MINUTES, $minutes));
+        }
+
+        return $value;
     }
 }

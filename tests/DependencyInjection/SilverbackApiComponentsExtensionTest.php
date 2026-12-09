@@ -562,7 +562,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
             self::assertSame("is_granted('ROLE_CMS_ADMIN')", $this->argument($container, $published, $argument));
         }
 
-        self::assertSame('%silverback.api_components.refresh_token.ttl%', $container->findDefinition(MercureAuthorization::class)->getArgument(9));
+        self::assertSame('%lexik_jwt_authentication.token_ttl%', $container->findDefinition(MercureAuthorization::class)->getArgument(9));
         self::assertSame('cookieLifetime', new \ReflectionMethod(MercureAuthorization::class, '__construct')->getParameters()[9]->getName());
         self::assertEquals(new Reference(HubRegistry::class), $container->findDefinition(MercureAuthorization::class)->getArgument(5));
         self::assertSame('hubRegistry', new \ReflectionMethod(MercureAuthorization::class, '__construct')->getParameters()[5]->getName());

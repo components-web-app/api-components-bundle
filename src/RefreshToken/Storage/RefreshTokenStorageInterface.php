@@ -26,7 +26,9 @@ interface RefreshTokenStorageInterface
 
     public function expireAll(UserInterface $user, ?string $exceptSessionId = null): void;
 
-    public function isLive(UserInterface $user, string $sessionId): bool;
+    public function findLive(UserInterface $user, string $sessionId): ?LiveSession;
+
+    public function recordActivity(UserInterface $user, string $sessionId, \DateTimeImmutable $at): void;
 
     public function expireAllUsers(): void;
 }

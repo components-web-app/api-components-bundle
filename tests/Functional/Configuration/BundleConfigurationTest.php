@@ -77,7 +77,7 @@ final class BundleConfigurationTest extends FunctionalTestCase
         self::assertEqualsWithDelta($before + 1234, $tokens[0]->getExpiresAt()->getTimestamp(), 10);
         $mercureCookies = array_values(array_filter($response->getHeaders()['set-cookie'], static fn (string $cookie): bool => str_contains($cookie, 'mercure')));
         self::assertCount(1, $mercureCookies);
-        self::assertMatchesRegularExpression('/Max-Age=12(3\d|2\d)/i', $mercureCookies[0]);
+        self::assertMatchesRegularExpression('/Max-Age=(3600|359\d)/i', $mercureCookies[0]);
 
         self::assertSame('Environment Website', $client->request('GET', '/docs.jsonopenapi', ['headers' => ['accept' => 'application/vnd.openapi+json']])->toArray()['info']['title']);
     }

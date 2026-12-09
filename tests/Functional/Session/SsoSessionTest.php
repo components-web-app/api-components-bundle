@@ -68,7 +68,8 @@ final class SsoSessionTest extends FunctionalTestCase
         self::linkIdentity($user, 'google', 'google-subject');
         self::signInWith($client, 'google');
         $payload = static::getContainer()->get(JWTEncoderInterface::class)->decode(self::jwtFromResponse($client));
-        $expired = static::getContainer()->get(JWTEncoderInterface::class)->encode(['exp' => time() - 31 * 60] + $payload);
+        $expired = static::getContainer()->get(JWTEncoderInterface::class)->encode(['exp' => time() - 60] + $payload);
+        static::getEntityManager()->getConnection()->executeStatement('UPDATE _acb_refresh_token SET last_activity_at = ? WHERE session_id = ?', [(new \DateTimeImmutable('-31 minutes', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'), $payload['sid']]);
         self::deleteAuditRows();
         $client->getKernelBrowser()->getCookieJar()->clear();
         $client->getKernelBrowser()->getCookieJar()->set(new Cookie('api_components', $expired, null, '/', 'example.com', true));

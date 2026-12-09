@@ -11,20 +11,35 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Security;
 
+use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Signer\Hmac\Sha256;
+use Lcobucci\JWT\Signer\Key\InMemory;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\KeyLoader\KeyLoaderInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
+use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
+use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 class JWTManagerTest extends TestCase
 {
+    use SessionDatabaseTrait;
+
     public function test_decode_returns_the_decorated_payload(): void
     {
         $token = $this->createStub(TokenInterface::class);
@@ -74,4 +89,99 @@ class JWTManagerTest extends TestCase
             self::assertSame(json_encode(['user', ['sid' => $session]]), $tokens[$index]);
         }
     }
+
+    public function test_an_expired_jwt_of_a_live_session_within_its_limit_is_refreshed(): void
+    {
+        $this->setUpSessionDatabase();
+        $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN']);
+        $this->persistRefreshToken($user, 'live', '+1 minute', '-29 minutes');
+
+        self::assertSame(['refreshed' => 'new-token'], $this->refreshingManager($user, true)->parse($this->expiredToken()));
+
+        self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), new \DateTimeImmutable((string) $this->entityManager->getConnection()->fetchOne('SELECT expired_at FROM _acb_refresh_token WHERE session_id = ?', ['live'])));
+        self::assertSame([], $this->auditRows());
+    }
+
+    public function test_an_expired_jwt_of_an_idle_session_is_not_refreshed_and_the_session_ends(): void
+    {
+        $this->setUpSessionDatabase();
+        $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN']);
+        $this->persistRefreshToken($user, 'live', '+1 hour', '-31 minutes');
+
+        try {
+            $this->refreshingManager($user, true)->parse($this->expiredToken());
+            self::fail('The JWT was refreshed.');
+        } catch (JWTDecodeFailureException $exception) {
+            self::assertSame(JWTDecodeFailureException::EXPIRED_TOKEN, $exception->getReason());
+        }
+
+        self::assertTrue($this->sessions()['live']['expired']);
+        self::assertSame([[AuditLog::FAILURE, IdleTimeout::REASON]], array_map(static fn (array $row): array => [$row['outcome'], $row['reason']], $this->auditRows()));
+    }
+
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function endedSessions(): iterable
+    {
+        yield 'an ended session' => ['-1 second', '-1 minute'];
+        yield 'an ended session that is also idle' => ['-1 second', '-2 hours'];
+    }
+
+    #[DataProvider('endedSessions')]
+    public function test_an_expired_jwt_of_an_ended_session_is_recorded_as_revoked(string $expiresAt, ?string $lastActivityAt): void
+    {
+        $this->setUpSessionDatabase();
+        $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN']);
+        $this->persistRefreshToken($user, 'live', $expiresAt, $lastActivityAt);
+
+        try {
+            $this->refreshingManager($user, true)->parse($this->expiredToken());
+            self::fail('The JWT was refreshed.');
+        } catch (JWTDecodeFailureException $exception) {
+            self::assertSame(JWTDecodeFailureException::EXPIRED_TOKEN, $exception->getReason());
+        }
+
+        self::assertSame([[AuditLog::SESSION_REFRESH, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON]], array_map(static fn (array $row): array => [$row['event'], $row['outcome'], $row['reason']], $this->auditRows()));
+    }
+
+    public function test_without_an_idle_guard_an_idle_session_is_still_refreshed(): void
+    {
+        $this->setUpSessionDatabase();
+        $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN']);
+        $this->persistRefreshToken($user, 'live', '+1 hour', '-2 hours');
+
+        self::assertSame(['refreshed' => 'new-token'], $this->refreshingManager($user, false)->parse($this->expiredToken()));
+    }
+
+    private function refreshingManager(User $user, bool $guarded): JWTManager
+    {
+        $secret = $this->secret ??= bin2hex(random_bytes(16));
+        $decorated = $this->createStub(JWTTokenManagerInterface::class);
+        $decorated->method('getUserIdClaim')->willReturn('username');
+        $decorated->method('createFromPayload')->willReturn('new-token');
+        $decorated->method('parse')->willReturnCallback(static function (string $token): array {
+            if ('new-token' !== $token) {
+                throw new JWTDecodeFailureException(JWTDecodeFailureException::EXPIRED_TOKEN, 'Expired JWT Token', null, ['username' => 'editor', 'sid' => 'live']);
+            }
+
+            return ['refreshed' => $token];
+        });
+        $userProvider = $this->createStub(UserProviderInterface::class);
+        $userProvider->method('loadUserByIdentifier')->willReturn($user);
+        $keyLoader = $this->createStub(KeyLoaderInterface::class);
+        $keyLoader->method('loadKey')->willReturn($secret);
+        $guard = $guarded ? new IdleSessionGuard($this->storage, new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY)), $this->clock, $this->auditLog) : null;
+
+        return new JWTManager($decorated, new EventDispatcher(), $userProvider, $this->storage, new AccessTokenRefreshChecker($keyLoader, 'HS256'), new UserChecker(), null, $guard, $this->auditLog);
+    }
+
+    private function expiredToken(): string
+    {
+        $configuration = Configuration::forSymmetricSigner(new Sha256(), InMemory::plainText($this->secret ??= bin2hex(random_bytes(16))));
+
+        return $configuration->builder()->issuedAt(new \DateTimeImmutable('-2 hours'))->expiresAt(new \DateTimeImmutable('-1 hour'))->getToken($configuration->signer(), $configuration->signingKey())->toString();
+    }
+
+    private ?string $secret = null;
 }

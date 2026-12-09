@@ -36,4 +36,7 @@ abstract class AbstractRefreshToken extends RefreshToken
 
     #[ORM\Column(name: 'session_id', length: 32, unique: true, nullable: true)]
     protected ?string $sessionId = null;
+
+    #[ORM\Column(name: 'last_activity_at', type: 'datetime_immutable', nullable: true)]
+    protected ?\DateTimeImmutable $lastActivityAt = null;
 }

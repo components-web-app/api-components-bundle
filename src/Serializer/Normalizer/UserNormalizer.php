@@ -47,6 +47,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
     private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
     private const string IDLE_TIMEOUT = 'idleTimeoutMinutes';
     private const string EFFECTIVE_IDLE_TIMEOUT = 'effectiveIdleTimeoutMinutes';
+    private const string DEFAULT_IDLE_TIMEOUT = 'defaultIdleTimeoutMinutes';
     private const string USER_ADMIN_GROUP = 'User:superAdmin';
 
     public function __construct(
@@ -122,7 +123,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }
-        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS], $normalized[self::SSO_PROVIDERS], $normalized[self::IDLE_TIMEOUT], $normalized[self::EFFECTIVE_IDLE_TIMEOUT]);
+        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS], $normalized[self::SSO_PROVIDERS], $normalized[self::IDLE_TIMEOUT], $normalized[self::EFFECTIVE_IDLE_TIMEOUT], $normalized[self::DEFAULT_IDLE_TIMEOUT]);
         $isPublished = isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]);
         $isUserAdminRead = \is_array($context['groups'] ?? null) && \in_array(self::USER_ADMIN_GROUP, $context['groups'], true);
         if ($isPublished || (!$self && !$isUserAdminRead)) {
@@ -138,6 +139,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         if (null !== $this->idleTimeout) {
             $normalized[self::IDLE_TIMEOUT] = $object->getIdleTimeoutMinutes();
             $normalized[self::EFFECTIVE_IDLE_TIMEOUT] = $this->idleTimeout->minutesFor($object);
+            $normalized[self::DEFAULT_IDLE_TIMEOUT] = $this->idleTimeout->defaultFor($object);
         }
 
         return $normalized;

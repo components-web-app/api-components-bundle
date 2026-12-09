@@ -11,7 +11,10 @@
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use Doctrine\ORM\Events as DoctrineEvents;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
+use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhere;
@@ -26,8 +29,17 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([service('security.role_hierarchy'), IdleTimeout::DEFAULT_MINUTES, IdleTimeout::DEFAULT_ROLES]);
     $services->alias(IdleTimeout::class, $id . 'idle_timeout');
 
+    $services->set($id . 'idle_session_guard', IdleSessionGuard::class)
+        ->args(['', service($id . 'idle_timeout'), service('clock'), service('silverback.api_components.audit_log')]);
+    $services->alias(IdleSessionGuard::class, $id . 'idle_session_guard');
+
+    $services->set($id . 'idle_timeout_roles_listener', IdleTimeoutRolesListener::class)
+        ->args([service($id . 'idle_timeout')])
+        ->autoconfigure(false)
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush]);
+
     $services->set($id . 'liveness_listener', SessionLivenessListener::class)
-        ->args(['', service('request_stack')])
+        ->args(['', service('request_stack'), service($id . 'idle_session_guard')])
         ->tag('kernel.event_listener', ['event' => Events::JWT_AUTHENTICATED, 'method' => 'onJWTAuthenticated']);
 
     $services->set($id . 'sign_out_everywhere', SignOutEverywhere::class)
