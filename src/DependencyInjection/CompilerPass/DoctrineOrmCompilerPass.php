@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -29,5 +30,13 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
             ['api_components.orm.manager_name.default']
         );
         $mappingPass->process($container);
+
+        if ($container->hasParameter(SignInRouteLoader::ENABLED_PARAMETER) && $container->getParameter(SignInRouteLoader::ENABLED_PARAMETER)) {
+            DoctrineOrmMappingsPass::createAttributeMappingDriver(
+                ['Silverback\ApiComponentsBundle\Mcp\SignIn\Entity'],
+                [$bundleRoot . '/Mcp/SignIn/Entity'],
+                ['api_components.orm.manager_name.default']
+            )->process($container);
+        }
     }
 }

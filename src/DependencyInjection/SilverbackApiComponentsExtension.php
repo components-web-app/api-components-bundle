@@ -72,6 +72,8 @@ use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\RequestLimiter;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
@@ -114,6 +116,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         if ($config['mcp']['enabled']) {
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
         }
+        $this->loadAssistantSignIn($container, $config);
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -441,13 +444,40 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->prependSecurityConfiguration($container);
         $this->prependMercureConfiguration($container);
         if ($config['mcp']['enabled']) {
-            $this->prependMcpConfiguration($container);
+            $this->prependMcpConfiguration($container, $config['mcp']['sign_in']['enabled']);
         }
     }
 
-    private function prependMcpConfiguration(ContainerBuilder $container): void
+    private function loadAssistantSignIn(ContainerBuilder $container, array $config): void
     {
-        McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'));
+        $signIn = $config['mcp']['sign_in'];
+        $isEnabled = $config['mcp']['enabled'] && $signIn['enabled'];
+        $container->register('silverback.api_components.mcp.sign_in.route_loader', SignInRouteLoader::class)
+            ->setArguments([$isEnabled])
+            ->addTag('routing.route_loader');
+        $container->setParameter(SignInRouteLoader::ENABLED_PARAMETER, $isEnabled);
+        if (!$isEnabled) {
+            return;
+        }
+
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp_sign_in.php');
+        $container->getDefinition('silverback.api_components.mcp.sign_in.urls')
+            ->setArgument('$apiOrigin', $config['mcp']['api_origin'])
+            ->setArgument('$frontEndOrigin', $config['mcp']['front_end_origin'] ?? $config['user']['email_links']['default_origin'])
+            ->setArgument('$connectPath', $signIn['connect_path']);
+        $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
+        foreach (['admin', 'user_association_listener'] as $name) {
+            $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name)->setArgument('$userClass', $config['user']['class_name']);
+        }
+    }
+
+    private function prependMcpConfiguration(ContainerBuilder $container, bool $isSignInEnabled): void
+    {
+        McpRequirements::assertMet(class_exists(...), InstalledVersions::isInstalled(...), $container->hasExtension('mcp'), $isSignInEnabled);
+
+        if ($isSignInEnabled) {
+            $container->prependExtensionConfig('framework', ['cache' => ['pools' => [RequestLimiter::POOL => ['adapter' => 'cache.app']]]]);
+        }
 
         $container->prependExtensionConfig('mcp', [
             'servers' => [

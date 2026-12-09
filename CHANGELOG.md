@@ -6,6 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Added
 - Experimental MCP tools, off by default (`silverback_api_components.mcp.enabled`), that let a CMS admin's assistant read the site, create hidden pages and edit component drafts with that admin's permissions ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
+- Optional OAuth sign-in for the MCP tools (`mcp.sign_in`), off by default: each CMS admin approves and disconnects their own assistants. It needs `league/oauth2-server`, a firewall, a root route import and a migration for four tables ([#333](https://github.com/components-web-app/api-components-bundle/issues/333))
 
 ## [2.0.0-alpha.52](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.51...2.0.0-alpha.52) - 2026-12-08
 

@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
@@ -467,6 +468,45 @@ class Configuration implements ConfigurationInterface
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('mcp.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                    ->validate()
+                        ->ifTrue(static fn (array $mcp): bool => $mcp['enabled'] && $mcp['sign_in']['enabled'] && null === $mcp['api_origin'])
+                        ->thenInvalid('mcp.sign_in needs mcp.api_origin, the public origin of this API.')
+                    ->end()
+                    ->children()
+                        ->scalarNode('api_origin')
+                            ->info('The public origin of this API, such as https://www.example.com. Assistants are sent to it, so it never comes from a request.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode('front_end_origin')
+                            ->info('The origin of the front end, whose connect page approves an assistant. Null uses `user.email_links.default_origin`.')
+                            ->defaultNull()
+                        ->end()
+                        ->arrayNode('sign_in')
+                            ->info('Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else.')
+                            ->canBeEnabled()
+                            ->beforeNormalization()
+                                ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                                ->then(self::refuseEnvironmentVariable('mcp.sign_in.enabled'))
+                            ->end()
+                            ->children()
+                                ->scalarNode('connect_path')
+                                    ->info('The path of the front end page that asks the admin to approve an assistant.')
+                                    ->cannotBeEmpty()
+                                    ->defaultValue('/_cwa/connect')
+                                ->end()
+                                ->arrayNode('built_in_hosts')
+                                    ->info('The hosts an approved assistant may be sent back to without the admin adding them.')
+                                    ->scalarPrototype()
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $host): bool => !\is_string($host) || AssistantHost::normalise($host) !== $host)
+                                            ->thenInvalid('%s is not a host such as assistant.example.')
+                                        ->end()
+                                    ->end()
+                                    ->defaultValue(['claude.ai', 'claude.com', 'chatgpt.com', 'vscode.dev'])
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
             ->end();

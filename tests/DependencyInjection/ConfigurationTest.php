@@ -558,7 +558,28 @@ class ConfigurationTest extends TestCase
 
     public function test_the_mcp_tools_are_off_by_default(): void
     {
-        self::assertSame(['enabled' => false], $this->process(self::minimalConfig())['mcp']);
+        self::assertSame([
+            'enabled' => false,
+            'api_origin' => null,
+            'front_end_origin' => null,
+            'sign_in' => ['enabled' => false, 'connect_path' => '/_cwa/connect', 'built_in_hosts' => ['claude.ai', 'claude.com', 'chatgpt.com', 'vscode.dev']],
+        ], $this->process(self::minimalConfig())['mcp']);
+    }
+
+    public function test_the_assistant_sign_in_needs_the_public_origin_of_the_api(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('mcp.sign_in needs mcp.api_origin');
+
+        $this->process(['mcp' => ['enabled' => true, 'sign_in' => true]] + self::minimalConfig());
+    }
+
+    public function test_a_built_in_assistant_host_is_a_host(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a host such as assistant.example.');
+
+        $this->process(['mcp' => ['sign_in' => ['built_in_hosts' => ['https://claude.ai']]]] + self::minimalConfig());
     }
 
     public function test_the_realtime_channel_is_enabled_by_default(): void

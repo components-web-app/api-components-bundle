@@ -66,6 +66,11 @@ class AppKernel extends Kernel
         return $this->bundleConfig['mcp']['enabled'] ?? false;
     }
 
+    private function isAssistantSignInEnabled(): bool
+    {
+        return $this->isMcpEnabled() && ($this->bundleConfig['mcp']['sign_in']['enabled'] ?? false);
+    }
+
     public function getCacheDir(): string
     {
         return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . self::databaseSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix();
@@ -154,6 +159,7 @@ class AppKernel extends Kernel
         if ($this->isMcpEnabled()) {
             $routes->import('.', 'mcp')->prefix($this->routePrefix);
         }
+        $routes->import($this->getProjectDir() . '/../../../src/Resources/config/routing/root/assistant_discovery.php');
 
         $configDir = $this->getProjectDir() . '/config';
         if (is_dir($configDir . '/routes/')) {
@@ -168,6 +174,22 @@ class AppKernel extends Kernel
     protected function configureContainer(ContainerConfigurator $container, LoaderInterface $loader, ContainerBuilder $builder): void
     {
         $confDir = $this->getProjectDir() . '/config';
+        if ($this->isAssistantSignInEnabled()) {
+            $container->extension('security', ['firewalls' => [
+                'dev' => [],
+                'login' => [],
+                'assistant' => [
+                    'pattern' => '^(/_api)?/mcp$',
+                    'stateless' => true,
+                    'provider' => 'database',
+                    'custom_authenticators' => ['silverback.api_components.mcp.sign_in.authenticator'],
+                ],
+                'main' => [],
+            ]]);
+            $container->services()
+                ->set('silverback.api_components.mcp.sign_in.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
+                ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\ClientMetadataStub::class)]);
+        }
         $container->import($confDir . '/packages/*' . self::CONFIG_EXTS);
         $container->import($confDir . '/database/' . (self::usesDatabaseUrl() ? 'url' : 'sqlite') . '.yaml');
         if (is_dir($confDir . '/packages/' . $this->environment)) {

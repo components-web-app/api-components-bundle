@@ -27,6 +27,7 @@ class ResetInterfaceServicesTest extends TestCase
         'services_orphaned_resources.php',
         'services_orphaned_files.php',
         'services_mcp.php',
+        'services_mcp_sign_in.php',
         'services_realtime.php',
         'services_maker.php',
     ];

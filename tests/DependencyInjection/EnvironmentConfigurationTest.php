@@ -36,6 +36,7 @@ use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPa
 use Symfony\Component\DependencyInjection\Compiler\RegisterEnvVarProcessorsPass;
 use Symfony\Component\DependencyInjection\Compiler\ValidateEnvPlaceholdersPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\Extension;
 
 #[CoversClass(Configuration::class)]
 #[CoversClass(EnvAwareScalarNode::class)]
@@ -153,6 +154,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'form component' => [['enabled_components', 'form'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.form'];
         yield 'collection component' => [['enabled_components', 'collection'], '%env(bool:CWA_CONFIG_TEST)%', 'enabled_components.collection'];
         yield 'MCP tools' => [['mcp', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.enabled'];
+        yield 'assistant sign-in' => [['mcp', 'sign_in', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'mcp.sign_in.enabled'];
         yield 'realtime channel' => [['realtime', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%', 'realtime.enabled'];
     }
 
@@ -166,6 +168,21 @@ final class EnvironmentConfigurationTest extends TestCase
         $this->expectExceptionMessage($name . ' is fixed when the container is compiled');
 
         self::compileConfiguration(self::at($path, $value));
+    }
+
+    public function test_the_assistant_sign_in_takes_its_origins_from_the_environment(): void
+    {
+        $origin = '%env(CWA_CONFIG_TEST)%';
+        $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => $origin, 'sign_in' => true], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
+        $_ENV[self::ENV] = 'https://a.test';
+        $urls = $container->findDefinition('silverback.api_components.mcp.sign_in.urls');
+
+        self::assertSame('https://a.test', $container->resolveEnvPlaceholders($urls->getArgument('$apiOrigin'), true));
+        self::assertSame('https://www.a.test', $urls->getArgument('$frontEndOrigin'));
+        self::assertSame('/_cwa/connect', $urls->getArgument('$connectPath'));
+
+        $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => $origin, 'sign_in' => true]]);
+        self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
     }
 
     public function test_the_last_configuration_wins_when_prepending(): void
@@ -209,6 +226,16 @@ final class EnvironmentConfigurationTest extends TestCase
             $container->setParameter($name, $value);
         }
         $container->registerExtension(new SilverbackApiComponentsExtension());
+        $container->registerExtension(new class extends Extension {
+            public function load(array $configs, ContainerBuilder $container): void
+            {
+            }
+
+            public function getAlias(): string
+            {
+                return 'mcp';
+            }
+        });
         $container->loadFromExtension('silverback_api_components', [
             'refresh_token' => ['handler_id' => 'app.refresh_token.storage', 'cookie_name' => 'api_components', 'ttl' => 604800, 'database_user_provider' => 'database'],
             'website_name' => 'Test Website',
