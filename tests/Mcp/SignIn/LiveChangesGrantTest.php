@@ -91,7 +91,7 @@ final class LiveChangesGrantTest extends SignInTestCase
         $refused = $grant->refuse($this->user, ['liveChanges' => true, 'password' => 'password']);
         $this->requestStack->push(new Request([], [], [], [SsoProof::COOKIE => $this->ssoProof()->issue($this->user, 'google')->getValue()]));
 
-        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], null === $refused ? null : self::json($refused)['violations'][0]);
+        self::assertSame([403, SsoProof::REAUTHENTICATION_REQUIRED], [$refused?->getStatusCode(), null === $refused ? null : self::json($refused)['reason']]);
         self::assertNull($grant->refuse($this->user, ['liveChanges' => true]));
     }
 

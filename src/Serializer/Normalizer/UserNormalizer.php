@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorMethods;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -39,6 +40,8 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
     public const ALREADY_CALLED = 'USER_NORMALIZER_ALREADY_CALLED';
 
     private const string SELF_ONLY_PROPERTY = 'adminPreferences';
+    private const string SSO_ONLY = 'ssoOnly';
+    private const string SSO_PROVIDERS = 'ssoProviders';
     private const string TWO_FACTOR_ENABLED = 'twoFactorEnabled';
     private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
     private const string USER_ADMIN_GROUP = 'User:superAdmin';
@@ -50,6 +53,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly MercureAuthorization $mercureAuthorization,
         private readonly CurrentUserMatcher $currentUserMatcher,
         private readonly ?TwoFactorMethods $twoFactorMethods = null,
+        private readonly ?SsoUserProviders $ssoProviders = null,
     ) {
     }
 
@@ -110,11 +114,17 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         }
         if ($self) {
             $normalized[self::SELF_ONLY_PROPERTY] = $object->getAdminPreferences();
+            $normalized[self::SSO_ONLY] = $object->isSsoOnly();
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }
-        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS]);
-        if (null !== $this->twoFactorMethods && !isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]) && ($self || \in_array(self::USER_ADMIN_GROUP, $context['groups'] ?? [], true))) {
+        unset($normalized[self::TWO_FACTOR_ENABLED], $normalized[self::TWO_FACTOR_METHODS], $normalized[self::SSO_PROVIDERS]);
+        $isPublished = isset($context[MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY]);
+        $isUserAdminRead = \is_array($context['groups'] ?? null) && \in_array(self::USER_ADMIN_GROUP, $context['groups'], true);
+        if (null !== $this->ssoProviders && !$isPublished && $isUserAdminRead) {
+            $normalized[self::SSO_PROVIDERS] = $this->ssoProviders->of($object);
+        }
+        if (null !== $this->twoFactorMethods && !$isPublished && ($self || $isUserAdminRead)) {
             $normalized[self::TWO_FACTOR_ENABLED] = $object->isTwoFactorEnabled();
             $normalized[self::TWO_FACTOR_METHODS] = $this->twoFactorMethods->of($object);
         }

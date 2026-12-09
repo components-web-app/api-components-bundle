@@ -73,12 +73,13 @@ final class SsoDatabaseTest extends TestCase
         self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM _acb_sso_authorization_request'));
     }
 
-    public function test_an_expired_state_is_deleted_and_refused(): void
+    public function test_an_expired_state_is_deleted_and_refused_where_it_started(): void
     {
-        $started = $this->requests($this->entityManager)->start('google', SsoAuthorizationRequest::LINK, '/', $this->persistUser());
+        $started = $this->requests($this->entityManager)->start('google', SsoAuthorizationRequest::LINK, '/account', $this->persistUser());
         $this->clock->sleep(AuthorizationRequests::LIFETIME);
 
-        self::assertNull($this->requests($this->otherEntityManager)->consume($started['state']));
+        $pending = $this->requests($this->otherEntityManager)->consume($started['state']);
+        self::assertSame([false, '', SsoAuthorizationRequest::LINK, '/account'], [$pending?->isUsable, $pending?->codeVerifier, $pending?->purpose, $pending?->redirectPath]);
         self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM _acb_sso_authorization_request'));
     }
 
@@ -86,7 +87,9 @@ final class SsoDatabaseTest extends TestCase
     {
         $started = $this->requests($this->entityManager)->start('google', SsoAuthorizationRequest::SIGN_IN, '/');
 
-        self::assertNull((new AuthorizationRequests(AttemptCounterDatabase::registry($this->otherEntityManager), $this->clock, 'another-secret'))->consume($started['state']));
+        $pending = (new AuthorizationRequests(AttemptCounterDatabase::registry($this->otherEntityManager), $this->clock, 'another-secret'))->consume($started['state']);
+
+        self::assertSame([false, ''], [$pending?->isUsable, $pending?->codeVerifier]);
     }
 
     public function test_one_provider_account_links_to_one_user(): void

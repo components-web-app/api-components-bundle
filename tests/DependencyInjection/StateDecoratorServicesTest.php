@@ -33,6 +33,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeseria
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\QueryStringStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceVersionStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\SsoProvidersStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TemplatePageDataCountStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
@@ -74,6 +75,12 @@ class StateDecoratorServicesTest extends TestCase
             TwoFactorMethodsStateProvider::class,
             'api_platform.state_provider.read',
             -75,
+        ];
+        yield 'linked providers outside every access check, so only a user collection the caller may list is looked up' => [
+            'silverback.api_components.api_platform.state_provider.sso_providers',
+            SsoProvidersStateProvider::class,
+            'api_platform.state_provider.read',
+            -76,
         ];
         yield 'query string check outermost on the read, so nothing is read with a value a database refuses' => [
             'silverback.api_components.api_platform.state_provider.query_string',
@@ -198,6 +205,7 @@ class StateDecoratorServicesTest extends TestCase
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config'));
         $loader->load('services.php');
         $loader->load('services_two_factor.php');
+        $loader->load('services_sso.php');
 
         $definition = $container->getDefinition($id);
 

@@ -72,7 +72,7 @@ final readonly class LiveChangesGrant
             return SignedInAdmin::forbidden(SignedInAdmin::CANNOT_PUBLISH, 'Only an admin who can publish can let an assistant make live changes.');
         }
         if ($user->isSsoOnly()) {
-            return $this->ssoProof?->isProvenFor($user) ? $this->stepUp?->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null) : SsoProof::violation();
+            return $this->ssoProof?->isProvenFor($user) ? $this->stepUp?->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null) : SsoProof::refusal();
         }
         $password = $body['password'] ?? null;
         if (!\is_string($password) || '' === $password) {

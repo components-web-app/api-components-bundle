@@ -205,7 +205,53 @@ final class SsoCallbackFlowTest extends TestCase
 
         self::assertSame('https://app.example.com/login?sso_error=too_many_requests', $response->headers->get('Location'));
         self::assertSame(1, self::cookie($response, StateCookie::NAME)?->getExpiresTime());
-        self::assertSame(1, $this->entityManager->getRepository(SsoAuthorizationRequest::class)->count([]));
+        self::assertSame(0, $this->entityManager->getRepository(SsoAuthorizationRequest::class)->count([]));
+        self::assertSame([], $this->provider->identified);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function purposesLandingOnTheirRedirect(): iterable
+    {
+        yield 'a link' => [SsoAuthorizationRequest::LINK, 'https://app.example.com/account?tab=1&sso_error='];
+        yield 'a reauthentication' => [SsoAuthorizationRequest::REAUTHENTICATE, 'https://app.example.com/account?tab=1&sso_error='];
+        yield 'a sign-in' => [SsoAuthorizationRequest::SIGN_IN, 'https://app.example.com/login?sso_error='];
+    }
+
+    #[DataProvider('purposesLandingOnTheirRedirect')]
+    public function test_a_limited_callback_lands_where_its_request_started(string $purpose, string $landing): void
+    {
+        for ($i = 0; $i < SsoRateLimiter::LIMIT; ++$i) {
+            $this->attempts->consume(SsoRateLimiter::KEY_PREFIX . 'c0000201', SsoRateLimiter::LIMIT, SsoRateLimiter::WINDOW_SECONDS);
+        }
+        $state = $this->start($purpose, '/account?tab=1', $this->persistUser());
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame($landing . 'too_many_requests', $response->headers->get('Location'));
+    }
+
+    #[DataProvider('purposesLandingOnTheirRedirect')]
+    public function test_an_expired_state_lands_where_its_request_started(string $purpose, string $landing): void
+    {
+        $state = $this->start($purpose, '/account?tab=1', $this->persistUser());
+        $this->clock->sleep(600);
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $state], $state);
+
+        self::assertSame($landing . 'invalid_state', $response->headers->get('Location'));
+        self::assertSame([], $this->provider->identified);
+    }
+
+    #[DataProvider('purposesLandingOnTheirRedirect')]
+    public function test_a_state_started_for_another_provider_lands_where_its_request_started(string $purpose, string $landing): void
+    {
+        $started = $this->authorizationRequests->start('github', $purpose, '/account?tab=1', $this->persistUser());
+
+        $response = $this->returnFrom(['code' => 'code', 'state' => $started['state']], $started['state']);
+
+        self::assertSame($landing . 'invalid_state', $response->headers->get('Location'));
     }
 
     public function test_an_unknown_account_is_refused_and_nothing_is_created(): void

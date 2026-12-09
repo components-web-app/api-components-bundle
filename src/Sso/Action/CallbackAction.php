@@ -65,13 +65,17 @@ final readonly class CallbackAction
 
     private function handle(Request $request, SsoProviderInterface $sso): RedirectResponse
     {
-        if (null !== $this->limiter->retryAfter($request)) {
-            return SsoLandings::redirect($this->urls->login([SsoLandings::ERROR => SsoLandings::TOO_MANY_REQUESTS]));
-        }
+        $isLimited = null !== $this->limiter->retryAfter($request);
         $state = $this->stateCookie->state($request);
         $pending = null === $state ? null : $this->requests->consume($state);
-        if (null === $pending || $pending->provider !== $sso->id()) {
-            return SsoLandings::redirect($this->urls->login([SsoLandings::ERROR => SsoLandings::INVALID_STATE]));
+        if (null === $pending) {
+            return SsoLandings::redirect($this->urls->login([SsoLandings::ERROR => $isLimited ? SsoLandings::TOO_MANY_REQUESTS : SsoLandings::INVALID_STATE]));
+        }
+        if ($isLimited) {
+            return $this->failed($pending, SsoLandings::TOO_MANY_REQUESTS);
+        }
+        if (!$pending->isUsable || $pending->provider !== $sso->id()) {
+            return $this->failed($pending, SsoLandings::INVALID_STATE);
         }
         $error = $request->query->all()['error'] ?? null;
         if (null !== $error) {

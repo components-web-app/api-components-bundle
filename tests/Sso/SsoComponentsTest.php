@@ -45,7 +45,7 @@ final class SsoComponentsTest extends TestCase
             SsoRouteLoader::LINK => [['POST'], '/sso/{provider}/link', StartAction::class . '::link', '[a-z]+', 'json'],
             SsoRouteLoader::REAUTHENTICATE => [['POST'], '/sso/{provider}/reauthenticate', StartAction::class . '::reauthenticate', '[a-z]+', 'json'],
             SsoRouteLoader::IDENTITIES => [['GET'], '/sso/identities', IdentitiesAction::class . '::list', null, 'json'],
-            SsoRouteLoader::UNLINK => [['DELETE'], '/sso/identities/{provider}', IdentitiesAction::class . '::unlink', '[a-z]+', 'json'],
+            SsoRouteLoader::UNLINK => [['POST'], '/sso/identities/{provider}/unlink', IdentitiesAction::class . '::unlink', '[a-z]+', 'json'],
         ], $summary);
         self::assertEquals([new ContainerParametersResource([SsoRouteLoader::ENABLED_PARAMETER => true])], $routes->getResources());
     }

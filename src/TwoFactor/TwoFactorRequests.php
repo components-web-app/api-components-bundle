@@ -105,7 +105,7 @@ final readonly class TwoFactorRequests
     public static function passwordViolation(AbstractUser $user, #[\SensitiveParameter] mixed $password): JsonResponse
     {
         if ($user->isSsoOnly()) {
-            return SsoProof::violation();
+            return SsoProof::refusal();
         }
 
         return TwoFactorResponses::passwordViolation($password);

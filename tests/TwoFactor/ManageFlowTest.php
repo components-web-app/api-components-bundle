@@ -136,7 +136,7 @@ final class ManageFlowTest extends TestCase
         $noCode = $this->action()->disable(self::jsonRequest([]));
         $disabled = $this->action()->disable(self::jsonRequest(['code' => $this->code($secret)]));
 
-        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($withPassword)['violations'][0]);
+        self::assertSame([403, SsoProof::REAUTHENTICATION_REQUIRED], [$withPassword->getStatusCode(), self::body($withPassword)['reason']]);
         self::assertSame('code', self::body($noCode)['violations'][0]['propertyPath']);
         self::assertSame(204, $disabled->getStatusCode());
     }

@@ -27,6 +27,7 @@ final readonly class SsoProof
     public const string COOKIE = 'cwa_sso_proof';
     public const int LIFETIME = 300;
     public const int CLOCK_LEEWAY = 60;
+    public const string REAUTHENTICATION_REQUIRED = 'sso_reauthentication_required';
     public const string REQUIRED_CODE = '7d2f4c1e-8b6a-4e3d-9f50-1a2b3c4d5e6f';
     public const string MESSAGE = 'Confirm it is you with the provider you sign in with.';
     private const string PROVIDER = 'p';
@@ -65,8 +66,8 @@ final readonly class SsoProof
         return null !== $authenticatedAt && $authenticatedAt >= $now - self::LIFETIME && $authenticatedAt <= $now + self::CLOCK_LEEWAY;
     }
 
-    public static function violation(string $propertyPath = 'password'): JsonResponse
+    public static function refusal(): JsonResponse
     {
-        return TwoFactorResponses::violation($propertyPath, self::MESSAGE, self::REQUIRED_CODE);
+        return TwoFactorResponses::forbidden(self::REAUTHENTICATION_REQUIRED, self::MESSAGE);
     }
 }

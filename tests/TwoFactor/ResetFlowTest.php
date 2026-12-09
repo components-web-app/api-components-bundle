@@ -139,7 +139,7 @@ final class ResetFlowTest extends TestCase
         $this->requestStack->push($request);
         $reset = $this->action(true, true)($id, self::jsonRequest([TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]));
 
-        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($refused)['violations'][0]);
+        self::assertSame([403, SsoProof::REAUTHENTICATION_REQUIRED], [$refused->getStatusCode(), self::body($refused)['reason']]);
         self::assertSame(204, $reset->getStatusCode());
     }
 

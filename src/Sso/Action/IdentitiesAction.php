@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
+use Silverback\ApiComponentsBundle\Sso\SsoRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
@@ -45,17 +46,24 @@ final readonly class IdentitiesAction
             return TwoFactorResponses::unauthorized('Sign in to see your linked accounts.');
         }
 
+        $isAdmin = $this->accounts->isAdmin($user);
+
         return TwoFactorResponses::private(new JsonResponse(['identities' => array_map(static fn (SsoIdentity $identity): array => [
             'provider' => $identity->provider,
             'name' => SsoProviders::name($identity->provider),
             'email' => $identity->emailAddress,
             'linkedAt' => $identity->createdAt->format(\DATE_ATOM),
             'lastUsedAt' => $identity->lastUsedAt?->format(\DATE_ATOM),
+            'needsRelink' => $identity->autoLinked && $isAdmin,
         ], $this->accounts->identities($user))]));
     }
 
     public function unlink(Request $request, string $provider): Response
     {
+        $refusal = SsoRequests::refusal($request);
+        if (null !== $refusal) {
+            return $refusal;
+        }
         $user = $this->requests->signedInUser();
         if (null === $user) {
             return TwoFactorResponses::unauthorized('Sign in to remove a linked account.');

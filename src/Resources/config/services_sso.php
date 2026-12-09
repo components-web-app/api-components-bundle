@@ -12,6 +12,7 @@
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\SsoProvidersStateProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Sso\Action\CallbackAction;
@@ -29,6 +30,7 @@ use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
 use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\Sso\SsoSessionStarter;
 use Silverback\ApiComponentsBundle\Sso\SsoUrls;
+use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
 use Silverback\ApiComponentsBundle\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Validator\Constraints\SsoOnlyRequiresIdentityValidator;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -50,6 +52,15 @@ return static function (ContainerConfigurator $configurator): void {
         service('clock'),
     ]);
     $services->alias(SsoAccounts::class, $id . 'accounts');
+    $services->set($id . 'user_providers', SsoUserProviders::class)
+        ->args([service('doctrine.orm.entity_manager')])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(SsoUserProviders::class, $id . 'user_providers');
+    $services->set('silverback.api_components.api_platform.state_provider.sso_providers', SsoProvidersStateProvider::class)
+        ->autoconfigure(false)
+        ->decorate('api_platform.state_provider.read', null, -76)
+        ->args([service('silverback.api_components.api_platform.state_provider.sso_providers.inner'), service($id . 'user_providers')]);
+    $services->alias(SsoProvidersStateProvider::class, 'silverback.api_components.api_platform.state_provider.sso_providers');
     $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('doctrine'), service('clock'), param('kernel.secret')]);
     $services->set($id . 'proof', SsoProof::class)->args([
         service('silverback.api_components.two_factor.signed_tokens'),

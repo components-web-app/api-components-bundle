@@ -49,7 +49,7 @@ final readonly class SsoRouteLoader
                 self::LINK => ['POST', '/sso/{provider}/link', StartAction::class . '::link', self::PROVIDER],
                 self::REAUTHENTICATE => ['POST', '/sso/{provider}/reauthenticate', StartAction::class . '::reauthenticate', self::PROVIDER],
                 self::IDENTITIES => ['GET', '/sso/identities', IdentitiesAction::class . '::list', []],
-                self::UNLINK => ['DELETE', '/sso/identities/{provider}', IdentitiesAction::class . '::unlink', self::PROVIDER],
+                self::UNLINK => ['POST', '/sso/identities/{provider}/unlink', IdentitiesAction::class . '::unlink', self::PROVIDER],
             ];
         }
         foreach ($routes as $name => [$method, $path, $controller, $requirements]) {

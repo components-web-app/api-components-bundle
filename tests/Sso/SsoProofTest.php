@@ -94,13 +94,12 @@ final class SsoProofTest extends TestCase
         self::assertFalse($this->proof->isRecent($now - 301));
     }
 
-    public function test_the_violation_asks_for_the_provider_on_the_password(): void
+    public function test_the_refusal_asks_for_a_fresh_sign_in_at_the_provider(): void
     {
-        $response = SsoProof::violation();
+        $response = SsoProof::refusal();
 
-        self::assertSame(422, $response->getStatusCode());
-        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
-        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], json_decode((string) $response->getContent(), true)['violations'][0]);
+        self::assertSame([403, 'no-store, private', 'application/problem+json'], [$response->getStatusCode(), $response->headers->get('Cache-Control'), $response->headers->get('Content-Type')]);
+        self::assertSame(['title' => 'An error occurred', 'status' => 403, 'detail' => SsoProof::MESSAGE, 'reason' => 'sso_reauthentication_required'], json_decode((string) $response->getContent(), true));
     }
 
     private static function proof(MockClock $clock, RequestStack $requests, string $prefix): SsoProof

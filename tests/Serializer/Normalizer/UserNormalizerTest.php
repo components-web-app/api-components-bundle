@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +25,7 @@ use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
@@ -76,6 +78,31 @@ final class UserNormalizerTest extends TestCase
         self::assertSame(['ROLE_ADMIN'], $user->getRoles());
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function linkedProviderReads(): iterable
+    {
+        yield 'a user admin read' => [['groups' => ['User:output', 'User:superAdmin']], true];
+        yield 'a plain read' => [['groups' => ['User:output']], false];
+        yield 'groups that are not a list' => [['groups' => 'User:superAdmin'], false];
+        yield 'a mercure update for user admins' => [['groups' => ['User:superAdmin'], MercureResourcePublisher::NORMALIZATION_CONTEXT_KEY => true], false];
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    #[DataProvider('linkedProviderReads')]
+    public function test_only_a_user_admin_read_carries_the_linked_providers(array $context, bool $isCarried): void
+    {
+        $user = new User('member');
+        $providers = new SsoUserProviders($this->createStub(EntityManagerInterface::class));
+
+        $output = $this->createNormalizer($user, outputsRoles: false, ssoProviders: $providers)->normalize($user, null, $context);
+
+        self::assertSame($isCarried ? ['username' => 'member', 'ssoProviders' => []] : ['username' => 'member'], $output);
+    }
+
     public function test_an_output_without_roles_gets_none(): void
     {
         $user = new User('admin', roles: ['ROLE_ADMIN']);
@@ -91,7 +118,7 @@ final class UserNormalizerTest extends TestCase
         $output = $this->createSelfNormalizer($user, $inner)->normalize(self::copyOf($user), null, ['groups' => ['User:output'], 'operation' => new Get()]);
 
         self::assertSame(['User:output', 'User:self'], $inner->context['groups']);
-        self::assertSame(['username' => 'new_user', 'adminPreferences' => ['topBar' => ['pages']]], $output);
+        self::assertSame(['username' => 'new_user', 'adminPreferences' => ['topBar' => ['pages']], 'ssoOnly' => false], $output);
     }
 
     public function test_the_current_user_without_admin_preferences_carries_null(): void
@@ -101,7 +128,7 @@ final class UserNormalizerTest extends TestCase
 
         $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']))->normalize($user, null, ['groups' => ['User:output']]);
 
-        self::assertSame(['username' => 'new_user', 'adminPreferences' => null], $output);
+        self::assertSame(['username' => 'new_user', 'adminPreferences' => null, 'ssoOnly' => false], $output);
     }
 
     /**
@@ -253,7 +280,7 @@ final class UserNormalizerTest extends TestCase
     /**
      * @param array<string, list<string>> $hierarchy
      */
-    private function createNormalizer(User $denormalized, array $hierarchy = [], bool $outputsRoles = true): UserNormalizer
+    private function createNormalizer(User $denormalized, array $hierarchy = [], bool $outputsRoles = true, ?SsoUserProviders $ssoProviders = null): UserNormalizer
     {
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('hashPassword')->willReturn('hashed');
@@ -271,6 +298,8 @@ final class UserNormalizerTest extends TestCase
             new ResourceMetadataProvider(),
             $this->createStub(MercureAuthorization::class),
             new CurrentUserMatcher(new TokenStorage()),
+            null,
+            $ssoProviders,
         );
 
         $inner = $this->createStub(DenormalizerInterface::class);

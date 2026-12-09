@@ -21,6 +21,7 @@ final readonly class PendingAuthorization
         public string $nonce,
         public string $redirectPath,
         public ?string $userId,
+        public bool $isUsable = true,
     ) {
     }
 }

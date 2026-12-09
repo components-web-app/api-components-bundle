@@ -75,12 +75,12 @@ final readonly class AuthorizationRequests
             ->getQuery()
             ->execute();
         $row = $rows[0];
-        if (1 !== $deleted || !$row['expiresAt'] instanceof \DateTimeImmutable || $row['expiresAt'] <= $this->clock->now()) {
+        if (1 !== $deleted) {
             return null;
         }
-        $verifier = $this->box->decrypt($row['codeVerifier'], $hash);
+        $verifier = $row['expiresAt'] instanceof \DateTimeImmutable && $row['expiresAt'] > $this->clock->now() ? $this->box->decrypt($row['codeVerifier'], $hash) : null;
 
-        return null === $verifier ? null : new PendingAuthorization($row['provider'], $row['purpose'], $verifier, $row['nonce'], $row['redirectPath'], $row['userId']);
+        return new PendingAuthorization($row['provider'], $row['purpose'], $verifier ?? '', $row['nonce'], $row['redirectPath'], $row['userId'], null !== $verifier);
     }
 
     private static function hash(string $state): string

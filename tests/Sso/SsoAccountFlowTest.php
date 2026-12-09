@@ -215,8 +215,7 @@ final class SsoAccountFlowTest extends TestCase
         $this->proveWithProvider($user);
         $accepted = $this->startAction()->link(self::jsonRequest([]), 'github');
 
-        self::assertSame(422, $refused->getStatusCode());
-        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($refused)['violations'][0]);
+        self::assertSame([403, 'application/problem+json', SsoProof::REAUTHENTICATION_REQUIRED], [$refused->getStatusCode(), $refused->headers->get('Content-Type'), self::body($refused)['reason']]);
         self::assertSame(200, $accepted->getStatusCode());
     }
 
@@ -339,9 +338,33 @@ final class SsoAccountFlowTest extends TestCase
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         $linkedAt = $google->createdAt->format(\DATE_ATOM);
         self::assertSame(['identities' => [
-            ['provider' => 'github', 'name' => 'GitHub', 'email' => null, 'linkedAt' => $this->clock->now()->format(\DATE_ATOM), 'lastUsedAt' => null],
-            ['provider' => 'google', 'name' => 'Google', 'email' => 'me@gmail.com', 'linkedAt' => $linkedAt, 'lastUsedAt' => $this->clock->now()->format(\DATE_ATOM)],
+            ['provider' => 'github', 'name' => 'GitHub', 'email' => null, 'linkedAt' => $this->clock->now()->format(\DATE_ATOM), 'lastUsedAt' => null, 'needsRelink' => false],
+            ['provider' => 'google', 'name' => 'Google', 'email' => 'me@gmail.com', 'linkedAt' => $linkedAt, 'lastUsedAt' => $this->clock->now()->format(\DATE_ATOM), 'needsRelink' => false],
         ]], self::body($response));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, bool, bool}>
+     */
+    public static function relinks(): iterable
+    {
+        yield 'an auto-linked admin' => [['ROLE_CMS_ADMIN'], true, true];
+        yield 'an auto-linked user' => [['ROLE_USER'], true, false];
+        yield 'an admin who linked it' => [['ROLE_CMS_ADMIN'], false, false];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('relinks')]
+    public function test_an_auto_linked_account_of_a_user_who_now_reaches_an_admin_role_needs_a_relink(array $roles, bool $isAutoLinked, bool $needsRelink): void
+    {
+        $user = $this->persistUser()->setRoles($roles);
+        $this->link($user)->autoLinked = $isAutoLinked;
+        $this->entityManager->flush();
+        $this->signInWithSession($user);
+
+        self::assertSame([$needsRelink], array_column(self::body($this->identitiesAction()->list())['identities'], 'needsRelink'));
     }
 
     public function test_listing_needs_a_signed_in_user(): void
@@ -409,9 +432,28 @@ final class SsoAccountFlowTest extends TestCase
         $noCode = $this->identitiesAction()->unlink(self::jsonRequest([]), 'google');
         $unlinked = $this->identitiesAction()->unlink(self::jsonRequest([TwoFactorResponses::CODE_PROPERTY => $this->code($secret)]), 'google');
 
-        self::assertSame(['propertyPath' => 'password', 'message' => SsoProof::MESSAGE, 'code' => SsoProof::REQUIRED_CODE], self::body($withPassword)['violations'][0]);
+        self::assertSame([403, SsoProof::REAUTHENTICATION_REQUIRED], [$withPassword->getStatusCode(), self::body($withPassword)['reason']]);
         self::assertSame(TwoFactorResponses::CODE_PROPERTY, self::body($noCode)['violations'][0]['propertyPath']);
         self::assertSame(204, $unlinked->getStatusCode());
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('linkRequests')]
+    public function test_an_unlink_must_be_a_json_request_from_the_site_itself(array $server, int $status, ?string $reason): void
+    {
+        $user = $this->persistUser();
+        $this->link($user);
+        $this->link($user, 'github', 'other');
+        $this->signInWithSession($user);
+        $request = self::jsonRequest(['password' => 'password']);
+        $request->headers->add(array_combine(array_map(static fn (string $key): string => str_replace('_', '-', substr($key, str_starts_with($key, 'HTTP_') ? 5 : 0)), array_keys($server)), $server));
+
+        $response = $this->identitiesAction()->unlink($request, 'google');
+
+        self::assertSame(200 === $status ? 204 : $status, $response->getStatusCode());
+        self::assertSame($reason, self::body($response)['reason'] ?? null);
     }
 
     public function test_unlinking_needs_a_signed_in_user(): void
