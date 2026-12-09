@@ -50,6 +50,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -60,6 +61,8 @@ use Symfony\Component\Security\Core\Role\RoleHierarchy;
 #[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
 final class SignInHttpTest extends SignInTestCase
 {
+    private const string UUID_REQUIREMENT = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+
     public function test_authorize_stores_the_request_and_goes_only_to_the_front_end(): void
     {
         $action = $this->authorizeAction();
@@ -444,10 +447,34 @@ final class SignInHttpTest extends SignInTestCase
         self::assertCount(0, $off->load());
         self::assertCount(0, $off->loadDiscovery());
         self::assertCount(1, $off->load()->getResources());
-        self::assertCount(9, $on->load());
-        self::assertSame(['/.well-known/oauth-protected-resource{path}', '/.well-known/oauth-authorization-server{path}'], array_values(array_map(static fn ($route): string => $route->getPath(), $on->loadDiscovery()->all())));
-        $route = $on->load()->get(SignInRouteLoader::CONNECTION);
-        self::assertSame([['DELETE'], 'json', true], [$route?->getMethods(), $route?->getDefault('_format'), $route?->getDefault(SignInRouteLoader::ROUTE_ATTRIBUTE)]);
+        self::assertSame([
+            SignInRouteLoader::AUTHORIZE => [['GET'], '/_/assistant_oauth/authorize', [], ['_controller' => AuthorizeAction::class, '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            SignInRouteLoader::TOKEN => [['POST'], '/_/assistant_oauth/token', [], ['_controller' => TokenAction::class, '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            SignInRouteLoader::REQUEST => [['GET'], '/_/assistant_authorization_requests/{id}', ['id' => '[A-Za-z0-9_-]+'], ['_controller' => AuthorizationRequestAction::class . '::read', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            SignInRouteLoader::DECISION => [['POST'], '/_/assistant_authorization_requests/{id}/decision', ['id' => '[A-Za-z0-9_-]+'], ['_controller' => AuthorizationRequestAction::class . '::decide', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            SignInRouteLoader::CONNECTIONS => [['GET'], '/_/assistant_connections', [], ['_controller' => ConnectionsAction::class . '::read', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            SignInRouteLoader::CONNECTION => [['DELETE'], '/_/assistant_connections/{id}', ['id' => self::UUID_REQUIREMENT], ['_controller' => ConnectionsAction::class . '::disconnect', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            'api_components_assistant_connection_update' => [['PATCH'], '/_/assistant_connections/{id}', ['id' => self::UUID_REQUIREMENT], ['_controller' => ConnectionsAction::class . '::update', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            'api_components_assistant_allowed_hosts' => [['POST'], '/_/assistant_allowed_hosts', [], ['_controller' => ConnectionsAction::class . '::addHost', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            SignInRouteLoader::ALLOWED_HOST => [['DELETE'], '/_/assistant_allowed_hosts/{id}', ['id' => self::UUID_REQUIREMENT], ['_controller' => ConnectionsAction::class . '::removeHost', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+        ], self::routeSummary($on->load()));
+        self::assertSame([
+            'api_components_assistant_resource_metadata' => [['GET'], '/.well-known/oauth-protected-resource{path}', ['path' => '(?:/.*)?'], ['_controller' => DiscoveryAction::class . '::resource', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+            'api_components_assistant_server_metadata' => [['GET'], '/.well-known/oauth-authorization-server{path}', ['path' => '(?:/.*)?'], ['_controller' => DiscoveryAction::class . '::server', '_format' => 'json', SignInRouteLoader::ROUTE_ATTRIBUTE => true]],
+        ], self::routeSummary($on->loadDiscovery()));
+    }
+
+    /**
+     * @return array<string, array{list<string>, string, array<string, string>, array<string, mixed>}>
+     */
+    private static function routeSummary(RouteCollection $routes): array
+    {
+        $summary = [];
+        foreach ($routes->all() as $name => $route) {
+            $summary[$name] = [$route->getMethods(), $route->getPath(), $route->getRequirements(), $route->getDefaults()];
+        }
+
+        return $summary;
     }
 
     public function test_an_origin_that_is_not_configured_is_an_error_and_never_taken_from_the_request(): void

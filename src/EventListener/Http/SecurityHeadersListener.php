@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\EventListener\Http;
 
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
@@ -24,6 +25,10 @@ final readonly class SecurityHeadersListener
         SignInRouteLoader::REQUEST,
         SignInRouteLoader::DECISION,
         SignInRouteLoader::TOKEN,
+        SsoRouteLoader::START,
+        SsoRouteLoader::CALLBACK,
+        SsoRouteLoader::LINK,
+        SsoRouteLoader::REAUTHENTICATE,
         'api_components_verify_email',
         'api_components_confirm_email',
     ];
@@ -58,7 +63,7 @@ final readonly class SecurityHeadersListener
 
     private static function isHtml(Response $response): bool
     {
-        $mediaType = strtolower(trim(explode(';', (string) $response->headers->get('Content-Type'))[0]));
+        $mediaType = strtolower(trim(explode(';', $response->headers->get('Content-Type') ?? '')[0]));
 
         return \in_array($mediaType, self::HTML_MEDIA_TYPES, true);
     }

@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\SignInTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Sso\SsoTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithAdminWrite;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\PresetSecurityHeadersSubscriber;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -23,6 +24,7 @@ final class SecurityHeadersTest extends FunctionalTestCase
 {
     use AuthenticationTrait;
     use SignInTrait;
+    use SsoTrait;
     use UploadsTrait;
 
     private const string FRAME_POLICY = "frame-ancestors 'none'";
@@ -136,6 +138,35 @@ final class SecurityHeadersTest extends FunctionalTestCase
         self::assertSame(400, $response->getStatusCode());
         self::assertSame('no-referrer', $response->getHeaders(false)['referrer-policy'][0]);
         self::assertSame('nosniff', $response->getHeaders(false)['x-content-type-options'][0]);
+    }
+
+    public static function ssoRoutesWithSecretsInTheirUrl(): iterable
+    {
+        yield 'the start, redirecting to the provider with the state' => ['GET', '/sso/google/start', 302];
+        yield 'the callback, carrying the code and state' => ['GET', '/sso/google/callback?code=provider-code&state=a-state', 302];
+        yield 'the link start, answering the authorization URL' => ['POST', '/sso/google/link', 401];
+        yield 'the reauthentication start, answering the authorization URL' => ['POST', '/sso/google/reauthenticate', 401];
+    }
+
+    #[DataProvider('ssoRoutesWithSecretsInTheirUrl')]
+    public function test_an_sso_route_carrying_a_secret_sends_no_referrer(string $method, string $path, int $status): void
+    {
+        $client = self::ssoClient();
+
+        $client->request($method, self::API . $path, 'POST' === $method ? ['json' => []] : []);
+
+        self::assertResponseStatusCodeSame($status);
+        self::assertResponseHeaderSame('referrer-policy', 'no-referrer');
+        self::assertResponseHeaderSame('content-security-policy', self::FRAME_POLICY);
+        self::assertResponseHeaderSame('x-content-type-options', 'nosniff');
+    }
+
+    public function test_the_sso_provider_list_keeps_the_referrer_policy_of_the_application(): void
+    {
+        self::ssoClient()->request('GET', self::API . '/sso/providers');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertResponseNotHasHeader('referrer-policy');
     }
 
     public function test_an_upload_download_streamed_as_binary_is_never_sniffed_or_framed(): void

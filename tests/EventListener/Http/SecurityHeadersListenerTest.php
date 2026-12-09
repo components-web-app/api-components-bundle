@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\EventListener\Http\SecurityHeadersListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
+use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
@@ -51,6 +52,11 @@ final class SecurityHeadersListenerTest extends TestCase
         yield 'the assistant token' => [SignInRouteLoader::TOKEN, 'application/json', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
         yield 'the email verification link' => ['api_components_verify_email', 'text/html; charset=UTF-8', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
         yield 'the new email confirmation link' => ['api_components_confirm_email', 'text/html; charset=UTF-8', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
+        yield 'the SSO start' => [SsoRouteLoader::START, 'text/html; charset=UTF-8', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
+        yield 'the SSO callback' => [SsoRouteLoader::CALLBACK, 'text/html; charset=UTF-8', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
+        yield 'the SSO link start' => [SsoRouteLoader::LINK, 'application/json', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
+        yield 'the SSO reauthentication start' => [SsoRouteLoader::REAUTHENTICATE, 'application/json', self::NOT_FRAMED + ['referrer-policy' => 'no-referrer']];
+        yield 'the SSO identities, whose URL carries no secret' => [SsoRouteLoader::IDENTITIES, 'application/json', self::NOT_FRAMED];
         yield 'the assistant connections, whose URL carries no secret' => [SignInRouteLoader::CONNECTIONS, 'application/json', self::NOT_FRAMED];
     }
 
@@ -135,6 +141,10 @@ final class SecurityHeadersListenerTest extends TestCase
             'api_components_assistant_request',
             'api_components_assistant_decision',
             'api_components_assistant_token',
+            'api_components_sso_start',
+            'api_components_sso_callback',
+            'api_components_sso_link',
+            'api_components_sso_reauthenticate',
             'api_components_verify_email',
             'api_components_confirm_email',
         ], SecurityHeadersListener::SECRET_URL_ROUTES);
