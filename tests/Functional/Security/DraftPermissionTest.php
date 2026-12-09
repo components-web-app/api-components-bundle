@@ -60,7 +60,11 @@ final class DraftPermissionTest extends FunctionalTestCase
     private static function assertRefused(string $detail, string $reason): void
     {
         self::assertResponseStatusCodeSame(403);
+        self::assertResponseHeaderSame('content-type', 'application/problem+json');
         self::assertJsonContains(['detail' => $detail, 'reason' => $reason]);
+        self::assertResponseHeaderSame('x-content-type-options', 'nosniff');
+        self::assertResponseHeaderSame('content-security-policy', "frame-ancestors 'none'");
+        self::assertResponseHeaderSame('x-frame-options', 'DENY');
     }
 
     public function test_an_editor_creates_a_draft(): void
@@ -287,6 +291,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
         self::assertSame(403, $response->getStatusCode());
         self::assertSame([DraftWriteGuard::PUBLISH_REQUIRED, 'publish_permission_live_change'], [$response->toArray(false)['detail'], $response->toArray(false)['reason'] ?? null]);
+        self::assertSame(['nosniff', "frame-ancestors 'none'", 'DENY'], [$response->getHeaders(false)['x-content-type-options'][0] ?? null, $response->getHeaders(false)['content-security-policy'][0] ?? null, $response->getHeaders(false)['x-frame-options'][0] ?? null]);
         self::assertSame('<p>Second</p>', self::findByIri($component)->html);
     }
 
