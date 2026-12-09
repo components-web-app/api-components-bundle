@@ -30,18 +30,16 @@ final readonly class PasswordAttemptLimiter
     public function verify(AbstractUser $user, \Closure $isPasswordValid): bool
     {
         $limiter = $this->factory->create(hash('sha256', (string) ($user->getId() ?? $user->getUserIdentifier())));
-        if (0 === $limiter->consume(0)->getRemainingTokens()) {
-            self::refuse($limiter->consume());
-        }
-        if ($isPasswordValid()) {
-            return true;
-        }
         $limit = $limiter->consume();
         if (!$limit->isAccepted()) {
             self::refuse($limit);
         }
+        if (!$isPasswordValid()) {
+            return false;
+        }
+        $limiter->consume(-1);
 
-        return false;
+        return true;
     }
 
     private static function refuse(RateLimit $limit): never

@@ -42,6 +42,7 @@ use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -71,6 +72,8 @@ trait ChangeHistoryDatabaseTrait
             __DIR__ . '/../Functional/TestBundle/Entity',
         ], true);
         $configuration->enableNativeLazyObjects(true);
+        $configuration->setMiddlewares([new QueryCountingMiddleware()]);
+        QueryCountingMiddleware::reset();
         $connectionParameters = self::connectionParameters();
         $this->entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);
         $registry = $this->createStub(ManagerRegistry::class);

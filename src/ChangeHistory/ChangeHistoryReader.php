@@ -28,6 +28,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final readonly class ChangeHistoryReader
 {
     public const int PER_PAGE = 30;
+    public const int VERSION_PAGE = 50;
+    public const int MAX_VERSIONS_READ = 1000;
     public const array RESTORABLE = [ChangeHistoryRecorder::CREATE, ChangeHistoryRecorder::UPDATE, ChangeHistoryRecorder::PUBLISH, ChangeHistoryRecorder::SCHEDULE, ChangeHistoryRecorder::MOVE, ChangeHistoryRecorder::REORDER, ChangeHistoryRecorder::RESTORE];
     public const array KINDS = [...self::RESTORABLE, ChangeHistoryRecorder::DELETE];
 
@@ -120,18 +122,56 @@ final readonly class ChangeHistoryReader
     }
 
     /**
-     * @return list<array{sequence: int, before: array<string, mixed>, after: array<string, mixed>}>
+     * @param list<string> $fields
+     *
+     * @return array<string, mixed>
      */
-    public function versions(string $iri): array
+    public function versionAt(string $iri, ?string $resourceId, int $sequence, array $fields): array
+    {
+        $state = [];
+        $this->fold($state, $iri, $resourceId, $sequence, true, $fields);
+        $this->fold($state, $iri, $resourceId, $sequence, false, $fields);
+
+        return $state;
+    }
+
+    /**
+     * @param array<string, mixed> $state
+     * @param list<string>         $fields
+     */
+    private function fold(array &$state, string $iri, ?string $resourceId, int $sequence, bool $isEarlier, array $fields): void
     {
         [$connection, $table, $columns] = $this->writer->table();
-        $rows = $connection->createQueryBuilder()->select($columns['sequence'], $columns['before'], $columns['after'])->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'ASC')->executeQuery()->fetchAllAssociative();
-
-        return array_map(static fn (array $row): array => [
-            'sequence' => (int) $row[$columns['sequence']],
-            'before' => (array) ($connection->convertToPHPValue($row[$columns['before']], Types::JSON) ?? []),
-            'after' => (array) ($connection->convertToPHPValue($row[$columns['after']], Types::JSON) ?? []),
-        ], $rows);
+        $column = $columns[$isEarlier ? 'after' : 'before'];
+        $bound = $isEarlier ? $sequence + 1 : $sequence;
+        $read = 0;
+        while ($read < self::MAX_VERSIONS_READ && [] !== array_diff($fields, array_keys($state))) {
+            $query = $connection->createQueryBuilder()
+                ->select($columns['sequence'], $column)
+                ->from($table)
+                ->where($columns['resourceIri'] . ' = :iri')
+                ->andWhere($columns['sequence'] . ($isEarlier ? ' < ' : ' > ') . ':bound')
+                ->setParameter('iri', $iri)
+                ->setParameter('bound', $bound, Types::BIGINT)
+                ->orderBy($columns['sequence'], $isEarlier ? 'DESC' : 'ASC')
+                ->setMaxResults(self::VERSION_PAGE);
+            if (null !== $resourceId) {
+                $query->andWhere(\sprintf('(%1$s = :resourceId OR %1$s IS NULL)', $columns['resourceId']))->setParameter('resourceId', $resourceId);
+            }
+            $rows = $query->executeQuery()->fetchAllAssociative();
+            foreach ($rows as $row) {
+                foreach ((array) ($connection->convertToPHPValue($row[$column], Types::JSON) ?? []) as $field => $value) {
+                    if (\is_string($field) && !\array_key_exists($field, $state)) {
+                        $state[$field] = $value;
+                    }
+                }
+                $bound = (int) $row[$columns['sequence']];
+            }
+            $read += \count($rows);
+            if (\count($rows) < self::VERSION_PAGE) {
+                return;
+            }
+        }
     }
 
     /**
@@ -196,7 +236,7 @@ final readonly class ChangeHistoryReader
             'canRestore' => \in_array($kind, self::RESTORABLE, true),
         ];
 
-        return $unfiltered ? $entry + ['withheld' => $withheld, 'sequence' => (int) $row[$columns['sequence']]] : $entry;
+        return $unfiltered ? $entry + ['withheld' => $withheld, 'sequence' => (int) $row[$columns['sequence']], 'resourceId' => $row[$columns['resourceId']]] : $entry;
     }
 
     /**

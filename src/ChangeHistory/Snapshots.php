@@ -23,6 +23,8 @@ final readonly class Snapshots
     public const string OMITTED = '@omitted';
     public const int MAX_FIELD_BYTES = 262144;
 
+    private const array LABEL_FIELDS = ['title', 'label', 'name', 'heading', 'reference', 'path'];
+
     public function __construct(
         private ManagerRegistry $registry,
         private IriConverterInterface $iriConverter,
@@ -38,14 +40,11 @@ final readonly class Snapshots
      */
     public function of(object $entity, ?array $values = null, ?array $only = null): array
     {
-        $class = $entity::class;
-        $entityManager = $this->registry->getManagerForClass($class);
-        $metadata = null === $entityManager || $entityManager->getMetadataFactory()->isTransient($class) ? null : $entityManager->getClassMetadata($class);
-        if (!$metadata instanceof ClassMetadata) {
+        $metadata = $this->metadata($entity);
+        if (null === $metadata) {
             return [];
         }
-        $class = $metadata->getName();
-        $recorded = $this->recordedFields->of($class);
+        $recorded = $this->recordedFields->of($metadata->getName());
         $snapshot = [];
         foreach ($recorded['fields'] as $field) {
             if (null === $only || \in_array($field, $only, true)) {
@@ -74,6 +73,43 @@ final readonly class Snapshots
         return [...$recorded['fields'], ...$recorded['relations']];
     }
 
+    public function id(object $entity): ?string
+    {
+        $metadata = $this->metadata($entity);
+        $identifier = null === $metadata ? [] : $metadata->getIdentifierValues($entity);
+        $id = 1 === \count($identifier) ? reset($identifier) : null;
+
+        return \is_scalar($id) || $id instanceof \Stringable ? strtolower((string) $id) : null;
+    }
+
+    /**
+     * @return class-string
+     */
+    public function className(object $entity): string
+    {
+        return $this->metadata($entity)?->getName() ?? $entity::class;
+    }
+
+    public function label(object $entity): ?string
+    {
+        $metadata = $this->metadata($entity);
+        if (null === $metadata) {
+            return null;
+        }
+        $recorded = $this->recordedFields->of($metadata->getName());
+        foreach (self::LABEL_FIELDS as $field) {
+            if (!\in_array($field, $recorded['fields'], true) || \array_key_exists($field, $recorded['secured'])) {
+                continue;
+            }
+            $value = $metadata->getFieldValue($entity, $field);
+            if (\is_string($value) && '' !== trim($value)) {
+                return mb_substr(trim($value), 0, 255);
+            }
+        }
+
+        return null;
+    }
+
     public function iri(object $resource): ?string
     {
         try {
@@ -83,6 +119,17 @@ final readonly class Snapshots
         }
 
         return null === $iri || str_starts_with($iri, '/.well-known/genid/') ? null : $iri;
+    }
+
+    /**
+     * @return ClassMetadata<object>|null
+     */
+    private function metadata(object $entity): ?ClassMetadata
+    {
+        $entityManager = $this->registry->getManagerForClass($entity::class);
+        $metadata = null === $entityManager || $entityManager->getMetadataFactory()->isTransient($entity::class) ? null : $entityManager->getClassMetadata($entity::class);
+
+        return $metadata instanceof ClassMetadata ? $metadata : null;
     }
 
     public static function isOmitted(mixed $value): bool

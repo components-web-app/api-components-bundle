@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
@@ -23,6 +24,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\SignInTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -327,6 +329,68 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         self::assertToolRefuses('The change history is not turned on for this site.', $client, 'restore_version', ['id' => '00000000-0000-4000-8000-000000000000']);
     }
 
+    public function test_with_sign_in_off_a_tool_call_is_held_to_the_assistant_rules(): void
+    {
+        $client = self::createMcpClient(['change_history' => ['enabled' => true]]);
+        self::createHistoryTable();
+        static::rebootKernel();
+        $components = self::buildPages();
+        [$groups, $positions] = self::groupsAndPositions();
+        $publishable = new DummyPublishableComponent();
+        $publishable->setPublishedAt(new \DateTime('-1 day'));
+        self::persistAndFlush($publishable);
+        self::clearHistory();
+        $schedule = self::writeEntry(self::iriOf($publishable), 'schedule', ['publishedAt' => gmdate(\DATE_ATOM, time() + 86400)]);
+        $edit = self::versionBefore($components['live']);
+        $move = self::versionBefore($positions['live']);
+        self::loginToMcp($client);
+        self::requestJsonLd($client, 'PATCH', $components['live'], ['html' => '<p>Live edit</p>']);
+        self::assertResponseIsSuccessful();
+
+        foreach ([$schedule, $edit] as $id) {
+            self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $id]);
+        }
+        self::assertSame('<p>Live edit</p>', self::findByIri($components['live'])->html);
+        self::requestJsonLd($client, 'PATCH', $positions['live'], ['componentGroup' => $groups['hidden']]);
+        self::assertResponseIsSuccessful();
+        self::assertToolRefuses('This needs the permission to make live changes', $client, 'restore_version', ['id' => $move]);
+        self::assertSame($groups['hidden'], self::iriOf(self::findByIri($positions['live'])->componentGroup));
+        self::assertNull(self::findByIri(self::iriOf($publishable))->getDraftResource());
+    }
+
+    public function test_a_restore_by_a_tool_never_puts_back_or_returns_a_listing_of_users(): void
+    {
+        $client = self::createMcpClient(['change_history' => ['enabled' => true]]);
+        self::createHistoryTable();
+        static::rebootKernel();
+        self::buildSite(static function (CwaFixtureBuilder $cwa): void {
+            $cwa->layout('main', 'Main');
+            $cwa->page('hidden', 'Primary', 'main', route: '/hidden')->title('Hidden')->liveAt(null)->group('primary', static fn ($group) => $group->add((new Collection())->setResourceIri('/users')));
+        });
+        self::createUser(['ROLE_USER'], 'victim', 'victim@example.com');
+        $listing = self::iriOf(self::getEntityManager()->getRepository(Collection::class)->findOneBy([]));
+        self::clearHistory();
+        self::loginToMcp($client, ['ROLE_SUPER_ADMIN']);
+        $listingUsers = self::versionBefore($listing);
+        self::requestJsonLd($client, 'PATCH', $listing, ['resourceIri' => '/_/pages']);
+        self::assertResponseIsSuccessful();
+
+        self::assertToolRefuses('"/users" does not list site content', $client, 'restore_version', ['id' => $listingUsers]);
+        self::assertSame('/_/pages', self::findByIri($listing)->getResourceIri());
+
+        self::requestJsonLd($client, 'PATCH', $listing, ['resourceIri' => '/users']);
+        self::assertResponseIsSuccessful();
+        $withoutPerPage = self::versionBefore($listing);
+        self::requestJsonLd($client, 'PATCH', $listing, ['perPage' => 5]);
+        self::assertResponseIsSuccessful();
+        $result = self::callTool($client, 'restore_version', ['id' => $withoutPerPage])['result'];
+        self::assertFalse($result['isError'] ?? false, json_encode($result));
+        self::assertNull(self::findByIri($listing)->getPerPage());
+        self::assertArrayNotHasKey('collection', json_decode($result['content'][0]['text'], true)['resource']);
+        self::assertSame('The listing of /users was refused: assistants can only read site content.', $result['content'][1]['text']);
+        self::assertDoesNotMatchRegularExpression('/victim/', json_encode($result));
+    }
+
     private static function createToolsClient(): Client
     {
         $client = self::createSignInClient(bundleConfig: ['change_history' => ['enabled' => true], 'mcp' => ['sign_in' => ['live_changes' => true]]]);
@@ -371,9 +435,18 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
     private static function versionBefore(string $iri): string
     {
+        return self::writeEntry($iri, 'update', []);
+    }
+
+    /**
+     * @param array<string, mixed> $after
+     */
+    private static function writeEntry(string $iri, string $kind, array $after): string
+    {
         $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
-        $class = self::getEntityManager()->getClassMetadata(self::findByIri($iri)::class)->getName();
-        $writer->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => 'update', 'label' => null, 'before' => [], 'after' => []]], ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null], false);
+        $resource = self::findByIri($iri);
+        $class = self::getEntityManager()->getClassMetadata($resource::class)->getName();
+        $writer->write([['resourceIri' => $iri, 'resourceId' => (string) $resource->getId(), 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => [], 'after' => $after]], ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null], false);
         [$connection, $table, $columns] = $writer->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ? ORDER BY %s DESC', $columns['id'], $table, $columns['resourceIri'], $columns['sequence']), [$iri]));

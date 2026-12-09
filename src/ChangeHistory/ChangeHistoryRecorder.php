@@ -30,7 +30,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string}}
+ * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, resourceId?: ?string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string}}
  */
 final class ChangeHistoryRecorder implements ResetInterface
 {
@@ -43,8 +43,6 @@ final class ChangeHistoryRecorder implements ResetInterface
     public const string DELETE = 'delete';
     public const string RESTORE = 'restore';
     public const string POSITIONS = 'componentPositions';
-
-    private const array LABEL_FIELDS = ['title', 'label', 'name', 'heading', 'reference', 'path'];
 
     /**
      * @var \WeakMap<EntityManagerInterface, list<Change>>
@@ -87,16 +85,15 @@ final class ChangeHistoryRecorder implements ResetInterface
     }
 
     /**
-     * @param class-string                         $class
      * @param array{id: string, createdAt: string} $restoredFrom
      */
-    public function recordRestore(string $iri, string $class, ?string $label, array $restoredFrom, \Closure $write): mixed
+    public function recordRestore(object $resource, string $iri, array $restoredFrom, \Closure $write): mixed
     {
         $this->restoring = ['iri' => $iri, 'restoredFrom' => $restoredFrom, 'isRecorded' => false];
         try {
             $result = $this->recordSeparately($write);
             if (false !== $result && !$this->isRestoreRecorded()) {
-                $this->writer->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => self::RESTORE, 'label' => $label, 'before' => [], 'after' => [], 'restoredFrom' => $restoredFrom]], $this->author(), false);
+                $this->writer->write([['resourceIri' => $iri, 'resourceId' => $this->snapshots->id($resource), 'resourceClass' => $this->snapshots->className($resource), 'kind' => self::RESTORE, 'label' => $this->snapshots->label($resource), 'before' => [], 'after' => [], 'restoredFrom' => $restoredFrom]], $this->author(), false);
             }
 
             return $result;
@@ -311,7 +308,7 @@ final class ChangeHistoryRecorder implements ResetInterface
             return null;
         }
 
-        return ['resourceIri' => $iri, 'resourceClass' => $entity::class, 'kind' => $kind, 'label' => self::label($entity), 'before' => $before, 'after' => $after];
+        return ['resourceIri' => $iri, 'resourceId' => $this->snapshots->id($entity), 'resourceClass' => $entity::class, 'kind' => $kind, 'label' => $this->snapshots->label($entity), 'before' => $before, 'after' => $after];
     }
 
     private function publishedVersion(UnitOfWork $unitOfWork, object $entity): ?object
@@ -377,20 +374,5 @@ final class ChangeHistoryRecorder implements ResetInterface
     private static function isContent(object $entity): bool
     {
         return ContentWriteSecurityResourceMetadataCollectionFactory::isContent($entity::class);
-    }
-
-    private static function label(object $entity): ?string
-    {
-        $accessor = PropertyAccess::createPropertyAccessor();
-        foreach (self::LABEL_FIELDS as $field) {
-            if ($accessor->isReadable($entity, $field)) {
-                $value = $accessor->getValue($entity, $field);
-                if (\is_string($value) && '' !== trim($value)) {
-                    return mb_substr(trim($value), 0, 255);
-                }
-            }
-        }
-
-        return null;
     }
 }

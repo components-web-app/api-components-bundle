@@ -167,7 +167,29 @@ final class ChangeHistoryRestoreTest extends FunctionalTestCase
 
         foreach ([self::previewRestore($client, $id), self::restore($client, $id)] as $response) {
             self::assertSame(409, $response->getStatusCode());
-            self::assertSame(['title' => 'An error occurred', 'status' => 409, 'detail' => 'The resource of this version no longer exists.', 'current' => null], $response->toArray(false));
+            self::assertSame(['title' => 'An error occurred', 'status' => 409, 'reason' => 'gone', 'detail' => 'The resource of this version no longer exists.', 'current' => null], $response->toArray(false));
+        }
+    }
+
+    public function test_a_version_of_a_route_that_had_the_same_path_is_a_conflict_and_never_read_into_the_new_route(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $page = self::iriOf(self::createRoutedPageWithComponent('/reused', new DummyHtmlContent())['page']);
+        $iri = self::iriOf(self::routeAt('/reused'));
+        self::clearHistory();
+        static::rebootKernel();
+        self::requestJsonLd($client, 'PATCH', $iri, ['liveAt' => null]);
+        self::assertResponseIsSuccessful();
+        $previous = self::entriesFor($client, $iri)[0]['id'];
+        self::requestJsonLd($client, 'DELETE', $iri);
+        self::assertResponseIsSuccessful();
+        self::requestJsonLd($client, 'POST', '/_/routes', ['path' => '/reused', 'name' => 'reused-again', 'page' => $page]);
+        self::assertResponseIsSuccessful();
+
+        foreach ([self::previewRestore($client, $previous), self::restore($client, $previous)] as $response) {
+            self::assertSame(409, $response->getStatusCode());
+            self::assertSame(['title' => 'An error occurred', 'status' => 409, 'reason' => 'address_reused', 'detail' => 'A different item now has this address, so this version is not one of its own.', 'current' => null], $response->toArray(false));
         }
     }
 
@@ -187,7 +209,7 @@ final class ChangeHistoryRestoreTest extends FunctionalTestCase
         $response = self::restore($client, $id);
 
         self::assertSame(409, $response->getStatusCode(), $response->getContent(false));
-        self::assertSame(['The content changed while this version was being restored. Compare it with the current state.', ['html' => '<p>Changed</p>']], [$response->toArray(false)['detail'], $response->toArray(false)['current']]);
+        self::assertSame(['changed', 'The content changed while this version was being restored. Compare it with the current state.', ['html' => '<p>Changed</p>']], [$response->toArray(false)['reason'] ?? null, $response->toArray(false)['detail'], $response->toArray(false)['current']]);
         self::assertSame('no-store, private', $response->getHeaders(false)['cache-control'][0]);
         self::assertSame('<p>Changed</p>', self::findByIri($component)->html);
         self::assertCount(2, self::entriesFor($client, $component));

@@ -31,6 +31,9 @@ class ChangeHistoryEntry
     #[ORM\Column(name: 'resource_iri', length: 500)]
     public string $resourceIri = '';
 
+    #[ORM\Column(name: 'resource_id', length: 255, nullable: true)]
+    public ?string $resourceId = null;
+
     #[ORM\Column(name: 'resource_class', length: 255)]
     public string $resourceClass = '';
 

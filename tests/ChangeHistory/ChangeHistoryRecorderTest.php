@@ -16,6 +16,7 @@ use Doctrine\ORM\Events;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
+use Silverback\ApiComponentsBundle\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
@@ -74,6 +75,19 @@ final class ChangeHistoryRecorderTest extends TestCase
         [$entry] = $this->entries();
         self::assertSame(['/page/' . $page->getId(), Page::class, 'create', 'About', null], [$entry['resource_iri'], $entry['resource_class'], $entry['kind'], $entry['label'], $entry['before_data']]);
         self::assertSame(['About', '/layout/' . $layout->getId()], [json_decode($entry['after_data'], true)['title'], json_decode($entry['after_data'], true)['layout']]);
+    }
+
+    public function test_a_label_never_comes_from_a_field_whose_security_can_hide_it_and_each_entry_names_its_row(): void
+    {
+        $events = $this->entityManager->getEventManager();
+        $events->removeEventListener([Events::onFlush, Events::postFlush], $this->recorder);
+        $events->addEventListener([Events::onFlush, Events::postFlush], new ChangeHistoryRecorder(new Snapshots($this->registry, $this->iriConverter(), $this->recordedFields([], ['name' => 'security'])), $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, $this->requestStack, $this->requestedDeletions, $this->fixtureLoad));
+        $route = new Route();
+        $route->setPath('/about')->setName('secret-name');
+        $this->persist($route);
+
+        [$entry] = $this->entries();
+        self::assertSame(['/about', (string) $route->getId()], [$entry['label'], $entry['resource_id']]);
     }
 
     public function test_an_edit_records_only_the_changed_fields_before_and_after(): void
@@ -236,11 +250,11 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->entityManager->flush();
         $version = ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b', 'createdAt' => '2026-12-01T12:00:00+00:00'];
 
-        $this->recorder->recordRestore($iri, DummyHtmlContent::class, 'Label', $version, function () use ($component): void {
+        $this->recorder->recordRestore($component, $iri, $version, function () use ($component): void {
             $component->html = '<p>Two</p>';
             $this->entityManager->flush();
         });
-        $this->recorder->recordRestore($iri, DummyHtmlContent::class, 'Label', $version, static fn () => null);
+        $this->recorder->recordRestore($component, $iri, $version, static fn () => null);
         $component->html = '<p>Three</p>';
         $this->entityManager->flush();
 
@@ -250,6 +264,7 @@ final class ChangeHistoryRecorderTest extends TestCase
             ['restore', '[]', '[]', $version, 1],
             ['update', '{"html":"<p>Two<\\/p>"}', '{"html":"<p>Three<\\/p>"}', null, 1],
         ], array_map(static fn (array $row): array => [$row['kind'], $row['before_data'], $row['after_data'], null === $row['restored_from'] ? null : json_decode($row['restored_from'], true), (int) $row['change_count']], $this->entries($iri)));
+        self::assertSame(array_fill(0, 4, (string) $component->getId()), array_column($this->entries($iri), 'resource_id'));
     }
 
     public function test_nothing_is_recorded_while_fixtures_load_or_for_a_flush_that_failed(): void

@@ -51,6 +51,7 @@ final readonly class ChangeHistoryWriter
                 $connection->insert($table, [
                     $columns['id'] => Uuid::uuid4()->toString(),
                     $columns['resourceIri'] => $change['resourceIri'],
+                    $columns['resourceId'] => $change['resourceId'] ?? null,
                     $columns['resourceClass'] => $change['resourceClass'],
                     $columns['kind'] => $change['kind'],
                     $columns['label'] => $change['label'],
@@ -111,7 +112,7 @@ final readonly class ChangeHistoryWriter
     private function merged(Connection $connection, string $table, array $columns, array $change, array $author, \DateTimeImmutable $now): bool
     {
         $latest = $connection->createQueryBuilder()
-            ->select($columns['id'], $columns['kind'], $columns['user'], $columns['username'], $columns['agentId'], $columns['changeCount'], $columns['modifiedAt'], $columns['before'], $columns['after'])
+            ->select($columns['id'], $columns['resourceId'], $columns['kind'], $columns['user'], $columns['username'], $columns['agentId'], $columns['changeCount'], $columns['modifiedAt'], $columns['before'], $columns['after'])
             ->from($table)
             ->where($columns['resourceIri'] . ' = :iri')
             ->setParameter('iri', $change['resourceIri'])
@@ -119,7 +120,7 @@ final readonly class ChangeHistoryWriter
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchAssociative();
-        if (false === $latest || ChangeHistoryRecorder::UPDATE !== $latest[$columns['kind']]) {
+        if (false === $latest || ChangeHistoryRecorder::UPDATE !== $latest[$columns['kind']] || strtolower((string) ($change['resourceId'] ?? '')) !== strtolower((string) $latest[$columns['resourceId']])) {
             return false;
         }
         $modifiedAt = $connection->convertToPHPValue($latest[$columns['modifiedAt']], Types::DATETIME_IMMUTABLE);

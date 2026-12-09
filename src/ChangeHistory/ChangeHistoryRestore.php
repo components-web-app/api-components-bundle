@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -25,11 +26,14 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
+use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,7 +52,12 @@ final readonly class ChangeHistoryRestore
 {
     public const string GONE = 'The resource of this version no longer exists.';
     public const string PLACE_GONE = 'The component group this version puts the component back in no longer exists.';
+    public const string OTHER_ITEM = 'A different item now has this address, so this version is not one of its own.';
     public const string RACE = 'The content changed while this version was being restored. Compare it with the current state.';
+    public const string REASON_GONE = 'gone';
+    public const string REASON_GROUP_GONE = 'group_gone';
+    public const string REASON_CHANGED = 'changed';
+    public const string REASON_ADDRESS_REUSED = 'address_reused';
     public const string DRAFT = 'draft';
     public const string LIVE = 'live';
 
@@ -67,6 +76,7 @@ final readonly class ChangeHistoryRestore
         private ?HiddenContentChecker $hiddenContentChecker = null,
         private ?ComponentFields $componentFields = null,
         private ?PublishableComponents $publishableComponents = null,
+        private ?ContentIriResolver $iriResolver = null,
     ) {
     }
 
@@ -89,13 +99,13 @@ final readonly class ChangeHistoryRestore
         $entry = $plan['entry'];
         $write = $plan['write'];
         if ([] !== $write) {
-            $this->assertAssistantMayWrite($plan['resource'], array_keys($plan['isDate'] ? [] : $write));
-            $this->assertLiveChangesAllowed($plan['resource'], $write, $plan['isDate']);
+            $this->assertAssistantMayWrite($plan['resource'], $write, $plan['isDate']);
+            $this->assertLiveChangesAllowed($plan['resource'], $plan['target'], $write, $plan['isDate']);
         }
 
         $response = null;
         try {
-            $this->recorder->recordRestore((string) $entry['resource'], $plan['class'], \is_string($entry['label']) ? $entry['label'] : null, ['id' => (string) $entry['id'], 'createdAt' => (string) $entry['createdAt']], function () use ($plan, $write, &$response): bool {
+            $this->recorder->recordRestore($plan['resource'], (string) $entry['resource'], ['id' => (string) $entry['id'], 'createdAt' => (string) $entry['createdAt']], function () use ($plan, $write, &$response): bool {
                 if ([] === $write) {
                     return true;
                 }
@@ -109,7 +119,7 @@ final readonly class ChangeHistoryRestore
             $this->resetManagers();
             $resource = $this->resource((string) $entry['resource']);
 
-            return self::conflict(self::RACE, null === $resource ? null : $this->current($resource, $plan['isOrder'], $plan['isDate'], array_keys($write)));
+            return self::conflict(self::REASON_CHANGED, self::RACE, null === $resource ? null : $this->current($resource, $plan['isOrder'], $plan['isDate'], array_keys($write)));
         }
         if ($response instanceof Response && !$response->isSuccessful()) {
             return self::private($response);
@@ -133,7 +143,11 @@ final readonly class ChangeHistoryRestore
         }
         $resource = $this->resource((string) $entry['resource']);
         if (null === $resource) {
-            return self::conflict(self::GONE, null);
+            return self::conflict(self::REASON_GONE, self::GONE, null);
+        }
+        $resourceId = $this->snapshots->id($resource);
+        if (\is_string($entry['resourceId'] ?? null) && strtolower($entry['resourceId']) !== $resourceId) {
+            return self::conflict(self::REASON_ADDRESS_REUSED, self::OTHER_ITEM, null);
         }
         $class = $this->className($resource);
         $target = $this->draftOf($resource) ?? $resource;
@@ -144,7 +158,7 @@ final readonly class ChangeHistoryRestore
         $restored = match (true) {
             $isOrder => [ChangeHistoryRecorder::POSITIONS => $after[ChangeHistoryRecorder::POSITIONS]],
             $isDate => [$dateField => $after[$dateField] ?? null],
-            default => $this->restoredState((string) $entry['resource'], (int) $entry['sequence'], [ChangeHistoryRecorder::POSITIONS, $resource instanceof Route ? null : $dateField]),
+            default => $this->restoredState((string) $entry['resource'], $resourceId, (int) $entry['sequence'], $class, [ChangeHistoryRecorder::POSITIONS, $resource instanceof Route ? null : $dateField]),
         };
         $denied = $isOrder ? [] : $this->fieldAccess->denied($class, array_keys($restored));
         $restored = array_diff_key($restored, array_flip($denied));
@@ -166,7 +180,7 @@ final readonly class ChangeHistoryRestore
             }
         }
         if ($resource instanceof ComponentPosition && \is_string($write['componentGroup'] ?? null) && !$this->resource($write['componentGroup']) instanceof ComponentGroup) {
-            return self::conflict(self::PLACE_GONE, $current);
+            return self::conflict(self::REASON_GROUP_GONE, self::PLACE_GONE, $current);
         }
 
         return [
@@ -183,24 +197,17 @@ final readonly class ChangeHistoryRestore
     }
 
     /**
+     * @param class-string      $class
      * @param list<string|null> $excluded
      *
      * @return array<string, mixed>
      */
-    private function restoredState(string $iri, int $sequence, array $excluded): array
+    private function restoredState(string $iri, ?string $resourceId, int $sequence, string $class, array $excluded): array
     {
-        $state = [];
-        $later = [];
-        foreach ($this->reader->versions($iri) as $version) {
-            if ($version['sequence'] <= $sequence) {
-                $state = array_replace($state, $version['after']);
-                continue;
-            }
-            $later += $version['before'];
-        }
-        $state += $later;
+        $excluded = array_filter($excluded, \is_string(...));
+        $state = $this->reader->versionAt($iri, $resourceId, $sequence, array_values(array_diff($this->snapshots->properties($class), $excluded)));
 
-        return array_diff_key($state, array_flip(array_filter($excluded, \is_string(...))));
+        return array_diff_key($state, array_flip($excluded));
     }
 
     /**
@@ -265,24 +272,44 @@ final readonly class ChangeHistoryRestore
         return \is_int($version) ? $version : null;
     }
 
-    /**
-     * @param list<string> $fields
-     */
-    private function assertAssistantMayWrite(object $resource, array $fields): void
+    private function isAssistant(): bool
     {
-        if (!$this->tokenStorage->getToken() instanceof AssistantToken || !$resource instanceof AbstractComponent) {
-            return;
-        }
-        $refused = null === $this->componentFields ? $fields : $this->componentFields->refused($resource::class, $fields);
-        if ([] !== $refused) {
-            throw new AccessDeniedHttpException(\sprintf('An assistant cannot write %s, so it cannot restore this version.', implode(', ', $refused)));
-        }
-        if (null === $this->publishableComponents || !$this->publishableComponents->isPublishable($resource)) {
-            return;
-        }
+        return $this->tokenStorage->getToken() instanceof AssistantToken
+            || ToolGate::ENDPOINT_ROUTE === $this->requestStack->getMainRequest()?->attributes->get('_route');
+    }
 
+    /**
+     * @param array<string, mixed> $write
+     */
+    private function assertAssistantMayWrite(object $resource, array $write, bool $isDate): void
+    {
+        if (!$this->isAssistant()) {
+            return;
+        }
+        if ($resource instanceof AbstractComponent) {
+            $fields = $isDate ? [] : array_keys($write);
+            $refused = null === $this->componentFields ? $fields : $this->componentFields->refused($resource::class, $fields);
+            if ([] !== $refused) {
+                throw new AccessDeniedHttpException(\sprintf('An assistant cannot write %s, so it cannot restore this version.', implode(', ', $refused)));
+            }
+            if ($resource instanceof Collection && \is_string($write['resourceIri'] ?? null) && null !== $this->iriResolver) {
+                self::refuse(fn () => $this->iriResolver->assertListsContent($write['resourceIri']));
+            }
+        }
+        $publishableComponents = $this->publishableComponents;
+        if (null === $publishableComponents || !$publishableComponents->isPublishable($resource)) {
+            return;
+        }
+        self::refuse(static fn () => $publishableComponents->assertWritesDrafts($resource));
+        if (!$isDate) {
+            self::refuse(static fn () => $publishableComponents->assertNotScheduled($resource));
+        }
+    }
+
+    private static function refuse(\Closure $check): void
+    {
         try {
-            $this->publishableComponents->assertWritesDrafts($resource);
+            $check();
         } catch (ToolRefusedException $exception) {
             throw new AccessDeniedHttpException($exception->getMessage(), $exception);
         }
@@ -291,16 +318,35 @@ final readonly class ChangeHistoryRestore
     /**
      * @param array<string, mixed> $write
      */
-    private function assertLiveChangesAllowed(object $resource, array $write, bool $isDate): void
+    private function assertLiveChangesAllowed(object $resource, object $target, array $write, bool $isDate): void
     {
-        if (!$this->tokenStorage->getToken() instanceof AssistantToken || null === $this->liveChanges || $this->liveChanges->isAllowed()) {
+        if (!$this->isAssistant() || (null !== $this->liveChanges && $this->liveChanges->isAllowed())) {
             return;
         }
-        if (!$isDate && !$this->isLive($resource) && !$this->restoresVisibleState($resource, $write)) {
+        if (!$isDate && !$this->isLive($resource) && !$this->restoresVisibleState($resource, $write) && !$this->takesComponentOutOfPlace($target, $write)) {
             return;
         }
 
         throw new AccessDeniedHttpException('Restoring this version would change what visitors see. This needs the permission to make live changes, which the admin turns on for this assistant in the CMS.');
+    }
+
+    /**
+     * @param array<string, mixed> $write
+     */
+    private function takesComponentOutOfPlace(object $target, array $write): bool
+    {
+        $entityManager = $this->registry->getManagerForClass($target::class);
+        if (!$entityManager instanceof EntityManagerInterface) {
+            return false;
+        }
+        $metadata = $entityManager->getClassMetadata($target::class);
+        foreach (array_keys($write) as $field) {
+            if ($metadata->hasAssociation($field) && $metadata->isSingleValuedAssociation($field) && is_a($metadata->getAssociationTargetClass($field), AbstractComponent::class, true) && \is_object($metadata->getFieldValue($target, $field))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -410,15 +456,27 @@ final readonly class ChangeHistoryRestore
             $server['HTTP_IF_MATCH'] = '"' . $version . '"';
         }
 
-        return $this->subRequestKernel->handle(Request::create($uri, Request::METHOD_PATCH, [], [], [], $server, json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION)));
+        $request = Request::create($uri, Request::METHOD_PATCH, [], [], [], $server, json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION));
+        $current = $this->requestStack->getCurrentRequest();
+        if (!ToolRequest::isReadByTool($current)) {
+            return $this->subRequestKernel->handle($request);
+        }
+        ToolRequest::mark($this->requestStack->getMainRequest(), $request);
+        $response = $this->subRequestKernel->handle($request);
+        $refusedListing = ToolRequest::getRefusedListing($request);
+        if (null !== $current && null !== $refusedListing) {
+            ToolRequest::refuseListing($current, $refusedListing);
+        }
+
+        return $response;
     }
 
     /**
      * @param array<string, mixed>|null $current
      */
-    private static function conflict(string $detail, ?array $current): JsonResponse
+    private static function conflict(string $reason, string $detail, ?array $current): JsonResponse
     {
-        return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 409, 'detail' => $detail, 'current' => $current], 409, ['Content-Type' => 'application/problem+json']));
+        return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 409, 'reason' => $reason, 'detail' => $detail, 'current' => $current], 409, ['Content-Type' => 'application/problem+json']));
     }
 
     /**

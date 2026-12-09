@@ -56,6 +56,30 @@ final class PasswordAttemptLimiterTest extends TestCase
         $limiter->verify($user, static fn (): bool => true);
     }
 
+    public function test_an_attempt_is_counted_before_its_password_is_checked_so_attempts_at_the_same_time_share_the_limit(): void
+    {
+        $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));
+        $user = self::user('editor');
+        $concurrent = [];
+
+        self::assertTrue($limiter->verify($user, static function () use ($limiter, $user, &$concurrent): bool {
+            for ($attempt = 0; $attempt < 5; ++$attempt) {
+                try {
+                    $concurrent[] = $limiter->verify($user, static fn (): bool => false);
+                } catch (TooManyRequestsHttpException) {
+                    $concurrent[] = 'refused';
+                }
+            }
+
+            return true;
+        }));
+
+        self::assertSame([false, false, false, false, 'refused'], $concurrent);
+        self::assertFalse($limiter->verify($user, static fn (): bool => false));
+        $this->expectException(TooManyRequestsHttpException::class);
+        $limiter->verify($user, static fn (): bool => false);
+    }
+
     public function test_a_user_without_an_id_is_limited_by_their_identifier(): void
     {
         $limiter = new PasswordAttemptLimiter(new RateLimiterFactory(['limit' => 1] + PasswordAttemptLimiter::CONFIG, new InMemoryStorage()));

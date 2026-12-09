@@ -99,6 +99,7 @@ return static function (ContainerConfigurator $configurator) {
             service('silverback.api_components.mcp.hidden_content_checker')->nullOnInvalid(),
             service('silverback.api_components.mcp.component_fields')->nullOnInvalid(),
             service('silverback.api_components.mcp.publishable_components')->nullOnInvalid(),
+            service('silverback.api_components.mcp.content_iri_resolver')->nullOnInvalid(),
         ]);
 
     $services->set(ChangeHistoryAction::class)

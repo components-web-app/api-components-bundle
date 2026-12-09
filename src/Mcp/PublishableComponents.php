@@ -22,26 +22,26 @@ final readonly class PublishableComponents
     }
 
     /**
-     * @param AbstractComponent|class-string<AbstractComponent> $component
+     * @param object|class-string $component
      */
-    public function isPublishable(AbstractComponent|string $component): bool
+    public function isPublishable(object|string $component): bool
     {
         return $this->statusChecker->getAttributeReader()->isConfigured($component);
     }
 
     /**
-     * @param AbstractComponent|class-string<AbstractComponent> $component
+     * @param object|class-string $component
      */
-    public function assertWritesDrafts(AbstractComponent|string $component): void
+    public function assertWritesDrafts(object|string $component): void
     {
         if (!$this->statusChecker->isGranted($component)) {
             throw new ToolRefusedException('You may not edit drafts of this component, so the change would be public at once.', 403);
         }
     }
 
-    public function assertNotScheduled(AbstractComponent $component): void
+    public function assertNotScheduled(object $component): void
     {
-        $draft = null === $this->publishedVersion($component) ? $this->draftVersion($component) : $component;
+        $draft = null === $this->related($component, $this->statusChecker->getAttributeReader()->getConfiguration($component)->associationName) ? $this->draftVersion($component) : $component;
         $isScheduled = null === $draft
             ? $this->statusChecker->hasPublicationDate($component) && !$this->statusChecker->isActivePublishedAt($component)
             : $this->statusChecker->hasPublicationDate($draft);
@@ -60,7 +60,7 @@ final readonly class PublishableComponents
             return $component;
         }
         $draft = $this->draftVersion($component);
-        if (null !== $draft) {
+        if ($draft instanceof AbstractComponent) {
             return $draft;
         }
 
@@ -69,7 +69,9 @@ final readonly class PublishableComponents
 
     public function publishedVersion(AbstractComponent $component): ?AbstractComponent
     {
-        return $this->isPublishable($component) ? $this->read($component, $this->statusChecker->getAttributeReader()->getConfiguration($component)->associationName) : null;
+        $published = $this->isPublishable($component) ? $this->related($component, $this->statusChecker->getAttributeReader()->getConfiguration($component)->associationName) : null;
+
+        return $published instanceof AbstractComponent ? $published : null;
     }
 
     /**
@@ -80,13 +82,15 @@ final readonly class PublishableComponents
         return $this->statusChecker->getAttributeReader()->getConfiguration($class)->fieldName;
     }
 
-    private function draftVersion(AbstractComponent $component): ?AbstractComponent
+    private function draftVersion(object $component): ?object
     {
-        return $this->read($component, $this->statusChecker->getAttributeReader()->getConfiguration($component)->reverseAssociationName);
+        return $this->related($component, $this->statusChecker->getAttributeReader()->getConfiguration($component)->reverseAssociationName);
     }
 
-    private function read(AbstractComponent $component, string $association): ?AbstractComponent
+    private function related(object $resource, string $association): ?object
     {
-        return PropertyAccess::createPropertyAccessor()->getValue($component, $association);
+        $related = PropertyAccess::createPropertyAccessor()->getValue($resource, $association);
+
+        return \is_object($related) ? $related : null;
     }
 }
