@@ -664,6 +664,13 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertFalse($this->argument($container, PasswordChangedEmailFactory::class, '$enabled'));
     }
 
+    public function test_the_audit_log_reader_resolves_users_of_the_configured_class(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertSame('App\\Entity\\User', $container->getDefinition('silverback.api_components.audit_log.reader')->getArgument(2));
+    }
+
     public function test_the_two_factor_configuration_reaches_its_services(): void
     {
         $config = self::minimalConfig();
