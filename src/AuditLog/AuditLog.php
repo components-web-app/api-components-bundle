@@ -38,6 +38,7 @@ final readonly class AuditLog
     public const string SIGN_OUT = 'sign_out';
     public const string STEP_UP = 'step_up';
     public const string SIGN_OUT_EVERYWHERE = 'sign_out_everywhere';
+    public const string PERSONAL_DATA_EXPORTED = 'personal_data_exported';
     public const string SESSION_REFRESH = 'session_refresh';
     public const string PASSWORD_CHANGED = 'password_changed';
     public const string PASSWORD_RESET_REQUESTED = 'password_reset_requested';
@@ -69,7 +70,7 @@ final readonly class AuditLog
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
         self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
-        self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED,
+        self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED, self::PERSONAL_DATA_EXPORTED,
     ];
 
     private const string FINGERPRINT_PURPOSE = 'cwa audit log attempted identifier';

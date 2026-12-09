@@ -288,6 +288,16 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
         return $this;
     }
 
+    public function getPasswordUpdatedAt(): ?\DateTime
+    {
+        return $this->passwordUpdatedAt;
+    }
+
+    public function getEmailLastUpdatedAt(): ?\DateTime
+    {
+        return $this->emailLastUpdatedAt;
+    }
+
     public function getPasswordRequestedAt(): ?\DateTime
     {
         return $this->passwordRequestedAt;
