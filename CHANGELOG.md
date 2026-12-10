@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.55](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.54...2.0.0-alpha.55) - 2026-12-10
+
 ### Changed
 - Stored uploads and imagine variants carry a content disposition on Google Cloud Storage and S3, `inline` only for PNG, JPEG, GIF, WebP, AVIF and HEIC/HEIF and `attachment` for every other type, so a file opened from the bucket follows the download endpoint's rule; `silverback:api-components:stored-files:set-metadata` is a one-off that applies it (and the configured `Cache-Control`) to files stored before this release, and will be removed in the next release ([#691](https://github.com/components-web-app/api-components-bundle/pull/691))
 
