@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
@@ -89,6 +90,7 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
         ?ExpressionLanguage $expressionLanguage = null,
         private readonly ?CwaCollectorData $collectorData = null,
         private readonly ?LoggerInterface $logger = null,
+        private readonly ?LastWriteResolver $lastWriteResolver = null,
     ) {
         $this->reset();
         $this->resourceClassResolver = $resourceClassResolver;
@@ -358,7 +360,13 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
         $deleteData = json_encode(['@id' => $objectData['id']], \JSON_THROW_ON_ERROR);
 
         if ('delete' === $type) {
-            return [$this->buildUpdate($topics, $deleteData, $options)];
+            $updates = [$this->buildUpdate($topics, $deleteData, $options)];
+            $lastWrite = $this->lastWriteResolver?->resolve();
+            if (null !== $lastWrite) {
+                $updates[] = $this->buildUpdate(DraftTopic::with($topics), json_encode(['@id' => $objectData['id'], '_metadata' => ['deleted' => true, 'lastWrite' => $lastWrite]], \JSON_THROW_ON_ERROR), $options, true);
+            }
+
+            return $updates;
         }
 
         if (isset($options['data'])) {

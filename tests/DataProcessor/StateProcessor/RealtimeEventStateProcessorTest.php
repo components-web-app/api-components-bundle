@@ -86,7 +86,7 @@ class RealtimeEventStateProcessorTest extends TestCase
         self::assertNull($update->getId());
         self::assertNull($update->getRetry());
         self::assertSame(
-            '{"@type":"CwaRealtimeEvent","v":1,"clientId":"' . self::CLIENT_ID . '","user":{"id":"\/users\/1","name":"editor"},"event":"presence","iri":"\/_\/pages\/1","data":{"page":"\/_\/pages\/1","state":"editing","nested":{}},"sentAt":"2026-10-21T10:00:00.250+00:00","expiresAt":"2026-10-21T10:00:45.250+00:00"}',
+            '{"@type":"CwaRealtimeEvent","v":1,"clientId":"' . self::CLIENT_ID . '","user":{"id":"\/users\/1","name":"editor"},"event":"presence","iri":"\/_\/pages\/1","data":{"page":"\/_\/pages\/1","state":"editing","nested":{}},"sentAt":"2026-10-21T10:00:00.250+00:00","expiresAt":"2026-10-21T10:03:00.250+00:00"}',
             $update->getData(),
         );
     }
@@ -96,7 +96,7 @@ class RealtimeEventStateProcessorTest extends TestCase
         $this->processor()->process(null, new Post(), [], ['request' => $this->request('{"clientId": "' . self::CLIENT_ID . '", "event": "tiptap:selection"}')]);
 
         self::assertSame(
-            ['@type' => 'CwaRealtimeEvent', 'v' => 1, 'clientId' => self::CLIENT_ID, 'user' => ['id' => '/users/1', 'name' => 'editor'], 'event' => 'tiptap:selection', 'iri' => null, 'data' => null, 'sentAt' => '2026-10-21T10:00:00.250+00:00', 'expiresAt' => '2026-10-21T10:00:45.250+00:00'],
+            ['@type' => 'CwaRealtimeEvent', 'v' => 1, 'clientId' => self::CLIENT_ID, 'user' => ['id' => '/users/1', 'name' => 'editor'], 'event' => 'tiptap:selection', 'iri' => null, 'data' => null, 'sentAt' => '2026-10-21T10:00:00.250+00:00', 'expiresAt' => '2026-10-21T10:03:00.250+00:00'],
             json_decode($this->published['default'][0]->getData(), true, 512, \JSON_THROW_ON_ERROR),
         );
     }
@@ -444,9 +444,9 @@ class RealtimeEventStateProcessorTest extends TestCase
         $this->processor()->process(null, new Post(), [], ['request' => $this->request('{"clientId": "' . self::CLIENT_ID . '", "event": "presence"}')]);
     }
 
-    public function test_events_live_for_forty_five_seconds(): void
+    public function test_events_live_for_three_minutes(): void
     {
-        self::assertSame(45, RealtimeEventStateProcessor::LIFETIME_SECONDS);
+        self::assertSame(180, RealtimeEventStateProcessor::LIFETIME_SECONDS);
     }
 
     public function test_each_client_of_a_user_is_limited_to_a_burst_of_twenty_refilled_at_ten_a_second(): void

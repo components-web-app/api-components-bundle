@@ -114,21 +114,70 @@ final class LastWriteTest extends FunctionalTestCase
         self::assertEveryUpdateOfTheWriteCarriesItsLastWrite([$position], self::iriOf($admin));
     }
 
-    public function test_a_delete_carrying_a_client_id_publishes_only_the_bare_iri(): void
+    public function test_a_delete_carrying_a_client_id_publishes_the_bare_iri_then_the_writer_echo_privately(): void
     {
         $client = static::createClient();
-        self::loginAsAdmin($client);
+        $admin = self::loginAsAdmin($client);
         $iri = self::iriOf(self::createLayout('last-write', 'CwaLayoutPrimary'));
         HubStub::clearPublished();
 
         self::requestJsonLd($client, 'DELETE', $iri, null, [LastWriteResolver::HEADER => self::CLIENT_ID]);
 
         self::assertResponseStatusCodeSame(204);
-        self::assertNotEmpty(self::mercureUpdatesFor($iri));
-        foreach (self::mercureUpdatesFor($iri) as $update) {
-            self::assertSame(['@id' => $iri], self::mercureUpdateData($update));
-        }
+        $updates = self::mercureUpdatesFor($iri);
+        self::assertSame([[$iri], [$iri . '?draft=1']], array_map(static fn ($update): array => self::mercureTopicsWithoutOrigin($update), $updates), self::describeMercureUpdates());
+        self::assertFalse($updates[0]->isPrivate());
+        self::assertSame(['@id' => $iri], self::mercureUpdateData($updates[0]));
+        self::assertTrue($updates[1]->isPrivate());
+        $echo = self::mercureUpdateData($updates[1]);
+        self::assertSame(['@id' => $iri, '_metadata' => ['deleted' => true, 'lastWrite' => ['clientId' => self::CLIENT_ID, 'userId' => self::iriOf($admin), 'at' => $echo['_metadata']['lastWrite']['at'] ?? null]]], $echo);
+        self::assertMatchesRegularExpression('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}\z/', $echo['_metadata']['lastWrite']['at']);
         self::assertNoPublicMercureUpdateContains(self::CLIENT_ID);
+    }
+
+    public function test_a_delete_of_a_publishable_component_carrying_a_client_id_echoes_it_privately(): void
+    {
+        $client = static::createClient();
+        $admin = self::loginAsAdmin($client);
+        $component = new DummyPublishableComponent();
+        $component->setPublishedAt(new \DateTime('-1 day'));
+        self::persistAndFlush($component);
+        $iri = self::iriOf($component);
+        HubStub::clearPublished();
+
+        self::requestJsonLd($client, 'DELETE', $iri, null, [LastWriteResolver::HEADER => self::CLIENT_ID]);
+
+        self::assertResponseStatusCodeSame(204);
+        $updates = self::mercureUpdatesFor($iri);
+        self::assertSame([[false, ['@id' => $iri]], [true, ['@id' => $iri, '_metadata' => ['deleted' => true, 'lastWrite' => ['clientId' => self::CLIENT_ID, 'userId' => self::iriOf($admin), 'at' => self::mercureUpdateData($updates[1] ?? $updates[0])['_metadata']['lastWrite']['at'] ?? null]]]]], array_map(static fn ($update): array => [$update->isPrivate(), self::mercureUpdateData($update)], $updates), self::describeMercureUpdates());
+        self::assertSame([$iri . '?draft=1'], self::mercureTopicsWithoutOrigin($updates[1]));
+        self::assertNoPublicMercureUpdateContains(self::CLIENT_ID);
+    }
+
+    public function test_a_delete_without_a_client_id_publishes_only_the_bare_iri(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $iri = self::iriOf(self::createLayout('last-write', 'CwaLayoutPrimary'));
+        HubStub::clearPublished();
+
+        self::requestJsonLd($client, 'DELETE', $iri);
+
+        self::assertResponseStatusCodeSame(204);
+        $updates = self::mercureUpdatesFor($iri);
+        self::assertSame([[false, ['@id' => $iri]]], array_map(static fn ($update): array => [$update->isPrivate(), self::mercureUpdateData($update)], $updates), self::describeMercureUpdates());
+    }
+
+    public function test_a_delete_outside_a_request_publishes_only_the_bare_iri(): void
+    {
+        $iri = self::iriOf(self::createLayout('last-write', 'CwaLayoutPrimary'));
+        HubStub::clearPublished();
+
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager->remove(self::findByIri($iri));
+        $entityManager->flush();
+
+        self::assertSame([[false, ['@id' => $iri]]], array_map(static fn ($update): array => [$update->isPrivate(), self::mercureUpdateData($update)], self::mercureUpdatesFor($iri)), self::describeMercureUpdates());
     }
 
     /**
