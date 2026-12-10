@@ -80,7 +80,7 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress --ansi
 
   phpunit:
-    name: PHPUnit (Symfony ${{ matrix.symfony }}) (PHP ${{ matrix.php }})${{ matrix.coverage && format(' (coverage {0}/2)', matrix.shard) || '' }}
+    name: PHPUnit (Symfony ${{ matrix.symfony }}) (PHP ${{ matrix.php }})${{ matrix.coverage && format(' (coverage {0}/2)', matrix.shard) || format(' ({0}/2)', matrix.shard) }}
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.experimental }}
     strategy:
@@ -91,6 +91,7 @@ jobs:
           - '8.1'
         experimental:
             - false
+        shard: [1, 2]
         include:
           - php: '8.5'
             symfony: '7.4'
@@ -153,13 +154,14 @@ jobs:
             php .github/scripts/test-shard.php phpunit.coverage.xml.dist unit,functional ${{ matrix.shard }} 2 phpunit.shard.xml
             vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.shard.xml --cache-directory=build/cache/phpunit --coverage-xml=build/logs/phpunit/coverage-xml --coverage-clover=build/logs/phpunit/clover.xml --log-junit=build/logs/phpunit/junit.xml
           else
-            vendor/bin/paratest --processes="$TEST_PROCESSES" --log-junit build/logs/phpunit/junit.xml
+            php .github/scripts/test-shard.php phpunit.xml.dist unit,functional ${{ matrix.shard }} 2 phpunit.shard.xml
+            vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.shard.xml --log-junit build/logs/phpunit/junit.xml
           fi
       - name: Upload test artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phpunit-logs-php${{ matrix.php }}-symfony${{ matrix.symfony }}${{ matrix.coverage && format('-coverage{0}', matrix.shard) || '' }}
+          name: phpunit-logs-php${{ matrix.php }}-symfony${{ matrix.symfony }}${{ matrix.coverage && format('-coverage{0}', matrix.shard) || format('-{0}', matrix.shard) }}
           path: build/logs/phpunit
         continue-on-error: true
       - name: Upload coverage results to Codecov
@@ -435,12 +437,12 @@ jobs:
           ROUTE_EXTENSION_DATABASE_URL: ${{ matrix.url }}
 
   functional-postgresql:
-    name: Functional (PostgreSQL 16) (PHP 8.5) (${{ matrix.shard }}/2)
+    name: Functional (PostgreSQL 16) (PHP 8.5) (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
       fail-fast: false
     services:
       postgres:
@@ -493,7 +495,7 @@ jobs:
           SYMFONY_DEPRECATIONS_HELPER: disabled=1
         run: |
           mkdir -p build/logs/functional
-          php .github/scripts/test-shard.php phpunit.xml.dist functional ${{ matrix.shard }} 2 phpunit.shard.xml
+          php .github/scripts/test-shard.php phpunit.xml.dist functional ${{ matrix.shard }} 3 phpunit.shard.xml
           vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.shard.xml --log-junit build/logs/functional/junit.xml
       - name: Upload test artifacts
         if: always()
