@@ -371,7 +371,7 @@ final class SignInHttpTest extends SignInTestCase
 
     public function test_the_authenticator_refuses_a_user_who_must_set_up_two_factor_and_has_not(): void
     {
-        $authenticator = new AssistantAuthenticator($this->connections(), new SignInChallenge(self::urls()), new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), ['ROLE_CMS_ADMIN'], true, 30, false));
+        $authenticator = new AssistantAuthenticator($this->connections(), new SignInChallenge(self::urls()), new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), ['ROLE_CMS_ADMIN'], true, 30, false, true));
         $request = Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->redeem($this->createCode())['access_token']]);
         $request->attributes->set('_route', SignInUrls::ENDPOINT_ROUTE);
 

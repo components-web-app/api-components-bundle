@@ -177,7 +177,7 @@ final class ForgotPasswordTest extends FunctionalTestCase
     {
         $short = substr(bin2hex(random_bytes(1)), 0, 1);
         $valid = bin2hex(random_bytes(8));
-        yield 'a password that is too short' => [$short, $short, 'Use at least 12 characters.'];
+        yield 'a password that is too short' => [$short, $short, 'Use at least 15 characters.'];
         yield 'no repeated password' => [$valid, '', 'The password fields must match.'];
         yield 'no first password' => ['', $valid, 'The password fields must match.'];
     }

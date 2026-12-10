@@ -729,6 +729,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         $config = self::minimalConfig();
         $config['two_factor'] = [
             'required_roles' => ['ROLE_A', 'ROLE_A', 'ROLE_B'],
+            'enforce_required_roles' => false,
             'trusted_device' => ['enabled' => false, 'lifetime_days' => 7, 'required_roles' => true],
             'passkeys' => ['rp_id' => 'example.com', 'allowed_origins' => ['https://a.example.com', 'https://a.example.com', 'https://b.example.com']],
         ];
@@ -739,7 +740,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         $id = 'silverback.api_components.two_factor.';
         $policy = $container->getDefinition($id . 'policy')->getArguments();
         self::assertEquals(new Reference('security.role_hierarchy'), $policy[0]);
-        self::assertSame([['ROLE_A', 'ROLE_B'], false, 7, true], \array_slice($policy, 1));
+        self::assertSame([['ROLE_A', 'ROLE_B'], false, 7, true, false], \array_slice($policy, 1));
         $passkeys = $container->getDefinition($id . 'passkeys')->getArguments();
         self::assertSame(['example.com', 'Test Website', ['https://a.example.com', 'https://b.example.com']], \array_slice($passkeys, 0, 3));
         self::assertSame('App\Entity\User', $container->getDefinition($id . 'requests')->getArgument(4));

@@ -8,6 +8,7 @@ silverback_api_components:
         database_user_provider: database
     website_name: New Website
     two_factor:
+        required_roles: []
         passkeys:
             rp_id: example.com
             allowed_origins:
