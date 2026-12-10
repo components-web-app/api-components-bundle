@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.57](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.56...2.0.0-alpha.57) - 2026-12-10
+
 ### Breaking
 - Every normalized `Collection` component, subclasses included, carries `_metadata.collection.queryParameters`: the sorted query parameter names its listed resource applies (its filters and `QueryParameter`s as Hydra's `search` template writes them, plus the pagination parameters the client may set), `[]` when the resource IRI resolves to no collection or an assistant's listing of it is refused; `_metadata.collection` was `true` ([#698](https://github.com/components-web-app/api-components-bundle/issues/698))
 
