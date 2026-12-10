@@ -749,6 +749,31 @@ class UploadableFileManagerTest extends TestCase
         self::assertSame($height, $logger->records[0][2]['height']);
     }
 
+    public static function fileResponses(): iterable
+    {
+        yield 'a PNG is inline' => ['documents/photo-aaaaaaaa.png', self::pngHeader(2, 2), false, 'image/png', 'inline; filename=photo-aaaaaaaa.png'];
+        yield 'a PNG asked as a download is an attachment' => ['documents/photo-aaaaaaaa.png', self::pngHeader(2, 2), true, 'image/png', 'attachment; filename=photo-aaaaaaaa.png'];
+        yield 'an SVG is an attachment' => ['documents/drawing-aaaaaaaa.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', false, 'image/svg+xml', 'attachment; filename=drawing-aaaaaaaa.svg'];
+        yield 'HTML is an attachment' => ['documents/page-aaaaaaaa.html', '<!DOCTYPE html><html><body><script>alert(1)</script></body></html>', false, 'text/html', 'attachment; filename=page-aaaaaaaa.html'];
+    }
+
+    #[DataProvider('fileResponses')]
+    public function test_a_stored_file_is_served_inline_only_when_it_is_a_raster_image_and_always_sandboxed(string $path, string $contents, bool $forceDownload, string $mimeType, string $disposition): void
+    {
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $filesystem->write($path, $contents);
+        $object = new _PrefixedTestUploadable();
+        $object->filename = $path;
+
+        $response = $this->createFileManager($filesystem)->getFileResponse($object, 'file', $forceDownload);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame($mimeType, $response->headers->get('Content-Type'));
+        self::assertSame($disposition, $response->headers->get('Content-Disposition'));
+        self::assertSame("sandbox; frame-ancestors 'none'", $response->headers->get('Content-Security-Policy'));
+        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+    }
+
     private static function pngHeader(int $width, int $height): string
     {
         $chunk = 'IHDR' . pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0);

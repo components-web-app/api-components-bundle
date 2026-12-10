@@ -162,30 +162,29 @@ final class UploadsTest extends FunctionalTestCase
         self::assertJsonNodeSame('_metadata.mediaObjects.file[2].imagineFilter', 'square_thumbnail');
     }
 
-    public function test_i_get_the_endpoint_of_the_default_media_object_inline(): void
+    public static function downloads(): iterable
     {
-        $client = static::createClient();
-        self::loginAsUser($client);
-        $resource = self::createUploadable(new DummyUploadableWithImagineFilters());
-
-        self::requestJsonLd($client, 'GET', self::iriOf($resource) . '/download/file');
-
-        self::assertResponseStatusCodeSame(200);
-        self::assertResponseHeaderSame('content-type', 'image/png');
-        self::assertStringContainsString('inline; filename=image-', (string) $client->getResponse()->getHeaders(false)['content-disposition'][0]);
+        yield 'a PNG is shown inline' => ['image.png', '', 'image/png', 'inline', 'image-'];
+        yield 'a PNG asked as a download is an attachment' => ['image.png', '?download=true', 'image/png', 'attachment', 'image-'];
+        yield 'an SVG is an attachment' => ['image.svg', '', 'image/svg+xml', 'attachment', 'image-'];
+        yield 'HTML is an attachment' => ['test_file.html', '', 'text/html; charset=UTF-8', 'attachment', 'test-file-'];
+        yield 'a PDF is an attachment' => ['test_file.pdf', '', 'application/pdf', 'attachment', 'test-file-'];
     }
 
-    public function test_i_get_the_endpoint_of_the_default_media_object_as_an_attachment_with_download_true(): void
+    #[DataProvider('downloads')]
+    public function test_a_downloaded_file_is_inline_only_when_it_is_a_raster_image_and_is_always_sandboxed(string $asset, string $query, string $mimeType, string $disposition, string $filenameStart): void
     {
         $client = static::createClient();
         self::loginAsUser($client);
-        $resource = self::createUploadable(new DummyUploadableWithImagineFilters());
+        $resource = self::createUploadable(new DummyUploadable(), ['file' => $asset]);
 
-        self::requestJsonLd($client, 'GET', self::iriOf($resource) . '/download/file?download=true');
+        $client->request('GET', self::iriOf($resource) . '/download/file' . $query);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertResponseHeaderSame('content-type', 'image/png');
-        self::assertStringContainsString('attachment; filename=image-', (string) $client->getResponse()->getHeaders(false)['content-disposition'][0]);
+        self::assertResponseHeaderSame('content-type', $mimeType);
+        self::assertStringStartsWith($disposition . '; filename=' . $filenameStart, (string) $client->getResponse()->getHeaders(false)['content-disposition'][0]);
+        self::assertResponseHeaderSame('content-security-policy', "sandbox; frame-ancestors 'none'");
+        self::assertResponseHeaderSame('x-content-type-options', 'nosniff');
     }
 
     public function test_i_can_update_a_media_resource(): void
