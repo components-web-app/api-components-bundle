@@ -25,7 +25,7 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
         self::TOOL => new McpTool(
             name: self::TOOL,
             title: 'Restore a version',
-            description: 'Put a resource back to its version after one change in the change history, overwriting later edits. A component with drafts is restored into its draft, which is never published. Anything else is restored at once, which needs the permission to make live changes when visitors can see it. A restore is recorded as a new change, so restoring the change before it takes the restore back. Refused when the resource, or the group a move goes back to, no longer exists.',
+            description: 'Put a resource back to its version after one change in the change history, overwriting later edits. A component with drafts is restored into its draft, which is never published. Anything else is restored at once, which needs the permission to make live changes when visitors can see it. A restore is recorded as a new change, so restoring the change before it takes the restore back. Refused when the resource, or the group a move goes back to, no longer exists. Files are never restored, because earlier files are not kept: when the resource has upload fields, the result lists them under files, its current files are kept, and an earlier file comes back only when the admin uploads it again.',
             structuredContent: false,
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'openWorldHint' => false],
             security: ToolGate::SECURITY,

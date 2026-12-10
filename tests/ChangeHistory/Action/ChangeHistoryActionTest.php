@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\ChangeHistory\Action;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\Action\ChangeHistoryAction;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRecorder;
@@ -211,6 +212,7 @@ final class ChangeHistoryActionTest extends TestCase
             $this->registry,
             $this->iriConverter(),
             $this->publishableAttributeReader,
+            new UploadableAttributeReader($this->registry, true),
             new SubRequestKernel($this->createStub(HttpKernelInterface::class)),
             new RequestStack(),
             $this->tokenStorage,

@@ -48,6 +48,7 @@ use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -119,6 +120,36 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertSame([], $this->sent);
         self::assertCount(1, $this->rows());
         self::assertSame('{"changes":{},"result":"live"}', $this->restore()->preview($this->entry($iri, ChangeHistoryRecorder::UPDATE, [], ['html' => '<p>Second</p>']))->getContent());
+    }
+
+    public function test_the_preview_and_the_restore_of_a_resource_with_upload_fields_say_its_earlier_files_are_not_kept(): void
+    {
+        $component = new DummyImageComponent();
+        $component->caption = 'Second';
+        $this->entityManager->persist($component);
+        $this->entityManager->flush();
+        $iri = '/dummyimagecomponent/' . $component->getId();
+        $first = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['caption' => null], ['caption' => 'First'], class: DummyImageComponent::class);
+        $unchanged = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['caption' => 'First'], ['caption' => 'Second'], class: DummyImageComponent::class);
+        $this->entityManager->clear();
+        $files = ['restorable' => false, 'reason' => 'not_kept', 'fields' => ['file']];
+
+        self::assertSame(['changes' => ['caption' => ['now' => 'Second', 'restored' => 'First']], 'result' => 'live', 'files' => $files], json_decode((string) $this->restore()->preview($first)->getContent(), true));
+        self::assertSame('{"changes":{},"result":"live","files":{"restorable":false,"reason":"not_kept","fields":["file"]}}', $this->restore()->preview($unchanged)->getContent());
+        $body = json_decode((string) $this->restore()->restore($first)->getContent(), true);
+        self::assertSame(['result', 'entry', 'resource', 'files'], array_keys($body));
+        self::assertSame(['live', ['@id' => $iri], $files], [$body['result'], $body['resource'], $body['files']]);
+        self::assertSame('{"caption":"First"}', $this->sent[0]->getContent());
+    }
+
+    public function test_the_restore_of_a_resource_with_no_upload_fields_has_no_file_notice(): void
+    {
+        $component = $this->component('<p>Second</p>');
+        $iri = '/dummyhtmlcontent/' . $component->getId();
+        $first = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['html' => null], ['html' => '<p>First</p>']);
+        $this->entityManager->clear();
+
+        self::assertSame(['result', 'entry', 'resource'], array_keys(json_decode((string) $this->restore()->restore($first)->getContent(), true)));
     }
 
     public function test_the_version_is_the_state_after_its_entry_with_fields_changed_since_taken_from_the_next_change(): void
@@ -731,7 +762,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $resolving = $this->createStub(IriConverterInterface::class);
         $resolving->method('getIriFromResource')->willReturnCallback($iriConverter->getIriFromResource(...));
         $resolving->method('getResourceFromIri')->willReturnCallback(function (string $iri): object {
-            $classes = ['dummyhtmlcontent' => DummyHtmlContent::class, 'dummypublishablecomponent' => DummyPublishableComponent::class, 'componentgroup' => ComponentGroup::class, 'page' => Page::class, 'route' => Route::class, 'componentposition' => ComponentPosition::class, 'collection' => Collection::class, 'dummynavigationlink' => DummyNavigationLink::class];
+            $classes = ['dummyhtmlcontent' => DummyHtmlContent::class, 'dummypublishablecomponent' => DummyPublishableComponent::class, 'componentgroup' => ComponentGroup::class, 'page' => Page::class, 'route' => Route::class, 'componentposition' => ComponentPosition::class, 'collection' => Collection::class, 'dummynavigationlink' => DummyNavigationLink::class, 'dummyimagecomponent' => DummyImageComponent::class];
             $parts = explode('/', $iri);
             $class = $classes[$parts[1]] ?? throw new ItemNotFoundException();
 
@@ -762,6 +793,7 @@ final class ChangeHistoryRestoreTest extends TestCase
             $this->registry,
             $resolving,
             $this->publishableAttributeReader,
+            new UploadableAttributeReader($this->registry, true),
             new SubRequestKernel($kernel),
             $requestStack ?? new RequestStack(),
             $this->tokenStorage,

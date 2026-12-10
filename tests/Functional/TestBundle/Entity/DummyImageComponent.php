@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Annotation as Silverback;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[Silverback\Uploadable]
 #[ApiResource]
@@ -24,6 +25,10 @@ use Symfony\Component\HttpFoundation\File\File;
 class DummyImageComponent extends AbstractComponent
 {
     use UploadableTrait;
+
+    #[ORM\Column(nullable: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $caption = null;
 
     #[Silverback\UploadableField(adapter: 'local', prefix: 'images/', imagineFilters: ['thumbnail', 'square_thumbnail'])]
     public ?File $file = null;

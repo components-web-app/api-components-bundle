@@ -92,6 +92,7 @@ return static function (ContainerConfigurator $configurator) {
             service('doctrine'),
             service(IriConverterInterface::class),
             service(PublishableAttributeReader::class),
+            service(UploadableAttributeReader::class),
             service($id . 'sub_request_kernel'),
             service('request_stack'),
             service('security.token_storage'),
