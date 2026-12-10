@@ -276,7 +276,7 @@ final class DraftPermissionTest extends FunctionalTestCase
 
     public function test_an_editors_restore_that_would_change_the_live_site_is_refused(): void
     {
-        $client = self::editor();
+        $client = static::createClient();
         $component = self::iriOf(self::createRoutedPageWithComponent('/restore', new DummyHtmlContent())['component']);
         self::loginAsAdmin($client);
         self::clearHistory();

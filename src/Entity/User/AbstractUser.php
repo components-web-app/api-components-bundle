@@ -34,6 +34,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @author Daniel West <daniel@silverback.is>
  */
 #[ORM\MappedSuperclass(repositoryClass: UserRepositoryInterface::class)]
+#[ORM\UniqueConstraint(name: 'user_username', fields: ['username'])]
+#[ORM\UniqueConstraint(name: 'user_email_address', fields: ['emailAddress'])]
 #[Silverback\Timestamped]
 #[UniqueEntity(fields: ['username'], message: 'Sorry, that user already exists in the database.', errorPath: 'username')]
 #[UniqueEntity(fields: ['emailAddress'], message: 'Sorry, that email address already exists in the database.', errorPath: 'emailAddress')]

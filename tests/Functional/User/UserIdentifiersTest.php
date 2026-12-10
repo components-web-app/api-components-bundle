@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
@@ -101,5 +102,23 @@ final class UserIdentifiersTest extends FunctionalTestCase
             self::assertResponseStatusCodeSame(200);
             self::assertJsonNodeSame('username', $username);
         }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function exactDuplicates(): iterable
+    {
+        yield 'the same username' => ['taken', 'first@example.com', 'taken', 'second@example.com'];
+        yield 'the same email address' => ['first', 'taken@example.com', 'second', 'taken@example.com'];
+    }
+
+    #[DataProvider('exactDuplicates')]
+    public function test_the_database_refuses_an_exact_duplicate_written_around_validation(string $firstUsername, string $firstEmailAddress, string $secondUsername, string $secondEmailAddress): void
+    {
+        self::createUserWithRole($firstUsername, self::generatedSecret(), 'ROLE_USER', $firstEmailAddress);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        self::createUserWithRole($secondUsername, self::generatedSecret(), 'ROLE_USER', $secondEmailAddress);
     }
 }

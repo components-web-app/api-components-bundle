@@ -71,7 +71,7 @@ final class RouteReachabilityTest extends FunctionalTestCase
         self::loginAsUser($client);
         self::assertSame(200, self::requestJsonLd($client, 'GET', $childIri)->getStatusCode());
 
-        self::loginAsAdmin($client);
+        self::loginWithRoles($client, ['ROLE_ADMIN'], 'admin', 'admin@example.com');
         self::assertSame(200, self::requestJsonLd($client, 'GET', $childIri)->getStatusCode());
     }
 

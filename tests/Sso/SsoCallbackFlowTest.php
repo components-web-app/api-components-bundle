@@ -341,7 +341,7 @@ final class SsoCallbackFlowTest extends TestCase
     public function test_an_email_two_users_share_links_nobody(): void
     {
         $this->persistUser('a');
-        $this->persistUser('b')->setEmailAddress('a@example.com');
+        $this->persistUser('b')->setEmailAddress('A@example.com');
         $this->entityManager->flush();
         $this->provider->identity = new ProviderIdentity('subject', 'a@example.com', 'a@example.com', true);
         $state = $this->start(SsoAuthorizationRequest::SIGN_IN);

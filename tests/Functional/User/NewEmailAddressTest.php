@@ -205,7 +205,7 @@ final class NewEmailAddressTest extends FunctionalTestCase
         $client = static::createClient();
         self::loginAsUser($client);
         self::createForm(NewEmailAddressType::class);
-        $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', 'user@example.com');
+        $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', 'my_username@example.com');
         self::giveNewEmailAddress($user, 'new@example.com', self::generatedSecret(), '-1 day');
 
         self::requestJsonLd($client, 'POST', '/resend-verify-new-email/my_username', null, self::REFERER);

@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- Unique indexes `user_username` and `user_email_address` on the user table's `username` and `email_address`: generate and run a migration (`doctrine:migrations:diff`), which fails while the table holds an exact duplicate; find them first with `SELECT username, COUNT(*) FROM <user table> GROUP BY username HAVING COUNT(*) > 1` (and the same for `email_address`) ([#713](https://github.com/components-web-app/api-components-bundle/pull/713))
+
 ## [2.0.0-alpha.60](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.59...2.0.0-alpha.60) - 2026-12-10
 
 ### Changed
