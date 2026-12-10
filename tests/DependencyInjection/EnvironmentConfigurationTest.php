@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNode;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
@@ -218,6 +219,56 @@ final class EnvironmentConfigurationTest extends TestCase
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => $origin, 'sign_in' => ['built_in_hosts' => [$origin, 'claude.ai']]]]);
         self::assertSame(['https://a.test', 'claude.ai'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'), true));
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, ?string}>
+     */
+    public static function mcpApiOrigins(): iterable
+    {
+        yield 'a literal origin' => ['https://api.a.test:8443', null, 'https://api.a.test:8443'];
+        yield 'an origin from the environment' => ['%env(CWA_CONFIG_TEST)%', 'https://api.a.test', 'https://api.a.test'];
+        yield 'an origin around a variable' => ['https://%env(CWA_CONFIG_TEST)%', 'api.a.test', 'https://api.a.test'];
+        yield 'no origin' => [null, null, null];
+    }
+
+    #[DataProvider('mcpApiOrigins')]
+    public function test_the_mcp_server_allows_the_host_of_the_api_origin(?string $origin, ?string $env, ?string $expected): void
+    {
+        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
+        $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => $origin]]);
+        if (null !== $env) {
+            $_ENV[self::ENV] = $env;
+        }
+
+        self::assertSame($expected, $container->resolveEnvPlaceholders($container->findDefinition(McpCompilerPass::DNS_REBINDING_HOSTS_ID)->getArgument('$apiOrigin'), true));
+    }
+
+    public function test_the_mcp_server_hosts_are_not_registered_with_mcp_off(): void
+    {
+        self::assertFalse(self::compileConfiguration(['mcp' => ['enabled' => false, 'api_origin' => 'https://api.a.test']])->has(McpCompilerPass::DNS_REBINDING_HOSTS_ID));
+    }
+
+    public function test_the_cwa_mcp_server_is_prepended_with_its_path_and_tools_only(): void
+    {
+        self::skipIfApiPlatformDoesNotFitTheMcpSdk();
+        $container = new ContainerBuilder();
+        $container->registerExtension($extension = new SilverbackApiComponentsExtension());
+        $container->registerExtension(new class extends Extension {
+            public function load(array $configs, ContainerBuilder $container): void
+            {
+            }
+
+            public function getAlias(): string
+            {
+                return 'mcp';
+            }
+        });
+        $container->loadFromExtension('silverback_api_components', ['website_name' => 'Test Website', 'mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test']]);
+
+        $extension->prepend($container);
+
+        self::assertSame([['servers' => ['cwa' => ['http' => ['path' => '/mcp'], 'registry' => ['tools' => [McpCompilerPass::TOOLS_ID]]]]]], $container->getExtensionConfig('mcp'));
     }
 
     public function test_the_sign_in_and_two_factor_limits_take_the_address_from_the_configured_resolver(): void

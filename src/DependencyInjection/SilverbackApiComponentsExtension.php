@@ -139,6 +139,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition('silverback.api_components.helper.rich_text_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         if ($config['mcp']['enabled']) {
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
+            $container->getDefinition(McpCompilerPass::DNS_REBINDING_HOSTS_ID)->setArgument('$apiOrigin', $config['mcp']['api_origin']);
         }
         $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $config['client_address_resolver']);
         $this->loadAssistantSignIn($container, $config);
@@ -685,7 +686,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
         $container->prependExtensionConfig('mcp', [
             'servers' => [
-                'cwa' => [
+                McpCompilerPass::SERVER => [
                     'http' => ['path' => '/mcp'],
                     'registry' => ['tools' => [McpCompilerPass::TOOLS_ID]],
                 ],

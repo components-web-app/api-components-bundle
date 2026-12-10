@@ -26,6 +26,7 @@ use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
 use Silverback\ApiComponentsBundle\Mcp\ContentTools;
+use Silverback\ApiComponentsBundle\Mcp\DnsRebindingHosts;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
@@ -99,6 +100,10 @@ return static function (ContainerConfigurator $configurator) {
             service(ComponentRelations::class),
             service('silverback.api_components.mcp.publishable_components'),
         ]);
+
+    $services
+        ->set(McpCompilerPass::DNS_REBINDING_HOSTS_ID, DnsRebindingHosts::class)
+        ->autoconfigure(false);
 
     $services
         ->set('silverback.api_components.mcp.input_cleaner', InputCleaner::class)

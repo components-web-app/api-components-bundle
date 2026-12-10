@@ -837,7 +837,7 @@ class Configuration implements ConfigurationInterface
                     ->end()
                     ->children()
                         ->scalarNode('api_origin')
-                            ->info('The public origin of this API, such as https://www.example.com. Assistants are sent to it, so it never comes from a request.')
+                            ->info('The public origin of this API, such as https://www.example.com. Assistants are sent to it, so it never comes from a request. Its host is also allowed by the `cwa` MCP server\'s DNS rebinding protection, besides any `mcp.servers.cwa.http.allowed_hosts`.')
                             ->defaultNull()
                         ->end()
                         ->scalarNode('front_end_origin')
