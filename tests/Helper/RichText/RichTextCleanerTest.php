@@ -16,9 +16,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\RichTextRefusedException;
 use Silverback\ApiComponentsBundle\Helper\RichText\CleanedInput;
+use Silverback\ApiComponentsBundle\Helper\RichText\HeadingIdSanitizer;
 use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 
 #[CoversClass(RichTextCleaner::class)]
+#[CoversClass(HeadingIdSanitizer::class)]
 #[CoversClass(CleanedInput::class)]
 #[CoversClass(RichTextRefusedException::class)]
 final class RichTextCleanerTest extends TestCase
@@ -125,6 +127,46 @@ final class RichTextCleanerTest extends TestCase
 
     #[DataProvider('changedValues')]
     public function test_anything_that_could_run_or_disguise_itself_is_removed_and_reported(string $value, string $expected): void
+    {
+        self::assertEquals(new CleanedInput(['v' => $expected], ['v']), (new RichTextCleaner())->clean(['v' => $value]));
+    }
+
+    public static function headingIds(): iterable
+    {
+        foreach (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as $heading) {
+            yield $heading => ['<' . $heading . ' id="opening-hours">Hours</' . $heading . '>'];
+        }
+        yield 'one letter' => ['<h2 id="A">Hours</h2>'];
+        yield 'letters, digits, dashes and underscores' => ['<h2 id="a-B_9">Hours</h2>'];
+        yield '64 characters' => ['<h2 id="a' . str_repeat('b', 63) . '">Hours</h2>'];
+    }
+
+    #[DataProvider('headingIds')]
+    public function test_a_heading_keeps_an_id_the_module_can_link_to(string $value): void
+    {
+        self::assertEquals(new CleanedInput(['v' => $value], []), (new RichTextCleaner())->clean(['v' => $value]));
+    }
+
+    public static function droppedIds(): iterable
+    {
+        foreach (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as $heading) {
+            yield 'a leading digit on ' . $heading => ['<' . $heading . ' id="1hours">Hours</' . $heading . '>', '<' . $heading . '>Hours</' . $heading . '>'];
+        }
+        yield 'a space' => ['<h2 id="opening hours">Hours</h2>', '<h2>Hours</h2>'];
+        yield '65 characters' => ['<h2 id="a' . str_repeat('b', 64) . '">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'a script link' => ['<h2 id="javascript:alert(1)">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'a double quote' => ['<h2 id="a&quot;b">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'a single quote' => ['<h2 id="a\'b">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'empty' => ['<h2 id="">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'a trailing line break' => ['<h2 id="hours&#10;">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'a leading dash' => ['<h2 id="-hours">Hours</h2>', '<h2>Hours</h2>'];
+        yield 'a valid id on a paragraph' => ['<p id="hours">Hours</p>', '<p>Hours</p>'];
+        yield 'a valid id on a link' => ['<a href="/a" id="hours">Hours</a>', '<a href="/a">Hours</a>'];
+        yield 'a valid id on a block' => ['<div id="hours">Hours</div>', '<div>Hours</div>'];
+    }
+
+    #[DataProvider('droppedIds')]
+    public function test_an_id_is_dropped_unless_it_is_a_valid_one_on_a_heading(string $value, string $expected): void
     {
         self::assertEquals(new CleanedInput(['v' => $expected], ['v']), (new RichTextCleaner())->clean(['v' => $value]));
     }

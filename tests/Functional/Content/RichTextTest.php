@@ -32,12 +32,14 @@ final class RichTextTest extends FunctionalTestCase
         yield 'a script' => ['<p>a</p><script>alert(1)</script><p>b</p>', '<p>a</p><p>b</p>'];
         yield 'an error handler' => ['<p>a<img src="/a.jpg" onerror="alert(1)"></p>', '<p>a<img src="/a.jpg" /></p>'];
         yield 'a script link' => ['<p><a href="javascript:alert(1)">a</a></p>', '<p><a>a</a></p>'];
+        yield 'an id the module cannot link to' => ['<h2 id="1 hours">Hours</h2><p id="hours">a</p>', '<h2>Hours</h2><p>a</p>'];
         yield 'styles and frames' => ['<p style="position:fixed">a</p><iframe src="https://example.com"></iframe>', '<p>a</p>'];
     }
 
     public static function keptValues(): iterable
     {
         yield 'rich text' => ['<h2>Hours</h2><p>Open <strong>daily</strong>, see <a href="https://example.com/hours" target="_blank" rel="noopener">hours</a>.</p><ul><li>Mon</li><li><em>Tue</em></li></ul><ol start="2"><li>a</li></ol>'];
+        yield 'headings with ids' => ['<h1 id="top">A</h1><h2 id="opening-hours">B</h2><h3 id="a_1">C</h3><h4 id="d">D</h4><h5 id="e">E</h5><h6 id="f">F</h6>'];
         yield 'an image on another host' => ['<p><img src="https://images.example/a.jpg" alt="A" /></p>'];
         yield 'plain text' => ["Fish & chips, 1 < 2 > 0, I <3 it, &amp;\r\n  spaced  "];
     }
