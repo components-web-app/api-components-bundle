@@ -45,6 +45,8 @@ class MercureAuthorization
     private const string DRAFT_QUERY = '\\?draft=1';
     private const int BROWSER_COOKIE_LIMIT = 4096;
 
+    private readonly SecurityWithoutObject $securityWithoutObject;
+
     public function __construct(
         private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory,
         private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
@@ -63,6 +65,7 @@ class MercureAuthorization
         private readonly ?LoggerInterface $logger = null,
         private readonly string $realtimeSecurity = RealtimeEvent::SECURITY,
     ) {
+        $this->securityWithoutObject = new SecurityWithoutObject($authorizationChecker);
     }
 
     public function getAuthorizationCookie(): ?Cookie
@@ -218,15 +221,8 @@ class MercureAuthorization
     private function isExtraPropertySecurityGranted(HttpOperation $operation, string $extraProperty): bool
     {
         $security = $operation->getExtraProperties()[$extraProperty] ?? null;
-        if (!\is_string($security) || preg_match('/\b(?:object|subject)\b/', $security)) {
-            return false;
-        }
 
-        try {
-            return $this->authorizationChecker->isGranted(new Expression($security));
-        } catch (\Throwable) {
-            return false;
-        }
+        return \is_string($security) && true === $this->securityWithoutObject->decide($security);
     }
 
     private function isCmsResource(string $resourceClass): bool
@@ -240,23 +236,7 @@ class MercureAuthorization
     {
         $security = $operation->getSecurity();
 
-        if (null === $security) {
-            return true;
-        }
-
-        $securityStr = (string) $security;
-
-        if (preg_match('/\bobject\b/', $securityStr)) {
-            return true;
-        }
-
-        try {
-            return $this->authorizationChecker->isGranted(new Expression($securityStr));
-        } catch (AuthenticationCredentialsNotFoundException) {
-            return false;
-        } catch (\Throwable) {
-            return true;
-        }
+        return null === $security || false !== $this->securityWithoutObject->decide($security);
     }
 
     private function getMercureResourceOperation(string $resourceClass): ?HttpOperation

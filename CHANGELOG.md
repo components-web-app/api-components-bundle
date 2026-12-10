@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Fixed
+- With `mercure.secure_subscriptions` on, a resource's topic is no longer granted to a user its operation `security` refuses whatever the object, nor when that expression throws; a rule that depends on the object leaves the topic to the resource's own grant, and a Mercure grant expression is granted whenever no object could refuse it ([#693](https://github.com/components-web-app/api-components-bundle/issues/693))
+- A `publishedAt` that is not a date (`"banana"`, a list, a number) on a `PATCH` or `PUT` of an existing publishable resource was a 500; it is now refused exactly as API Platform refuses any invalid date (a 422 on API Platform 5), and a drafts-only editor still gets the 403 for changing it ([#694](https://github.com/components-web-app/api-components-bundle/issues/694))
+
 ## [2.0.0-alpha.55](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.54...2.0.0-alpha.55) - 2026-12-10
 
 ### Changed

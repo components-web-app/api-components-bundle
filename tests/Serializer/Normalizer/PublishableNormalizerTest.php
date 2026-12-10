@@ -18,6 +18,7 @@ use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Annotation\Publishable;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
@@ -247,6 +248,45 @@ class PublishableNormalizerTest extends TestCase
     public function test_a_caller_who_may_not_edit_drafts_has_the_publication_date_dropped_rather_than_refused(): void
     {
         self::assertSame(['reference' => 'r'], $this->denormalizedData(['publishedAt' => '2999-01-01T00:00:00+00:00', 'reference' => 'r'], granted: false, mayPublish: false, requestForPublished: true));
+    }
+
+    public function test_a_publication_date_already_passed_on_a_published_resource_is_dropped(): void
+    {
+        self::assertSame(['reference' => 'r'], $this->denormalizedData(['publishedAt' => '2000-01-01T00:00:00+00:00', 'reference' => 'r'], objectToPopulate: new _PublishNowStub(), registry: $this->registryWithDraft()));
+    }
+
+    public function test_a_future_publication_date_on_a_published_resource_is_kept(): void
+    {
+        self::assertSame(['publishedAt' => '2999-01-01T00:00:00+00:00'], $this->denormalizedData(['publishedAt' => '2999-01-01T00:00:00+00:00'], objectToPopulate: new _PublishNowStub(), registry: $this->registryWithDraft()));
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidPublicationDates(): iterable
+    {
+        yield 'a word' => ['banana'];
+        yield 'a list' => [['2000-01-01']];
+        yield 'a number' => [1];
+        yield 'true' => [true];
+    }
+
+    #[DataProvider('invalidPublicationDates')]
+    public function test_an_invalid_publication_date_reaches_the_denormalizer_as_sent(mixed $value): void
+    {
+        self::assertSame(['publishedAt' => $value], $this->denormalizedData(['publishedAt' => $value], objectToPopulate: new _PublishNowStub(), registry: $this->registryWithDraft()));
+    }
+
+    private function registryWithDraft(): ManagerRegistry
+    {
+        $classMetadata = $this->createStub(ClassMetadata::class);
+        $classMetadata->method('getFieldValue')->willReturn(new _PublishNowStub());
+        $manager = $this->createStub(EntityManagerInterface::class);
+        $manager->method('getClassMetadata')->willReturn($classMetadata);
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn($manager);
+
+        return $registry;
     }
 
     private function denormalizedData(array $data, bool $granted = true, bool $requestForPublished = false, ?object $objectToPopulate = null, ?ManagerRegistry $registry = null, ?array &$receivedContext = null, bool $mayPublish = true, ?\DateTimeInterface $publicationDate = null): array
