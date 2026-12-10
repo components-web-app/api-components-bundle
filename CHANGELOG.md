@@ -5,6 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Tooling
+- CI splits the PostgreSQL functional job across three runners and the Symfony 8.1 PHPUnit leg across two ([#711](https://github.com/components-web-app/api-components-bundle/pull/711))
 - CI runs the multi-database job on one runner per database (PostgreSQL, MySQL, MariaDB) instead of all three in sequence ([#710](https://github.com/components-web-app/api-components-bundle/pull/710))
 - The README no longer calls the bundle a work in progress ([#710](https://github.com/components-web-app/api-components-bundle/pull/710))
 
