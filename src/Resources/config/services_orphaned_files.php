@@ -11,7 +11,6 @@
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Command\DeleteOrphanedFilesCommand;
 use Silverback\ApiComponentsBundle\Command\ScanOrphanedFilesCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\OrphanedFileDeletionStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\OrphanedFileScanStateProcessor;
@@ -149,14 +148,4 @@ return static function (ContainerConfigurator $configurator) {
         ])
         ->tag('console.command', ['command' => ScanOrphanedFilesCommand::NAME]);
     $services->alias(ScanOrphanedFilesCommand::class, 'silverback.api_components.command.scan_orphaned_files');
-
-    $services
-        ->set('silverback.api_components.command.delete_orphaned_files')
-        ->class(DeleteOrphanedFilesCommand::class)
-        ->autoconfigure(false)
-        ->args([
-            new Reference('silverback.api_components.orphaned_file.deleter'),
-        ])
-        ->tag('console.command', ['command' => DeleteOrphanedFilesCommand::NAME]);
-    $services->alias(DeleteOrphanedFilesCommand::class, 'silverback.api_components.command.delete_orphaned_files');
 };

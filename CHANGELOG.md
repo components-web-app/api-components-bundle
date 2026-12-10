@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Removed
+- `silverback:api-components:delete-orphaned-files`, added in 2.0.0-alpha.58: it was for a demo reload job that no longer exists, and orphaned files are deleted from the admin API ([#704](https://github.com/components-web-app/api-components-bundle/pull/704))
+
 ## [2.0.0-alpha.58](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.57...2.0.0-alpha.58) - 2026-12-10
 
 ### Added
