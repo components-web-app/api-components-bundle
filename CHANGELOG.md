@@ -7,6 +7,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Changed
 - Stored uploads and imagine variants carry a content disposition on Google Cloud Storage and S3, `inline` only for PNG, JPEG, GIF, WebP, AVIF and HEIC/HEIF and `attachment` for every other type, so a file opened from the bucket follows the download endpoint's rule; `silverback:api-components:stored-files:set-metadata` is a one-off that applies it (and the configured `Cache-Control`) to files stored before this release, and will be removed in the next release ([#691](https://github.com/components-web-app/api-components-bundle/pull/691))
 
+### Tooling
+- Composer ignores advisories GHSA-7mxx-3cgm-xxv3 and GHSA-vr2x-7687-h6qv, whose ranges in API Platform's repository advisories cover every version and blocked every install; removed when [api-platform/core#8980](https://github.com/api-platform/core/issues/8980) is fixed ([#691](https://github.com/components-web-app/api-components-bundle/pull/691))
+
 ## [2.0.0-alpha.54](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.53...2.0.0-alpha.54) - 2026-12-10
 
 ### Breaking
