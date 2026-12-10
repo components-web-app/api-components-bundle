@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Fixed
+- `symfony/html-sanitizer` is a runtime requirement: every component and page data write cleans its strings with it since 2.0.0-alpha.54, so an application without it failed on its first write ([#701](https://github.com/components-web-app/api-components-bundle/pull/701))
+
 ### Tooling
 - CI splits the coverage and PostgreSQL functional jobs across two runners each and runs Infection on a pull request's changed lines as its own job beside them ([#700](https://github.com/components-web-app/api-components-bundle/pull/700))
 
