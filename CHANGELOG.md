@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+- CI splits the coverage and PostgreSQL functional jobs across two runners each and runs Infection on a pull request's changed lines as its own job beside them ([#700](https://github.com/components-web-app/api-components-bundle/pull/700))
+
 ## [2.0.0-alpha.57](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.56...2.0.0-alpha.57) - 2026-12-10
 
 ### Breaking
