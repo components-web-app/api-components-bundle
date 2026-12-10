@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploa
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\PresetSecurityHeadersSubscriber;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\UploadsTrait;
+use Silverback\ApiComponentsBundle\Utility\StoredFileDisposition;
 
 final class SecurityHeadersTest extends FunctionalTestCase
 {
@@ -169,7 +170,7 @@ final class SecurityHeadersTest extends FunctionalTestCase
         self::assertResponseNotHasHeader('referrer-policy');
     }
 
-    public function test_an_upload_download_streamed_as_binary_is_never_sniffed_or_framed(): void
+    public function test_an_upload_download_streamed_as_binary_is_never_sniffed_framed_or_run(): void
     {
         $client = static::createClient();
         $resource = self::createUploadable(new DummyUploadableWithAdminWrite());
@@ -179,7 +180,7 @@ final class SecurityHeadersTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertResponseHeaderSame('content-type', 'image/png');
         self::assertResponseHeaderSame('x-content-type-options', 'nosniff');
-        self::assertResponseHeaderSame('content-security-policy', self::FRAME_POLICY);
+        self::assertResponseHeaderSame('content-security-policy', StoredFileDisposition::CONTENT_SECURITY_POLICY);
         self::assertResponseHeaderSame('x-frame-options', 'DENY');
     }
 

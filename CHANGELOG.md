@@ -4,6 +4,18 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- A new or changed password needs at least 15 characters by default (was 12; `user.password_policy.min_length`, still 8 to 4096), the NIST SP 800-63B-4 minimum when a password is the only factor; `GET /_/password_policy` reports `minLength: 15`, and existing passwords still sign in, since only a password being set is checked ([#686](https://github.com/components-web-app/api-components-bundle/pull/686))
+- Two-factor sign-in is required by default of every admin-type account: `two_factor.required_roles` defaults to `[ROLE_CMS_EDITOR, ROLE_USER_ADMIN]`, so editors, CMS admins, user admins, admins and super admins. An admin without it is asked to set it up on their next request (403 `two_factor_enrolment_required`) without being signed out, and enrols with the session they already have; a provider (SSO) sign-in lands on enrolment too. `required_roles: []` turns it off ([#686](https://github.com/components-web-app/api-components-bundle/pull/686))
+- Require the current password to change your own password: a signed-in user writing their own `plainPassword` through `PATCH` or `PUT` must send `oldPassword` (a 422 on `oldPassword` otherwise), with or without two-factor sign-in; an SSO-only user's recent provider sign-in stands in for it. A user admin setting another user's password, and a password reset, are unchanged ([#688](https://github.com/components-web-app/api-components-bundle/pull/688))
+
+### Added
+- `two_factor.enforce_required_roles` (default `true`, accepts `%env(bool:…)%`): false requires two-factor of nobody whatever `required_roles` says, so one image can serve a demo site ([#686](https://github.com/components-web-app/api-components-bundle/pull/686))
+
+### Changed
+- Serve uploaded files as attachments with a sandbox policy: the download endpoint shows only PNG, JPEG, GIF, WebP, AVIF and HEIC/HEIF inline, serves every other file (SVG, PDF, HTML included) as an attachment, and sends `Content-Security-Policy: sandbox; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff` on every file; an `<img>` still shows an SVG, opening its URL downloads it ([#687](https://github.com/components-web-app/api-components-bundle/pull/687))
+- Every string written to a component or page data through the API is cleaned with the same HTML allow-list as an assistant's input: markup outside it is removed, text with no tag is stored as sent, and a value starting with `javascript:`, `vbscript:` or `data:`, or holding a null character, is a 422 on its field; an upload field and an association are left alone, and an image may come from any web host (the assistant's host list still applies to the assistant) ([#689](https://github.com/components-web-app/api-components-bundle/pull/689))
+
 ## [2.0.0-alpha.53](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.52...2.0.0-alpha.53) - 2026-12-10
 
 ### Breaking

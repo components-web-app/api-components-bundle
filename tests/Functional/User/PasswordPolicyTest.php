@@ -28,18 +28,18 @@ final class PasswordPolicyTest extends FunctionalTestCase
 
     private static ?string $breached = null;
 
-    public function test_a_new_password_needs_twelve_characters(): void
+    public function test_a_new_password_needs_fifteen_characters(): void
     {
         $client = static::createClient();
         self::loginAsSuperAdmin($client);
 
-        self::createUserThroughTheApi($client, 'short_user', str_repeat('a', 11));
+        self::createUserThroughTheApi($client, 'short_user', str_repeat('a', 14));
         self::assertResponseStatusCodeSame(422);
         self::assertJsonNodeSame('violations[0].propertyPath', 'plainPassword');
         self::assertJsonNodeSame('violations[0].code', Length::TOO_SHORT_ERROR);
-        self::assertJsonNodeSame('violations[0].message', 'Use at least 12 characters.');
+        self::assertJsonNodeSame('violations[0].message', 'Use at least 15 characters.');
 
-        self::createUserThroughTheApi($client, 'long_enough_user', str_repeat('a', 12));
+        self::createUserThroughTheApi($client, 'long_enough_user', str_repeat('a', 15));
         self::assertResponseStatusCodeSame(201);
     }
 
@@ -121,7 +121,7 @@ final class PasswordPolicyTest extends FunctionalTestCase
         $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => $short]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('This password does not meet the password policy: Use at least 12 characters.', $tester->getDisplay());
+        self::assertStringContainsString('This password does not meet the password policy: Use at least 15 characters.', $tester->getDisplay());
         self::assertSame(1, self::countUsersWithUsername('console_user'));
     }
 
@@ -158,6 +158,17 @@ final class PasswordPolicyTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
     }
 
+    public function test_a_password_stored_under_the_old_twelve_character_minimum_still_signs_in(): void
+    {
+        $client = static::createClient();
+        $stored = substr(self::generatedSecret(), 0, 12);
+        self::createUserWithRole('twelve_user', $stored, 'ROLE_USER');
+
+        $client->request('POST', '/login', ['json' => ['username' => 'twelve_user', 'password' => $stored]]);
+
+        self::assertResponseStatusCodeSame(204);
+    }
+
     public function test_the_policy_is_public_and_cacheable(): void
     {
         $client = static::createClient();
@@ -165,7 +176,7 @@ final class PasswordPolicyTest extends FunctionalTestCase
         $response = $client->request('GET', '/_/password_policy');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['minLength' => 12, 'maxLength' => 4096, 'notCompromised' => true], $response->toArray());
+        self::assertSame(['minLength' => 15, 'maxLength' => 4096, 'notCompromised' => true], $response->toArray());
         self::assertResponseHeaderSame('Cache-Control', 'max-age=300, public, s-maxage=300');
     }
 

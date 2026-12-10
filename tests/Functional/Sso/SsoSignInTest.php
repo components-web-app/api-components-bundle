@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorDefaultRequiredRolesTest;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
@@ -293,11 +294,11 @@ final class SsoSignInTest extends FunctionalTestCase
         self::assertTrue($payload[TwoFactorProof::CLAIM] ?? null);
     }
 
-    public function test_a_user_who_must_enrol_in_two_factor_is_sent_to_enrol(): void
+    public function test_an_admin_without_two_factor_signing_in_with_a_provider_is_sent_to_enrol_by_default(): void
     {
-        static::bootKernel(['bundleConfig' => ['two_factor' => ['required_roles' => ['ROLE_USER']]]]);
+        static::bootKernel(TwoFactorDefaultRequiredRolesTest::DEFAULT_KERNEL);
         $client = self::ssoClient();
-        self::linkIdentity(self::createUser(['ROLE_USER']), 'google', 'google-subject');
+        self::linkIdentity(self::createUser(['ROLE_CMS_EDITOR']), 'google', 'google-subject');
 
         self::signInWith($client, 'google');
 

@@ -107,6 +107,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'audit log address age' => [['audit_log', 'client_address_max_age_days'], $int, '7', 7, 'silverback.api_components.audit_log.purger', 3];
         yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
         yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
+        yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, 5];
         yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
         yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, 3];
         yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, 4];
@@ -285,7 +286,8 @@ final class EnvironmentConfigurationTest extends TestCase
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test', 'image_hosts' => ['%env(CWA_CONFIG_TEST)%', 'cdn.b.test']], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
         $_ENV[self::ENV] = 'cdn.a.test';
 
-        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.input_cleaner')->getArgument('$imageHosts'), true));
+        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.helper.rich_text_cleaner')->getArgument('$imageHosts'), true));
+        self::assertSame(['silverback.api_components.helper.rich_text_cleaner'], array_map(strval(...), $container->findDefinition('silverback.api_components.mcp.input_cleaner')->getArguments()));
     }
 
     public function test_the_last_configuration_wins_when_prepending(): void

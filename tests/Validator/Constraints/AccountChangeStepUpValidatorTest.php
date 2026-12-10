@@ -85,12 +85,30 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         self::assertSame(['oldPassword'], array_column($this->violations($user, null), 0));
     }
 
-    public function test_no_step_up_without_two_factor_for_another_user_or_without_a_session(): void
+    public function test_your_own_new_password_without_two_factor_needs_your_current_password_and_no_second_factor(): void
     {
         $plain = $this->persistUser('plain');
         $this->signInWithSession($plain);
-        $plain->setPlainPassword('a new password');
+        $plain->setPlainPassword(bin2hex(random_bytes(8)));
+
+        self::assertSame([['oldPassword', 'You have not entered your current password correctly. Please try again.', null]], $this->violations($plain, null));
+        $plain->setOldPassword(bin2hex(random_bytes(8)));
+        self::assertSame([['oldPassword', 'You have not entered your current password correctly. Please try again.', null]], $this->violations($plain, null));
+    }
+
+    public function test_your_own_email_address_without_two_factor_needs_no_step_up(): void
+    {
+        $plain = $this->persistUser('plain');
+        $this->signInWithSession($plain);
+        $plain->setEmailAddress('changed@example.com');
+
         self::assertSame([], $this->violations($plain, null));
+    }
+
+    public function test_no_step_up_for_another_user_or_without_a_session(): void
+    {
+        $plain = $this->persistUser('plain');
+        $plain->setPlainPassword(bin2hex(random_bytes(8)));
 
         [$admin] = $this->enrolledUser('admin');
         $this->signInWithSession($admin);

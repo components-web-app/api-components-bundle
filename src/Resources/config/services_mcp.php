@@ -102,7 +102,8 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('silverback.api_components.mcp.input_cleaner', InputCleaner::class)
-        ->autoconfigure(false);
+        ->autoconfigure(false)
+        ->args([service('silverback.api_components.helper.rich_text_cleaner')]);
 
     $services
         ->set('silverback.api_components.mcp.non_content_normalizer', NonContentNormalizer::class)

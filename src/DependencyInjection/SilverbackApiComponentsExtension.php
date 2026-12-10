@@ -136,9 +136,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $config = $this->processConfiguration($configuration, $configs);
 
         $this->loadServiceConfig($container);
+        $container->getDefinition('silverback.api_components.helper.rich_text_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         if ($config['mcp']['enabled']) {
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
-            $container->getDefinition('silverback.api_components.mcp.input_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         }
         $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $config['client_address_resolver']);
         $this->loadAssistantSignIn($container, $config);
@@ -622,6 +622,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             $trustedDevice['enabled'],
             $trustedDevice['lifetime_days'],
             $trustedDevice['required_roles'],
+            $twoFactor['enforce_required_roles'],
         ]);
         $container->getDefinition($id . 'passkeys')
             ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])

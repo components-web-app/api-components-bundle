@@ -273,18 +273,31 @@ final class TwoFactorAccountTest extends FunctionalTestCase
      */
     public static function ownAccountWrites(): iterable
     {
-        yield 'the password' => [['plainPassword' => 'a new password']];
+        yield 'the password' => [['plainPassword' => bin2hex(random_bytes(8))]];
         yield 'the email address' => [['emailAddress' => 'changed@example.com']];
     }
 
-    public function test_changing_your_own_password_without_two_factor_needs_no_step_up(): void
+    public function test_changing_your_own_password_without_two_factor_needs_your_password_refused_as_with_two_factor(): void
     {
         $client = static::createClient();
-        $user = self::createUser(['ROLE_USER']);
+        $password = bin2hex(random_bytes(8));
+        $user = self::createUser(['ROLE_USER'], password: $password);
+        $enrolled = self::createUser(['ROLE_USER'], 'enrolled', 'enrolled@example.com');
+        self::enableTotp($enrolled);
+        $write = ['plainPassword' => bin2hex(random_bytes(8))];
+
+        self::addBearerToken($client, self::reloadUser($enrolled));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($enrolled), $write);
+        self::assertResponseStatusCodeSame(422);
+        $withTwoFactor = $client->getResponse()->toArray(false)['violations'];
+
         self::addBearerToken($client, self::reloadUser($user));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($withTwoFactor, $client->getResponse()->toArray(false)['violations']);
+        self::assertSame(['oldPassword'], array_column($withTwoFactor, 'propertyPath'));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => 'a new password']);
-
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write + ['oldPassword' => $password]);
         self::assertResponseIsSuccessful();
     }
 
@@ -296,7 +309,7 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         $user = self::createUser(['ROLE_USER']);
         self::addBearerToken($client, self::reloadUser($admin));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => 'a new password']);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => bin2hex(random_bytes(8))]);
 
         self::assertResponseIsSuccessful();
     }
@@ -327,7 +340,7 @@ final class TwoFactorAccountTest extends FunctionalTestCase
      */
     public static function writesWithAnotherViolation(): iterable
     {
-        yield 'a password too short' => [['plainPassword' => 'short'], ['plainPassword' => 'a new password']];
+        yield 'a password too short' => [['plainPassword' => 'short'], ['plainPassword' => bin2hex(random_bytes(8))]];
         yield 'a new email address that is not one' => [['newEmailAddress' => 'not an email address'], ['newEmailAddress' => 'changed@example.com']];
     }
 

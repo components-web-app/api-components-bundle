@@ -68,7 +68,7 @@ final class RegisterFormTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(422);
         self::lastJson();
         self::assertJsonNodeSame($errorPath, $errorMessage);
-        self::assertJsonNodeSame('formView.children[2].children[0].vars.errors[0]', 'Use at least 12 characters.');
+        self::assertJsonNodeSame('formView.children[2].children[0].vars.errors[0]', 'Use at least 15 characters.');
         self::assertJsonMatchesSchemaFile('form.schema.json');
     }
 
