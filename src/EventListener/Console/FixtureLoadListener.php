@@ -75,7 +75,7 @@ final class FixtureLoadListener implements ResetInterface
         try {
             $this->httpCacheFlusher->flush();
         } catch (HttpCacheFlushFailedException $exception) {
-            $this->logger?->error('The HTTP cache could not be flushed after loading fixtures: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
+            $this->logger?->warning('The HTTP cache could not be flushed after loading fixtures: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
             $output->writeln(\sprintf('<error>%s</error>', $exception->getMessage()));
 
             return;

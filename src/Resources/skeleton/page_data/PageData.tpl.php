@@ -3,7 +3,7 @@
 namespace <?php echo $namespace; ?>;
 
 <?php echo $use_statements; ?>
-#[ApiResource]
+#[ApiResource(mercure: true)]
 #[ORM\Entity]
 class <?php echo $class_name; ?> extends AbstractPageData
 {

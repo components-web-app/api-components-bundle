@@ -189,7 +189,7 @@ class FixtureLoadListenerTest extends TestCase
     {
         $failure = new HttpCacheFlushFailedException('Failed to flush the HTTP cache at http://cache/flush: the cache responded with 500');
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())->method('error')->with(
+        $logger->expects(self::once())->method('warning')->with(
             'The HTTP cache could not be flushed after loading fixtures: {message}',
             ['message' => $failure->getMessage(), 'exception' => $failure],
         );

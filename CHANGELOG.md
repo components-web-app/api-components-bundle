@@ -4,6 +4,11 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+- `make:api-component` and `make:page-data` generate `#[ApiResource(mercure: true)]`, so a generated component or page data publishes live updates ([#702](https://github.com/components-web-app/api-components-bundle/pull/702))
+- A failed HTTP cache flush at the end of a fixture load is logged at warning rather than error, since a load in a Job with no cache server is not a fault; it still never fails the load ([#702](https://github.com/components-web-app/api-components-bundle/pull/702))
+- Since 2.0.0-alpha.54 two-factor is required for admin roles, so a project whose test suite signs an admin in with a password alone sets `two_factor.enforce_required_roles` to false in its test environment, for example `%env(bool:TWO_FACTOR_ENFORCED)%` with `TWO_FACTOR_ENFORCED=false` in `.env.test` ([#702](https://github.com/components-web-app/api-components-bundle/pull/702))
+
 ### Fixed
 - `symfony/html-sanitizer` is a runtime requirement: every component and page data write cleans its strings with it since 2.0.0-alpha.54, so an application without it failed on its first write ([#701](https://github.com/components-web-app/api-components-bundle/pull/701))
 
