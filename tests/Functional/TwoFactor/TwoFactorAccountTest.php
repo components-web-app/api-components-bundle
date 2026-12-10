@@ -277,14 +277,27 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         yield 'the email address' => [['emailAddress' => 'changed@example.com']];
     }
 
-    public function test_changing_your_own_password_without_two_factor_needs_no_step_up(): void
+    public function test_changing_your_own_password_without_two_factor_needs_your_password_refused_as_with_two_factor(): void
     {
         $client = static::createClient();
-        $user = self::createUser(['ROLE_USER']);
+        $password = bin2hex(random_bytes(8));
+        $user = self::createUser(['ROLE_USER'], password: $password);
+        $enrolled = self::createUser(['ROLE_USER'], 'enrolled', 'enrolled@example.com');
+        self::enableTotp($enrolled);
+        $write = ['plainPassword' => bin2hex(random_bytes(8))];
+
+        self::addBearerToken($client, self::reloadUser($enrolled));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($enrolled), $write);
+        self::assertResponseStatusCodeSame(422);
+        $withTwoFactor = $client->getResponse()->toArray(false)['violations'];
+
         self::addBearerToken($client, self::reloadUser($user));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($withTwoFactor, $client->getResponse()->toArray(false)['violations']);
+        self::assertSame(['oldPassword'], array_column($withTwoFactor, 'propertyPath'));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => bin2hex(random_bytes(8))]);
-
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write + ['oldPassword' => $password]);
         self::assertResponseIsSuccessful();
     }
 
