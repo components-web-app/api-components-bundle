@@ -106,7 +106,7 @@ final class MakeApiComponent extends AbstractMaker
         $this->writeSuccessMessage($io);
 
         $io->text([
-            'Next: run <comment>php bin/console make:migration</comment> to generate the migration for your new component.',
+            'Next: run <comment>php bin/console doctrine:migrations:diff</comment> to generate the migration for your new component.',
             '<fg=yellow>Always review the generated migration</> before running it — adjust column types, lengths, or indexes to match your requirements.',
         ]);
     }

@@ -162,7 +162,8 @@ class MakeApiComponentTest extends TestCase
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
         $text = $output->fetch();
-        $this->assertStringContainsString('make:migration', $text);
+        $this->assertStringContainsString('php bin/console doctrine:migrations:diff', $text);
+        $this->assertStringNotContainsString('make:migration', $text);
         $this->assertStringContainsString('review', $text);
     }
 
