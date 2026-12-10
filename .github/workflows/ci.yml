@@ -9,6 +9,10 @@ on:
     branches-ignore:
       - v1
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   COMPOSER_ALLOW_SUPERUSER: '1' # https://getcomposer.org/doc/03-cli.md#composer-allow-superuser
   COVERAGE: '0'
@@ -131,10 +135,6 @@ jobs:
           composer update --no-progress --ansi
       - name: Clear test app cache
         run: |
-          if [ "$COVERAGE" = '1' ]; then
-            tests/Functional/app/bin/console cache:clear --ansi
-            exit
-          fi
           pids=
           for token in $(seq "$TEST_PROCESSES"); do
             TEST_TOKEN=$token tests/Functional/app/bin/console cache:clear --ansi &
@@ -145,7 +145,7 @@ jobs:
         run: |
           mkdir -p build/logs/phpunit
           if [ "$COVERAGE" = '1' ]; then
-            vendor/bin/phpunit --configuration=phpunit.coverage.xml.dist --coverage-xml=build/logs/phpunit/coverage-xml --coverage-clover=build/logs/phpunit/clover.xml --log-junit=build/logs/phpunit/junit.xml
+            vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.coverage.xml.dist --cache-directory=build/cache/phpunit --coverage-xml=build/logs/phpunit/coverage-xml --coverage-clover=build/logs/phpunit/clover.xml --log-junit=build/logs/phpunit/junit.xml
           else
             vendor/bin/paratest --processes="$TEST_PROCESSES" --log-junit build/logs/phpunit/junit.xml
           fi

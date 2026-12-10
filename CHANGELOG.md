@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+- CI runs the coverage leg across processes like every other test leg, and cancels a branch's or pull request's older run when a newer one starts ([#696](https://github.com/components-web-app/api-components-bundle/pull/696))
+
 ## [2.0.0-alpha.56](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.55...2.0.0-alpha.56) - 2026-12-10
 
 ### Added
