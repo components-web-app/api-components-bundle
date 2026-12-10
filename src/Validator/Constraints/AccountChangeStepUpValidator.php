@@ -45,8 +45,7 @@ final class AccountChangeStepUpValidator extends ConstraintValidator
         $newEmailAddress = $user->getNewEmailAddress();
         $isNewEmailAddress = null !== $newEmailAddress && '' !== $newEmailAddress && $newEmailAddress !== ($original['newEmailAddress'] ?? null);
         $isOwnAccountChange = (string) $actingUser->getId() === (string) $user->getId()
-            && $actingUser->isTwoFactorEnabled()
-            && ((null !== $user->getPlainPassword() && '' !== $user->getPlainPassword()) || (\array_key_exists('emailAddress', $original) && $original['emailAddress'] !== $user->getEmailAddress()));
+            && ((null !== $user->getPlainPassword() && '' !== $user->getPlainPassword()) || ($actingUser->isTwoFactorEnabled() && \array_key_exists('emailAddress', $original) && $original['emailAddress'] !== $user->getEmailAddress()));
         if (!$isNewEmailAddress && !$isOwnAccountChange) {
             return;
         }

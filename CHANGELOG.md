@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- Require the current password to change your own password: a signed-in user writing their own `plainPassword` through `PATCH` or `PUT` must send `oldPassword` (a 422 on `oldPassword` otherwise), with or without two-factor sign-in; an SSO-only user's recent provider sign-in stands in for it. A user admin setting another user's password, and a password reset, are unchanged ([#688](https://github.com/components-web-app/api-components-bundle/pull/688))
+
 ## [2.0.0-alpha.53](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.52...2.0.0-alpha.53) - 2026-12-10
 
 ### Breaking

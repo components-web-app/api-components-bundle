@@ -50,6 +50,23 @@ final class SsoReauthenticateTest extends FunctionalTestCase
         self::assertSame('changed@example.com', $client->getResponse()->toArray()['newEmailAddress']);
     }
 
+    public function test_an_sso_only_user_changes_their_own_password_after_a_fresh_sign_in_at_their_provider(): void
+    {
+        [$client, $user] = self::ssoOnlyClient();
+        $write = ['plainPassword' => bin2hex(random_bytes(8))];
+
+        self::requestJsonLd($client, 'PATCH', self::API . self::iriOf($user), $write);
+        self::assertResponseStatusCodeSame(422);
+        $violations = $client->getResponse()->toArray(false)['violations'];
+        self::assertSame([['oldPassword', SsoProof::MESSAGE, SsoProof::REQUIRED_CODE]], array_map(static fn (array $violation): array => [$violation['propertyPath'], $violation['message'], $violation['code']], $violations));
+
+        self::reauthenticate($client, 'google');
+        self::assertResponseStatusCodeSame(302);
+
+        self::requestJsonLd($client, 'PATCH', self::API . self::iriOf($user), $write);
+        self::assertResponseIsSuccessful();
+    }
+
     public function test_a_sign_in_at_the_provider_more_than_five_minutes_ago_proves_nothing(): void
     {
         [$client] = self::ssoOnlyClient();
