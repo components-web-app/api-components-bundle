@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+- `silverback:api-components:delete-orphaned-files` deletes orphaned stored files from the console, as `POST /_/orphaned_files/delete` does: the named paths, or every orphaned file with `--all`; exits 1 when a file could not be deleted ([#703](https://github.com/components-web-app/api-components-bundle/pull/703))
+
 ### Changed
 - `make:api-component` and `make:page-data` generate `#[ApiResource(mercure: true)]`, so a generated component or page data publishes live updates ([#702](https://github.com/components-web-app/api-components-bundle/pull/702))
 - A failed HTTP cache flush at the end of a fixture load is logged at warning rather than error, since a load in a Job with no cache server is not a fault; it still never fails the load ([#702](https://github.com/components-web-app/api-components-bundle/pull/702))
