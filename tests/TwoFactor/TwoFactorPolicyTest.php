@@ -35,6 +35,15 @@ final class TwoFactorPolicyTest extends TestCase
         self::assertFalse(self::policy([])->isRequired(self::user(['ROLE_SUPER_ADMIN'])));
     }
 
+    public function test_required_roles_that_are_not_enforced_require_two_factor_of_nobody(): void
+    {
+        $policy = self::policy(['ROLE_CMS_ADMIN'], enforced: false);
+
+        self::assertFalse($policy->isRequired(self::user(['ROLE_SUPER_ADMIN'])));
+        self::assertFalse($policy->isRequiredForRoles(['ROLE_CMS_ADMIN']));
+        self::assertSame(30 * 86400, $policy->trustedDeviceLifetime(self::user(['ROLE_ADMIN'])));
+    }
+
     public function test_a_trusted_device_lasts_the_configured_days_and_is_refused_to_required_users_unless_allowed(): void
     {
         $admin = self::user(['ROLE_ADMIN']);
@@ -92,9 +101,9 @@ final class TwoFactorPolicyTest extends TestCase
     /**
      * @param list<string> $requiredRoles
      */
-    private static function policy(array $requiredRoles, bool $enabled = true, int $days = 30, bool $forRequiredRoles = false): TwoFactorPolicy
+    private static function policy(array $requiredRoles, bool $enabled = true, int $days = 30, bool $forRequiredRoles = false, bool $enforced = true): TwoFactorPolicy
     {
-        return new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), $requiredRoles, $enabled, $days, $forRequiredRoles);
+        return new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), $requiredRoles, $enabled, $days, $forRequiredRoles, $enforced);
     }
 
     /**

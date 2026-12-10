@@ -660,6 +660,24 @@ class ConfigurationTest extends TestCase
         yield 'email requests per network' => [['email_request_limit', 'network_limit']];
     }
 
+    public function test_two_factor_is_required_of_editors_and_user_admins_by_default(): void
+    {
+        self::assertSame(['ROLE_CMS_EDITOR', 'ROLE_USER_ADMIN'], $this->process(self::minimalConfig())['two_factor']['required_roles']);
+    }
+
+    public function test_required_roles_are_enforced_by_default(): void
+    {
+        self::assertTrue($this->process(self::minimalConfig())['two_factor']['enforce_required_roles']);
+    }
+
+    public function test_an_empty_required_roles_list_requires_two_factor_of_nobody(): void
+    {
+        $config = self::minimalConfig();
+        $config['two_factor']['required_roles'] = [];
+
+        self::assertSame([], $this->process($config)['two_factor']['required_roles']);
+    }
+
     public function test_a_trusted_browser_is_trusted_for_thirty_days_by_default(): void
     {
         self::assertSame(['enabled' => true, 'lifetime_days' => 30, 'required_roles' => false], $this->process(self::minimalConfig())['two_factor']['trusted_device']);
@@ -1183,11 +1201,11 @@ class ConfigurationTest extends TestCase
         $this->process($config);
     }
 
-    public function test_passwords_need_twelve_characters_and_no_breach_and_sign_ins_are_throttled_by_default(): void
+    public function test_passwords_need_fifteen_characters_and_no_breach_and_sign_ins_are_throttled_by_default(): void
     {
         $user = $this->process(self::minimalConfig())['user'];
 
-        self::assertSame(['min_length' => 12, 'not_compromised' => true], $user['password_policy']);
+        self::assertSame(['min_length' => 15, 'not_compromised' => true], $user['password_policy']);
         self::assertSame(['enabled' => true, 'user_limit' => 5, 'network_limit' => 50], $user['login_throttling']);
         self::assertSame(['network_limit' => 10], $user['email_request_limit']);
     }

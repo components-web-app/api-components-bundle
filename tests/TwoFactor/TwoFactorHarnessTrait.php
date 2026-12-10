@@ -128,7 +128,7 @@ trait TwoFactorHarnessTrait
             $this->expiredSessions[] = $user->getUsername();
         });
         $this->sessions = new SessionIssuer(new AuthenticationSuccessHandler($jwt, new EventDispatcher(), [new JWTCookieProvider('api_components')]), $this->proof, $refreshTokens, $this->tokenStorage);
-        $this->policy = new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), $requiredRoles, $trustedDevices, 30, $trustedDevicesForRequiredRoles);
+        $this->policy = new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), $requiredRoles, $trustedDevices, 30, $trustedDevicesForRequiredRoles, true);
     }
 
     /**

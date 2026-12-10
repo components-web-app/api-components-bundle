@@ -17,7 +17,7 @@ use Symfony\Component\Validator\Constraint;
 final class PasswordPolicy extends Constraint
 {
     public const int MAX_LENGTH = 4096;
-    public const int DEFAULT_MIN_LENGTH = 12;
+    public const int DEFAULT_MIN_LENGTH = 15;
     public const int LOWEST_MIN_LENGTH = 8;
     public const string TOO_SHORT_MESSAGE = 'Use at least {{ limit }} characters.';
     public const string TOO_LONG_MESSAGE = 'Your password cannot be over {{ limit }} characters';

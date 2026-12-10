@@ -11,11 +11,14 @@
 
 namespace Silverback\ApiComponentsBundle\TwoFactor;
 
+use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final readonly class TwoFactorPolicy
 {
+    public const array DEFAULT_REQUIRED_ROLES = [AdminRoles::CMS_EDITOR, AdminRoles::USER_ADMIN];
+
     /**
      * @param list<string> $requiredRoles
      */
@@ -25,6 +28,7 @@ final readonly class TwoFactorPolicy
         private bool $trustedDeviceEnabled,
         private int $trustedDeviceDays,
         private bool $trustedDeviceForRequiredRoles,
+        private bool $enforceRequiredRoles,
     ) {
     }
 
@@ -33,7 +37,7 @@ final readonly class TwoFactorPolicy
      */
     public function isRequiredForRoles(array $roles): bool
     {
-        return [] !== $this->requiredRoles && [] !== array_intersect($this->requiredRoles, $this->roleHierarchy->getReachableRoleNames($roles));
+        return $this->enforceRequiredRoles && [] !== $this->requiredRoles && [] !== array_intersect($this->requiredRoles, $this->roleHierarchy->getReachableRoleNames($roles));
     }
 
     public function isRequired(UserInterface $user): bool

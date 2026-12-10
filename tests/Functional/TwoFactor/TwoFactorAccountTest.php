@@ -273,7 +273,7 @@ final class TwoFactorAccountTest extends FunctionalTestCase
      */
     public static function ownAccountWrites(): iterable
     {
-        yield 'the password' => [['plainPassword' => 'a new password']];
+        yield 'the password' => [['plainPassword' => bin2hex(random_bytes(8))]];
         yield 'the email address' => [['emailAddress' => 'changed@example.com']];
     }
 
@@ -283,7 +283,7 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         $user = self::createUser(['ROLE_USER']);
         self::addBearerToken($client, self::reloadUser($user));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => 'a new password']);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => bin2hex(random_bytes(8))]);
 
         self::assertResponseIsSuccessful();
     }
@@ -296,7 +296,7 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         $user = self::createUser(['ROLE_USER']);
         self::addBearerToken($client, self::reloadUser($admin));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => 'a new password']);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['plainPassword' => bin2hex(random_bytes(8))]);
 
         self::assertResponseIsSuccessful();
     }
@@ -327,7 +327,7 @@ final class TwoFactorAccountTest extends FunctionalTestCase
      */
     public static function writesWithAnotherViolation(): iterable
     {
-        yield 'a password too short' => [['plainPassword' => 'short'], ['plainPassword' => 'a new password']];
+        yield 'a password too short' => [['plainPassword' => 'short'], ['plainPassword' => bin2hex(random_bytes(8))]];
         yield 'a new email address that is not one' => [['newEmailAddress' => 'not an email address'], ['newEmailAddress' => 'changed@example.com']];
     }
 

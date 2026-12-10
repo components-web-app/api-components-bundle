@@ -43,6 +43,7 @@ use Silverback\ApiComponentsBundle\Sso\Oidc\OidcConfiguration;
 use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -780,9 +781,13 @@ class Configuration implements ConfigurationInterface
                     ->addDefaultsIfNotSet()
                     ->children()
                         ->arrayNode('required_roles')
-                            ->info('Users who reach any of these roles must set up two-factor sign-in: their password alone signs them in only to set it up. Empty requires it of nobody.')
+                            ->info('Users who reach any of these roles must set up two-factor sign-in: their password alone signs them in only to set it up. By default every editor, CMS admin, user admin, admin and super admin. Empty requires it of nobody.')
                             ->scalarPrototype()->end()
-                            ->defaultValue([])
+                            ->defaultValue(TwoFactorPolicy::DEFAULT_REQUIRED_ROLES)
+                        ->end()
+                        ->booleanNode('enforce_required_roles')
+                            ->info('Whether `required_roles` applies. False requires two-factor sign-in of nobody, whatever `required_roles` says; read at run time, so an environment variable can switch it, such as for a demo site.')
+                            ->defaultTrue()
                         ->end()
                         ->arrayNode('trusted_device')
                             ->info('Lets a user skip the second factor on a browser they choose to trust, until the lifetime ends or their password or two-factor settings change.')
@@ -994,7 +999,7 @@ class Configuration implements ConfigurationInterface
                             ->addDefaultsIfNotSet()
                             ->children()
                                 ->integerNode('min_length')
-                                    ->info(\sprintf('The fewest characters a new password may have, from %d to %d.', PasswordPolicy::LOWEST_MIN_LENGTH, PasswordPolicy::MAX_LENGTH))
+                                    ->info(\sprintf('The fewest characters a new password may have, from %d to %d; %d by default, the NIST SP 800-63B-4 minimum for a password that is the only factor. Only a password being set is checked, so a stored shorter password still signs in.', PasswordPolicy::LOWEST_MIN_LENGTH, PasswordPolicy::MAX_LENGTH, PasswordPolicy::DEFAULT_MIN_LENGTH))
                                     ->min(PasswordPolicy::LOWEST_MIN_LENGTH)
                                     ->max(PasswordPolicy::MAX_LENGTH)
                                     ->defaultValue(PasswordPolicy::DEFAULT_MIN_LENGTH)
