@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.60](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.59...2.0.0-alpha.60) - 2026-12-10
+
 ### Changed
 - Rich text keeps an `id` on `h1`–`h6` when it matches `^[A-Za-z][A-Za-z0-9_-]{0,63}$`, as the module's allow-list does; any other `id` is dropped ([#712](https://github.com/components-web-app/api-components-bundle/pull/712))
 
