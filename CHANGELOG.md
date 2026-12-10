@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.56](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.55...2.0.0-alpha.56) - 2026-12-10
+
 ### Added
 - A change history restore of a resource with upload fields says that earlier files are not kept and cannot be restored: the preview, the restore's response and the `restore_version` tool's result carry `files: {restorable: false, reason: "not_kept", fields: [...]}`, and every other field is restored as before ([#697](https://github.com/components-web-app/api-components-bundle/pull/697))
 
