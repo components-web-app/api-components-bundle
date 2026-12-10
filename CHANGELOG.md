@@ -12,6 +12,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - `api-platform/core` is required at `^4.4.11 || ^5.0.11` (was `^4.4.5 || ^5.0.7`), the first releases with none of API Platform's published security advisories ([#705](https://github.com/components-web-app/api-components-bundle/pull/705))
 - Real-time events (`POST /_/realtime`) carry an `expiresAt` 180 seconds after `sentAt` instead of 45, because browsers throttle a background tab's heartbeat to about once a minute ([#706](https://github.com/components-web-app/api-components-bundle/pull/706))
 
+### Fixed
+- `make:page-data` prints the page data file for the Nuxt app, `app/cwa/page-data/<Class>/<Class>.ts` with `export default defineCwaPageData({ name, properties: { <property>: { label } } })`, instead of a `cwa.pageData` `nuxt.config.ts` snippet the module no longer reads, and suggests `doctrine:migrations:diff` instead of `make:migration`
+
 ### Removed
 - `silverback:api-components:delete-orphaned-files`, added in 2.0.0-alpha.58: it was for a demo reload job that no longer exists, and orphaned files are deleted from the admin API ([#704](https://github.com/components-web-app/api-components-bundle/pull/704))
 

@@ -129,23 +129,23 @@ final class MakePageData extends AbstractMaker
 
         $propertiesLines = $propertyNames ? array_merge(
             ['    properties: {'],
-            array_map(fn (string $propName) => '      ' . $propName . ': \'' . $this->humanize($propName) . '\',', $propertyNames),
+            array_map(fn (string $propName) => '      ' . $propName . ': { label: \'' . $this->humanize($propName) . '\' },', $propertyNames),
             ['    },']
-        ) : ['    properties: {},'];
+        ) : [];
 
         $io->text(array_merge(
             [
-                'Next: run <comment>php bin/console make:migration</comment> to generate the database migration.',
+                'Next: run <comment>php bin/console doctrine:migrations:diff</comment> to generate the database migration.',
                 '<fg=yellow>Always review the generated migration</> before running it.',
                 '',
-                'Add the following to your <comment>nuxt.config.ts</comment> under <comment>cwa.pageData</comment>:',
+                'Create <comment>app/cwa/page-data/' . $shortName . '/' . $shortName . '.ts</comment> in your Nuxt app:',
                 '',
-                '  ' . $shortName . ': {',
+                '  export default defineCwaPageData({',
                 '    name: \'' . $this->humanize($shortName) . '\',',
             ],
             $propertiesLines,
             [
-                '  },',
+                '  })',
                 '',
                 'Fixture scaffold stub:',
                 '',
