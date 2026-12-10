@@ -144,21 +144,69 @@ class MakePageDataTest extends TestCase
         $this->assertSame('body', $vars['properties'][1]['name']);
     }
 
-    public function test_stdout_contains_nuxt_config_properties_block(): void
+    public function test_prints_the_migration_command_and_the_page_data_file_for_the_nuxt_app(): void
     {
         $vars = [];
         $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string', 'body:?string']]);
+        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string,heroImage:?string']]);
         $output = new BufferedOutput();
 
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
-        $text = $output->fetch();
-        $this->assertStringContainsString('nuxt.config', $text);
-        $this->assertStringContainsString('cwa.pageData', $text);
-        $this->assertStringContainsString('headline', $text);
-        $this->assertStringContainsString('body', $text);
-        $this->assertStringContainsString('properties', $text);
+        $this->assertSame(implode("\n", [
+            '',
+            '',
+            '  Success!',
+            '',
+            '',
+            ' Next: run php bin/console doctrine:migrations:diff to generate the database migration.',
+            ' Always review the generated migration before running it.',
+            '',
+            ' Create app/cwa/page-data/ConferenceData/ConferenceData.ts in your Nuxt app:',
+            '',
+            '   export default defineCwaPageData({',
+            "     name: 'Conference Data',",
+            '     properties: {',
+            "       headline: { label: 'Headline' },",
+            "       heroImage: { label: 'Hero Image' },",
+            '     },',
+            '   })',
+            '',
+            ' Fixture scaffold stub:',
+            '',
+            "   \$cwa->pageData(new ConferenceData(), template: 'my-template');",
+            '',
+            ' To use a property as a dynamic page data slot in a template group:',
+            "   ->pageDataPosition(ConferenceData::class, 'headline')",
+            "   ->pageDataPosition(ConferenceData::class, 'heroImage')",
+            '',
+        ]), $this->normalize($output->fetch()));
+    }
+
+    public function test_prints_a_page_data_file_with_only_a_name_when_there_are_no_properties(): void
+    {
+        $vars = [];
+        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
+        $input = $this->boundInput(['name' => 'ConferenceData']);
+        $output = new BufferedOutput();
+
+        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
+
+        $this->assertStringEndsWith(implode("\n", [
+            ' Next: run php bin/console doctrine:migrations:diff to generate the database migration.',
+            ' Always review the generated migration before running it.',
+            '',
+            ' Create app/cwa/page-data/ConferenceData/ConferenceData.ts in your Nuxt app:',
+            '',
+            '   export default defineCwaPageData({',
+            "     name: 'Conference Data',",
+            '   })',
+            '',
+            ' Fixture scaffold stub:',
+            '',
+            "   \$cwa->pageData(new ConferenceData(), template: 'my-template');",
+            '',
+        ]), $this->normalize($output->fetch()));
     }
 
     public function test_stdout_contains_fixture_stub(): void
@@ -191,19 +239,6 @@ class MakePageDataTest extends TestCase
         $this->assertStringNotContainsString('->pageDataPosition(', $text);
     }
 
-    public function test_output_includes_migration_reminder(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData']);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $text = $output->fetch();
-        $this->assertStringContainsString('make:migration', $text);
-    }
-
     public function test_template_path_points_to_page_data_skeleton(): void
     {
         $capturedTemplate = null;
@@ -226,18 +261,6 @@ class MakePageDataTest extends TestCase
         $this->assertStringContainsString('page_data', $capturedTemplate);
         $this->assertStringContainsString('PageData.tpl.php', $capturedTemplate);
         $this->assertStringStartsWith('/', $capturedTemplate);
-    }
-
-    public function test_nuxt_config_output_contains_class_short_name_as_key(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string']]);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $this->assertMatchesRegularExpression('/ConferenceData\s*:\s*\{/i', $output->fetch());
     }
 
     public function test_property_type_with_colon_is_preserved_as_full_type(): void
@@ -311,87 +334,7 @@ class MakePageDataTest extends TestCase
         $this->assertStringContainsString('success', strtolower($output->fetch()));
     }
 
-    public function test_nuxt_config_output_contains_property_names_not_raw_arrays(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string', 'body:string']]);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $text = $output->fetch();
-        $this->assertStringContainsString("headline: 'Headline',", $text);
-        $this->assertStringContainsString("body: 'Body',", $text);
-        $this->assertStringNotContainsString('Array', $text);
-        $this->assertMatchesRegularExpression("/'\w+'/", $text);
-    }
-
-    public function test_nuxt_config_properties_is_a_label_map_not_an_array(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string,body:?string']]);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $text = $output->fetch();
-        $this->assertStringContainsString('properties: {', $text);
-        $this->assertStringNotContainsString('properties: [', $text);
-        $this->assertStringContainsString("headline: 'Headline',", $text);
-        $this->assertStringContainsString("body: 'Body',", $text);
-        $this->assertStringContainsString('},', $text);
-    }
-
-    public function test_nuxt_config_snippet_is_rendered_verbatim(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string,heroImage:?string']]);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $expected = implode("\n", [
-            ' Add the following to your nuxt.config.ts under cwa.pageData:',
-            '',
-            '   ConferenceData: {',
-            "     name: 'Conference Data',",
-            '     properties: {',
-            "       headline: 'Headline',",
-            "       heroImage: 'Hero Image',",
-            '     },',
-            '   },',
-            '',
-            ' Fixture scaffold stub:',
-            '',
-            "   \$cwa->pageData(new ConferenceData(), template: 'my-template');",
-        ]);
-
-        $this->assertStringContainsString($expected, $this->normalize($output->fetch()));
-    }
-
-    public function test_nuxt_config_snippet_without_properties_is_rendered_verbatim(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData']);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $expected = implode("\n", [
-            '   ConferenceData: {',
-            "     name: 'Conference Data',",
-            '     properties: {},',
-            '   },',
-        ]);
-
-        $this->assertStringContainsString($expected, $this->normalize($output->fetch()));
-    }
-
-    public function test_nuxt_config_labels_are_humanized_from_camel_case(): void
+    public function test_page_data_file_labels_are_humanized_from_camel_case(): void
     {
         $vars = [];
         $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
@@ -400,10 +343,10 @@ class MakePageDataTest extends TestCase
 
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
-        $this->assertStringContainsString("heroImage: 'Hero Image',", $output->fetch());
+        $this->assertStringContainsString("heroImage: { label: 'Hero Image' },", $output->fetch());
     }
 
-    public function test_nuxt_config_labels_are_humanized_from_snake_case(): void
+    public function test_page_data_file_labels_are_humanized_from_snake_case(): void
     {
         $vars = [];
         $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
@@ -412,10 +355,10 @@ class MakePageDataTest extends TestCase
 
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
-        $this->assertStringContainsString("hero_image: 'Hero Image',", $output->fetch());
+        $this->assertStringContainsString("hero_image: { label: 'Hero Image' },", $output->fetch());
     }
 
-    public function test_nuxt_config_labels_ignore_leading_and_trailing_separators(): void
+    public function test_page_data_file_labels_ignore_leading_and_trailing_separators(): void
     {
         $vars = [];
         $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
@@ -424,34 +367,19 @@ class MakePageDataTest extends TestCase
 
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
-        $this->assertStringContainsString("_heroImage_: 'Hero Image',", $output->fetch());
+        $this->assertStringContainsString("_heroImage_: { label: 'Hero Image' },", $output->fetch());
     }
 
-    public function test_nuxt_config_includes_a_humanized_name_for_the_entity(): void
+    public function test_page_data_file_is_named_after_the_class_in_the_generated_namespace(): void
     {
         $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData', '--properties' => ['headline:?string']]);
+        $generator = $this->makeGenerator('App\\Entity\\PageData\\Event\\ConferenceData', $vars);
+        $input = $this->boundInput(['name' => 'Event\\ConferenceData']);
         $output = new BufferedOutput();
 
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
-        $this->assertStringContainsString("name: 'Conference Data',", $output->fetch());
-    }
-
-    public function test_nuxt_config_renders_an_empty_properties_map_when_there_are_none(): void
-    {
-        $vars = [];
-        $generator = $this->makeGenerator('App\\Entity\\PageData\\ConferenceData', $vars);
-        $input = $this->boundInput(['name' => 'ConferenceData']);
-        $output = new BufferedOutput();
-
-        $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
-
-        $text = $output->fetch();
-        $this->assertStringContainsString('properties: {},', $text);
-        $this->assertStringNotContainsString('properties: [', $text);
-        $this->assertStringContainsString("name: 'Conference Data',", $text);
+        $this->assertStringContainsString(' Create app/cwa/page-data/ConferenceData/ConferenceData.ts in your Nuxt app:', $this->normalize($output->fetch()));
     }
 
     public function test_properties_accepts_a_single_comma_separated_list(): void
