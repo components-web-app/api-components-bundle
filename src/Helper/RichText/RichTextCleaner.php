@@ -40,12 +40,12 @@ final readonly class RichTextCleaner
         'em' => [],
         'figcaption' => [],
         'figure' => [],
-        'h1' => [],
-        'h2' => [],
-        'h3' => [],
-        'h4' => [],
-        'h5' => [],
-        'h6' => [],
+        'h1' => ['id'],
+        'h2' => ['id'],
+        'h3' => ['id'],
+        'h4' => ['id'],
+        'h5' => ['id'],
+        'h6' => ['id'],
         'hr' => [],
         'i' => [],
         'img' => ['src', 'alt', 'title', 'width', 'height', 'loading'],
@@ -97,7 +97,8 @@ final readonly class RichTextCleaner
             ->allowRelativeLinks()
             ->allowMediaSchemes(['http', 'https'])
             ->allowRelativeMedias()
-            ->withMaxInputLength(self::MAX_MARKUP_LENGTH);
+            ->withMaxInputLength(self::MAX_MARKUP_LENGTH)
+            ->withAttributeSanitizer(new HeadingIdSanitizer());
         foreach (self::ELEMENTS as $element => $attributes) {
             $config = $config->allowElement($element, ['class', ...$attributes]);
         }

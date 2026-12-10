@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+- Rich text keeps an `id` on `h1`–`h6` when it matches `^[A-Za-z][A-Za-z0-9_-]{0,63}$`, as the module's allow-list does; any other `id` is dropped ([#712](https://github.com/components-web-app/api-components-bundle/pull/712))
+
 ### Tooling
 - CI splits the PostgreSQL functional job across three runners and the Symfony 8.1 PHPUnit leg across two ([#711](https://github.com/components-web-app/api-components-bundle/pull/711))
 - CI runs the multi-database job on one runner per database (PostgreSQL, MySQL, MariaDB) instead of all three in sequence ([#710](https://github.com/components-web-app/api-components-bundle/pull/710))
