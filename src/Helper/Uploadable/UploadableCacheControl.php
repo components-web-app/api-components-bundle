@@ -55,9 +55,11 @@ final class UploadableCacheControl implements ResetInterface
         return \array_key_exists($path, $this->variantSources) ? $this->variantSources[$path] : $this->imagine;
     }
 
-    public function writeConfig(Filesystem $filesystem, array $config, ?string $cacheControl): array
+    public function writeConfig(Filesystem $filesystem, array $config, ?string $cacheControl, ?string $mimeType): array
     {
-        return StoredFileWriteConfig::withCacheControl($this->filesystemFactory->getAdapterOf($filesystem), $config, $cacheControl);
+        $adapter = $this->filesystemFactory->getAdapterOf($filesystem);
+
+        return StoredFileWriteConfig::withContentDisposition($adapter, StoredFileWriteConfig::withCacheControl($adapter, $config, $cacheControl), $mimeType);
     }
 
     public function reset(): void

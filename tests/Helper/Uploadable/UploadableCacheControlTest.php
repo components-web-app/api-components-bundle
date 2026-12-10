@@ -108,16 +108,28 @@ class UploadableCacheControlTest extends TestCase
         $cacheControl = new UploadableCacheControl($factory, self::ORIGINAL, self::IMAGINE);
 
         self::assertSame(
-            ['metadata' => ['contentType' => 'image/png', 'cacheControl' => 'no-cache']],
-            $cacheControl->writeConfig($factory->create('gcs'), ['metadata' => ['contentType' => 'image/png']], 'no-cache'),
+            ['metadata' => ['contentType' => 'image/png', 'cacheControl' => 'no-cache', 'contentDisposition' => 'inline']],
+            $cacheControl->writeConfig($factory->create('gcs'), ['metadata' => ['contentType' => 'image/png']], 'no-cache', 'image/png'),
         );
         self::assertSame(
-            ['mimetype' => 'image/png', 'CacheControl' => 'no-cache'],
-            $cacheControl->writeConfig($factory->create('s3'), ['mimetype' => 'image/png'], 'no-cache'),
+            ['mimetype' => 'image/svg+xml', 'CacheControl' => 'no-cache', 'ContentDisposition' => 'attachment'],
+            $cacheControl->writeConfig($factory->create('s3'), ['mimetype' => 'image/svg+xml'], 'no-cache', 'image/svg+xml'),
         );
         self::assertSame(
             ['mimetype' => 'image/png'],
-            $cacheControl->writeConfig(new Filesystem((new \ReflectionClass(GoogleCloudStorageAdapter::class))->newInstanceWithoutConstructor()), ['mimetype' => 'image/png'], 'no-cache'),
+            $cacheControl->writeConfig(new Filesystem((new \ReflectionClass(GoogleCloudStorageAdapter::class))->newInstanceWithoutConstructor()), ['mimetype' => 'image/png'], 'no-cache', 'image/png'),
+        );
+    }
+
+    public function test_the_write_config_carries_the_content_disposition_when_no_cache_control_is_written(): void
+    {
+        $factory = new FilesystemFactory(new ServiceLocator([
+            's3' => static fn () => (new \ReflectionClass(AwsS3V3Adapter::class))->newInstanceWithoutConstructor(),
+        ]));
+
+        self::assertSame(
+            ['mimetype' => 'text/html', 'ContentDisposition' => 'attachment'],
+            (new UploadableCacheControl($factory, null, null))->writeConfig($factory->create('s3'), ['mimetype' => 'text/html'], null, 'text/html'),
         );
     }
 

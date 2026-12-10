@@ -69,7 +69,7 @@ class FlysystemCacheResolver implements ResolverInterface
     {
         $config = ['visibility' => $this->visibility, 'mimetype' => $binary->getMimeType()];
         if (null !== $this->cacheControl) {
-            $config = $this->cacheControl->writeConfig($this->filesystem, $config, $this->cacheControl->forVariantOf($path));
+            $config = $this->cacheControl->writeConfig($this->filesystem, $config, $this->cacheControl->forVariantOf($path), $binary->getMimeType());
         }
         $this->filesystem->write($this->getFilePath($path, $filter), $binary->getContent(), $config);
     }

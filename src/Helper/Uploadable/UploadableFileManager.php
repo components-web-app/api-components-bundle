@@ -196,6 +196,7 @@ class UploadableFileManager
                         ],
                     ],
                     $this->cacheControl->forOriginal($fieldConfiguration),
+                    $file->getMimeType(),
                 )
             );
             $classMetadata->setFieldValue($object, $fieldConfiguration->property, $path);

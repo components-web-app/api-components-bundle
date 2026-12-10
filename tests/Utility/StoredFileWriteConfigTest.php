@@ -125,6 +125,58 @@ class StoredFileWriteConfigTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{?string, string}>
+     */
+    public static function dispositions(): iterable
+    {
+        yield 'a raster image' => ['image/png', 'inline'];
+        yield 'an SVG' => ['image/svg+xml', 'attachment'];
+        yield 'an HTML file' => ['text/html', 'attachment'];
+        yield 'a PDF' => ['application/pdf', 'attachment'];
+        yield 'an unknown type' => [null, 'attachment'];
+    }
+
+    #[DataProvider('dispositions')]
+    public function test_google_cloud_storage_gets_the_content_disposition_of_the_type_in_its_metadata_beside_the_content_type(?string $mimeType, string $disposition): void
+    {
+        self::assertSame(
+            ['metadata' => ['contentType' => 'x', 'cacheControl' => 'no-cache', 'contentDisposition' => $disposition]],
+            StoredFileWriteConfig::withContentDisposition(
+                self::adapter(GoogleCloudStorageAdapter::class),
+                ['metadata' => ['contentType' => 'x', 'cacheControl' => 'no-cache']],
+                $mimeType,
+            ),
+        );
+    }
+
+    #[DataProvider('dispositions')]
+    public function test_s3_gets_the_content_disposition_option_of_the_type(?string $mimeType, string $disposition): void
+    {
+        foreach (self::s3Adapters() as [$adapterClass]) {
+            self::assertSame(
+                ['mimetype' => 'x', 'CacheControl' => 'no-cache', 'ContentDisposition' => $disposition],
+                StoredFileWriteConfig::withContentDisposition(self::adapter($adapterClass), ['mimetype' => 'x', 'CacheControl' => 'no-cache'], $mimeType),
+            );
+        }
+    }
+
+    public function test_google_cloud_storage_gets_a_metadata_array_for_the_content_disposition_when_the_write_had_none(): void
+    {
+        self::assertSame(
+            ['visibility' => 'public', 'metadata' => ['contentDisposition' => 'attachment']],
+            StoredFileWriteConfig::withContentDisposition(self::adapter(GoogleCloudStorageAdapter::class), ['visibility' => 'public'], 'image/svg+xml'),
+        );
+    }
+
+    #[DataProvider('otherAdapters')]
+    public function test_any_other_adapter_is_given_no_content_disposition(?object $adapter): void
+    {
+        $config = ['mimetype' => 'image/svg+xml', 'metadata' => ['contentType' => 'image/svg+xml']];
+
+        self::assertSame($config, StoredFileWriteConfig::withContentDisposition($adapter, $config, 'image/svg+xml'));
+    }
+
+    /**
      * @param class-string $class
      */
     private static function adapter(string $class): object
