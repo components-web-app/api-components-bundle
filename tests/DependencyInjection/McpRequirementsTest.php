@@ -23,9 +23,11 @@ use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerP
 use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
+use Symfony\AI\McpBundle\Http\MiddlewareFactory;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\ObjectMapper\ObjectMapper;
@@ -145,5 +147,34 @@ final class McpRequirementsTest extends TestCase
             'silverback_api_components.client_address_resolver names the service "app.other", which does not implement ' . ClientAddressResolverInterface::class . '.',
             'silverback_api_components.client_address_resolver names the service "app.unknown_class", which does not implement ' . ClientAddressResolverInterface::class . '.',
         ], $refusals);
+    }
+
+    public function test_the_cwa_server_allows_the_api_origin_host_through_the_bundle_factory(): void
+    {
+        $container = new ContainerBuilder();
+        $container->register('mcp.server.cwa.middleware_factory', MiddlewareFactory::class)->setArguments([['www.example.com'], []]);
+        $container->register('mcp.server.default.middleware_factory', MiddlewareFactory::class)->setArguments([null, []]);
+        (new McpCompilerPass())->process($container);
+        self::assertNull($container->getDefinition('mcp.server.cwa.middleware_factory')->getFactory());
+
+        $container->register(McpCompilerPass::TOOLS_ID, \stdClass::class);
+        $container->register(McpCompilerPass::HANDLER_ID, \stdClass::class);
+        (new McpCompilerPass())->process($container);
+
+        $factory = $container->getDefinition('mcp.server.cwa.middleware_factory')->getFactory();
+        self::assertSame([McpCompilerPass::DNS_REBINDING_HOSTS_ID, 'middlewareFactory'], [(string) $factory[0], $factory[1]]);
+        self::assertInstanceOf(Reference::class, $factory[0]);
+        self::assertSame([['www.example.com'], []], $container->getDefinition('mcp.server.cwa.middleware_factory')->getArguments());
+        self::assertNull($container->getDefinition('mcp.server.default.middleware_factory')->getFactory());
+    }
+
+    public function test_a_cwa_server_without_http_needs_no_middleware_factory(): void
+    {
+        $container = new ContainerBuilder();
+        $container->register(McpCompilerPass::TOOLS_ID, \stdClass::class);
+        $container->register(McpCompilerPass::HANDLER_ID, \stdClass::class);
+        (new McpCompilerPass())->process($container);
+
+        self::assertFalse($container->hasDefinition('mcp.server.cwa.middleware_factory'));
     }
 }
