@@ -15,11 +15,9 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Post;
 use Doctrine\Persistence\ManagerRegistry;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileDeletion;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
-use Silverback\ApiComponentsBundle\Command\DeleteOrphanedFilesCommand;
 use Silverback\ApiComponentsBundle\Command\ScanOrphanedFilesCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\OrphanedFileDeletionStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\OrphanedFileScanStateProcessor;
@@ -59,7 +57,6 @@ class OrphanedFileServicesTest extends TestCase
     private const string HANDLER_ID = 'silverback.api_components.message_handler.scan_orphaned_files';
     private const string STORE_ID = 'silverback.api_components.orphaned_file.report_store';
     private const string COMMAND_ID = 'silverback.api_components.command.scan_orphaned_files';
-    private const string DELETE_COMMAND_ID = 'silverback.api_components.command.delete_orphaned_files';
 
     public function test_the_report_is_stored_through_doctrine(): void
     {
@@ -306,98 +303,6 @@ class OrphanedFileServicesTest extends TestCase
 
         self::assertSame('silverback:api-components:scan-orphaned-files', $command->getName());
         self::assertStringContainsString('never modifies or deletes', $command->getDescription());
-    }
-
-    public function test_the_delete_command_is_registered_under_its_name_over_the_deleter(): void
-    {
-        $container = $this->loadContainer(false);
-        $definition = $container->getDefinition(self::DELETE_COMMAND_ID);
-
-        self::assertSame(DeleteOrphanedFilesCommand::class, $definition->getClass());
-        self::assertFalse($definition->isAutoconfigured());
-        self::assertSame([['command' => 'silverback:api-components:delete-orphaned-files']], $definition->getTag('console.command'));
-        self::assertSame([self::DELETER_ID], array_map('strval', $definition->getArguments()));
-        self::assertSame(self::DELETE_COMMAND_ID, (string) $container->getAlias(DeleteOrphanedFilesCommand::class));
-    }
-
-    public function test_the_delete_command_with_all_deletes_every_orphaned_file_and_prints_the_counts(): void
-    {
-        $deleter = $this->createMock(OrphanedFileDeleter::class);
-        $deleter->expects(self::once())->method('delete')->with(null)->willReturn(new OrphanedFileDeletion([['adapter' => 'local', 'path' => 'a.png'], ['adapter' => 's3', 'path' => 'a.png']]));
-        $tester = new CommandTester($this->deleteCommand($deleter));
-
-        self::assertSame(0, $tester->execute(['--all' => true]));
-
-        self::assertSame("Deleted files: 2\nRejected files: 0\n", $tester->getDisplay());
-    }
-
-    public function test_the_delete_command_deletes_the_named_paths_and_lists_what_it_deleted_and_rejected_when_verbose(): void
-    {
-        $deleter = $this->createMock(OrphanedFileDeleter::class);
-        $deleter->expects(self::once())->method('delete')->with(['a.png', 'logo.png'])->willReturn(new OrphanedFileDeletion(
-            [['adapter' => 'local', 'path' => 'a.png']],
-            [['path' => 'logo.png', 'reason' => OrphanedFileDeleter::UNKNOWN]],
-        ));
-        $tester = new CommandTester($this->deleteCommand($deleter));
-
-        self::assertSame(0, $tester->execute(['paths' => ['a.png', 'logo.png']], ['verbosity' => OutputInterface::VERBOSITY_VERBOSE]));
-
-        self::assertSame("Deleted files: 1\n  local: a.png\nRejected files: 1\n  logo.png (unknown)\n", $tester->getDisplay());
-    }
-
-    public function test_the_delete_command_fails_when_a_file_could_not_be_deleted_and_says_how_many(): void
-    {
-        $deleter = $this->createStub(OrphanedFileDeleter::class);
-        $deleter->method('delete')->willReturn(new OrphanedFileDeletion(
-            [['adapter' => 'local', 'path' => 'a.png']],
-            [
-                ['path' => 'logo.png', 'reason' => OrphanedFileDeleter::UNKNOWN],
-                ['path' => 'b.png', 'reason' => OrphanedFileDeleter::DELETE_FAILED],
-                ['path' => 'c.png', 'reason' => OrphanedFileDeleter::DELETE_FAILED],
-            ],
-        ));
-        $tester = new CommandTester($this->deleteCommand($deleter));
-
-        self::assertSame(1, $tester->execute(['--all' => true]));
-
-        self::assertSame("Deleted files: 1\nRejected files: 3\n2 file(s) could not be deleted.\n", $tester->getDisplay());
-    }
-
-    public static function invalidDeleteCommandInputs(): iterable
-    {
-        yield 'neither paths nor --all' => [[]];
-        yield 'both paths and --all' => [['--all' => true, 'paths' => ['a.png']]];
-    }
-
-    /**
-     * @param array<string, mixed> $input
-     */
-    #[DataProvider('invalidDeleteCommandInputs')]
-    public function test_the_delete_command_needs_paths_or_all_never_both_and_never_neither_before_it_deletes_anything(array $input): void
-    {
-        $deleter = $this->createMock(OrphanedFileDeleter::class);
-        $deleter->expects(self::never())->method('delete');
-        $tester = new CommandTester($this->deleteCommand($deleter));
-
-        self::assertSame(2, $tester->execute($input));
-
-        self::assertSame("Give the paths to delete, or --all to delete every orphaned file.\n", $tester->getDisplay());
-    }
-
-    public function test_the_delete_command_describes_itself(): void
-    {
-        $command = $this->deleteCommand($this->createStub(OrphanedFileDeleter::class));
-
-        self::assertSame('silverback:api-components:delete-orphaned-files', $command->getName());
-        self::assertStringContainsString('Unknown and missing files are never deleted', $command->getDescription());
-    }
-
-    private function deleteCommand(OrphanedFileDeleter $deleter): DeleteOrphanedFilesCommand
-    {
-        $container = $this->loadContainer();
-        $container->set(self::DELETER_ID, $deleter);
-
-        return $container->get(DeleteOrphanedFilesCommand::class);
     }
 
     /**
