@@ -27,9 +27,9 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
-use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
@@ -843,7 +843,7 @@ class Configuration implements ConfigurationInterface
                             ->info('More hosts, such as a CDN or storage bucket, whose images a tool may put in HTML. Relative images, `api_origin` and the front end origin are always allowed; any other image is removed.')
                             ->scalarPrototype()
                                 ->validate()
-                                    ->ifTrue(static fn (mixed $host): bool => $areValuesResolved && (!\is_string($host) || 1 === preg_match('~[/\\\\@?#*\s]~', $host) || null === InputCleaner::normaliseHost($host)))
+                                    ->ifTrue(static fn (mixed $host): bool => $areValuesResolved && (!\is_string($host) || 1 === preg_match('~[/\\\\@?#*\s]~', $host) || null === RichTextCleaner::normaliseHost($host)))
                                     ->thenInvalid('%s is not a host such as cdn.example.com.')
                                 ->end()
                             ->end()

@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+- Every string written to a component or page data through the API is cleaned with the same HTML allow-list as an assistant's input: markup outside it is removed, text with no tag is stored as sent, and a value starting with `javascript:`, `vbscript:` or `data:`, or holding a null character, is a 422 on its field; an upload field and an association are left alone, and an image may come from any web host (the assistant's host list still applies to the assistant) ([#689](https://github.com/components-web-app/api-components-bundle/pull/689))
+
 ## [2.0.0-alpha.53](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.52...2.0.0-alpha.53) - 2026-12-10
 
 ### Breaking

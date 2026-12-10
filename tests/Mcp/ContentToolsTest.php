@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
@@ -395,7 +396,7 @@ final class ContentToolsTest extends ContentToolsTestCase
         });
 
         return new ContentTools(
-            new InputCleaner(),
+            new InputCleaner(new RichTextCleaner()),
             new ContentApi(new SubRequestKernel($kernel), $this->requestStack, $this->registry, []),
             $this->iriResolver(),
             new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),

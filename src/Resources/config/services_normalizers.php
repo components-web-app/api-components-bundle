@@ -44,6 +44,7 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormaliz
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PersistedNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\ResourceManifestNormalizer;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\RichTextDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteChildrenNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\TemplatePageNormalizer;
@@ -249,6 +250,18 @@ return static function (ContainerConfigurator $configurator) {
         ->args([new Reference(RouteRepository::class)])
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(EmbeddedRouteDenormalizer::class, 'silverback.api_components.serializer.normalizer.embedded_route');
+
+    $services
+        ->set('silverback.api_components.serializer.normalizer.rich_text')
+        ->class(RichTextDenormalizer::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference('silverback.api_components.helper.rich_text_cleaner'),
+            new Reference('doctrine'),
+            new Reference(UploadableAttributeReader::class),
+        ])
+        ->tag('serializer.normalizer', ['priority' => -398]);
+    $services->alias(RichTextDenormalizer::class, 'silverback.api_components.serializer.normalizer.rich_text');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.nested_write')
