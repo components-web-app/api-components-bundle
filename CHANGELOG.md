@@ -4,8 +4,12 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- Any write by a signed-in admin carrying `X-CWA-Client-Id` that removes a resource (a `DELETE`, or a publish that deletes the draft) also publishes the writer echo privately on `<iri>?draft=1`, after the public delete: `{"@id", "_metadata": {"deleted": true, "lastWrite": {clientId, userId, at}}}`; the public delete is still the bare `{"@id"}` ([#706](https://github.com/components-web-app/api-components-bundle/pull/706))
+
 ### Changed
 - `api-platform/core` is required at `^4.4.11 || ^5.0.11` (was `^4.4.5 || ^5.0.7`), the first releases with none of API Platform's published security advisories ([#705](https://github.com/components-web-app/api-components-bundle/pull/705))
+- Real-time events (`POST /_/realtime`) carry an `expiresAt` 180 seconds after `sentAt` instead of 45, because browsers throttle a background tab's heartbeat to about once a minute ([#706](https://github.com/components-web-app/api-components-bundle/pull/706))
 
 ### Removed
 - `silverback:api-components:delete-orphaned-files`, added in 2.0.0-alpha.58: it was for a demo reload job that no longer exists, and orphaned files are deleted from the admin API ([#704](https://github.com/components-web-app/api-components-bundle/pull/704))

@@ -171,7 +171,7 @@ final class RealtimeEventTest extends FunctionalTestCase
         self::assertStringContainsString('"data":{"page":"\/_\/pages\/1","state":"editing","field":"title","empty":{}}', $update->getData());
         self::assertStringNotContainsString('user@example.com', $update->getData());
         $sentAt = new \DateTimeImmutable($data['sentAt']);
-        self::assertSame(45, new \DateTimeImmutable($data['expiresAt'])->getTimestamp() - $sentAt->getTimestamp());
+        self::assertSame(180, new \DateTimeImmutable($data['expiresAt'])->getTimestamp() - $sentAt->getTimestamp());
         self::assertEqualsWithDelta(time(), $sentAt->getTimestamp(), 5);
     }
 

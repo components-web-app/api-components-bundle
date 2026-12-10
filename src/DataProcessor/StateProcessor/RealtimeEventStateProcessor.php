@@ -36,7 +36,7 @@ final class RealtimeEventStateProcessor implements ProcessorInterface
 {
     public const string TYPE = 'CwaRealtimeEvent';
     public const int VERSION = 1;
-    public const int LIFETIME_SECONDS = 45;
+    public const int LIFETIME_SECONDS = 180;
     public const array CLIENT_RATE_LIMITER_CONFIG = [
         'id' => 'cwa_realtime_client',
         'policy' => 'token_bucket',

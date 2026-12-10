@@ -69,6 +69,7 @@ return static function (ContainerConfigurator $configurator) {
             null,
             new Reference(CwaCollectorData::class),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
         ])
         ->call('setSerializer', [new Reference('serializer')])
         ->tag('silverback_api_components.resource_changed_propagator')

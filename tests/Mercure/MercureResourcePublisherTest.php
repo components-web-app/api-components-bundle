@@ -33,6 +33,8 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
+use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
@@ -40,6 +42,7 @@ use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -60,11 +63,15 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Serializer\SerializerInterface;
 
 class MercureResourcePublisherTest extends TestCase
 {
+    private const string CLIENT_ID = '0b9f7a3e-2c4d-4e5f-8a6b-7c8d9e0f1a2b';
+
     /** @var string[] */
     private array $published = [];
 
@@ -90,6 +97,7 @@ class MercureResourcePublisherTest extends TestCase
         ?\Closure $writerData = null,
         string $resourceClass = Layout::class,
         array $changeSet = [],
+        ?LastWriteResolver $lastWriteResolver = null,
     ): MercureResourcePublisher {
         $hub = new MockHub('https://internal.example.com/.well-known/mercure', new StaticTokenProvider('publisher-jwt'), $publish);
 
@@ -144,6 +152,7 @@ class MercureResourcePublisherTest extends TestCase
             null,
             null,
             $withLogger ? $this->logger : null,
+            $lastWriteResolver,
         );
         $publisher->setSerializer($serializer);
 
@@ -223,11 +232,24 @@ class MercureResourcePublisherTest extends TestCase
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
 
         $arguments = $container->getDefinition('silverback.api_components.mercure.resource_publisher')->getArguments();
-        $logger = end($arguments);
+        $logger = $arguments[15];
 
         self::assertInstanceOf(Reference::class, $logger);
         self::assertSame('logger', (string) $logger);
         self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $logger->getInvalidBehavior());
+    }
+
+    public function test_the_service_definition_wires_the_last_write_resolver(): void
+    {
+        $container = new ContainerBuilder();
+        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
+
+        $arguments = $container->getDefinition('silverback.api_components.mercure.resource_publisher')->getArguments();
+
+        self::assertCount(17, $arguments);
+        self::assertInstanceOf(Reference::class, $arguments[16]);
+        self::assertSame('silverback.api_components.helper.realtime.last_write_resolver', (string) $arguments[16]);
+        self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $arguments[16]->getInvalidBehavior());
     }
 
     public function test_a_resource_with_no_operation_is_not_published(): void
@@ -562,6 +584,72 @@ class MercureResourcePublisherTest extends TestCase
 
         self::assertSame([['https://example.com/_/layouts/first', '{"@id":"\\/_\\/layouts\\/first"}', false]], $this->publishedShape());
         self::assertSame([], $this->anonymousRequests);
+    }
+
+    public function test_a_removed_resource_deleted_by_a_known_writer_is_a_public_delete_then_a_private_delete_with_the_writer_echo(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), lastWriteResolver: $this->lastWriteResolver('DELETE', self::CLIENT_ID));
+        $publisher->add($this->layout('first'), 'deleted');
+
+        $publisher->propagate();
+
+        self::assertSame([
+            ['https://example.com/_/layouts/first', '{"@id":"\\/_\\/layouts\\/first"}', false],
+            ['https://example.com/_/layouts/first?draft=1', '{"@id":"\\/_\\/layouts\\/first","_metadata":{"deleted":true,"lastWrite":{"clientId":"' . self::CLIENT_ID . '","userId":"writer","at":"2026-10-21T10:00:00.250+00:00"}}}', true],
+        ], $this->publishedShape());
+        self::assertSame([], $this->anonymousRequests);
+    }
+
+    public function test_a_removed_resource_deleted_by_a_known_writer_on_custom_topics_echoes_on_their_draft_topics(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), resourceMetadata: new ResourceMetadataCollection(Layout::class, [
+            new ApiResource(operations: [new Get(mercure: ['topics' => ['https://example.com/a', 'https://example.com/b']])]),
+        ]), lastWriteResolver: $this->lastWriteResolver('DELETE', self::CLIENT_ID));
+        $publisher->add($this->layout('first'), 'deleted');
+
+        $publisher->propagate();
+
+        self::assertSame([
+            ['https://example.com/a, https://example.com/b', false],
+            ['https://example.com/a?draft=1, https://example.com/b?draft=1', true],
+        ], array_map(static fn (array $shape): array => [$shape[0], $shape[2]], $this->publishedShape()));
+    }
+
+    public function test_a_removed_resource_without_a_writer_echo_is_only_the_public_delete(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), lastWriteResolver: $this->lastWriteResolver('DELETE', null));
+        $publisher->add($this->layout('first'), 'deleted');
+
+        $publisher->propagate();
+
+        self::assertSame([['https://example.com/_/layouts/first', '{"@id":"\\/_\\/layouts\\/first"}', false]], $this->publishedShape());
+    }
+
+    public function test_an_asynchronous_delete_by_a_known_writer_dispatches_the_public_and_private_deletes_in_order_as_one_message(): void
+    {
+        $dispatched = [];
+        $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), lastWriteResolver: $this->lastWriteResolver('DELETE', self::CLIENT_ID));
+        $publisher->add($this->layout('first'), 'deleted');
+
+        $publisher->propagate();
+
+        self::assertCount(1, $dispatched);
+        self::assertInstanceOf(PublishMercureUpdatesMessage::class, $dispatched[0]);
+        self::assertSame([false, true], array_map(static fn (Update $update): bool => $update->isPrivate(), $dispatched[0]->updates));
+    }
+
+    private function lastWriteResolver(string $method, ?string $clientId): LastWriteResolver
+    {
+        $request = Request::create('/_/layouts/first', $method);
+        if (null !== $clientId) {
+            $request->headers->set(LastWriteResolver::HEADER, $clientId);
+        }
+        $requestStack = new RequestStack();
+        $requestStack->push($request);
+        $tokenStorage = new TokenStorage();
+        $tokenStorage->setToken(new UsernamePasswordToken(new InMemoryUser('writer', null), 'main'));
+
+        return new LastWriteResolver($requestStack, new RealtimeUserResolver($tokenStorage, $this->createStub(IriConverterInterface::class)), new MockClock('2026-10-21T10:00:00.250+00:00'));
     }
 
     public function test_static_data_is_published_once_as_configured(): void
