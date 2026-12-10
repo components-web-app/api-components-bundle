@@ -181,18 +181,29 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
 
     private function setPublishedAt(array $data, Publishable $configuration, object $object): array
     {
-        if (isset($data[$configuration->fieldName])) {
-            $publicationDate = new \DateTimeImmutable($data[$configuration->fieldName]);
-
-            if (
-                $this->publishableStatusChecker->isActivePublishedAt($object)
-                && new \DateTimeImmutable() >= $publicationDate
-            ) {
-                unset($data[$configuration->fieldName]);
-            }
+        $publicationDate = self::parsePublicationDate($data[$configuration->fieldName] ?? null);
+        if (
+            null !== $publicationDate
+            && $this->publishableStatusChecker->isActivePublishedAt($object)
+            && new \DateTimeImmutable() >= $publicationDate
+        ) {
+            unset($data[$configuration->fieldName]);
         }
 
         return $data;
+    }
+
+    private static function parsePublicationDate(mixed $value): ?\DateTimeImmutable
+    {
+        if (!\is_string($value)) {
+            return null;
+        }
+
+        try {
+            return new \DateTimeImmutable($value);
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     private function unsetRestrictedData($type, array $data, Publishable $configuration): array
