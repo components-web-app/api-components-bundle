@@ -145,7 +145,7 @@ jobs:
         run: |
           mkdir -p build/logs/phpunit
           if [ "$COVERAGE" = '1' ]; then
-            vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.coverage.xml.dist --coverage-xml=build/logs/phpunit/coverage-xml --coverage-clover=build/logs/phpunit/clover.xml --log-junit=build/logs/phpunit/junit.xml
+            vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.coverage.xml.dist --cache-directory=build/cache/phpunit --coverage-xml=build/logs/phpunit/coverage-xml --coverage-clover=build/logs/phpunit/clover.xml --log-junit=build/logs/phpunit/junit.xml
           else
             vendor/bin/paratest --processes="$TEST_PROCESSES" --log-junit build/logs/phpunit/junit.xml
           fi
