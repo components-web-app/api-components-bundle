@@ -189,6 +189,7 @@ use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableDraftMerger;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteCascadePlanner;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteGenerator;
@@ -489,6 +490,12 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(CollectionSerializeStateProcessor::class, 'silverback.api_components.api_platform.state_processor.collection_serialize');
+
+    $services
+        ->set('silverback.api_components.helper.rich_text_cleaner')
+        ->class(RichTextCleaner::class)
+        ->autoconfigure(false);
+    $services->alias(RichTextCleaner::class, 'silverback.api_components.helper.rich_text_cleaner');
 
     $services
         ->set('silverback.api_components.helper.component_position_orderer')

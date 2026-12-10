@@ -286,7 +286,8 @@ final class EnvironmentConfigurationTest extends TestCase
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test', 'image_hosts' => ['%env(CWA_CONFIG_TEST)%', 'cdn.b.test']], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
         $_ENV[self::ENV] = 'cdn.a.test';
 
-        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.input_cleaner')->getArgument('$imageHosts'), true));
+        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.helper.rich_text_cleaner')->getArgument('$imageHosts'), true));
+        self::assertSame(['silverback.api_components.helper.rich_text_cleaner'], array_map(strval(...), $container->findDefinition('silverback.api_components.mcp.input_cleaner')->getArguments()));
     }
 
     public function test_the_last_configuration_wins_when_prepending(): void
