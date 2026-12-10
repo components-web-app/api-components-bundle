@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Imagine;
 
+use League\Flysystem\AsyncAwsS3\AsyncAwsS3Adapter;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Filesystem;
 use League\Flysystem\GoogleCloudStorage\GoogleCloudStorageAdapter;
@@ -174,7 +175,7 @@ class FlysystemCacheResolverTest extends TestCase
         self::assertSame('public, max-age=2592000', $s3Config->get('CacheControl'));
         self::assertSame('image/webp', $s3Config->get('mimetype'));
         self::assertSame('public', $s3Config->get('visibility'));
-        self::assertSame(['cacheControl' => 'public, max-age=2592000'], $gcs->writes['media/cache/webp_thumbnail/photo-1a2b3c4d.webp']->get('metadata'));
+        self::assertSame(['cacheControl' => 'public, max-age=2592000', 'contentDisposition' => 'inline'], $gcs->writes['media/cache/webp_thumbnail/photo-1a2b3c4d.webp']->get('metadata'));
     }
 
     public function test_a_variant_of_a_source_registered_for_a_field_is_written_with_that_fields_imagine_cache_control(): void
@@ -191,6 +192,20 @@ class FlysystemCacheResolverTest extends TestCase
 
         self::assertSame('public, max-age=600', $adapter->writes['media/cache/thumbnail/photo-1a2b3c4d.png']->get('CacheControl'));
         self::assertNull($adapter->writes['media/cache/thumbnail/logo-1a2b3c4d.png']->get('CacheControl'));
+    }
+
+    public function test_a_variant_is_written_with_the_content_disposition_of_its_own_content_type(): void
+    {
+        $adapter = new AsyncAwsS3Adapter();
+        $factory = new FilesystemFactory(new ServiceLocator(['s3' => static fn () => $adapter]));
+        $resolver = $this->createResolver($factory->create('s3'), new UploadableCacheControl($factory, null, null));
+
+        $resolver->store(new Binary('webp bytes', 'image/webp', 'webp'), 'photo-1a2b3c4d.png', 'webp_thumbnail');
+        $resolver->store(new Binary('svg bytes', 'image/svg+xml', 'svg'), 'drawing-1a2b3c4d.svg', 'thumbnail');
+
+        self::assertSame('inline', $adapter->writes['media/cache/webp_thumbnail/photo-1a2b3c4d.webp']->get('ContentDisposition'));
+        self::assertSame('attachment', $adapter->writes['media/cache/thumbnail/drawing-1a2b3c4d.svg']->get('ContentDisposition'));
+        self::assertNull($adapter->writes['media/cache/thumbnail/drawing-1a2b3c4d.svg']->get('CacheControl'));
     }
 
     public function test_a_resolver_with_no_cache_control_writes_only_the_visibility_and_mime_type(): void

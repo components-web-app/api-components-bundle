@@ -26,13 +26,23 @@ final class StoredFileWriteConfig
             return $config;
         }
 
+        return self::withOption($adapter, $config, 'cacheControl', 'CacheControl', $cacheControl);
+    }
+
+    public static function withContentDisposition(?object $adapter, array $config, ?string $mimeType): array
+    {
+        return self::withOption($adapter, $config, 'contentDisposition', 'ContentDisposition', StoredFileDisposition::disposition($mimeType ?? '', false));
+    }
+
+    private static function withOption(?object $adapter, array $config, string $metadataKey, string $s3Option, string $value): array
+    {
         if (is_a($adapter, self::GOOGLE_CLOUD_STORAGE_ADAPTER)) {
-            $config['metadata'] = [...($config['metadata'] ?? []), 'cacheControl' => $cacheControl];
+            $config['metadata'] = [...($config['metadata'] ?? []), $metadataKey => $value];
         }
 
         foreach (self::S3_ADAPTERS as $s3Adapter) {
             if (is_a($adapter, $s3Adapter)) {
-                $config['CacheControl'] = $cacheControl;
+                $config[$s3Option] = $value;
             }
         }
 

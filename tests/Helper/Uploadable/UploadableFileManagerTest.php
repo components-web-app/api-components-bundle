@@ -442,7 +442,7 @@ class UploadableFileManagerTest extends TestCase
 
         $config = $adapter->writes[$object->filename];
         self::assertSame('image/png', $config->get('mimetype'));
-        self::assertSame(['contentType' => 'image/png', 'cacheControl' => self::ORIGINAL], $config->get('metadata'));
+        self::assertSame(['contentType' => 'image/png', 'cacheControl' => self::ORIGINAL, 'contentDisposition' => 'inline'], $config->get('metadata'));
     }
 
     public function test_a_data_uri_upload_carries_the_cache_control(): void
@@ -455,7 +455,7 @@ class UploadableFileManagerTest extends TestCase
         $this->createFileManager($filesystem, $factory)->persistFiles($object);
 
         self::assertSame('6a3f5e2c-1b4d-4e8f-9a0b-1c2d3e4f5a6b.png', $object->filename);
-        self::assertSame(['contentType' => 'image/png', 'cacheControl' => self::ORIGINAL], $adapter->writes[$object->filename]->get('metadata'));
+        self::assertSame(['contentType' => 'image/png', 'cacheControl' => self::ORIGINAL, 'contentDisposition' => 'inline'], $adapter->writes[$object->filename]->get('metadata'));
     }
 
     public function test_an_upload_carries_its_fields_cache_control_override(): void
@@ -466,7 +466,7 @@ class UploadableFileManagerTest extends TestCase
 
         $this->createFileManager($filesystem, $factory)->persistFiles($object);
 
-        self::assertSame(['contentType' => 'image/png', 'cacheControl' => 'private, max-age=60'], $adapter->writes[$object->filename]->get('metadata'));
+        self::assertSame(['contentType' => 'image/png', 'cacheControl' => 'private, max-age=60', 'contentDisposition' => 'inline'], $adapter->writes[$object->filename]->get('metadata'));
     }
 
     public function test_an_upload_for_a_field_that_sets_no_cache_control_carries_none(): void
@@ -477,7 +477,30 @@ class UploadableFileManagerTest extends TestCase
 
         $this->createFileManager($filesystem, $factory)->persistFiles($object);
 
-        self::assertSame(['contentType' => 'image/png'], $adapter->writes[$object->filename]->get('metadata'));
+        self::assertSame(['contentType' => 'image/png', 'contentDisposition' => 'inline'], $adapter->writes[$object->filename]->get('metadata'));
+    }
+
+    public function test_an_upload_that_is_not_a_raster_image_is_stored_as_an_attachment(): void
+    {
+        [$filesystem, $adapter, $factory] = $this->googleCloudStorage();
+        $object = new _LeakTestUploadable();
+        $object->file = $this->upload('image.svg', 'drawing.svg');
+
+        $this->createFileManager($filesystem, $factory)->persistFiles($object);
+
+        self::assertSame(['contentType' => 'image/svg+xml', 'cacheControl' => self::ORIGINAL, 'contentDisposition' => 'attachment'], $adapter->writes[$object->filename]->get('metadata'));
+    }
+
+    public function test_a_data_uri_upload_that_is_not_a_raster_image_is_stored_as_an_attachment(): void
+    {
+        [$filesystem, $adapter, $factory] = $this->googleCloudStorage();
+        $object = new _LeakTestUploadable();
+        $dataUri = new DataUriFile('data:text/html;base64,' . base64_encode('<html><body>x</body></html>'));
+        $object->file = new UploadedDataUriFile($dataUri, '6a3f5e2c-1b4d-4e8f-9a0b-1c2d3e4f5a6b.html');
+
+        $this->createFileManager($filesystem, $factory)->persistFiles($object);
+
+        self::assertSame('attachment', $adapter->writes[$object->filename]->get('metadata')['contentDisposition']);
     }
 
     public function test_variants_generated_after_an_upload_use_the_fields_imagine_cache_control(): void
