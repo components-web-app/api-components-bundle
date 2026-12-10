@@ -12,7 +12,6 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
 
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
@@ -25,16 +24,15 @@ final class ExceptionToStatusTest extends FunctionalTestCase
     use JsonTrait;
     use ResourceTrait;
 
-    public function test_a_relation_given_an_invalid_iri_is_a_400_from_api_platforms_serializer_mapping(): void
+    public function test_a_body_that_is_not_json_is_a_400_from_api_platforms_serializer_mapping(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
-        self::persistAndFlush(new DummyComponent());
 
-        self::requestJsonLd($client, 'POST', '/_/component_positions', '{"componentGroup": "/_/not_a_resource/123", "component": "/component/dummy_components/abc"}');
+        self::requestJsonLd($client, 'POST', '/_/component_positions', '{"componentGroup": ');
 
         self::assertResponseStatusCodeSame(400);
-        self::assertStringContainsString('Invalid IRI', (string) self::jsonNode('detail'));
+        self::assertStringContainsString('Syntax error', (string) self::jsonNode('detail'));
     }
 
     public function test_an_applications_more_specific_mapping_still_wins_over_api_platforms_default(): void

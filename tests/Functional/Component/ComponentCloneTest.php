@@ -15,6 +15,7 @@ use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Exception\UnresolvableRelationException;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -78,6 +79,34 @@ final class ComponentCloneTest extends FunctionalTestCase
         self::assertJsonNodeSame('violations[0].propertyPath', '');
         self::assertJsonNodeSame('violations[0].message', 'The IRI `/component/dummy_components` is not permitted to be added to the collection `collection`. Allowed IRIs: /component/restricted_components');
         self::assertComponentIsIn([$source['group']], $source['components'][0]);
+    }
+
+    #[DataProvider('goneCloneRelations')]
+    public function test_a_clone_whose_component_or_group_is_gone_is_a_violation_at_that_field(string $gone): void
+    {
+        $client = self::adminClient();
+        $source = self::createGroupWithComponentIris(1, 'source');
+        $target = self::createGroupWithComponentIris(0);
+        $body = ['componentGroup' => $target['group'], 'component' => $source['components'][0]];
+        $manager = static::getEntityManager();
+        $entity = self::findByIri($body[$gone]);
+        self::assertNotNull($entity);
+        $manager->getConnection()->delete($manager->getClassMetadata($manager->getClassMetadata($entity::class)->rootEntityName)->getTableName(), ['id' => (string) $entity->getId()]);
+
+        self::postPosition($client, $body);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeCount('violations', 1);
+        self::assertJsonNodeSame('violations[0].propertyPath', $gone);
+        self::assertJsonNodeSame('violations[0].code', UnresolvableRelationException::CODE);
+        self::assertJsonNodeSame('violations[0].message', \sprintf('The item "%s" does not exist.', $body[$gone]));
+        self::assertSame(1, self::countEntities(ComponentPosition::class));
+    }
+
+    public static function goneCloneRelations(): iterable
+    {
+        yield 'the component' => ['component'];
+        yield 'the target group' => ['componentGroup'];
     }
 
     public function test_a_clone_of_an_explicit_allow_only_type_into_a_group_that_does_not_list_it_is_a_422(): void
