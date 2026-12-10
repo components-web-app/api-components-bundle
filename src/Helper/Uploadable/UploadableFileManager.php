@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
+use Silverback\ApiComponentsBundle\Utility\StoredFileDisposition;
 use Silverback\ApiComponentsBundle\Utility\StoredFileName;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -321,10 +322,11 @@ class UploadableFileManager
                 stream_copy_to_stream($fileStream, $outputStream);
             }
         );
-        $response->headers->set('Content-Type', $filesystem->mimeType($filePath));
-
-        $disposition = HeaderUtils::makeDisposition($forceDownload ? HeaderUtils::DISPOSITION_ATTACHMENT : HeaderUtils::DISPOSITION_INLINE, $filePath);
-        $response->headers->set('Content-Disposition', $disposition);
+        $mimeType = $filesystem->mimeType($filePath);
+        $response->headers->set('Content-Type', $mimeType);
+        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(StoredFileDisposition::disposition($mimeType, $forceDownload), basename($filePath)));
+        $response->headers->set('Content-Security-Policy', StoredFileDisposition::CONTENT_SECURITY_POLICY);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
 
         return $response;
     }

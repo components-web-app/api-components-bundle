@@ -11,6 +11,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Added
 - `two_factor.enforce_required_roles` (default `true`, accepts `%env(bool:…)%`): false requires two-factor of nobody whatever `required_roles` says, so one image can serve a demo site ([#686](https://github.com/components-web-app/api-components-bundle/pull/686))
 
+### Changed
+- Serve uploaded files as attachments with a sandbox policy: the download endpoint shows only PNG, JPEG, GIF, WebP, AVIF and HEIC/HEIF inline, serves every other file (SVG, PDF, HTML included) as an attachment, and sends `Content-Security-Policy: sandbox; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff` on every file; an `<img>` still shows an SVG, opening its URL downloads it ([#687](https://github.com/components-web-app/api-components-bundle/pull/687))
+
 ## [2.0.0-alpha.53](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.52...2.0.0-alpha.53) - 2026-12-10
 
 ### Breaking
