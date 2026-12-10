@@ -6,6 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Breaking
 - Any write by a signed-in admin carrying `X-CWA-Client-Id` that removes a resource (a `DELETE`, or a publish that deletes the draft) also publishes the writer echo privately on `<iri>?draft=1`, after the public delete: `{"@id", "_metadata": {"deleted": true, "lastWrite": {clientId, userId, at}}}`; the public delete is still the bare `{"@id"}` ([#706](https://github.com/components-web-app/api-components-bundle/pull/706))
+- A relation in a request body that does not resolve (a missing item, an IRI that matches no resource, or an item of another class) is a 422 with one violation at its field, code `UnresolvableRelationException::CODE` (`5c2e9a7d-3f1b-4e86-a0d4-8b7c6e1f2a93`) and message `The item "<IRI>" does not exist.`, on every API Platform version; it was a 400 `Item not found for …`/`Invalid IRI …` error, or a 422 error with no violations for an item of another class ([#707](https://github.com/components-web-app/api-components-bundle/pull/707))
 
 ### Changed
 - `api-platform/core` is required at `^4.4.11 || ^5.0.11` (was `^4.4.5 || ^5.0.7`), the first releases with none of API Platform's published security advisories ([#705](https://github.com/components-web-app/api-components-bundle/pull/705))

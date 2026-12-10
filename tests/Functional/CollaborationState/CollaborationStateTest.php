@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\CollaborationState;
+use Silverback\ApiComponentsBundle\Exception\UnresolvableRelationException;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
@@ -99,7 +100,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::assertSame(0, self::countEntities(CollaborationState::class));
     }
 
-    public function test_a_component_iri_that_does_not_exist_is_refused(): void
+    public function test_a_component_iri_that_does_not_exist_is_a_violation_at_component(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -108,22 +109,31 @@ final class CollaborationStateTest extends FunctionalTestCase
         $manager = static::getEntityManager();
         $manager->getConnection()->delete($manager->getClassMetadata(AbstractComponent::class)->getTableName(), ['id' => (string) $component->getId()]);
 
-        $response = self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $iri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $iri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
 
-        self::assertContains($response->getStatusCode(), [400, 422]);
+        self::assertUnresolvableRelation('component', $iri);
         self::assertSame(0, self::countEntities(CollaborationState::class));
     }
 
     #[DataProvider('unresolvableRelationProvider')]
-    public function test_a_relation_value_that_matches_no_route_is_refused_like_a_missing_item(string $property, string $value): void
+    public function test_a_relation_value_that_matches_no_route_is_a_violation_at_its_field(string $property, string $value): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
 
-        $response = self::requestJsonLd($client, 'POST', self::COLLECTION, [$property => $value, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, [$property => $value, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
 
-        self::assertContains($response->getStatusCode(), [400, 422]);
+        self::assertUnresolvableRelation($property, $value);
         self::assertSame(0, self::countEntities(CollaborationState::class));
+    }
+
+    private static function assertUnresolvableRelation(string $property, string $iri): void
+    {
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeCount('violations', 1);
+        self::assertJsonNodeSame('violations[0].propertyPath', $property);
+        self::assertJsonNodeSame('violations[0].code', UnresolvableRelationException::CODE);
+        self::assertJsonNodeSame('violations[0].message', \sprintf('The item "%s" does not exist.', $iri));
     }
 
     public static function unresolvableRelationProvider(): iterable

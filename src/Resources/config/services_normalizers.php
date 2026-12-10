@@ -50,6 +50,7 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteChildrenNormalizer
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\TemplatePageNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\TimestampedNormalizer;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\UnresolvableRelationDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UploadableNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
@@ -271,6 +272,13 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -399]);
     $services->alias(NestedWriteDenormalizer::class, 'silverback.api_components.serializer.normalizer.nested_write');
+
+    $services
+        ->set('silverback.api_components.serializer.normalizer.unresolvable_relation')
+        ->class(UnresolvableRelationDenormalizer::class)
+        ->autoconfigure(false)
+        ->tag('serializer.normalizer', ['priority' => -390]);
+    $services->alias(UnresolvableRelationDenormalizer::class, 'silverback.api_components.serializer.normalizer.unresolvable_relation');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.timestamped')
