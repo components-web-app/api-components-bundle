@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+- CI runs the multi-database job on one runner per database (PostgreSQL, MySQL, MariaDB) instead of all three in sequence ([#710](https://github.com/components-web-app/api-components-bundle/pull/710))
+- The README no longer calls the bundle a work in progress ([#710](https://github.com/components-web-app/api-components-bundle/pull/710))
+
 ## [2.0.0-alpha.59](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.58...2.0.0-alpha.59) - 2026-12-10
 
 ### Breaking
