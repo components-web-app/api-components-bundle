@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\McpTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\SignInTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -144,6 +145,29 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
         self::assertSame($liveRoute, self::iriOf(self::findByIri($link)->route));
         self::assertSame([['self' => true], true], [$result['entry']['user'], $result['entry']['agent']['self']], 'A tool names no user or connection.');
+    }
+
+    public function test_the_restore_version_tool_tells_the_assistant_that_earlier_files_are_not_kept(): void
+    {
+        $client = self::createToolsClient();
+        self::buildSite(static function (CwaFixtureBuilder $cwa): void {
+            $cwa->layout('main', 'Main');
+            $component = new DummyImageComponent();
+            $component->caption = 'First';
+            $cwa->page('hidden', 'Primary', 'main', route: '/hidden')->title('Hidden')->liveAt(null)->group('primary', static fn ($group) => $group->add($component));
+        });
+        $component = self::iriOf(self::getEntityManager()->getRepository(DummyImageComponent::class)->findAll()[0]);
+        self::clearHistory();
+        self::signIn($client);
+        $version = self::versionBefore($component);
+        self::requestJsonLd($client, 'PATCH', $component, ['caption' => 'Second']);
+        self::assertResponseIsSuccessful();
+        self::connectAssistant($client);
+
+        $result = self::callToolSuccessfully($client, 'restore_version', ['id' => $version]);
+
+        self::assertSame(['live', ['restorable' => false, 'reason' => 'not_kept', 'fields' => ['file']], 'First'], [$result['result'], $result['files'], $result['resource']['caption']]);
+        self::assertSame('First', self::findByIri($component)->caption);
     }
 
     public function test_list_changes_filters_by_the_calling_admin_and_never_by_a_user(): void
@@ -446,25 +470,6 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
         }
 
         return [$groups, $positions];
-    }
-
-    private static function versionBefore(string $iri): string
-    {
-        return self::writeEntry($iri, 'update', []);
-    }
-
-    /**
-     * @param array<string, mixed> $after
-     */
-    private static function writeEntry(string $iri, string $kind, array $after): string
-    {
-        $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
-        $resource = self::findByIri($iri);
-        $class = self::getEntityManager()->getClassMetadata($resource::class)->getName();
-        $writer->write([['resourceIri' => $iri, 'resourceId' => (string) $resource->getId(), 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => [], 'after' => $after]], ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null], false);
-        [$connection, $table, $columns] = $writer->table();
-
-        return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ? ORDER BY %s DESC', $columns['id'], $table, $columns['resourceIri'], $columns['sequence']), [$iri]));
     }
 
     private static function makeLive(Client $client, string $route): string

@@ -62,4 +62,23 @@ trait ChangeHistoryTrait
     {
         return $client->request('GET', '/_/change_history_entries/' . $id . '/restore');
     }
+
+    protected static function versionBefore(string $iri): string
+    {
+        return self::writeEntry($iri, 'update', []);
+    }
+
+    /**
+     * @param array<string, mixed> $after
+     */
+    protected static function writeEntry(string $iri, string $kind, array $after): string
+    {
+        $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
+        $resource = self::findByIri($iri);
+        $class = self::getEntityManager()->getClassMetadata($resource::class)->getName();
+        $writer->write([['resourceIri' => $iri, 'resourceId' => (string) $resource->getId(), 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => [], 'after' => $after]], ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null], false);
+        [$connection, $table, $columns] = $writer->table();
+
+        return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ? ORDER BY %s DESC', $columns['id'], $table, $columns['resourceIri'], $columns['sequence']), [$iri]));
+    }
 }

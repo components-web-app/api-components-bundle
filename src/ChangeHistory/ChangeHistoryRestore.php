@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
@@ -48,7 +49,7 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
- * @phpstan-type Plan array{entry: array<string, mixed>, resource: object, target: object, class: class-string, changes: array<string, array<string, mixed>>, write: array<string, mixed>, isOrder: bool, isDate: bool, result: string}
+ * @phpstan-type Plan array{entry: array<string, mixed>, resource: object, target: object, class: class-string, changes: array<string, array<string, mixed>>, write: array<string, mixed>, isOrder: bool, isDate: bool, result: string, files: array{restorable: false, reason: string, fields: list<string>}|null}
  */
 final readonly class ChangeHistoryRestore
 {
@@ -62,6 +63,7 @@ final readonly class ChangeHistoryRestore
     public const string REASON_ADDRESS_REUSED = 'address_reused';
     public const string DRAFT = 'draft';
     public const string LIVE = 'live';
+    public const string FILES_NOT_KEPT = 'not_kept';
 
     public function __construct(
         private ChangeHistoryReader $reader,
@@ -71,6 +73,7 @@ final readonly class ChangeHistoryRestore
         private ManagerRegistry $registry,
         private IriConverterInterface $iriConverter,
         private PublishableAttributeReader $publishableAttributeReader,
+        private UploadableAttributeReader $uploadableAttributeReader,
         private SubRequestKernel $subRequestKernel,
         private RequestStack $requestStack,
         private TokenStorageInterface $tokenStorage,
@@ -89,7 +92,7 @@ final readonly class ChangeHistoryRestore
             return $plan;
         }
 
-        return self::private(new JsonResponse(['changes' => (object) $plan['changes'], 'result' => $plan['result']]));
+        return self::private(new JsonResponse(['changes' => (object) $plan['changes'], 'result' => $plan['result']] + self::filesNotice($plan)));
     }
 
     public function restore(string $id): Response
@@ -131,7 +134,7 @@ final readonly class ChangeHistoryRestore
             'result' => $plan['result'],
             'entry' => $this->reader->latest((string) $entry['resource'], ToolRequest::isReadByTool($this->requestStack->getCurrentRequest())),
             'resource' => null === $response ? null : json_decode((string) $response->getContent(), false),
-        ]));
+        ] + self::filesNotice($plan)));
     }
 
     /**
@@ -195,7 +198,32 @@ final readonly class ChangeHistoryRestore
             'isOrder' => $isOrder,
             'isDate' => $isDate,
             'result' => $this->publishableAttributeReader->isConfigured($resource) ? self::DRAFT : self::LIVE,
+            'files' => $this->files($class),
         ];
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return array{restorable: false, reason: string, fields: list<string>}|null
+     */
+    private function files(string $class): ?array
+    {
+        if (!$this->uploadableAttributeReader->isConfigured($class)) {
+            return null;
+        }
+
+        return ['restorable' => false, 'reason' => self::FILES_NOT_KEPT, 'fields' => array_keys(iterator_to_array($this->uploadableAttributeReader->getConfiguredProperties($class)))];
+    }
+
+    /**
+     * @param Plan $plan
+     *
+     * @return array{files?: array{restorable: false, reason: string, fields: list<string>}}
+     */
+    private static function filesNotice(array $plan): array
+    {
+        return null === $plan['files'] ? [] : ['files' => $plan['files']];
     }
 
     /**
