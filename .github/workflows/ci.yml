@@ -369,33 +369,40 @@ jobs:
         continue-on-error: true
 
   route-security-databases:
-    name: Route security, route schedule, last super admin lock and change history (PostgreSQL, MySQL, MariaDB)
+    name: Route security, route schedule, last super admin lock and change history (${{ matrix.database }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - database: PostgreSQL 16
+            image: postgres:16-alpine
+            port: 5432
+            health: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+            url: postgresql://postgres:password@127.0.0.1:5432/postgres?serverVersion=16
+          - database: MySQL 8.0
+            image: mysql:8.0
+            port: 3306
+            health: --health-cmd "mysqladmin ping -ppassword" --health-interval 5s --health-timeout 5s --health-retries 30
+            url: mysql://root:password@127.0.0.1:3306/test?serverVersion=8.0
+          - database: MariaDB 10.11
+            image: mariadb:10.11
+            port: 3306
+            health: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+            url: mariadb://root:password@127.0.0.1:3306/test?serverVersion=10.11.0-MariaDB
+      fail-fast: false
     services:
-      postgres:
-        image: postgres:16-alpine
+      database:
+        image: ${{ matrix.image }}
         env:
           POSTGRES_PASSWORD: password
-        ports:
-          - 5432:5432
-        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
-      mysql:
-        image: mysql:8.0
-        env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: test
-        ports:
-          - 3306:3306
-        options: --health-cmd "mysqladmin ping -ppassword" --health-interval 5s --health-timeout 5s --health-retries 30
-      mariadb:
-        image: mariadb:10.11
-        env:
           MARIADB_ROOT_PASSWORD: password
           MARIADB_DATABASE: test
         ports:
-          - 3307:3306
-        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: ${{ matrix.health }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -422,20 +429,10 @@ jobs:
         run: composer update --no-progress --ansi --prefer-stable
       - name: Disable deprecations helper
         run: echo "SYMFONY_DEPRECATIONS_HELPER=disabled=1" >> $GITHUB_ENV
-      - name: PostgreSQL 16
+      - name: ${{ matrix.database }}
         run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest|AuditLogStoreTest|SsoDatabaseTest'
         env:
-          ROUTE_EXTENSION_DATABASE_URL: postgresql://postgres:password@127.0.0.1:5432/postgres?serverVersion=16
-      - name: MySQL 8.0
-        if: always()
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest|AuditLogStoreTest|SsoDatabaseTest'
-        env:
-          ROUTE_EXTENSION_DATABASE_URL: mysql://root:password@127.0.0.1:3306/test?serverVersion=8.0
-      - name: MariaDB 10.11
-        if: always()
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest|AuditLogStoreTest|SsoDatabaseTest'
-        env:
-          ROUTE_EXTENSION_DATABASE_URL: mariadb://root:password@127.0.0.1:3307/test?serverVersion=10.11.0-MariaDB
+          ROUTE_EXTENSION_DATABASE_URL: ${{ matrix.url }}
 
   functional-postgresql:
     name: Functional (PostgreSQL 16) (PHP 8.5) (${{ matrix.shard }}/2)
