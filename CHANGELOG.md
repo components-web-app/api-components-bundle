@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.58](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.57...2.0.0-alpha.58) - 2026-12-10
+
 ### Added
 - `silverback:api-components:delete-orphaned-files` deletes orphaned stored files from the console, as `POST /_/orphaned_files/delete` does: the named paths, or every orphaned file with `--all`; exits 1 when a file could not be deleted ([#703](https://github.com/components-web-app/api-components-bundle/pull/703))
 
