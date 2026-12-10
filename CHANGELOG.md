@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+- `api-platform/core` is required at `^4.4.11 || ^5.0.11` (was `^4.4.5 || ^5.0.7`), the first releases with none of API Platform's published security advisories ([#705](https://github.com/components-web-app/api-components-bundle/pull/705))
+
 ### Removed
 - `silverback:api-components:delete-orphaned-files`, added in 2.0.0-alpha.58: it was for a demo reload job that no longer exists, and orphaned files are deleted from the admin API ([#704](https://github.com/components-web-app/api-components-bundle/pull/704))
 
