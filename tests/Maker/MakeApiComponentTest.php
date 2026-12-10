@@ -462,4 +462,33 @@ class MakeApiComponentTest extends TestCase
         $this->assertStringStartsWith('/', $capturedTemplate);
         $this->assertFileExists($capturedTemplate);
     }
+
+    public function test_the_generated_component_publishes_mercure_updates(): void
+    {
+        $captured = [];
+        $generator = $this->createMock(Generator::class);
+        $generator->method('createClassNameDetails')
+            ->willReturn(new ClassNameDetails('App\\Entity\\Component\\MyComponent', 'Entity\\Component\\'));
+        $generator->expects($this->once())
+            ->method('generateClass')
+            ->willReturnCallback(static function (string $className, string $template, array $vars) use (&$captured): string {
+                $captured = ['template' => $template, 'variables' => $vars];
+
+                return 'src/Entity/Component/MyComponent.php';
+            });
+        $generator->method('writeChanges');
+
+        $input = $this->boundInput(['name' => 'MyComponent', '--timestamped' => false, '--publishable' => false, '--uploadable' => false]);
+        $this->makeMaker()->generate($input, $this->makeIo(new BufferedOutput()), $generator);
+
+        $code = (static function (string $template, array $variables): string {
+            extract($variables);
+            ob_start();
+            include $template;
+
+            return (string) ob_get_clean();
+        })($captured['template'], $captured['variables'] + ['namespace' => 'App\\Entity\\Component', 'class_name' => 'MyComponent']);
+
+        $this->assertStringContainsString("#[ApiResource(mercure: true)]\n#[ORM\\Entity]\nclass MyComponent extends AbstractComponent", $code);
+    }
 }

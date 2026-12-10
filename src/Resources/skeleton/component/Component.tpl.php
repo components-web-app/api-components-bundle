@@ -8,7 +8,7 @@ namespace <?php echo $namespace; ?>;
 <?php if ($publishable) { ?>#[Silverback\Publishable]
 <?php } ?>
 <?php if ($uploadable) { ?>#[Silverback\Uploadable]
-<?php } ?>#[ApiResource]
+<?php } ?>#[ApiResource(mercure: true)]
 #[ORM\Entity]
 class <?php echo $class_name; ?> extends AbstractComponent
 {
