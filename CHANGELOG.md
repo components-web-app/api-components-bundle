@@ -5,7 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Added
-- A change history restore of a resource with upload fields says that earlier files are not kept and cannot be restored: the preview, the restore's response and the `restore_version` tool's result carry `files: {restorable: false, reason: "not_kept", fields: [...]}`, and every other field is restored as before
+- A change history restore of a resource with upload fields says that earlier files are not kept and cannot be restored: the preview, the restore's response and the `restore_version` tool's result carry `files: {restorable: false, reason: "not_kept", fields: [...]}`, and every other field is restored as before ([#697](https://github.com/components-web-app/api-components-bundle/pull/697))
 
 ### Fixed
 - With `mercure.secure_subscriptions` on, a resource's topic is no longer granted to a user its operation `security` refuses whatever the object, nor when that expression throws; a rule that depends on the object leaves the topic to the resource's own grant, and a Mercure grant expression is granted whenever no object could refuse it ([#693](https://github.com/components-web-app/api-components-bundle/issues/693))
