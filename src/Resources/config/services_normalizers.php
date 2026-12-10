@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
+use Silverback\ApiComponentsBundle\Helper\Collection\CollectionQueryParameters;
 use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
 use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
@@ -84,6 +85,7 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             new Reference(ResourceMetadataProvider::class),
+            new Reference(CollectionQueryParameters::class),
         ])
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(CollectionNormalizer::class, 'silverback.api_components.serializer.normalizer.collection');

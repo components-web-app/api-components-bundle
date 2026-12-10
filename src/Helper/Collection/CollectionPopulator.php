@@ -11,12 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Collection;
 
-use ApiPlatform\Metadata\ApiResource;
-use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Exception\InvalidIdentifierException;
-use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Util\AttributesExtractor;
 use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
@@ -46,7 +42,7 @@ final class CollectionPopulator
         private readonly SerializerContextBuilderInterface $serializerContextBuilder,
         private readonly NormalizerInterface $itemNormalizer,
         private readonly SerializeFormatResolver $serializeFormatResolver,
-        private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
+        private readonly GetCollectionOperationFinder $getCollectionOperationFinder,
         private readonly ?ProviderInterface $parameterProvider,
         private readonly string $itemsPerPageParameterName,
     ) {
@@ -67,7 +63,7 @@ final class CollectionPopulator
             return $object;
         }
 
-        $getCollectionOperation = $this->findGetCollectionOperation($resourceClass);
+        $getCollectionOperation = $this->getCollectionOperationFinder->find($resourceClass);
         if (!$getCollectionOperation) {
             return $object;
         }
@@ -128,29 +124,5 @@ final class CollectionPopulator
         $object->setCollection($normalizedCollection);
 
         return $object;
-    }
-
-    private function findGetCollectionOperation(string $resourceClass): ?HttpOperation
-    {
-        $metadata = $this->resourceMetadataCollectionFactory->create($resourceClass);
-        $it = $metadata->getIterator();
-        /** @var ApiResource $apiResource */
-        foreach ($it as $apiResource) {
-            $operations = $apiResource->getOperations();
-            if ($operations) {
-                /** @var Operation $operation */
-                foreach ($operations as $operation) {
-                    if (
-                        $operation instanceof CollectionOperationInterface
-                        && $operation instanceof HttpOperation
-                        && HttpOperation::METHOD_GET === $operation->getMethod()
-                    ) {
-                        return $operation;
-                    }
-                }
-            }
-        }
-
-        return null;
     }
 }

@@ -24,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
+use Silverback\ApiComponentsBundle\Helper\Collection\GetCollectionOperationFinder;
 use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
@@ -77,7 +78,7 @@ class CollectionSerializeStateProcessorTest extends TestCase
             $this->createStub(SerializerContextBuilderInterface::class),
             $normalizer,
             new SerializeFormatResolver($requestStack),
-            $metadataFactory,
+            new GetCollectionOperationFinder($metadataFactory),
             $this->createStub(ProviderInterface::class),
             'perPage',
         );

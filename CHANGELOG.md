@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- Every normalized `Collection` component, subclasses included, carries `_metadata.collection.queryParameters`: the sorted query parameter names its listed resource applies (its filters and `QueryParameter`s as Hydra's `search` template writes them, plus the pagination parameters the client may set), `[]` when the resource IRI resolves to no collection or an assistant's listing of it is refused; `_metadata.collection` was `true` ([#698](https://github.com/components-web-app/api-components-bundle/issues/698))
+
 ### Tooling
 - CI runs the coverage leg across processes like every other test leg, and cancels a branch's or pull request's older run when a newer one starts ([#696](https://github.com/components-web-app/api-components-bundle/pull/696))
 

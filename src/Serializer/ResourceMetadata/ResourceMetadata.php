@@ -37,7 +37,7 @@ class ResourceMetadata implements ResourceMetadataInterface
     private ?bool $isDynamicPosition = null;
 
     #[Groups('cwa_resource:metadata')]
-    private ?bool $collection = null;
+    private ?ResourceCollectionMetadata $collection = null;
 
     #[Groups('cwa_resource:metadata')]
     private ?bool $persisted = null;
@@ -114,12 +114,12 @@ class ResourceMetadata implements ResourceMetadataInterface
         $this->isDynamicPosition = $isDynamicPosition;
     }
 
-    public function getCollection(): ?bool
+    public function getCollection(): ?ResourceCollectionMetadata
     {
         return $this->collection;
     }
 
-    public function setCollection(bool $collection): void
+    public function setCollection(ResourceCollectionMetadata $collection): void
     {
         $this->collection = $collection;
     }
