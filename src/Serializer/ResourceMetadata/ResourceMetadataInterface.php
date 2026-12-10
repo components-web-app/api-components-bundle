@@ -26,9 +26,9 @@ interface ResourceMetadataInterface
 
     public function setStaticComponent(string $staticComponentIri): void;
 
-    public function getCollection(): ?bool;
+    public function getCollection(): ?ResourceCollectionMetadata;
 
-    public function setCollection(bool $collection): void;
+    public function setCollection(ResourceCollectionMetadata $collection): void;
 
     public function getPersisted(): ?bool;
 

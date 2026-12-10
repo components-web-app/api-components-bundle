@@ -109,6 +109,7 @@ class ToolContentTest extends FunctionalTestCase
             self::assertFalse($result['isError'] ?? false);
             self::assertSame(\sprintf('The listing of %s was refused: assistants can only read site content.', $resourceIri), $result['content'][1]['text']);
             self::assertArrayNotHasKey('collection', json_decode($result['content'][0]['text'], true));
+            self::assertSame([], json_decode($result['content'][0]['text'], true)['_metadata']['collection']['queryParameters']);
             self::assertDoesNotMatchRegularExpression('/victim|secret/', json_encode($result));
         }
     }
@@ -125,6 +126,7 @@ class ToolContentTest extends FunctionalTestCase
 
         self::assertSame([$pageData], array_column($added['collection']['member'], '@id'));
         self::assertSame([$pageData], array_column($read['collection']['member'], '@id'));
+        self::assertSame(['page', 'perPage'], $read['_metadata']['collection']['queryParameters']);
     }
 
     public function test_a_form_is_read_without_its_fields_choices_or_values(): void

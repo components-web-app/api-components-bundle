@@ -168,6 +168,8 @@ use Silverback\ApiComponentsBundle\Form\Type\User\PasswordUpdateType;
 use Silverback\ApiComponentsBundle\Form\Type\User\UserLoginType;
 use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
+use Silverback\ApiComponentsBundle\Helper\Collection\CollectionQueryParameters;
+use Silverback\ApiComponentsBundle\Helper\Collection\GetCollectionOperationFinder;
 use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveAccessChecker;
 use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMover;
 use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveRequestResolver;
@@ -473,11 +475,31 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(SerializerContextBuilderInterface::class),
                 new Reference(NormalizerInterface::class),
                 new Reference(SerializeFormatResolver::class),
-                new Reference('api_platform.metadata.resource.metadata_collection_factory'),
+                new Reference(GetCollectionOperationFinder::class),
                 new Reference('api_platform.state_provider.parameter'),
             ]
         );
     $services->alias(CollectionPopulator::class, 'silverback.api_components.helper.collection.populator');
+
+    $services
+        ->set('silverback.api_components.helper.collection.get_collection_operation_finder')
+        ->class(GetCollectionOperationFinder::class)
+        ->autoconfigure(false)
+        ->args([new Reference('api_platform.metadata.resource.metadata_collection_factory')]);
+    $services->alias(GetCollectionOperationFinder::class, 'silverback.api_components.helper.collection.get_collection_operation_finder');
+
+    $services
+        ->set('silverback.api_components.helper.collection.query_parameters')
+        ->class(CollectionQueryParameters::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference(ApiResourceRouteFinder::class),
+            new Reference(GetCollectionOperationFinder::class),
+            new Reference('api_platform.filter_locator'),
+            new Reference('api_platform.pagination'),
+            new Reference(RequestStack::class),
+        ]);
+    $services->alias(CollectionQueryParameters::class, 'silverback.api_components.helper.collection.query_parameters');
 
     $services
         ->set('silverback.api_components.api_platform.state_processor.collection_serialize')

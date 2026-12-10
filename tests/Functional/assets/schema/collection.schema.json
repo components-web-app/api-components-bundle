@@ -87,13 +87,18 @@
               ]
             },
             "collection": {
-              "type": "boolean",
-              "title": "The persisted schema",
-              "description": "An explanation about the purpose of this instance.",
-              "default": true,
-              "examples": [
-                true
-              ]
+              "type": "object",
+              "required": [
+                "queryParameters"
+              ],
+              "properties": {
+                "queryParameters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         }

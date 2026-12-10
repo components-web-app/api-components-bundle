@@ -24,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Exception\OutOfBoundsException;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
+use Silverback\ApiComponentsBundle\Helper\Collection\GetCollectionOperationFinder;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
@@ -278,7 +279,7 @@ class CollectionPopulatorTest extends TestCase
             $contextBuilder,
             $normalizer,
             new SerializeFormatResolver($requestStack),
-            $metadataFactory,
+            new GetCollectionOperationFinder($metadataFactory),
             $parameterProvider,
             'perPage',
         );
