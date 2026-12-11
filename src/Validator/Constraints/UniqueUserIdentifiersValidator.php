@@ -41,11 +41,10 @@ final class UniqueUserIdentifiersValidator extends ConstraintValidator
         }
 
         $stored = $this->storedData($user);
-        $this->validateField('username', $user->getUsername(), $stored, $constraint->usernameMessage, fn (string $value): bool => $this->userRepository->isEmailAddressOfAnotherUser($value, $user));
-
-        $isUsername = fn (string $value): bool => $this->userRepository->isUsernameOfAnotherUser($value, $user);
-        $this->validateField('emailAddress', $user->getEmailAddress(), $stored, $constraint->emailAddressMessage, $isUsername);
-        $this->validateField('newEmailAddress', $user->getNewEmailAddress(), $stored, $constraint->newEmailAddressMessage, $isUsername);
+        $isTaken = fn (string $value): bool => $this->userRepository->isUsernameOfAnotherUser($value, $user) || $this->userRepository->isEmailAddressOfAnotherUser($value, $user);
+        $this->validateField('username', $user->getUsername(), $stored, $constraint->usernameMessage, $isTaken);
+        $this->validateField('emailAddress', $user->getEmailAddress(), $stored, $constraint->emailAddressMessage, $isTaken);
+        $this->validateField('newEmailAddress', $user->getNewEmailAddress(), $stored, $constraint->newEmailAddressMessage, $isTaken);
     }
 
     /**

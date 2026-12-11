@@ -89,6 +89,6 @@ final class InMemoryUserRepository implements UserRepositoryInterface
      */
     private function matches(\Closure $field, string $value): array
     {
-        return array_values(array_filter($this->users, static fn (AbstractUser $user): bool => strtolower($field($user)) === strtolower($value)));
+        return array_values(array_filter($this->users, static fn (AbstractUser $user): bool => strtolower($field($user)) === strtolower(trim($value))));
     }
 }

@@ -48,6 +48,82 @@ final class UserIdentifiersTest extends FunctionalTestCase
         self::assertJsonNodeNotExists('violations[1]');
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>, string, string}>
+     */
+    public static function sameFieldClashesIgnoringCase(): iterable
+    {
+        yield 'a username in another case' => [['username' => 'Bob'], 'username', 'Sorry, that user already exists in the database.'];
+        yield 'a username with surrounding whitespace' => [['username' => ' bob '], 'username', 'Sorry, that user already exists in the database.'];
+        yield 'the same username' => [['username' => 'bob'], 'username', 'Sorry, that user already exists in the database.'];
+        yield 'an email address in another case' => [['emailAddress' => 'Ann@Example.com'], 'emailAddress', 'Sorry, that email address already exists in the database.'];
+        yield 'the same email address' => [['emailAddress' => 'ann@example.com'], 'emailAddress', 'Sorry, that email address already exists in the database.'];
+    }
+
+    /**
+     * @param array<string, string> $body
+     */
+    #[DataProvider('sameFieldClashesIgnoringCase')]
+    public function test_a_changed_identifier_equal_ignoring_case_to_another_users_same_field_is_refused(array $body, string $propertyPath, string $message): void
+    {
+        $client = static::createClient();
+        self::loginAsSuperAdmin($client);
+        self::createUserWithRole('bob', self::generatedSecret(), 'ROLE_USER', 'ann@example.com');
+        $user = self::createUserWithRole('subject', self::generatedSecret(), 'ROLE_USER', 'subject@example.com');
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $body);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', $propertyPath);
+        self::assertJsonNodeSame('violations[0].message', $message);
+        self::assertJsonNodeNotExists('violations[1]');
+    }
+
+    /**
+     * @param array<string, string> $body
+     */
+    #[DataProvider('sameFieldClashesIgnoringCase')]
+    public function test_a_new_user_whose_identifier_equals_another_users_same_field_ignoring_case_is_refused(array $body, string $propertyPath, string $message): void
+    {
+        $client = static::createClient();
+        self::loginAsSuperAdmin($client);
+        self::createUserWithRole('bob', self::generatedSecret(), 'ROLE_USER', 'ann@example.com');
+
+        self::requestJsonLd($client, 'POST', '/users', $body + ['username' => 'new', 'emailAddress' => 'new@example.com', 'plainPassword' => self::generatedSecret()]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', $propertyPath);
+        self::assertJsonNodeSame('violations[0].message', $message);
+        self::assertJsonNodeNotExists('violations[1]');
+    }
+
+    public function test_a_new_email_address_equal_ignoring_case_to_another_users_email_address_is_refused(): void
+    {
+        $client = static::createClient();
+        $password = self::generatedSecret();
+        self::createUserWithRole('bob', self::generatedSecret(), 'ROLE_USER', 'ann@example.com');
+        $user = self::createUserWithRole('subject', $password, 'ROLE_USER', 'subject@example.com');
+        self::requestJsonLd($client, 'POST', '/login', ['username' => 'subject', 'password' => $password]);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'Ann@Example.com', 'oldPassword' => $password]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'newEmailAddress');
+        self::assertJsonNodeSame('violations[0].message', 'Someone else is already registered with that email address.');
+        self::assertJsonNodeNotExists('violations[1]');
+    }
+
+    public function test_a_user_may_change_the_case_of_their_own_identifiers(): void
+    {
+        $client = static::createClient();
+        self::loginAsSuperAdmin($client);
+        $user = self::createUserWithRole('bob', self::generatedSecret(), 'ROLE_USER', 'ann@example.com');
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['username' => 'Bob', 'emailAddress' => 'Ann@Example.com']);
+
+        self::assertResponseStatusCodeSame(200);
+    }
+
     public function test_a_taken_username_that_is_also_the_same_users_email_address_is_one_violation(): void
     {
         $client = static::createClient();
