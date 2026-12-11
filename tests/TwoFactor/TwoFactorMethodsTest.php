@@ -53,6 +53,24 @@ final class TwoFactorMethodsTest extends TestCase
         self::assertSame(['totp'], $methods->of($withCodes));
     }
 
+    public function test_an_authenticator_app_is_listed_only_once_confirmed(): void
+    {
+        $passkeyOnly = $this->persistUser('passkey')->setTwoFactorEnabled(true);
+        $this->addPasskey($passkeyOnly);
+        $this->store->replaceRecoveryCodes($passkeyOnly);
+        $pending = $this->persistUser('pending')->setTwoFactorEnabled(true);
+        $this->store->startEnrolment($pending);
+        $this->store->replaceRecoveryCodes($pending);
+        $methods = $this->methods();
+
+        $methods->prefetch([$passkeyOnly, $pending]);
+
+        self::assertSame(['passkey', 'recovery'], $methods->of($passkeyOnly));
+        self::assertSame(['recovery'], $methods->of($pending));
+        self::assertSame(['passkey', 'recovery'], $this->store->methods($passkeyOnly, true));
+        self::assertSame(['recovery'], $this->store->methods($pending, true));
+    }
+
     public function test_a_user_already_prefetched_is_not_looked_up_again(): void
     {
         [$user] = $this->enrolledUser();

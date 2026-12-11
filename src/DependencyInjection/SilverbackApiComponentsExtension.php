@@ -625,11 +625,14 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             $trustedDevice['lifetime_days'],
             $trustedDevice['required_roles'],
             $twoFactor['enforce_required_roles'],
+            new Reference($id . 'setup_skip'),
         ]);
+        $container->getDefinition($id . 'setup_skip')->replaceArgument(2, $twoFactor['setup_skip_days']);
         $container->getDefinition($id . 'passkeys')
             ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
             ->replaceArgument(1, $config['website_name'])
-            ->replaceArgument(2, array_values(array_unique($twoFactor['passkeys']['allowed_origins'])));
+            ->replaceArgument(2, array_values(array_unique($twoFactor['passkeys']['allowed_origins'])))
+            ->replaceArgument(6, $config['user']['email_links']['default_origin']);
         $container->getDefinition($id . 'requests')->replaceArgument(4, $config['user']['class_name']);
         $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
         $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));

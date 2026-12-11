@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\TwoFactor;
 
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -29,6 +30,7 @@ final readonly class TwoFactorPolicy
         private int $trustedDeviceDays,
         private bool $trustedDeviceForRequiredRoles,
         private bool $enforceRequiredRoles,
+        private ?TwoFactorSetupSkip $setupSkip = null,
     ) {
     }
 
@@ -43,6 +45,29 @@ final readonly class TwoFactorPolicy
     public function isRequired(UserInterface $user): bool
     {
         return $this->isRequiredForRoles($user->getRoles());
+    }
+
+    public function isRequiredNow(UserInterface $user): bool
+    {
+        return $this->isRequired($user) && !($user instanceof AbstractUser && true === $this->setupSkip?->isInForce($user));
+    }
+
+    public function canSkipSetup(AbstractUser $user): bool
+    {
+        return !$user->isTwoFactorEnabled() && $this->isRequired($user) && true === $this->setupSkip?->isAllowed();
+    }
+
+    public function setupSkipDays(): ?int
+    {
+        return null === $this->setupSkip ? 0 : $this->setupSkip->days();
+    }
+
+    /**
+     * @return array{until: string|null}|null
+     */
+    public function setupSkip(AbstractUser $user): ?array
+    {
+        return $this->setupSkip?->status($user);
     }
 
     public function trustedDeviceLifetime(UserInterface $user): ?int

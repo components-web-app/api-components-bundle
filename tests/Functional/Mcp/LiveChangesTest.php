@@ -110,6 +110,7 @@ class LiveChangesTest extends FunctionalTestCase
         $store = static::getContainer()->get(TwoFactorStore::class);
         $managed = static::getEntityManager()->find(User::class, $user->getId());
         $secret = $store->startEnrolment($managed);
+        $store->claimTotpStep($managed, 1);
         $store->enable($managed);
         static::rebootKernel();
         self::redeemUrl($client, self::decideWith($client, self::startAuthorization($client), []));

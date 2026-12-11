@@ -47,7 +47,7 @@ final class TwoFactorMethods implements ResetInterface
         $withRecoveryCodes = $this->userIdsHolding(TwoFactorRecoveryCode::class, $enabled);
         foreach ($enabled as $id => $user) {
             $this->methods[$user] = [
-                TwoFactorStore::TOTP,
+                ...(TwoFactorStore::hasTotp($user) ? [TwoFactorStore::TOTP] : []),
                 ...(isset($withPasskeys[$id]) ? [TwoFactorStore::PASSKEY] : []),
                 ...(isset($withRecoveryCodes[$id]) ? [TwoFactorStore::RECOVERY] : []),
             ];

@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\TwoFactor;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
@@ -54,6 +55,48 @@ final class PasskeysTest extends TestCase
         self::assertFalse($this->passkeys(origins: [])->isEnabled());
         self::assertNull($this->passkeys(origins: [])->register($this->user, [], self::BINDING, 'Laptop'));
         self::assertFalse($this->passkeys(origins: [])->verifyAssertion($this->user, [], self::BINDING));
+    }
+
+    public function test_passkeys_default_to_the_email_link_default_origin_and_its_host(): void
+    {
+        $passkeys = $this->passkeys(rpId: null, origins: [], defaultOrigin: 'https://www.example.com/');
+        $options = $passkeys->creationOptions($this->user, self::BINDING);
+        $authenticator = new SoftwareAuthenticator();
+
+        self::assertTrue($passkeys->isEnabled());
+        self::assertSame('www.example.com', $options['rp']['id']);
+        self::assertNull($passkeys->register($this->user, $authenticator->register($options, self::FRONT_END), self::BINDING, 'Laptop'));
+        self::assertNotNull($passkeys->register($this->user, $authenticator->register($options, 'https://www.example.com'), self::BINDING, 'Laptop'));
+        self::assertSame('www.example.com', $passkeys->requestOptions($this->user, self::BINDING)['rpId']);
+    }
+
+    public function test_a_configured_rp_id_or_origin_replaces_only_its_own_default(): void
+    {
+        $origins = $this->passkeys(rpId: self::RP_ID, origins: [], defaultOrigin: 'https://www.example.com');
+        $options = $origins->creationOptions($this->user, self::BINDING);
+        self::assertSame(self::RP_ID, $options['rp']['id']);
+        self::assertNotNull($origins->register($this->user, (new SoftwareAuthenticator())->register($options, 'https://www.example.com'), self::BINDING, 'Laptop'));
+
+        $rpId = $this->passkeys(rpId: null, defaultOrigin: 'https://www.example.com');
+        $options = $rpId->creationOptions($this->user, self::BINDING);
+        self::assertSame('www.example.com', $options['rp']['id']);
+        self::assertNotNull($rpId->register($this->user, (new SoftwareAuthenticator())->register($options, self::FRONT_END), self::BINDING, 'Phone'));
+    }
+
+    #[DataProvider('unusableDefaultOrigins')]
+    public function test_passkeys_stay_off_without_a_usable_default_origin(?string $defaultOrigin): void
+    {
+        self::assertFalse($this->passkeys(rpId: null, origins: [], defaultOrigin: $defaultOrigin)->isEnabled());
+        self::assertFalse($this->passkeys(rpId: null, defaultOrigin: $defaultOrigin)->isEnabled());
+        self::assertFalse($this->passkeys(origins: [], defaultOrigin: $defaultOrigin)->isEnabled());
+    }
+
+    public static function unusableDefaultOrigins(): iterable
+    {
+        yield 'none' => [null];
+        yield 'empty' => [''];
+        yield 'not an origin' => ['not an origin'];
+        yield 'an origin with a path' => ['https://www.example.com/path'];
     }
 
     public function test_a_passkey_registered_from_an_allowed_front_end_origin_signs_in(): void
@@ -187,8 +230,8 @@ final class PasskeysTest extends TestCase
     /**
      * @param list<string> $origins
      */
-    private function passkeys(?string $rpId = self::RP_ID, array $origins = [self::FRONT_END]): Passkeys
+    private function passkeys(?string $rpId = self::RP_ID, array $origins = [self::FRONT_END], ?string $defaultOrigin = null): Passkeys
     {
-        return new Passkeys($rpId, 'New Website', $origins, new SignedTokens('secret', $this->clock), $this->store, $this->clock);
+        return new Passkeys($rpId, 'New Website', $origins, new SignedTokens('secret', $this->clock), $this->store, $this->clock, $defaultOrigin);
     }
 }

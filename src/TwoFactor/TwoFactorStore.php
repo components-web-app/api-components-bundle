@@ -76,7 +76,7 @@ final readonly class TwoFactorStore
      */
     public function enable(AbstractUser $user): array
     {
-        $user->setTwoFactorEnabled(true)->bumpTwoFactorStamp();
+        $user->setTwoFactorEnabled(true)->setTwoFactorSetupSkippedAt(null)->bumpTwoFactorStamp();
         $this->entityManager->flush();
 
         return $this->replaceRecoveryCodes($user);
@@ -84,11 +84,17 @@ final readonly class TwoFactorStore
 
     public function disable(AbstractUser $user): void
     {
-        $user->setTwoFactorEnabled(false)->setTwoFactorSecret(null)->setTwoFactorLastTotpStep(null)->bumpTwoFactorStamp();
+        $user->setTwoFactorEnabled(false)->setTwoFactorSecret(null)->setTwoFactorLastTotpStep(null)->setTwoFactorSetupSkippedAt(null)->bumpTwoFactorStamp();
         $this->entityManager->flush();
         foreach ([TwoFactorRecoveryCode::class, TwoFactorPasskey::class] as $class) {
             $this->entityManager->createQuery(\sprintf('DELETE FROM %s e WHERE e.user = :user', $class))->setParameter('user', $user->getId(), 'uuid')->execute();
         }
+    }
+
+    public function skipSetup(AbstractUser $user): void
+    {
+        $user->setTwoFactorSetupSkippedAt($this->clock->now());
+        $this->entityManager->flush();
     }
 
     public function bumpStamp(AbstractUser $user): void
@@ -197,7 +203,7 @@ final readonly class TwoFactorStore
         if (!$user->isTwoFactorEnabled()) {
             return [];
         }
-        $methods = [self::TOTP];
+        $methods = self::hasTotp($user) ? [self::TOTP] : [];
         if ($passkeysEnabled && [] !== $this->passkeys($user)) {
             $methods[] = self::PASSKEY;
         }
@@ -206,6 +212,24 @@ final readonly class TwoFactorStore
         }
 
         return $methods;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function enrolMethods(AbstractUser $user, bool $passkeysEnabled): array
+    {
+        $methods = $user->isTwoFactorEnabled() && self::hasTotp($user) ? [] : [self::TOTP];
+        if ($passkeysEnabled) {
+            $methods[] = self::PASSKEY;
+        }
+
+        return $methods;
+    }
+
+    public static function hasTotp(AbstractUser $user): bool
+    {
+        return null !== $user->getTwoFactorSecret() && null !== $user->getTwoFactorLastTotpStep();
     }
 
     private function recoveryHash(AbstractUser $user, string $code): string

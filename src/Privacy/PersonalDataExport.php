@@ -169,6 +169,7 @@ final readonly class PersonalDataExport
             'enabled' => $user->isTwoFactorEnabled(),
             'authenticatorApp' => null !== $user->getTwoFactorSecret(),
             'lastTotpStep' => $user->getTwoFactorLastTotpStep(),
+            'setupSkippedAt' => self::date($user->getTwoFactorSetupSkippedAt()),
             'recoveryCodesRemaining' => $this->entityManager->getRepository(TwoFactorRecoveryCode::class)->count(['user' => $user]),
             'passkeys' => array_map(static fn (TwoFactorPasskey $passkey): array => [
                 'name' => $passkey->name,

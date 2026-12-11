@@ -19,6 +19,8 @@ final class TwoFactorResponses
     public const string REQUIRED = 'two_factor_required';
     public const string CROSS_SITE = 'cross_site';
     public const string USE_DISABLE = 'use_disable';
+    public const string LAST_FACTOR = 'last_factor';
+    public const string SETUP_SKIP_NOT_ALLOWED = 'setup_skip_not_allowed';
     public const string CODE_REQUIRED = '3c9a6a40-5f7e-4f4b-9d1e-2f6c1d0b8a17';
     public const string CODE_PROPERTY = 'twoFactorCode';
     public const string METHODS_PAYLOAD = 'methods';
@@ -40,6 +42,11 @@ final class TwoFactorResponses
     public static function forbidden(string $reason, string $detail): JsonResponse
     {
         return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 403, 'detail' => $detail, 'reason' => $reason], 403, ['Content-Type' => 'application/problem+json']));
+    }
+
+    public static function conflict(string $reason, string $detail): JsonResponse
+    {
+        return self::private(new JsonResponse(['title' => 'An error occurred', 'status' => 409, 'detail' => $detail, 'reason' => $reason], 409, ['Content-Type' => 'application/problem+json']));
     }
 
     public static function unauthorized(string $detail): JsonResponse

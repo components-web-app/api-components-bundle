@@ -151,6 +151,7 @@ trait PersonalDataHarnessTrait
             ->setEmailAddressVerified(false)
             ->setPasswordRequestedAt(new \DateTime('2026-01-04 03:04:05', new \DateTimeZone('UTC')))
             ->setTwoFactorLastTotpStep(123456)
+            ->setTwoFactorSetupSkippedAt(new \DateTimeImmutable('2026-10-05 06:07:08', new \DateTimeZone('Europe/London')))
             ->setModifiedAt(new \DateTime('2026-01-03 03:04:05', new \DateTimeZone('UTC')));
         $passkey = new TwoFactorPasskey($user, 'Laptop', 'credential-id', 'public-key', 'user-handle', '00000000-0000-0000-0000-000000000000', ['internal'], 7, true, false, true, new \DateTimeImmutable('2026-10-01', new \DateTimeZone('UTC')));
         $passkey->lastUsedAt = new \DateTimeImmutable('2026-10-02', new \DateTimeZone('UTC'));

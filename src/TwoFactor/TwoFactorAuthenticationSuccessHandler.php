@@ -44,7 +44,7 @@ final readonly class TwoFactorAuthenticationSuccessHandler implements Authentica
 
             return $response;
         }
-        if ($this->policy->isRequired($user)) {
+        if ($this->policy->isRequiredNow($user)) {
             $response = TwoFactorResponses::forbidden(TwoFactorResponses::ENROLMENT_REQUIRED, 'Set up two-factor sign-in to continue.');
             $response->headers->setCookie($this->cookies->enrolment($user, self::ssoProvider($request)));
 

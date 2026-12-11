@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Security\Voter;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -28,7 +29,7 @@ class SiteConfigParameterVoter extends Voter
 {
     public const NAME = 'read_site_config';
     public const string WRITE = 'write_site_config';
-    public const array KEY_ROLES = [IdleTimeout::SITE_CONFIG_KEY => AdminRoles::USER_ADMIN];
+    public const array KEY_ROLES = [IdleTimeout::SITE_CONFIG_KEY => AdminRoles::USER_ADMIN, TwoFactorSetupSkip::SITE_CONFIG_KEY => AdminRoles::SUPER_ADMIN];
 
     public function __construct(private readonly string $permission, private readonly AuthorizationCheckerInterface $authorizationChecker)
     {

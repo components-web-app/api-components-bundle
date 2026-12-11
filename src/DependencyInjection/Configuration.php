@@ -44,6 +44,7 @@ use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -789,6 +790,15 @@ class Configuration implements ConfigurationInterface
                             ->info('Whether `required_roles` applies. False requires two-factor sign-in of nobody, whatever `required_roles` says; read at run time, so an environment variable can switch it, such as for a demo site.')
                             ->defaultTrue()
                         ->end()
+                        ->append(
+                            (new EnvAwareScalarNodeDefinition('setup_skip_days'))
+                                ->info(\sprintf('How many days a user in `required_roles` who has not set up two-factor sign-in may skip setting it up for. 0 allows no skip; null means a skip never ends. The `%s` site setting (whole days from 0 to %d, or "%s") replaces it.', TwoFactorSetupSkip::SITE_CONFIG_KEY, TwoFactorSetupSkip::MAX_SITE_CONFIG_DAYS, TwoFactorSetupSkip::SITE_CONFIG_NEVER))
+                                ->defaultValue(TwoFactorSetupSkip::DEFAULT_DAYS)
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_int($value) || $value < 0))
+                                    ->thenInvalid('The value must be a whole number of days from 0, or null for a skip that never ends; got %s.')
+                                ->end()
+                        )
                         ->arrayNode('trusted_device')
                             ->info('Lets a user skip the second factor on a browser they choose to trust, until the lifetime ends or their password or two-factor settings change.')
                             ->canBeDisabled()
@@ -801,15 +811,15 @@ class Configuration implements ConfigurationInterface
                             ->end()
                         ->end()
                         ->arrayNode('passkeys')
-                            ->info('Passkeys as a second factor, available once both are set.')
+                            ->info('Passkeys as a second factor. Each defaults from `user.email_links.default_origin`; with neither set nor a default origin, passkeys are off.')
                             ->addDefaultsIfNotSet()
                             ->children()
                                 ->scalarNode('rp_id')
-                                    ->info('The relying party id: the front end\'s registrable domain, such as example.com.')
+                                    ->info('The relying party id: the front end\'s registrable domain, such as example.com. Null uses the host of `user.email_links.default_origin`.')
                                     ->defaultNull()
                                 ->end()
                                 ->arrayNode('allowed_origins')
-                                    ->info('The origins a passkey ceremony may come from, such as https://www.example.com; never the API host unless the front end is served from it.')
+                                    ->info('The origins a passkey ceremony may come from, such as https://www.example.com; never the API host unless the front end is served from it. Empty uses `user.email_links.default_origin`.')
                                     ->scalarPrototype()->end()
                                     ->defaultValue([])
                                 ->end()

@@ -307,6 +307,24 @@ final class SsoSignInTest extends FunctionalTestCase
         self::responseCookie(TwoFactorCookies::ENROLMENT);
     }
 
+    public function test_an_admin_skipping_two_factor_set_up_signs_in_with_a_provider(): void
+    {
+        static::bootKernel(TwoFactorDefaultRequiredRolesTest::DEFAULT_KERNEL);
+        $client = self::ssoClient();
+        $user = self::createUser(['ROLE_CMS_EDITOR']);
+        self::linkIdentity($user, 'google', 'google-subject');
+        $manager = static::getEntityManager();
+        $manager->find(User::class, $user->getId())?->setTwoFactorSetupSkippedAt(new \DateTimeImmutable('-1 day'));
+        $manager->flush();
+        static::rebootKernel();
+
+        self::signInWith($client, 'google');
+
+        self::assertSame(self::FRONT_END . '/', self::location());
+        self::responseCookie('api_components');
+        self::assertResponseHasNoCookie(TwoFactorCookies::ENROLMENT);
+    }
+
     public function test_an_sso_only_user_cannot_sign_in_with_a_password(): void
     {
         $client = self::ssoClient();

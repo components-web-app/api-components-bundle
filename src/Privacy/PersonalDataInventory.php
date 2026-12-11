@@ -74,6 +74,7 @@ final class PersonalDataInventory
             'twoFactorSecret' => ['Encrypted authenticator app secret.', 'Until two-factor is turned off or reset.', self::NEVER, self::DELETED],
             'twoFactorLastTotpStep' => ['Stops an authenticator code being used twice.', self::ACCOUNT, 'twoFactor.lastTotpStep', self::DELETED],
             'twoFactorStamp' => ['Revokes trusted devices and proofs when it changes.', self::ACCOUNT, self::NEVER, self::DELETED],
+            'twoFactorSetupSkippedAt' => ['When the user chose to set up two-factor sign-in later.', 'Until two-factor is turned on or reset, or the account is deleted.', 'twoFactor.setupSkippedAt', self::DELETED],
             'ssoOnly' => ['Whether the account signs in only with a provider.', self::ACCOUNT, 'user.ssoOnly', self::DELETED],
             'createdAt' => ['When the account was created.', self::ACCOUNT, 'user.createdAt', self::DELETED],
             'modifiedAt' => ['When the account last changed.', self::ACCOUNT, 'user.modifiedAt', self::DELETED],

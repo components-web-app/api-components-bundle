@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+use Silverback\ApiComponentsBundle\Tests\TwoFactor\SoftwareAuthenticator;
 
 final class SsoReauthenticateTest extends FunctionalTestCase
 {
@@ -114,6 +115,24 @@ final class SsoReauthenticateTest extends FunctionalTestCase
     /**
      * @return array{Client, User}
      */
+    public function test_an_sso_only_user_sets_up_a_first_passkey_after_a_fresh_sign_in_at_their_provider(): void
+    {
+        [$client, $user] = self::ssoOnlyClient();
+
+        $client->request('POST', self::API . '/2fa/passkeys/options', ['json' => []]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(SsoProof::REAUTHENTICATION_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+
+        self::reauthenticate($client, 'google');
+        $client->request('POST', self::API . '/2fa/passkeys/options', ['json' => []]);
+        self::assertResponseIsSuccessful();
+        $client->request('POST', self::API . '/2fa/passkeys', ['json' => ['credential' => (new SoftwareAuthenticator())->register($client->getResponse()->toArray(), self::FRONT_END)]]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(10, $client->getResponse()->toArray()['recoveryCodes']);
+        self::assertTrue(self::getEntityManager()->find(User::class, $user->getId())->isTwoFactorEnabled());
+    }
+
     private static function ssoOnlyClient(): array
     {
         $client = self::ssoClient();

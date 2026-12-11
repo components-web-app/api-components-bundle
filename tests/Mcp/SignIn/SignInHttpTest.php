@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
 
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizationRequestAction;
@@ -34,6 +35,8 @@ use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -382,6 +385,19 @@ final class SignInHttpTest extends SignInTestCase
         }
 
         $this->user->setTwoFactorEnabled(true);
+        self::assertSame($this->user, $authenticator->authenticate($request)->getUser());
+    }
+
+    public function test_the_authenticator_lets_in_a_user_whose_skip_of_two_factor_set_up_is_in_force(): void
+    {
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn(null);
+        $policy = new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), ['ROLE_CMS_ADMIN'], true, 30, false, true, new TwoFactorSetupSkip($registry, new MockClock(), 30));
+        $authenticator = new AssistantAuthenticator($this->connections(), new SignInChallenge(self::urls()), $policy);
+        $request = Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->redeem($this->createCode())['access_token']]);
+        $request->attributes->set('_route', SignInUrls::ENDPOINT_ROUTE);
+        $this->user->setTwoFactorSetupSkippedAt(new \DateTimeImmutable('-1 day'));
+
         self::assertSame($this->user, $authenticator->authenticate($request)->getUser());
     }
 

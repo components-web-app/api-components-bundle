@@ -13,6 +13,9 @@ namespace Silverback\ApiComponentsBundle\Tests\TwoFactor;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
 use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorSessionListener;
@@ -42,7 +45,7 @@ final class ManageFlowTest extends TestCase
         $action = $this->action();
         $request = self::jsonRequest([]);
 
-        foreach ([$action->status(), $action->startTotp($request), $action->confirmTotp($request), $action->disable($request), $action->recoveryCodes($request), $action->passkeyCreationOptions($request), $action->registerPasskey($request), $action->deletePasskey($request, 'x')] as $response) {
+        foreach ([$action->status($request), $action->startTotp($request), $action->confirmTotp($request), $action->disable($request), $action->recoveryCodes($request), $action->passkeyCreationOptions($request), $action->registerPasskey($request), $action->deletePasskey($request, 'x')] as $response) {
             self::assertSame(401, $response->getStatusCode());
         }
     }
@@ -51,9 +54,9 @@ final class ManageFlowTest extends TestCase
     {
         $this->signInWithSession($this->persistUser());
 
-        $response = $this->action()->status();
+        $response = $this->action()->status(self::jsonRequest());
 
-        self::assertSame(['enabled' => false, 'methods' => [], 'required' => false, 'recoveryCodesRemaining' => 0, 'passkeysAvailable' => true, 'passkeys' => [], 'trustedDeviceDays' => 30], self::body($response));
+        self::assertSame(['enabled' => false, 'methods' => [], 'enrolMethods' => ['totp', 'passkey'], 'required' => false, 'recoveryCodesRemaining' => 0, 'passkeysAvailable' => true, 'passkeys' => [], 'trustedDeviceDays' => 30, 'setupSkipDays' => 0, 'setupSkip' => null, 'canSkipSetup' => false], self::body($response));
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
     }
 
@@ -167,13 +170,187 @@ final class ManageFlowTest extends TestCase
         self::assertSame('recovery', $this->secondFactor->verify($user, $codes[0], 'b', new Request()));
     }
 
-    public function test_recovery_codes_and_passkeys_need_two_factor_on(): void
+    public function test_recovery_codes_need_two_factor_on(): void
     {
         $this->signInWithSession($this->persistUser());
 
         self::assertSame(409, $this->action()->recoveryCodes(self::jsonRequest([]))->getStatusCode());
-        self::assertSame(409, $this->action()->passkeyCreationOptions(self::jsonRequest([]))->getStatusCode());
-        self::assertSame(409, $this->action()->registerPasskey(self::jsonRequest([]))->getStatusCode());
+    }
+
+    public function test_a_first_passkey_needs_the_password_and_turns_two_factor_on_with_recovery_codes(): void
+    {
+        $user = $this->persistUser();
+        $this->signInWithSession($user, false);
+        $action = $this->action();
+
+        self::assertSame('password', self::body($action->passkeyCreationOptions(self::jsonRequest([])))['violations'][0]['propertyPath']);
+        self::assertSame('password', self::body($action->passkeyCreationOptions(self::jsonRequest(['password' => 'wrong'])))['violations'][0]['propertyPath']);
+        $options = self::body($action->passkeyCreationOptions(self::jsonRequest(['password' => 'password'])));
+        $registered = $action->registerPasskey(self::jsonRequest(['credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)]));
+
+        self::assertSame(200, $registered->getStatusCode());
+        self::assertSame(['recoveryCodes'], array_keys(self::body($registered)));
+        self::assertCount(10, self::body($registered)['recoveryCodes']);
+        self::assertSame('no-store, private', $registered->headers->get('Cache-Control'));
+        self::assertSame(['user'], $this->expiredSessions);
+        self::assertSame(['user+tfa'], $this->issuedTokens);
+        self::assertNull(self::cookie($registered, TwoFactorCookies::ENROLMENT));
+        $status = self::body($action->status(self::jsonRequest()));
+        self::assertTrue($status['enabled']);
+        self::assertSame(['passkey', 'recovery'], $status['methods']);
+        self::assertSame(['totp', 'passkey'], $status['enrolMethods']);
+        self::assertSame(10, $status['recoveryCodesRemaining']);
+    }
+
+    public function test_the_enrolment_cookie_stands_for_the_password_for_a_first_passkey_and_binds_its_options(): void
+    {
+        $user = $this->persistUser();
+        $enrolment = $this->cookies->enrolment($user);
+        $action = $this->action();
+
+        $status = self::body($action->status(self::jsonRequest(null, [$enrolment])));
+        self::assertSame(['totp', 'passkey'], $status['enrolMethods']);
+        $options = self::body($action->passkeyCreationOptions(self::jsonRequest([], [$enrolment])));
+        $credential = (new SoftwareAuthenticator())->register($options, self::FRONT_END);
+        $this->signInWithSession($user, false);
+        self::assertSame('credential', self::body($action->registerPasskey(self::jsonRequest(['credential' => $credential])))['violations'][0]['propertyPath']);
+        $registered = $action->registerPasskey(self::jsonRequest(['credential' => $credential], [$enrolment]));
+
+        self::assertSame(200, $registered->getStatusCode());
+        self::assertCount(10, self::body($registered)['recoveryCodes']);
+        self::assertSame(['user+tfa'], $this->issuedTokens);
+        self::assertSame(1, self::cookie($registered, TwoFactorCookies::ENROLMENT)->getExpiresTime());
+    }
+
+    public function test_the_enrolment_cookie_is_used_before_a_session_of_another_user(): void
+    {
+        [$signedIn] = $this->enrolledUser('signed_in');
+        $this->signInWithSession($signedIn);
+        $enrolling = $this->persistUser('enrolling');
+        $enrolment = $this->cookies->enrolment($enrolling);
+        $action = $this->action();
+
+        self::assertFalse(self::body($action->status(self::jsonRequest(null, [$enrolment])))['enabled']);
+        self::assertStringContainsString('enrolling', self::body($action->startTotp(self::jsonRequest([], [$enrolment])))['otpauthUri']);
+        $options = self::body($action->passkeyCreationOptions(self::jsonRequest([], [$enrolment])));
+        self::assertSame('enrolling', $options['user']['name']);
+        $registered = $action->registerPasskey(self::jsonRequest(['credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)], [$enrolment]));
+
+        self::assertSame(200, $registered->getStatusCode());
+        self::assertSame(['enrolling+tfa'], $this->issuedTokens);
+    }
+
+    public function test_registration_options_are_bound_to_one_enrolment_cookie(): void
+    {
+        $user = $this->persistUser();
+        $first = $this->cookies->enrolment($user);
+        $second = $this->cookies->enrolment($user);
+        $options = self::body($this->action()->passkeyCreationOptions(self::jsonRequest([], [$first])));
+
+        $registered = $this->action()->registerPasskey(self::jsonRequest(['credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)], [$second]));
+
+        self::assertSame('credential', self::body($registered)['violations'][0]['propertyPath']);
+    }
+
+    public function test_turning_on_and_adding_an_authenticator_app_are_logged_and_a_name_is_trimmed(): void
+    {
+        $logger = new class extends AbstractLogger {
+            /** @var list<array{string, array<array-key, mixed>}> */
+            public array $records = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->records[] = [(string) $message, $context];
+            }
+        };
+        $user = $this->persistUser();
+        $this->signInWithSession($user, false);
+        $options = self::body($this->action($logger)->passkeyCreationOptions(self::jsonRequest(['password' => 'password'])));
+        $codes = self::body($this->action($logger)->registerPasskey(self::jsonRequest(['name' => ' Laptop ', 'credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)])))['recoveryCodes'];
+        $this->signInWithSession($user);
+        $uri = self::body($this->action($logger)->startTotp(self::jsonRequest(['password' => 'password', 'code' => $codes[0]])))['otpauthUri'];
+        parse_str((string) parse_url($uri, \PHP_URL_QUERY), $query);
+        $this->action($logger)->confirmTotp(self::jsonRequest(['code' => $this->code($query['secret'])]));
+
+        self::assertSame([
+            ['A passkey was added by {username}.', ['username' => 'user']],
+            ['Two-factor sign-in was turned on by {username}.', ['username' => 'user']],
+            ['An authenticator app was added by {username}.', ['username' => 'user']],
+        ], $logger->records);
+        self::assertSame(['Laptop'], array_column(self::body($this->action()->status(self::jsonRequest()))['passkeys'], 'name'));
+    }
+
+    public function test_registration_options_end_with_a_two_factor_stamp_change(): void
+    {
+        $user = $this->persistUser();
+        $this->signInWithSession($user, false);
+        $options = self::body($this->action()->passkeyCreationOptions(self::jsonRequest(['password' => 'password'])));
+        $this->store->bumpStamp($user);
+
+        $registered = $this->action()->registerPasskey(self::jsonRequest(['credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)]));
+
+        self::assertSame('credential', self::body($registered)['violations'][0]['propertyPath']);
+        self::assertFalse($this->entityManager->find($user::class, $user->getId())->isTwoFactorEnabled());
+    }
+
+    public function test_an_authenticator_app_is_added_beside_a_passkey_without_new_recovery_codes(): void
+    {
+        [$user, $codes] = $this->passkeyFirstUser();
+        $action = $this->action();
+
+        self::assertSame('code', self::body($action->startTotp(self::jsonRequest(['password' => 'password'])))['violations'][0]['propertyPath']);
+        self::assertSame('password', self::body($action->startTotp(self::jsonRequest(['code' => $codes[0]])))['violations'][0]['propertyPath']);
+        $uri = self::body($action->startTotp(self::jsonRequest(['password' => 'password', 'code' => $codes[1]])))['otpauthUri'];
+        parse_str((string) parse_url($uri, \PHP_URL_QUERY), $query);
+        $secret = $query['secret'];
+        self::assertSame(['passkey', 'recovery'], self::body($action->status(self::jsonRequest()))['methods']);
+        self::assertNull($this->secondFactor->verify($user, $this->code($secret), 'b', new Request()));
+        $stamp = $this->entityManager->find($user::class, $user->getId())->getTwoFactorStamp();
+
+        $confirmed = $action->confirmTotp(self::jsonRequest(['code' => $this->code($secret, 1)]));
+
+        self::assertSame(204, $confirmed->getStatusCode());
+        self::assertSame('no-store, private', $confirmed->headers->get('Cache-Control'));
+        self::assertSame(['user'], $this->expiredSessions);
+        self::assertSame(['user+tfa'], $this->issuedTokens);
+        self::assertSame($stamp + 1, $this->entityManager->find($user::class, $user->getId())->getTwoFactorStamp());
+        $status = self::body($action->status(self::jsonRequest()));
+        self::assertSame(['totp', 'passkey', 'recovery'], $status['methods']);
+        self::assertSame(['passkey'], $status['enrolMethods']);
+        self::assertSame(9, $status['recoveryCodesRemaining']);
+        self::assertSame(409, $action->startTotp(self::jsonRequest(['password' => 'password', 'code' => $codes[2]]))->getStatusCode());
+        self::assertSame(409, $action->confirmTotp(self::jsonRequest(['code' => $this->code($secret, 2)]))->getStatusCode());
+    }
+
+    public function test_the_only_passkey_is_kept_until_another_factor_is_added(): void
+    {
+        [$user, $codes] = $this->passkeyFirstUser();
+        $action = $this->action();
+        $first = self::body($action->status(self::jsonRequest()))['passkeys'][0]['id'];
+
+        $refused = $action->deletePasskey(self::jsonRequest(['password' => 'password', 'code' => $codes[0]]), $first);
+
+        self::assertSame(409, $refused->getStatusCode());
+        self::assertSame(TwoFactorResponses::LAST_FACTOR, self::body($refused)['reason']);
+        self::assertSame('no-store, private', $refused->headers->get('Cache-Control'));
+        self::assertSame(10, $this->store->recoveryCodeCount($user));
+        $options = self::body($action->passkeyCreationOptions(self::jsonRequest(['password' => 'password', 'code' => $codes[1]])));
+        self::assertSame(201, $action->registerPasskey(self::jsonRequest(['name' => 'Phone', 'credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)]))->getStatusCode());
+        self::assertSame(204, $action->deletePasskey(self::jsonRequest(['password' => 'password', 'code' => $codes[2]]), $first)->getStatusCode());
+        self::assertSame(['Phone'], array_column(self::body($action->status(self::jsonRequest()))['passkeys'], 'name'));
+    }
+
+    public function test_the_methods_to_enrol_follow_what_is_set_up_and_what_the_site_offers(): void
+    {
+        $off = $this->persistUser('off');
+        $this->store->startEnrolment($off);
+        $this->store->claimTotpStep($off, 1);
+        [$enrolled] = $this->enrolledUser();
+
+        self::assertSame(['totp', 'passkey'], $this->secondFactor->enrolMethods($off));
+        self::assertSame(['passkey'], $this->secondFactor->enrolMethods($enrolled));
+        $this->setUpTwoFactor(rpId: null);
+        self::assertSame(['totp'], $this->secondFactor->enrolMethods($this->persistUser()));
     }
 
     public function test_passkey_routes_are_a_404_when_passkeys_are_not_set_up(): void
@@ -207,7 +384,7 @@ final class ManageFlowTest extends TestCase
         self::assertSame('Passkey', self::body($created)['name']);
         self::assertNull(self::body($created)['lastUsedAt']);
         self::assertSame($stamp + 1, $this->entityManager->find($user::class, $user->getId())->getTwoFactorStamp());
-        self::assertSame(['totp', 'passkey', 'recovery'], self::body($this->action()->status())['methods']);
+        self::assertSame(['totp', 'passkey', 'recovery'], self::body($this->action()->status(self::jsonRequest()))['methods']);
     }
 
     public function test_removing_an_unknown_or_another_users_passkey_is_a_404(): void
@@ -290,8 +467,22 @@ final class ManageFlowTest extends TestCase
         return new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST);
     }
 
-    private function action(): ManageAction
+    /**
+     * @return array{AbstractUser, list<string>}
+     */
+    private function passkeyFirstUser(): array
     {
-        return new ManageAction($this->requests, $this->cookies, $this->store, $this->secondFactor, $this->passkeys, $this->sessions, $this->policy, 'New Website');
+        $user = $this->persistUser();
+        $this->signInWithSession($user, false);
+        $options = self::body($this->action()->passkeyCreationOptions(self::jsonRequest(['password' => 'password'])));
+        $codes = self::body($this->action()->registerPasskey(self::jsonRequest(['name' => 'Laptop', 'credential' => (new SoftwareAuthenticator())->register($options, self::FRONT_END)])))['recoveryCodes'];
+        $this->signInWithSession($user);
+
+        return [$user, $codes];
+    }
+
+    private function action(?LoggerInterface $logger = null): ManageAction
+    {
+        return new ManageAction($this->requests, $this->cookies, $this->store, $this->secondFactor, $this->passkeys, $this->sessions, $this->policy, 'New Website', $logger);
     }
 }

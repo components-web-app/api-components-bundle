@@ -41,6 +41,7 @@ use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorReset;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -60,9 +61,13 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'totp', TotpAuthenticator::class)->args([service('clock')]);
     $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service($id . 'secret_box'), service('clock'), param('kernel.secret')]);
     $alias(TwoFactorStore::class, $id . 'store');
-    $services->set($id . 'policy', TwoFactorPolicy::class)->args([service('security.role_hierarchy'), [], true, 30, false]);
+    $services->set($id . 'setup_skip', TwoFactorSetupSkip::class)
+        ->args([service('doctrine'), service('clock'), TwoFactorSetupSkip::DEFAULT_DAYS])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $alias(TwoFactorSetupSkip::class, $id . 'setup_skip');
+    $services->set($id . 'policy', TwoFactorPolicy::class)->args([service('security.role_hierarchy'), [], true, 30, false, true, service($id . 'setup_skip')]);
     $alias(TwoFactorPolicy::class, $id . 'policy');
-    $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock')]);
+    $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock'), null]);
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
         service('silverback.api_components.security.attempt_counter'),
         service(ClientAddressResolverInterface::SERVICE_ID),
@@ -167,6 +172,7 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'policy'),
         '',
         $logger,
+        service('silverback.api_components.audit_log'),
     ])->tag('controller.service_arguments');
     $services->set(ResetAction::class)->args([
         service($id . 'requests'),
