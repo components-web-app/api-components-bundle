@@ -1068,7 +1068,7 @@ class Configuration implements ConfigurationInterface
                                         ->end()
                                 )
                                 ->arrayNode('roles')
-                                    ->info('The default applies to a user reaching any of these roles.')
+                                    ->info('The default applies to a user reaching any of these roles, unless the idleTimeoutRoles site setting names others.')
                                     ->scalarPrototype()->end()
                                     ->defaultValue(IdleTimeout::DEFAULT_ROLES)
                                 ->end()

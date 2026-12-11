@@ -499,9 +499,137 @@ final class IdleTimeoutTest extends FunctionalTestCase
         self::assertSame([1440, 1440, 10], self::limitsOf($patched));
     }
 
+    /**
+     * @return iterable<string, array{string, list<string>, int, int}>
+     */
+    public static function siteRoles(): iterable
+    {
+        yield 'a plain user back within 30 minutes when the site names everyone signed in' => ['ROLE_USER', ['ROLE_USER'], 29, 200];
+        yield 'a plain user back after 30 minutes when the site names everyone signed in' => ['ROLE_USER', ['ROLE_USER'], 31, 401];
+        yield 'a content admin back after a day when the site names super admins only' => ['ROLE_SUPER_ADMIN', ['ROLE_CMS_ADMIN'], 1440, 200];
+        yield 'a super admin back after 30 minutes when the site names super admins only' => ['ROLE_SUPER_ADMIN', ['ROLE_SUPER_ADMIN'], 31, 401];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('siteRoles')]
+    public function test_the_site_roles_setting_decides_whose_idle_sessions_end(string $siteRoles, array $roles, int $idleMinutes, int $status): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeoutRoles($siteRoles);
+        $user = self::createUser($roles);
+        self::createRefreshToken($user, '+7 days', \sprintf('-%d minutes', $idleMinutes));
+        self::setJwt($client, $user, 10);
+
+        $client->request('GET', '/me');
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, list<string>, ?int}>
+     */
+    public static function siteRolesShown(): iterable
+    {
+        yield 'a plain user when the site names everyone signed in' => ['ROLE_USER', null, ['ROLE_USER'], 30];
+        yield 'a plain user with the site setting at 60 when the site names everyone signed in' => ['ROLE_USER', '60', ['ROLE_USER'], 60];
+        yield 'a content admin when the site names super admins only' => ['ROLE_SUPER_ADMIN', '60', ['ROLE_CMS_ADMIN'], null];
+        yield 'a super admin when the site names super admins only' => ['ROLE_SUPER_ADMIN', '60', ['ROLE_SUPER_ADMIN'], 60];
+        yield 'a content admin when the site roles are unset' => [null, null, ['ROLE_CMS_ADMIN'], 30];
+        yield 'a plain user when the site roles are unset' => [null, null, ['ROLE_USER'], null];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('siteRolesShown')]
+    public function test_me_shows_the_default_of_the_site_roles_setting(?string $siteRoles, ?string $siteMinutes, array $roles, ?int $default): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeoutRoles($siteRoles);
+        null !== $siteMinutes && self::setSiteIdleTimeout($siteMinutes);
+        self::loginWithRoles($client, $roles);
+
+        $me = self::requestJsonLd($client, 'GET', '/me')->toArray();
+
+        self::assertSame([null, $default, $default], self::limitsOf($me));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, int, int}>
+     */
+    public static function ownSettingsUnderTheSiteRoles(): iterable
+    {
+        yield 'a plain user choosing a day when the site names everyone signed in' => ['ROLE_USER', ['ROLE_USER'], 1440, 422];
+        yield 'a plain user choosing 30 when the site names everyone signed in' => ['ROLE_USER', ['ROLE_USER'], 30, 200];
+        yield 'a content admin choosing a day when the site names super admins only' => ['ROLE_SUPER_ADMIN', ['ROLE_CMS_ADMIN'], 1440, 200];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('ownSettingsUnderTheSiteRoles')]
+    public function test_a_user_may_choose_only_up_to_the_default_of_the_site_roles_setting(string $siteRoles, array $roles, int $minutes, int $status): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeoutRoles($siteRoles);
+        $user = self::loginWithRoles($client, $roles);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['idleTimeoutMinutes' => $minutes]);
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<?int>}>
+     */
+    public static function promotionsUnderTheSiteRoles(): iterable
+    {
+        yield 'to a content admin when the site names super admins only, so neither has a default' => ['ROLE_SUPER_ADMIN', [1440, 1440, null]];
+        yield 'to a content admin when the site names everyone signed in, so both have the same default' => ['ROLE_USER', [1440, 1440, 30]];
+    }
+
+    /**
+     * @param list<?int> $limits
+     */
+    #[DataProvider('promotionsUnderTheSiteRoles')]
+    public function test_a_promotion_that_keeps_the_default_of_the_site_roles_setting_keeps_the_users_own_limit(string $siteRoles, array $limits): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeoutRoles($siteRoles);
+        $user = self::createUser(['ROLE_USER'], 'editor_user', 'editor@example.com');
+        self::changeUser($user, static fn (User $stored) => $stored->setIdleTimeoutMinutes(1440));
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN'], 'admin_user', 'admin@example.com');
+
+        $patched = self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['roles' => ['ROLE_CMS_ADMIN']])->toArray();
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($limits, self::limitsOf($patched));
+    }
+
+    public function test_a_promotion_into_the_site_roles_setting_clears_the_users_own_limit(): void
+    {
+        $client = static::createClient();
+        self::setSiteIdleTimeoutRoles('ROLE_SUPER_ADMIN');
+        $user = self::createUser(['ROLE_CMS_ADMIN'], 'editor_user', 'editor@example.com');
+        self::changeUser($user, static fn (User $stored) => $stored->setIdleTimeoutMinutes(1440));
+        self::loginWithRoles($client, ['ROLE_SUPER_ADMIN'], 'admin_user', 'admin@example.com');
+
+        $patched = self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['roles' => ['ROLE_SUPER_ADMIN']])->toArray();
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([null, 30, 30], self::limitsOf($patched));
+    }
+
     private static function setSiteIdleTimeout(string $value): void
     {
         static::persistAndFlush((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue($value));
+    }
+
+    private static function setSiteIdleTimeoutRoles(?string $value): void
+    {
+        static::persistAndFlush((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue($value));
     }
 
     /**

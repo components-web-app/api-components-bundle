@@ -183,13 +183,77 @@ final class IdleTimeoutTest extends TestCase
         self::assertSame($expected, $idleTimeout->limit($own, $roles));
     }
 
-    public function test_the_site_setting_is_not_read_for_a_user_it_cannot_apply_to(): void
+    /**
+     * @return iterable<string, array{?string, ?string, list<string>, ?int}>
+     */
+    public static function siteRoles(): iterable
+    {
+        yield 'a plain user when the site names everyone signed in' => ['ROLE_USER', null, ['ROLE_USER'], 30];
+        yield 'a plain user gets the site minutes when the site names everyone signed in' => ['ROLE_USER', '60', ['ROLE_USER'], 60];
+        yield 'a plain user when the site names admins only' => ['ROLE_ADMIN', '60', ['ROLE_USER'], null];
+        yield 'a content admin when the site names super admins only' => ['ROLE_SUPER_ADMIN', '60', ['ROLE_CMS_ADMIN'], null];
+        yield 'a super admin when the site names super admins only' => ['ROLE_SUPER_ADMIN', '60', ['ROLE_SUPER_ADMIN'], 60];
+        yield 'a content editor reached through the hierarchy' => ['ROLE_CMS_EDITOR', null, ['ROLE_ADMIN'], 30];
+        yield 'a content admin when the site roles are unset' => [null, '60', ['ROLE_CMS_ADMIN'], 60];
+        yield 'a plain user when the site roles are unset' => [null, '60', ['ROLE_USER'], null];
+        yield 'a plain user when the site roles are invalid' => ['ROLE_OTHER', '60', ['ROLE_USER'], null];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('siteRoles')]
+    public function test_the_site_roles_setting_replaces_the_configured_roles(?string $siteRoles, ?string $siteMinutes, array $roles, ?int $expected): void
+    {
+        $this->setUpSessionDatabase();
+        null !== $siteRoles && $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue($siteRoles));
+        null !== $siteMinutes && $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue($siteMinutes));
+        $this->entityManager->flush();
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($this->registry));
+
+        self::assertSame([$expected, $expected], [$idleTimeout->defaultForRoles($roles), $idleTimeout->defaultFor((new User())->setRoles($roles))]);
+    }
+
+    public function test_a_configured_role_the_site_could_not_name_still_reads_the_site_setting(): void
+    {
+        $this->setUpSessionDatabase();
+        $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('60'));
+        $this->entityManager->flush();
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, ['ROLE_DESK', 'ROLE_KIOSK'], new IdleTimeoutSiteSetting($this->registry));
+
+        self::assertSame(60, $idleTimeout->defaultForRoles(['ROLE_KIOSK']));
+    }
+
+    public function test_a_role_the_site_names_counts_even_when_it_reaches_no_other(): void
+    {
+        $this->setUpSessionDatabase();
+        $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue('ROLE_SUPER_ADMIN'));
+        $this->entityManager->flush();
+        $idleTimeout = new IdleTimeout(new RoleHierarchy([]), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($this->registry));
+
+        self::assertSame(30, $idleTimeout->defaultForRoles(['ROLE_SUPER_ADMIN']));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function rolesNoSettingCanReach(): iterable
+    {
+        yield 'no roles' => [[]];
+        yield 'an unrelated role' => [['ROLE_KIOSK']];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('rolesNoSettingCanReach')]
+    public function test_the_site_setting_is_not_read_for_a_user_no_setting_can_apply_to(array $roles): void
     {
         $registry = $this->createMock(ManagerRegistry::class);
         $registry->expects(self::never())->method('getManagerForClass');
         $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($registry));
 
-        self::assertNull($idleTimeout->defaultForRoles(['ROLE_USER']));
+        self::assertNull($idleTimeout->defaultForRoles($roles));
     }
 
     private static function idleTimeout(int|string|null $default): IdleTimeout

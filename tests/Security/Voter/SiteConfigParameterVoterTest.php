@@ -33,8 +33,10 @@ final class SiteConfigParameterVoterTest extends TestCase
     {
         yield 'a user admin writing the idle setting' => [IdleTimeout::SITE_CONFIG_KEY, [AdminRoles::USER_ADMIN], VoterInterface::ACCESS_GRANTED];
         yield 'a content admin writing the idle setting' => [IdleTimeout::SITE_CONFIG_KEY, [AdminRoles::CMS_ADMIN], VoterInterface::ACCESS_DENIED];
-        yield 'a super admin writing the two-factor setup skip setting' => [TwoFactorSetupSkip::SITE_CONFIG_KEY, [AdminRoles::SUPER_ADMIN], VoterInterface::ACCESS_GRANTED];
-        yield 'a user admin writing the two-factor setup skip setting' => [TwoFactorSetupSkip::SITE_CONFIG_KEY, [AdminRoles::USER_ADMIN], VoterInterface::ACCESS_DENIED];
+        yield 'a user admin writing the two-factor setup skip setting' => [TwoFactorSetupSkip::SITE_CONFIG_KEY, [AdminRoles::USER_ADMIN], VoterInterface::ACCESS_GRANTED];
+        yield 'a content admin writing the two-factor setup skip setting' => [TwoFactorSetupSkip::SITE_CONFIG_KEY, [AdminRoles::CMS_ADMIN], VoterInterface::ACCESS_DENIED];
+        yield 'a user admin writing the idle roles setting' => [IdleTimeout::SITE_CONFIG_ROLES_KEY, [AdminRoles::USER_ADMIN], VoterInterface::ACCESS_GRANTED];
+        yield 'a content admin writing the idle roles setting' => [IdleTimeout::SITE_CONFIG_ROLES_KEY, [AdminRoles::CMS_ADMIN], VoterInterface::ACCESS_DENIED];
         yield 'a content admin writing another key' => ['siteName', [AdminRoles::CMS_ADMIN], VoterInterface::ACCESS_GRANTED];
         yield 'anyone writing a parameter with no key' => ['', [], VoterInterface::ACCESS_GRANTED];
     }

@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 final class IdleTimeoutSiteSettingTest extends TestCase
 {
@@ -54,14 +53,43 @@ final class IdleTimeoutSiteSettingTest extends TestCase
         self::assertSame($setting, IdleTimeoutSiteSetting::parse($value));
     }
 
-    public function test_the_stored_setting_is_read(): void
+    /**
+     * @return iterable<string, array{mixed, ?list<string>}>
+     */
+    public static function roleValues(): iterable
+    {
+        yield 'everyone signed in' => ['ROLE_USER', ['ROLE_USER']];
+        yield 'two roles' => ['ROLE_CMS_ADMIN,ROLE_USER_ADMIN', ['ROLE_CMS_ADMIN', 'ROLE_USER_ADMIN']];
+        yield 'spaces around items' => [" ROLE_SUPER_ADMIN ,\tROLE_ADMIN ", ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']];
+        yield 'a duplicate' => ['ROLE_CMS_EDITOR,ROLE_CMS_EDITOR,ROLE_USER', ['ROLE_CMS_EDITOR', 'ROLE_USER']];
+        yield 'an unknown role' => ['ROLE_CMS_ADMIN,ROLE_OTHER', null];
+        yield 'a role in lower case' => ['role_user', null];
+        yield 'empty' => ['', null];
+        yield 'an empty item' => ['ROLE_CMS_ADMIN,,ROLE_USER', null];
+        yield 'null' => [null, null];
+        yield 'a list' => [['ROLE_USER'], null];
+    }
+
+    /**
+     * @param ?list<string> $roles
+     */
+    #[DataProvider('roleValues')]
+    public function test_only_a_comma_separated_list_of_allowed_roles_is_a_roles_setting(mixed $value, ?array $roles): void
+    {
+        self::assertSame($roles, IdleTimeoutSiteSetting::parseRoles($value));
+    }
+
+    public function test_both_stored_settings_are_read(): void
     {
         $this->setUpSessionDatabase();
         $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('45'));
+        $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue('ROLE_USER'));
+        $this->entityManager->persist((new SiteConfigParameter())->setKey('other')->setValue('ROLE_ADMIN'));
         $this->entityManager->flush();
         $this->entityManager->clear();
+        $setting = new IdleTimeoutSiteSetting($this->registry);
 
-        self::assertSame(45, (new IdleTimeoutSiteSetting($this->registry))->setting());
+        self::assertSame([45, ['ROLE_USER']], [$setting->setting(), $setting->roles()]);
     }
 
     public function test_no_stored_setting_is_none(): void
@@ -69,39 +97,41 @@ final class IdleTimeoutSiteSettingTest extends TestCase
         $this->setUpSessionDatabase();
         $this->entityManager->persist((new SiteConfigParameter())->setKey('other')->setValue('45'));
         $this->entityManager->flush();
+        $setting = new IdleTimeoutSiteSetting($this->registry);
 
-        self::assertNull((new IdleTimeoutSiteSetting($this->registry))->setting());
+        self::assertSame([null, null], [$setting->setting(), $setting->roles()]);
     }
 
-    public function test_the_setting_is_read_once_until_reset(): void
+    public function test_both_settings_are_read_once_until_reset(): void
     {
-        $manager = $this->createMock(ObjectManager::class);
-        $manager->expects(self::exactly(2))->method('find')->with(SiteConfigParameter::class, IdleTimeout::SITE_CONFIG_KEY)
-            ->willReturnOnConsecutiveCalls((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('off'), null);
+        $this->setUpSessionDatabase();
+        $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('off'));
+        $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue('ROLE_ADMIN'));
+        $this->entityManager->flush();
+        $setting = new IdleTimeoutSiteSetting($this->registry);
+        $before = [$setting->setting(), $setting->roles()];
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM _acb_site_config_parameter');
+
+        self::assertSame([['off', ['ROLE_ADMIN']], ['off', ['ROLE_ADMIN']]], [$before, [$setting->setting(), $setting->roles()]]);
+        $setting->reset();
+        self::assertSame([null, null], [$setting->roles(), $setting->setting()]);
+    }
+
+    public function test_a_manager_that_is_not_an_entity_manager_is_none(): void
+    {
         $registry = $this->createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn($manager);
+        $registry->method('getManagerForClass')->willReturn($this->createStub(ObjectManager::class));
         $setting = new IdleTimeoutSiteSetting($registry);
 
-        self::assertSame(['off', 'off'], [$setting->setting(), $setting->setting()]);
-        $setting->reset();
-        self::assertSame([null, null], [$setting->setting(), $setting->setting()]);
-    }
-
-    public function test_a_row_of_another_class_is_none(): void
-    {
-        $manager = $this->createStub(ObjectManager::class);
-        $manager->method('find')->willReturn(new User());
-        $registry = $this->createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn($manager);
-
-        self::assertNull((new IdleTimeoutSiteSetting($registry))->setting());
+        self::assertSame([null, null], [$setting->setting(), $setting->roles()]);
     }
 
     public function test_no_manager_is_none(): void
     {
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn(null);
+        $setting = new IdleTimeoutSiteSetting($registry);
 
-        self::assertNull((new IdleTimeoutSiteSetting($registry))->setting());
+        self::assertSame([null, null], [$setting->roles(), $setting->setting()]);
     }
 }
