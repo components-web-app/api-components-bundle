@@ -5,10 +5,13 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Changed
-- Upgrade note: the recommended two-factor settings are the defaults: `two_factor.enforce_required_roles: true` (in the template, `TWO_FACTOR_ENFORCED=true` in `api/.env` / `.env.prod`, and `CWA_API_TWO_FACTOR_ENFORCED` on Kubernetes), `two_factor.required_roles` left at its default (editors, CMS admins, user admins, admins and super admins) and `two_factor.setup_skip_days: 30`. Those users are then asked to set up two-factor at sign-in and may skip it, being asked again every 30 days, an interval user admins can change per site with the `twoFactorSetupSkipDays` site setting; everyone else can set it up from their profile. A site that sets `enforce_required_roles: false` asks nobody
+- Upgrade note: the recommended two-factor settings are the defaults: `two_factor.enforce_required_roles: true` (in the template, `TWO_FACTOR_ENFORCED=true` in `api/.env` / `.env.prod`, and `CWA_API_TWO_FACTOR_ENFORCED` on Kubernetes), `two_factor.required_roles` left at its default (editors, CMS admins, user admins, admins and super admins) and `two_factor.setup_skip_days: 30`. Those users are then asked to set up two-factor at sign-in and may skip it, being asked again every 30 days, an interval user admins can change per site with the `twoFactorSetupSkipDays` site setting; everyone else can set it up from their profile. A site that sets `enforce_required_roles: false` asks nobody ([#718](https://github.com/components-web-app/api-components-bundle/pull/718))
 
 ### Fixed
-- The personal data export's `twoFactor.authenticatorApp` is true only for a confirmed authenticator app, as sign-in decides it, not for a set-up that was started and never confirmed
+- The personal data export's `twoFactor.authenticatorApp` is true only for a confirmed authenticator app, as sign-in decides it, not for a set-up that was started and never confirmed ([#718](https://github.com/components-web-app/api-components-bundle/pull/718))
+
+### Tooling
+- Composer no longer ignores GHSA-7mxx-3cgm-xxv3 and GHSA-vr2x-7687-h6qv, whose API Platform advisory ranges now resolve (api-platform/core#8980) ([#718](https://github.com/components-web-app/api-components-bundle/pull/718))
 
 ## [2.0.0-alpha.63](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.62...2.0.0-alpha.63) - 2026-12-11
 
