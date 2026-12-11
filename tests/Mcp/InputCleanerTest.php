@@ -30,6 +30,13 @@ final class InputCleanerTest extends TestCase
         self::assertEquals(new CleanedInput(['v' => '<p>a</p><img src="https://cdn.example/a.jpg" />', 'n' => ['w' => '']], ['v', 'n.w']), $cleaned);
     }
 
+    public function test_a_tool_never_keeps_a_data_image(): void
+    {
+        $cleaned = (new InputCleaner(new RichTextCleaner(['cdn.example'])))->clean(['v' => '<p>a</p><img src="data:image/png;base64,iVBORw0KGgo=">']);
+
+        self::assertEquals(new CleanedInput(['v' => '<p>a</p>'], ['v']), $cleaned);
+    }
+
     public function test_a_tool_keeps_a_heading_id_only_when_the_module_can_link_to_it(): void
     {
         $cleaned = (new InputCleaner(new RichTextCleaner()))->clean(['v' => '<h2 id="hours">Hours</h2><h3 id="1 bad">Bad</h3><p id="hours">x</p>']);
