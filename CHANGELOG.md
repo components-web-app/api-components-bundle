@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.62](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.61...2.0.0-alpha.62) - 2026-12-11
+
 ### Breaking
 - Column `two_factor_setup_skipped_at` on the user table: generate and run a migration (`doctrine:migrations:diff`) ([#714](https://github.com/components-web-app/api-components-bundle/pull/714))
 
