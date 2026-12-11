@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class UserRepositoryTest extends OrphanedResourceDatabaseTestCase
 {
@@ -79,9 +81,45 @@ final class UserRepositoryTest extends OrphanedResourceDatabaseTestCase
         self::assertTrue($repository->isUsernameOfAnotherUser('same@example.com', new User()));
     }
 
+    public function test_an_upgraded_hash_is_stored_for_that_user_only_and_is_not_a_change_of_the_managed_user(): void
+    {
+        $user = $this->persistUser();
+        $other = $this->persistUser('other', 'other@example.com');
+
+        $this->repository()->upgradePassword($user, 'rehashed');
+
+        $this->entityManager->getUnitOfWork()->computeChangeSets();
+        self::assertSame([], $this->entityManager->getUnitOfWork()->getScheduledEntityUpdates());
+        self::assertSame(['rehashed', 'stored'], [$this->storedPassword($user), $this->storedPassword($other)]);
+    }
+
+    public function test_an_upgraded_hash_never_replaces_a_password_changed_since_the_user_was_loaded(): void
+    {
+        $user = $this->persistUser();
+        $this->entityManager->createQuery(\sprintf("UPDATE %s u SET u.password = 'changed'", User::class))->execute();
+
+        $this->repository()->upgradePassword($user, 'rehashed');
+
+        self::assertSame('changed', $this->storedPassword($user));
+    }
+
+    public function test_a_user_of_another_class_is_not_supported(): void
+    {
+        $this->expectExceptionObject(new UnsupportedUserException(\sprintf('Instances of "%s" are not supported.', InMemoryUser::class)));
+
+        $this->repository()->upgradePassword(new InMemoryUser('my_username', 'stored'), 'rehashed');
+    }
+
+    private function storedPassword(User $user): string
+    {
+        return $this->entityManager->createQuery(\sprintf('SELECT u.password FROM %s u WHERE u.username = :username', User::class))
+            ->setParameter('username', $user->getUsername())
+            ->getSingleScalarResult();
+    }
+
     private function persistUser(string $username = 'my_username', string $emailAddress = 'user@example.com'): User
     {
-        $user = new User($username, $emailAddress);
+        $user = new User($username, $emailAddress, password: 'stored');
         $user
             ->setNewPasswordConfirmationToken('token')
             ->setPasswordRequestedAt(new \DateTime())

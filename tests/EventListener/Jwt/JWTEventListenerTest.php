@@ -12,18 +12,23 @@
 namespace Silverback\ApiComponentsBundle\Tests\EventListener\Jwt;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
+use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTAuthenticatedEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
 use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTEventListener;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 class JWTEventListenerTest extends TestCase
@@ -186,6 +191,72 @@ class JWTEventListenerTest extends TestCase
         $listener->onKernelResponse($responseEvent);
 
         self::assertSame(['api_components'], array_map(static fn (Cookie $c) => $c->getName(), $responseEvent->getResponse()->headers->getCookies()));
+    }
+
+    public function test_a_response_that_clears_the_jwt_cookie_is_left_as_it_is_after_a_refresh(): void
+    {
+        $listener = $this->buildListener();
+        $listener->onJWTRefreshed(new JWTRefreshedEvent('header.payload.signature'));
+        $cleared = new Cookie('api_components', 'x.x.x', 1);
+        $responseEvent = $this->makeResponseEvent();
+        $responseEvent->getResponse()->headers->setCookie($cleared);
+
+        $listener->onKernelResponse($responseEvent);
+        $next = $this->makeResponseEvent();
+        $listener->onKernelResponse($next);
+
+        self::assertSame([$cleared], $responseEvent->getResponse()->headers->getCookies());
+        self::assertSame([], $next->getResponse()->headers->getCookies());
+    }
+
+    #[DataProvider('cookiesThatDoNotEndTheSession')]
+    public function test_any_other_cookie_on_the_response_does_not_stop_the_refreshed_token(Cookie $cookie): void
+    {
+        $listener = $this->buildListener();
+        $listener->onJWTRefreshed(new JWTRefreshedEvent('header.payload.signature'));
+        $responseEvent = $this->makeResponseEvent();
+        $responseEvent->getResponse()->headers->setCookie($cookie);
+
+        $listener->onKernelResponse($responseEvent);
+
+        $values = [];
+        foreach ($responseEvent->getResponse()->headers->getCookies() as $sent) {
+            $values[$sent->getName()] = $sent->getValue();
+        }
+        self::assertSame('header.payload.signature', $values['api_components'] ?? null);
+        self::assertSame('value', $values['__Secure-mercure_access_token'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{Cookie}>
+     */
+    public static function cookiesThatDoNotEndTheSession(): iterable
+    {
+        yield 'another cookie, cleared' => [new Cookie('other', null, 1)];
+        yield 'the JWT cookie, not cleared' => [new Cookie('api_components', 'earlier')];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('payloads')]
+    public function test_the_security_token_carries_the_session_of_the_verified_payload(array $payload, ?string $session): void
+    {
+        $token = new UsernamePasswordToken(new InMemoryUser('user', null), 'main');
+
+        $this->buildListener()->onJWTAuthenticated(new JWTAuthenticatedEvent($payload, $token));
+
+        self::assertTrue($token->hasAttribute(JWTManager::SESSION_CLAIM));
+        self::assertSame($session, $token->getAttribute(JWTManager::SESSION_CLAIM));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, ?string}>
+     */
+    public static function payloads(): iterable
+    {
+        yield 'a payload with a session' => [['username' => 'user', 'sid' => 'session'], 'session'];
+        yield 'a payload with no session' => [['username' => 'user'], null];
     }
 
     public function test_a_login_sets_the_mercure_cookie(): void

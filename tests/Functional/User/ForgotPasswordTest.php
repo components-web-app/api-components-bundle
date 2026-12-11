@@ -99,6 +99,27 @@ final class ForgotPasswordTest extends FunctionalTestCase
         self::assertEmailOfTypeSent('password_changed', 'test.user@example.com');
     }
 
+    public function test_only_a_successful_password_reset_ends_the_users_sessions(): void
+    {
+        $client = static::createClient();
+        $formIri = self::createForm(PasswordUpdateType::class);
+        $token = self::generatedSecret();
+        $user = self::createUsername();
+        self::givePasswordResetToken($user, $token, 'now');
+        self::createRefreshToken($user, '+1 hour');
+        $newPassword = self::generatedSecret();
+
+        self::submitPasswordUpdate($client, $formIri . '/submit', 'username', self::generatedSecret(), $newPassword, $newPassword);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertRefreshTokenExpired($user, false);
+
+        self::submitPasswordUpdate($client, $formIri . '/submit', 'username', $token, $newPassword, $newPassword);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertRefreshTokenExpired($user);
+    }
+
     public function test_i_can_still_reset_my_password_if_i_am_not_a_validated_user(): void
     {
         $client = static::createClient();

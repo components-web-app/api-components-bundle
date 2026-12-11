@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\RefreshToken\Storage;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
 
 #[CoversClass(DoctrineRefreshTokenStorage::class)]
@@ -163,5 +165,150 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
         $this->storage->expireAll($user, 'kept');
 
         self::assertSame(['' => true, 'ended' => true, 'kept' => false], array_map(static fn (array $session): bool => $session['expired'], $this->sessions()));
+    }
+
+    public function test_a_new_session_lives_for_the_ttl_and_leaves_the_users_other_sessions_live(): void
+    {
+        $user = $this->persistUser();
+
+        $this->storage->create($user, 'laptop');
+        $this->storage->create($user, 'phone');
+
+        $this->assertLive(['laptop', 'phone']);
+        $session = $this->storedSession('phone');
+        self::assertEqualsWithDelta(time(), $session->getCreatedAt()?->getTimestamp(), 5);
+        self::assertEqualsWithDelta(time() + 3600, $session->getExpiresAt()?->getTimestamp(), 5);
+        self::assertSame((string) $user->getId(), (string) $session->getUser());
+    }
+
+    public function test_two_rows_can_never_hold_one_session(): void
+    {
+        $this->storage->create($this->persistUser(), 'session');
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->storage->create($this->persistUser('other'), 'session');
+    }
+
+    public function test_extending_a_live_session_gives_it_the_whole_ttl_again_and_no_other_session(): void
+    {
+        $user = $this->persistUser();
+        $this->persistRefreshToken($user, 'session', '+1 minute');
+        $this->persistRefreshToken($user, 'phone', '+1 minute');
+
+        self::assertTrue($this->storage->extend($user, 'session'));
+
+        self::assertEqualsWithDelta(time() + 3600, $this->storedSession('session')->getExpiresAt()?->getTimestamp(), 5);
+        self::assertEqualsWithDelta(time() + 60, $this->storedSession('phone')->getExpiresAt()?->getTimestamp(), 5);
+    }
+
+    public function test_every_extension_changes_the_row_so_mysql_counts_it_when_the_expiry_is_the_same_second(): void
+    {
+        $user = $this->persistUser();
+        $this->storage->create($user, 'session');
+        $before = $this->version('session');
+
+        self::assertTrue($this->storage->extend($user, 'session'));
+        self::assertTrue($this->storage->extend($user, 'session'));
+
+        self::assertSame($before + 2, $this->version('session'));
+    }
+
+    public function test_an_ended_expired_unknown_or_other_users_session_is_never_extended(): void
+    {
+        $user = $this->persistUser();
+        $other = $this->persistUser('other');
+        $this->persistRefreshToken($user, 'expired', '-1 second');
+        $this->storage->create($user, 'ended');
+        $this->storage->expire($user, 'ended');
+        $this->storage->create($other, 'others');
+
+        foreach (['expired', 'ended', 'others', 'unknown', ''] as $sessionId) {
+            self::assertFalse($this->storage->extend($user, $sessionId), $sessionId);
+        }
+        $this->assertLive(['others']);
+    }
+
+    public function test_a_row_from_before_sessions_belongs_to_no_session(): void
+    {
+        $user = $this->persistUser();
+        $row = new RefreshToken();
+        $row->setUser($user)->setCreatedAt(new \DateTimeImmutable())->setExpiresAt(new \DateTimeImmutable('+1 hour'));
+        $this->entityManager->persist($row);
+        $this->entityManager->flush();
+
+        self::assertFalse($this->storage->extend($user, ''));
+    }
+
+    public function test_expiring_one_session_ends_it_only_for_its_own_user_and_leaves_the_others(): void
+    {
+        $user = $this->persistUser();
+        $other = $this->persistUser('other');
+        $this->storage->create($user, 'laptop');
+        $this->storage->create($user, 'phone');
+        $this->storage->create($other, 'others');
+
+        $this->storage->expire($user, 'others');
+        $this->storage->expire($user, 'laptop');
+
+        $this->assertLive(['others', 'phone']);
+    }
+
+    public function test_an_ended_session_is_dated_a_day_back_so_a_server_whose_clock_is_behind_cannot_extend_it(): void
+    {
+        $user = $this->persistUser();
+        $this->storage->create($user, 'one');
+        $this->storage->create($user, 'all');
+
+        $this->storage->expire($user, 'one');
+        $this->storage->expireAll($user);
+
+        foreach (['one', 'all'] as $sessionId) {
+            self::assertEqualsWithDelta(time() - 86400, $this->storedSession($sessionId)->getExpiresAt()?->getTimestamp(), 3700);
+        }
+    }
+
+    public function test_expiring_a_users_sessions_flushes_nothing_else(): void
+    {
+        $user = $this->persistUser();
+        $this->storage->create($user, 'session');
+        $this->entityManager->persist(new User('unflushed', 'unflushed@example.com'));
+
+        $this->storage->expireAll($user);
+
+        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $this->entityManager->getClassMetadata(User::class)->getTableName())));
+        $this->assertLive([]);
+    }
+
+    public function test_expiring_every_users_sessions_leaves_none_live(): void
+    {
+        $this->storage->create($this->persistUser(), 'session');
+        $this->storage->create($this->persistUser('other'), 'others');
+
+        $this->storage->expireAllUsers();
+
+        $this->assertLive([]);
+    }
+
+    private function storedSession(string $sessionId): RefreshToken
+    {
+        $this->entityManager->clear();
+        $stored = $this->entityManager->createQuery(\sprintf('SELECT rt FROM %s rt WHERE rt.sessionId = :id', RefreshToken::class))->setParameter('id', $sessionId)->getSingleResult();
+        self::assertInstanceOf(RefreshToken::class, $stored);
+
+        return $stored;
+    }
+
+    private function version(string $sessionId): int
+    {
+        return (int) $this->entityManager->createQuery(\sprintf('SELECT rt.version FROM %s rt WHERE rt.sessionId = :id', RefreshToken::class))->setParameter('id', $sessionId)->getSingleScalarResult();
+    }
+
+    /**
+     * @param list<string> $sessionIds
+     */
+    private function assertLive(array $sessionIds): void
+    {
+        self::assertSame($sessionIds, array_keys(array_filter($this->sessions(), static fn (array $session): bool => !$session['expired'])));
     }
 }

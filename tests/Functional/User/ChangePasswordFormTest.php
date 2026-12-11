@@ -36,6 +36,25 @@ final class ChangePasswordFormTest extends FunctionalTestCase
         self::assertJsonMatchesSchemaFile('user.schema.json');
     }
 
+    public function test_changing_my_password_keeps_this_session_and_ends_my_other_sessions_and_nobody_elses(): void
+    {
+        $client = static::createClient();
+        $password = self::generatedSecret();
+        $newPassword = self::generatedSecret();
+        $user = self::createUser(['ROLE_USER'], password: $password);
+        $otherDevice = self::createToken($user);
+        $thisDevice = self::createToken($user);
+        $other = self::createUser(['ROLE_USER'], 'other_user', 'other@example.com');
+        $otherUsersDevice = self::createToken($other);
+        $formIri = self::createForm(ChangePasswordType::class);
+        $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', 'Bearer ' . $thisDevice);
+
+        self::submit($client, $formIri, ['oldPassword' => $password, 'plainPassword' => ['first' => $newPassword, 'second' => $newPassword]]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([200, 401, 200], [self::meWith($client, $thisDevice), self::meWith($client, $otherDevice), self::meWith($client, $otherUsersDevice)]);
+    }
+
     public function test_i_cannot_change_my_password_if_my_old_password_is_incorrect(): void
     {
         $client = static::createClient();
@@ -93,5 +112,13 @@ final class ChangePasswordFormTest extends FunctionalTestCase
     private static function submit(Client $client, string $formIri, array $data): ResponseInterface
     {
         return self::requestJsonLd($client, 'POST', $formIri . '/submit', ['change_password' => $data], ['referer' => 'http://www.website.com']);
+    }
+
+    private static function meWith(Client $client, string $jwt): int
+    {
+        $client->getKernelBrowser()->getCookieJar()->clear();
+        $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', 'Bearer ' . $jwt);
+
+        return $client->request('GET', '/me')->getStatusCode();
     }
 }
