@@ -104,7 +104,7 @@ final readonly class RichTextCleaner
             ->allowRelativeMedias()
             ->withMaxInputLength(self::MAX_MARKUP_LENGTH)
             ->withAttributeSanitizer(new HeadingIdSanitizer())
-            ->withAttributeSanitizer(new LinkTargetSanitizer());
+            ->withAttributeSanitizer(new AttributeValueSanitizer());
         foreach ($config->getAttributeSanitizers() as $attributeSanitizer) {
             if ($attributeSanitizer instanceof LinkTargetAttributeSanitizer) {
                 $config = $config->withoutAttributeSanitizer($attributeSanitizer);
@@ -163,7 +163,7 @@ final readonly class RichTextCleaner
         }
 
         $cleaned = (string) preg_replace_callback('~<a\b[^>]*>~', static fn (array $matches): string => self::withSafeLinkTypes($matches[0]), $this->sanitizer->sanitize($value));
-        $cleaned = (string) preg_replace_callback('~<img\b[^>]*>~', fn (array $matches): string => $this->isAllowedImage($matches[0], $anyImageHost) ? $matches[0] : '', $cleaned);
+        $cleaned = (string) preg_replace_callback('~<img\b[^>]*>~', fn (array $matches): string => $this->isAllowedImage($matches[0], $anyImageHost) ? $matches[0] : self::mapAttributes($matches[0], static fn (string $name, string $attribute): string => 'src' === $name ? '' : $attribute), $cleaned);
         $cleaned = strtr($cleaned, self::READABLE_CHARACTERS);
         $this->refuseUnsafeUrl($cleaned, $path);
 
@@ -184,10 +184,7 @@ final readonly class RichTextCleaner
 
     private function isAllowedImage(string $tag, bool $anyHost): bool
     {
-        $source = self::parse($tag)->querySelector('img')?->getAttribute('src');
-        if (null === $source) {
-            return false;
-        }
+        $source = self::parse($tag)->querySelector('img')?->getAttribute('src') ?? '';
         if (str_starts_with($source, 'data:')) {
             return $anyHost && 1 === preg_match(self::DATA_IMAGE, $source);
         }
@@ -216,7 +213,15 @@ final readonly class RichTextCleaner
             return substr($tag, 0, -1) . ' rel="' . $missing . '">';
         }
 
-        return (string) preg_replace_callback('/ ([^ =">]+)(?:="([^"]*)")?/', static fn (array $matches): string => 'rel' === $matches[1] ? ' rel="' . ('' === ($matches[2] ?? '') ? '' : $matches[2] . ' ') . $missing . '"' : $matches[0], $tag);
+        return self::mapAttributes($tag, static fn (string $name, string $attribute, string $value): string => 'rel' === $name ? ' rel="' . ('' === $value ? '' : $value . ' ') . $missing . '"' : $attribute);
+    }
+
+    /**
+     * @param \Closure(string, string, string): string $map
+     */
+    private static function mapAttributes(string $tag, \Closure $map): string
+    {
+        return (string) preg_replace_callback('/ ([^ =">]+)(?:="([^"]*)")?/', static fn (array $matches): string => $map($matches[1], $matches[0], $matches[2] ?? ''), $tag);
     }
 
     private function refuseUnsafeUrl(string $value, string $path): void

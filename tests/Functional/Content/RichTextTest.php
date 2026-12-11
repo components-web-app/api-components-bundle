@@ -36,8 +36,10 @@ final class RichTextTest extends FunctionalTestCase
         yield 'styles and frames' => ['<p style="position:fixed">a</p><iframe src="https://example.com"></iframe>', '<p>a</p>'];
         yield 'a new tab link without noopener and noreferrer' => ['<p><a href="/a" target="_blank" rel="nofollow">a</a></p>', '<p><a href="/a" target="_blank" rel="nofollow noopener noreferrer">a</a></p>'];
         yield 'a named target' => ['<p><a href="/a" target="shop">a</a></p>', '<p><a href="/a">a</a></p>'];
-        yield 'an SVG data image' => ['<p>a<img src="data:image/svg+xml;base64,PHN2Zz4=" /></p>', '<p>a</p>'];
-        yield 'a data image that is not base64' => ['<p>a<img src="data:image/png,abc" /></p>', '<p>a</p>'];
+        yield 'an SVG data image' => ['<p>a<img src="data:image/svg+xml;base64,PHN2Zz4=" alt="A" /></p>', '<p>a<img alt="A" /></p>'];
+        yield 'a data image that is not base64' => ['<p>a<img src="data:image/png,abc" /></p>', '<p>a<img /></p>'];
+        yield 'a list type outside the module\'s' => ['<ol type="x"><li>a</li></ol>', '<ol><li>a</li></ol>'];
+        yield 'a column span that is not a number' => ['<table><colgroup span="x"><col span="2" /></colgroup></table>', '<table><colgroup><col span="2" /></colgroup></table>'];
     }
 
     public static function keptValues(): iterable
@@ -45,6 +47,7 @@ final class RichTextTest extends FunctionalTestCase
         yield 'rich text' => ['<h2>Hours</h2><p>Open <strong>daily</strong>, see <a href="https://example.com/hours" target="_blank" rel="noopener noreferrer">hours</a>.</p><ul><li>Mon</li><li><em>Tue</em></li></ul><ol start="2"><li>a</li></ol>'];
         yield 'a title on any tag' => ['<p title="Opening">a</p><ul title="Days"><li title="Monday">Mon</li></ul>'];
         yield 'a list type' => ['<ol type="a" start="3"><li>c</li></ol>'];
+        yield 'an opener link type' => ['<p><a href="/a" target="_blank" rel="opener noopener noreferrer">a</a></p>'];
         yield 'table columns' => ['<table><colgroup span="2"><col span="1" /></colgroup><tbody><tr><td>a</td><td>b</td></tr></tbody></table>'];
         yield 'a base64 PNG image' => ['<p><img src="data:image/png;base64,iVBORw0KGgo+/A==" alt="A" /></p>'];
         yield 'headings with ids' => ['<h1 id="top">A</h1><h2 id="opening-hours">B</h2><h3 id="a_1">C</h3><h4 id="d">D</h4><h5 id="e">E</h5><h6 id="f">F</h6>'];
