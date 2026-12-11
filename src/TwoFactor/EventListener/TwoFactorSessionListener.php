@@ -22,7 +22,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class TwoFactorSessionListener
 {
-    public const array ENROLMENT_ROUTES = ['api_components_two_factor_status', 'api_components_two_factor_totp', 'api_components_two_factor_totp_confirm'];
+    public const array ENROLMENT_ROUTES = ['api_components_two_factor_status', 'api_components_two_factor_totp', 'api_components_two_factor_totp_confirm', 'api_components_two_factor_passkey_creation_options', 'api_components_two_factor_passkeys'];
 
     public function __construct(
         private TokenStorageInterface $tokenStorage,

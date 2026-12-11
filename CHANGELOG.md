@@ -4,6 +4,12 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+- Two-factor set-up offers a passkey as well as an authenticator app, both when it is required at sign-in and from the account: `GET /2fa` lists `enrolMethods` (`totp`, `passkey`), the first passkey (`POST /2fa/passkeys/options` with the password, then `POST /2fa/passkeys`) turns two-factor on and returns `{recoveryCodes}` as `/2fa/totp/confirm` does, an authenticator app can be added beside a passkey later (`/2fa/totp/confirm` then answers 204), and the only passkey cannot be removed while no authenticator app is set up (409 `last_factor`) ([#714](https://github.com/components-web-app/api-components-bundle/pull/714))
+
+### Changed
+- Passkeys are on by default: `two_factor.passkeys.rp_id` defaults to the host of `user.email_links.default_origin` and `allowed_origins` to that origin; a site with neither configured nor a default origin keeps passkeys off ([#714](https://github.com/components-web-app/api-components-bundle/pull/714))
+
 ## [2.0.0-alpha.61](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.60...2.0.0-alpha.61) - 2026-12-11
 
 ### Breaking

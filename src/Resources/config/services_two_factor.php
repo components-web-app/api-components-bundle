@@ -62,7 +62,7 @@ return static function (ContainerConfigurator $configurator): void {
     $alias(TwoFactorStore::class, $id . 'store');
     $services->set($id . 'policy', TwoFactorPolicy::class)->args([service('security.role_hierarchy'), [], true, 30, false]);
     $alias(TwoFactorPolicy::class, $id . 'policy');
-    $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock')]);
+    $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock'), null]);
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
         service('silverback.api_components.security.attempt_counter'),
         service(ClientAddressResolverInterface::SERVICE_ID),

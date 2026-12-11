@@ -36,6 +36,7 @@ trait TwoFactorTrait
         $manager = static::getEntityManager();
         $managed = $manager->find(User::class, $user->getId());
         $secret = $store->startEnrolment($managed);
+        $store->claimTotpStep($managed, 1);
         $codes = $store->enable($managed);
         static::rebootKernel();
 

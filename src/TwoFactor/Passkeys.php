@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\TwoFactor;
 
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -54,12 +55,13 @@ final class Passkeys
         private readonly SignedTokens $tokens,
         private readonly TwoFactorStore $store,
         private readonly ClockInterface $clock,
+        private readonly ?string $defaultOrigin = null,
     ) {
     }
 
     public function isEnabled(): bool
     {
-        return null !== $this->rpId && '' !== $this->rpId && [] !== $this->allowedOrigins;
+        return null !== $this->relyingPartyId() && [] !== $this->origins();
     }
 
     /**
@@ -69,7 +71,7 @@ final class Passkeys
     {
         $options = PublicKeyCredentialRequestOptions::create(
             $this->tokens->issue(self::ASSERTION, (string) $user->getId(), self::LIFETIME, ['b' => self::bindingHash($binding)]),
-            rpId: $this->rpId,
+            rpId: $this->relyingPartyId(),
             allowCredentials: array_map(self::descriptor(...), $this->store->passkeys($user)),
             userVerification: AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_PREFERRED,
             timeout: self::LIFETIME * 1000,
@@ -84,7 +86,7 @@ final class Passkeys
     public function creationOptions(AbstractUser $user, string $binding): array
     {
         $options = PublicKeyCredentialCreationOptions::create(
-            PublicKeyCredentialRpEntity::create($this->rpName, $this->rpId),
+            PublicKeyCredentialRpEntity::create($this->rpName, $this->relyingPartyId()),
             PublicKeyCredentialUserEntity::create($user->getUsername(), (string) $user->getId(), $user->getUsername()),
             $this->tokens->issue(self::REGISTRATION, (string) $user->getId(), self::LIFETIME, ['b' => self::bindingHash($binding)]),
             array_map(static fn (int $algorithm): PublicKeyCredentialParameters => PublicKeyCredentialParameters::create('public-key', $algorithm), self::ALGORITHMS),
@@ -115,9 +117,9 @@ final class Passkeys
         if (null === $passkey) {
             return false;
         }
-        $options = PublicKeyCredentialRequestOptions::create($response->clientDataJSON->challenge, rpId: $this->rpId, allowCredentials: [self::descriptor($passkey)], userVerification: AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_PREFERRED);
+        $options = PublicKeyCredentialRequestOptions::create($response->clientDataJSON->challenge, rpId: $this->relyingPartyId(), allowCredentials: [self::descriptor($passkey)], userVerification: AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_PREFERRED);
         try {
-            $record = AuthenticatorAssertionResponseValidator::create($this->ceremonies()->requestCeremony())->check(self::record($passkey), $response, $options, (string) $this->rpId, (string) $user->getId());
+            $record = AuthenticatorAssertionResponseValidator::create($this->ceremonies()->requestCeremony())->check(self::record($passkey), $response, $options, (string) $this->relyingPartyId(), (string) $user->getId());
         } catch (\Throwable) {
             return false;
         }
@@ -139,7 +141,7 @@ final class Passkeys
             return null;
         }
         $options = PublicKeyCredentialCreationOptions::create(
-            PublicKeyCredentialRpEntity::create($this->rpName, $this->rpId),
+            PublicKeyCredentialRpEntity::create($this->rpName, $this->relyingPartyId()),
             PublicKeyCredentialUserEntity::create($user->getUsername(), (string) $user->getId(), $user->getUsername()),
             $response->clientDataJSON->challenge,
             array_map(static fn (int $algorithm): PublicKeyCredentialParameters => PublicKeyCredentialParameters::create('public-key', $algorithm), self::ALGORITHMS),
@@ -147,7 +149,7 @@ final class Passkeys
             PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
         );
         try {
-            $record = AuthenticatorAttestationResponseValidator::create($this->ceremonies()->creationCeremony())->check($response, $options, (string) $this->rpId);
+            $record = AuthenticatorAttestationResponseValidator::create($this->ceremonies()->creationCeremony())->check($response, $options, (string) $this->relyingPartyId());
         } catch (\Throwable) {
             return null;
         }
@@ -215,10 +217,38 @@ final class Passkeys
         }
     }
 
+    private function relyingPartyId(): ?string
+    {
+        if (null !== $this->rpId && '' !== $this->rpId) {
+            return $this->rpId;
+        }
+        $origin = $this->normalisedDefaultOrigin();
+
+        return null === $origin ? null : parse_url($origin, \PHP_URL_HOST);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function origins(): array
+    {
+        if ([] !== $this->allowedOrigins) {
+            return $this->allowedOrigins;
+        }
+        $origin = $this->normalisedDefaultOrigin();
+
+        return null === $origin ? [] : [$origin];
+    }
+
+    private function normalisedDefaultOrigin(): ?string
+    {
+        return null === $this->defaultOrigin ? null : RefererUrlResolver::normaliseOrigin($this->defaultOrigin);
+    }
+
     private function ceremonies(): CeremonyStepManagerFactory
     {
         $factory = new CeremonyStepManagerFactory();
-        $factory->setAllowedOrigins($this->allowedOrigins);
+        $factory->setAllowedOrigins($this->origins());
 
         return $factory;
     }

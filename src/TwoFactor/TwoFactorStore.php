@@ -197,7 +197,7 @@ final readonly class TwoFactorStore
         if (!$user->isTwoFactorEnabled()) {
             return [];
         }
-        $methods = [self::TOTP];
+        $methods = self::hasTotp($user) ? [self::TOTP] : [];
         if ($passkeysEnabled && [] !== $this->passkeys($user)) {
             $methods[] = self::PASSKEY;
         }
@@ -206,6 +206,24 @@ final readonly class TwoFactorStore
         }
 
         return $methods;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function enrolMethods(AbstractUser $user, bool $passkeysEnabled): array
+    {
+        $methods = $user->isTwoFactorEnabled() && self::hasTotp($user) ? [] : [self::TOTP];
+        if ($passkeysEnabled) {
+            $methods[] = self::PASSKEY;
+        }
+
+        return $methods;
+    }
+
+    public static function hasTotp(AbstractUser $user): bool
+    {
+        return null !== $user->getTwoFactorSecret() && null !== $user->getTwoFactorLastTotpStep();
     }
 
     private function recoveryHash(AbstractUser $user, string $code): string

@@ -43,9 +43,9 @@ final readonly class ManageAction
     ) {
     }
 
-    public function status(): Response
+    public function status(Request $request): Response
     {
-        $user = $this->requests->signedInUser();
+        $user = $this->enrolling($request) ?? $this->requests->signedInUser();
         if (null === $user) {
             return self::signIn();
         }
@@ -53,6 +53,7 @@ final readonly class ManageAction
         return TwoFactorResponses::private(new JsonResponse([
             'enabled' => $user->isTwoFactorEnabled(),
             'methods' => $this->secondFactor->methods($user),
+            'enrolMethods' => $this->secondFactor->enrolMethods($user),
             'required' => $this->policy->isRequired($user),
             'recoveryCodesRemaining' => $user->isTwoFactorEnabled() ? $this->store->recoveryCodeCount($user) : 0,
             'passkeysAvailable' => $this->passkeys->isEnabled(),
@@ -63,19 +64,16 @@ final readonly class ManageAction
 
     public function startTotp(Request $request): Response
     {
-        $body = TwoFactorRequests::json($request);
-        $user = $this->enrolling($request);
+        $user = $this->enrolling($request) ?? $this->requests->signedInUser();
         if (null === $user) {
-            $user = $this->requests->signedInUser();
-            if (null === $user) {
-                return self::signIn();
-            }
-            if (!$this->requests->isPasswordValid($user, $body['password'] ?? null)) {
-                return TwoFactorRequests::passwordViolation($user, $body['password'] ?? null);
-            }
+            return self::signIn();
         }
-        if ($user->isTwoFactorEnabled()) {
+        if (self::isTotpOn($user)) {
             return self::alreadyOn();
+        }
+        $refusal = $this->refuseToEnrol($user, $request);
+        if (null !== $refusal) {
+            return $refusal;
         }
         $secret = $this->store->startEnrolment($user);
 
@@ -90,7 +88,7 @@ final readonly class ManageAction
         if (null === $user) {
             return self::signIn();
         }
-        if ($user->isTwoFactorEnabled()) {
+        if (self::isTotpOn($user)) {
             return self::alreadyOn();
         }
         $secret = $this->store->secret($user);
@@ -104,15 +102,14 @@ final readonly class ManageAction
         if (!$this->secondFactor->verifyTotpSecret($user, $secret, $code, $request)) {
             return TwoFactorResponses::violation('code', 'That code is not valid. Enter the code your authenticator app shows now.');
         }
-        $codes = $this->store->enable($user);
-        $this->sessions->expireAll($user);
-        $this->logger?->notice('Two-factor sign-in was turned on by {username}.', ['username' => $user->getUsername()]);
-        $response = $this->withSession($request, new JsonResponse(['recoveryCodes' => $codes]), $user, true, null !== $enrolling);
-        if (null !== $enrolling) {
-            $response->headers->setCookie($this->cookies->clearEnrolment());
+        if ($user->isTwoFactorEnabled()) {
+            $this->store->bumpStamp($user);
+            $this->logger?->notice('An authenticator app was added by {username}.', ['username' => $user->getUsername()]);
+
+            return TwoFactorResponses::private(new JsonResponse(null, 204));
         }
 
-        return $response;
+        return $this->turnOn($request, $user, null !== $enrolling);
     }
 
     public function disable(Request $request): Response
@@ -157,47 +154,45 @@ final readonly class ManageAction
 
     public function passkeyCreationOptions(Request $request): Response
     {
-        $user = $this->requests->signedInUser();
+        $user = $this->enrolling($request) ?? $this->requests->signedInUser();
         if (null === $user) {
             return self::signIn();
         }
         if (!$this->passkeys->isEnabled()) {
             return self::noPasskeys();
         }
-        if (!$user->isTwoFactorEnabled()) {
-            return self::off();
-        }
-        $refusal = $this->refuse($user, TwoFactorRequests::json($request), $request);
+        $refusal = $this->refuseToEnrol($user, $request);
         if (null !== $refusal) {
             return $refusal;
         }
 
-        return TwoFactorResponses::private(new JsonResponse($this->passkeys->creationOptions($user, $this->requests->sessionBinding())));
+        return TwoFactorResponses::private(new JsonResponse($this->passkeys->creationOptions($user, $this->registrationBinding($request, $user))));
     }
 
     public function registerPasskey(Request $request): Response
     {
-        $user = $this->requests->signedInUser();
+        $enrolling = $this->enrolling($request);
+        $user = $enrolling ?? $this->requests->signedInUser();
         if (null === $user) {
             return self::signIn();
         }
         if (!$this->passkeys->isEnabled()) {
             return self::noPasskeys();
-        }
-        if (!$user->isTwoFactorEnabled()) {
-            return self::off();
         }
         $body = TwoFactorRequests::json($request);
         $name = $body['name'] ?? 'Passkey';
         if (!\is_string($name) || '' === trim($name) || mb_strlen($name) > TwoFactorPasskey::NAME_MAX_LENGTH) {
             return TwoFactorResponses::violation('name', \sprintf('Name the passkey in 1 to %d characters.', TwoFactorPasskey::NAME_MAX_LENGTH));
         }
-        $passkey = $this->passkeys->register($user, $body['credential'] ?? null, $this->requests->sessionBinding(), trim($name));
+        $passkey = $this->passkeys->register($user, $body['credential'] ?? null, $this->registrationBinding($request, $user), trim($name));
         if (null === $passkey) {
             return TwoFactorResponses::violation('credential', 'The passkey could not be added. Ask for new options and try again.');
         }
-        $this->store->bumpStamp($user);
         $this->logger?->notice('A passkey was added by {username}.', ['username' => $user->getUsername()]);
+        if (!$user->isTwoFactorEnabled()) {
+            return $this->turnOn($request, $user, null !== $enrolling);
+        }
+        $this->store->bumpStamp($user);
 
         return TwoFactorResponses::private(new JsonResponse(self::passkey($passkey), 201));
     }
@@ -211,6 +206,9 @@ final readonly class ManageAction
         $passkey = $this->store->passkey($user, $id);
         if (null === $passkey) {
             return TwoFactorResponses::private(new JsonResponse(['title' => 'An error occurred', 'status' => 404, 'detail' => 'Not Found'], 404, ['Content-Type' => 'application/problem+json']));
+        }
+        if (!TwoFactorStore::hasTotp($user) && \count($this->store->passkeys($user)) < 2) {
+            return TwoFactorResponses::conflict(TwoFactorResponses::LAST_FACTOR, 'This passkey is your only second factor. Add an authenticator app first, or turn two-factor sign-in off.');
         }
         $refusal = $this->refuse($user, TwoFactorRequests::json($request), $request);
         if (null !== $refusal) {
@@ -240,7 +238,50 @@ final readonly class ManageAction
         return null === $this->secondFactor->verify($user, $factor, $this->requests->sessionBinding(), $request) ? TwoFactorResponses::codeViolation($methods, true, 'code') : null;
     }
 
+    private function refuseToEnrol(AbstractUser $user, Request $request): ?JsonResponse
+    {
+        if (null !== $this->enrolling($request)) {
+            return null;
+        }
+        $body = TwoFactorRequests::json($request);
+        if ($user->isTwoFactorEnabled()) {
+            return $this->refuse($user, $body, $request);
+        }
+
+        return $this->requests->isPasswordValid($user, $body['password'] ?? null) ? null : TwoFactorRequests::passwordViolation($user, $body['password'] ?? null);
+    }
+
+    private function turnOn(Request $request, AbstractUser $user, bool $isEnrolling): JsonResponse
+    {
+        $codes = $this->store->enable($user);
+        $this->sessions->expireAll($user);
+        $this->logger?->notice('Two-factor sign-in was turned on by {username}.', ['username' => $user->getUsername()]);
+        $response = $this->withSession($request, new JsonResponse(['recoveryCodes' => $codes]), $user, true, $isEnrolling);
+        if ($isEnrolling) {
+            $response->headers->setCookie($this->cookies->clearEnrolment());
+        }
+
+        return $response;
+    }
+
+    private function registrationBinding(Request $request, AbstractUser $user): string
+    {
+        $token = $this->enrolmentToken($request);
+
+        return (null === $token ? $this->requests->sessionBinding() : 'enrolment:' . $token['n']) . '|stamp:' . $user->getTwoFactorStamp();
+    }
+
     private function enrolling(Request $request): ?AbstractUser
+    {
+        $token = $this->enrolmentToken($request);
+
+        return null === $token ? null : $this->requests->find($token['sub']);
+    }
+
+    /**
+     * @return array{sub: string, iat: int, exp: int, n: string, c: array<string, scalar>}|null
+     */
+    private function enrolmentToken(Request $request): ?array
     {
         $token = $this->cookies->readEnrolment($request);
         if (null === $token) {
@@ -248,7 +289,12 @@ final readonly class ManageAction
         }
         $user = $this->requests->find($token['sub']);
 
-        return null !== $user && TwoFactorCookies::isCurrentFor($token, $user) ? $user : null;
+        return null !== $user && TwoFactorCookies::isCurrentFor($token, $user) ? $token : null;
+    }
+
+    private static function isTotpOn(AbstractUser $user): bool
+    {
+        return $user->isTwoFactorEnabled() && TwoFactorStore::hasTotp($user);
     }
 
     private function withSession(Request $request, JsonResponse $response, AbstractUser $user, bool $isTwoFactorVerified, bool $isSignIn): JsonResponse

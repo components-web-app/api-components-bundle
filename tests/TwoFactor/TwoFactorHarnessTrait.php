@@ -138,6 +138,7 @@ trait TwoFactorHarnessTrait
     {
         $user = $this->persistUser($username)->setRoles($roles);
         $secret = $this->store->startEnrolment($user);
+        $this->store->claimTotpStep($user, 1);
 
         return [$user, $secret, $this->store->enable($user)];
     }

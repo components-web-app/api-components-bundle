@@ -40,6 +40,14 @@ final readonly class SecondFactor
         return $this->store->methods($user, $this->passkeys->isEnabled());
     }
 
+    /**
+     * @return list<string>
+     */
+    public function enrolMethods(AbstractUser $user): array
+    {
+        return TwoFactorStore::enrolMethods($user, $this->passkeys->isEnabled());
+    }
+
     public function verify(AbstractUser $user, #[\SensitiveParameter] mixed $factor, string $binding, Request $request, string $auditEvent = AuditLog::STEP_UP): ?string
     {
         $method = null;
@@ -88,7 +96,7 @@ final readonly class SecondFactor
         }
         $code = str_replace([' ', '-'], '', $factor);
         if (1 === preg_match('/\A\d{6}\z/', $code)) {
-            $secret = $this->store->secret($user);
+            $secret = TwoFactorStore::hasTotp($user) ? $this->store->secret($user) : null;
 
             return null !== $secret && $this->claimTotp($user, $secret, $code) ? TwoFactorStore::TOTP : null;
         }
