@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Put;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
+use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutRolesSiteSettingValue;
 use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutSiteSettingValue;
 use Silverback\ApiComponentsBundle\Validator\Constraints\TwoFactorSetupSkipSiteSettingValue;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -42,6 +43,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Patch(security: SiteConfigParameter::API_SECURITY . ' and ' . SiteConfigParameter::WRITE_SECURITY, securityPostDenormalize: SiteConfigParameter::WRITE_SECURITY)]
 #[Get(security: SiteConfigParameter::API_SECURITY)]
 #[IdleTimeoutSiteSettingValue]
+#[IdleTimeoutRolesSiteSettingValue]
 #[TwoFactorSetupSkipSiteSettingValue]
 class SiteConfigParameter
 {

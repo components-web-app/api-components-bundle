@@ -29,7 +29,7 @@ class SiteConfigParameterVoter extends Voter
 {
     public const NAME = 'read_site_config';
     public const string WRITE = 'write_site_config';
-    public const array KEY_ROLES = [IdleTimeout::SITE_CONFIG_KEY => AdminRoles::USER_ADMIN, TwoFactorSetupSkip::SITE_CONFIG_KEY => AdminRoles::SUPER_ADMIN];
+    public const array KEY_ROLES = [IdleTimeout::SITE_CONFIG_KEY => AdminRoles::USER_ADMIN, IdleTimeout::SITE_CONFIG_ROLES_KEY => AdminRoles::USER_ADMIN, TwoFactorSetupSkip::SITE_CONFIG_KEY => AdminRoles::USER_ADMIN];
 
     public function __construct(private readonly string $permission, private readonly AuthorizationCheckerInterface $authorizationChecker)
     {

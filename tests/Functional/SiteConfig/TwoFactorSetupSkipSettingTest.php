@@ -39,10 +39,10 @@ final class TwoFactorSetupSkipSettingTest extends FunctionalTestCase
     }
 
     #[DataProvider('validValues')]
-    public function test_a_super_admin_sets_how_long_setting_up_two_factor_may_be_skipped(string $value): void
+    public function test_a_user_admin_sets_how_long_setting_up_two_factor_may_be_skipped(string $value): void
     {
         $client = static::createClient();
-        self::loginAsSuperAdmin($client);
+        self::loginWithRoles($client, ['ROLE_USER_ADMIN', 'ROLE_CMS_ADMIN']);
 
         self::requestJsonLd($client, 'POST', '/_/site_config_parameters', ['key' => TwoFactorSetupSkip::SITE_CONFIG_KEY, 'value' => $value]);
 
@@ -77,10 +77,10 @@ final class TwoFactorSetupSkipSettingTest extends FunctionalTestCase
         self::assertNull(static::getEntityManager()->find(SiteConfigParameter::class, TwoFactorSetupSkip::SITE_CONFIG_KEY));
     }
 
-    public function test_a_user_admin_cannot_create_the_skip_length(): void
+    public function test_a_content_admin_cannot_create_the_skip_length(): void
     {
         $client = static::createClient();
-        self::loginWithRoles($client, ['ROLE_USER_ADMIN', 'ROLE_CMS_ADMIN']);
+        self::loginWithRoles($client, ['ROLE_CMS_ADMIN']);
 
         self::requestJsonLd($client, 'POST', '/_/site_config_parameters', ['key' => TwoFactorSetupSkip::SITE_CONFIG_KEY, 'value' => '365']);
 
@@ -99,11 +99,11 @@ final class TwoFactorSetupSkipSettingTest extends FunctionalTestCase
     }
 
     #[DataProvider('adminChanges')]
-    public function test_an_admin_who_is_not_a_super_admin_cannot_change_the_skip_length(string $method, ?array $body): void
+    public function test_an_admin_who_is_not_a_user_admin_cannot_change_the_skip_length(string $method, ?array $body): void
     {
         $client = static::createClient();
         static::persistAndFlush((new SiteConfigParameter())->setKey(TwoFactorSetupSkip::SITE_CONFIG_KEY)->setValue('0'));
-        self::loginWithRoles($client, ['ROLE_ADMIN', 'ROLE_USER_ADMIN']);
+        self::loginWithRoles($client, ['ROLE_ADMIN']);
 
         self::requestJsonLd($client, $method, self::IRI, $body);
 

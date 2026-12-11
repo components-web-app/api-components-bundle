@@ -27,6 +27,8 @@ final readonly class IdleTimeout
     public const string REVOKED_REASON = 'session_revoked';
     public const string SITE_CONFIG_KEY = 'idleTimeoutMinutes';
     public const string SITE_CONFIG_OFF = 'off';
+    public const string SITE_CONFIG_ROLES_KEY = 'idleTimeoutRoles';
+    public const array SITE_CONFIG_ROLES = ['ROLE_USER', AdminRoles::CMS_EDITOR, AdminRoles::CMS_ADMIN, AdminRoles::USER_ADMIN, 'ROLE_ADMIN', AdminRoles::SUPER_ADMIN];
 
     private ?int $defaultMinutes;
 
@@ -65,7 +67,8 @@ final readonly class IdleTimeout
      */
     public function defaultForRoles(array $roles): ?int
     {
-        if ([] === array_intersect($this->roles, $this->roleHierarchy->getReachableRoleNames(array_values($roles)))) {
+        $reached = $this->roleHierarchy->getReachableRoleNames(array_values($roles));
+        if ([] === array_intersect([...$this->roles, ...self::SITE_CONFIG_ROLES], $reached) || [] === array_intersect($this->siteSetting?->roles() ?? $this->roles, $reached)) {
             return null;
         }
         $setting = $this->siteSetting?->setting();
