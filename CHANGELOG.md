@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Fixed
+- The personal data export's `twoFactor.authenticatorApp` is true only for a confirmed authenticator app, as sign-in decides it, not for a set-up that was started and never confirmed
+
 ## [2.0.0-alpha.63](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.62...2.0.0-alpha.63) - 2026-12-11
 
 ### Added

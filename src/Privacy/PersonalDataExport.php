@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**
@@ -167,7 +168,7 @@ final readonly class PersonalDataExport
 
         return [
             'enabled' => $user->isTwoFactorEnabled(),
-            'authenticatorApp' => null !== $user->getTwoFactorSecret(),
+            'authenticatorApp' => TwoFactorStore::hasTotp($user),
             'lastTotpStep' => $user->getTwoFactorLastTotpStep(),
             'setupSkippedAt' => self::date($user->getTwoFactorSetupSkippedAt()),
             'recoveryCodesRemaining' => $this->entityManager->getRepository(TwoFactorRecoveryCode::class)->count(['user' => $user]),

@@ -21,6 +21,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class PersonalDataExportTest extends FunctionalTestCase
@@ -65,6 +66,20 @@ final class PersonalDataExportTest extends FunctionalTestCase
         self::assertStringNotContainsString('"sessionId"', $body);
         $row = self::assertOneAuditRow(AuditLog::PERSONAL_DATA_EXPORTED);
         self::assertSame([self::iriOf($user), strtolower((string) $user->getId())], [$row['target_iri'], $row['actor_id']]);
+    }
+
+    public function test_an_authenticator_app_set_up_that_was_never_confirmed_is_not_exported_as_one(): void
+    {
+        $client = static::createClient();
+        $secret = self::generatedSecret();
+        $user = self::signedIn($client, ['ROLE_USER'], 'new_user', $secret);
+        static::getContainer()->get(TwoFactorStore::class)->startEnrolment(self::getEntityManager()->find(User::class, $user->getId()));
+        static::rebootKernel();
+
+        self::export($client, '/me/export', ['password' => $secret]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([false, false], [$client->getResponse()->toArray()['twoFactor']['enabled'], $client->getResponse()->toArray()['twoFactor']['authenticatorApp']]);
     }
 
     public function test_exporting_needs_a_signed_in_user(): void
