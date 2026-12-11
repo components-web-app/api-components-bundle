@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.63](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.62...2.0.0-alpha.63) - 2026-12-11
+
 ### Added
 - Site setting `idleTimeoutRoles`, written by user admins, replaces `user.idle_timeout.roles` for who the admins' idle timeout applies to: a comma-separated list of `ROLE_USER`, `ROLE_CMS_EDITOR`, `ROLE_CMS_ADMIN`, `ROLE_USER_ADMIN`, `ROLE_ADMIN` and `ROLE_SUPER_ADMIN`, matched by reached roles; any other value is a 422 on `value`, and unset leaves the configured roles ([#716](https://github.com/components-web-app/api-components-bundle/pull/716))
 
