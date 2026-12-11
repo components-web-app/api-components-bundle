@@ -57,6 +57,7 @@ final readonly class AuditLog
     public const string TWO_FACTOR_DISABLED = 'two_factor_disabled';
     public const string TWO_FACTOR_RESET = 'two_factor_reset';
     public const string TWO_FACTOR_LOCKED = 'two_factor_locked';
+    public const string TWO_FACTOR_SETUP_SKIPPED = 'two_factor_setup_skipped';
     public const string ASSISTANT_CONNECTED = 'assistant_connected';
     public const string ASSISTANT_LIVE_CHANGES_ENABLED = 'assistant_live_changes_enabled';
     public const string ASSISTANT_LIVE_CHANGES_DISABLED = 'assistant_live_changes_disabled';
@@ -72,7 +73,7 @@ final readonly class AuditLog
         self::PASSWORD_CHANGED, self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED,
         self::EMAIL_ADDRESS_CHANGE_REQUESTED, self::EMAIL_ADDRESS_CHANGED, self::USERNAME_CHANGED,
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
-        self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED,
+        self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED, self::TWO_FACTOR_SETUP_SKIPPED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
         self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED, self::PERSONAL_DATA_EXPORTED, self::USER_FORGOTTEN,
         self::IMPERSONATION_STARTED, self::IMPERSONATION_ENDED,

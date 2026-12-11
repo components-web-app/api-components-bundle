@@ -625,7 +625,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             $trustedDevice['lifetime_days'],
             $trustedDevice['required_roles'],
             $twoFactor['enforce_required_roles'],
+            new Reference($id . 'setup_skip'),
         ]);
+        $container->getDefinition($id . 'setup_skip')->replaceArgument(2, $twoFactor['setup_skip_days']);
         $container->getDefinition($id . 'passkeys')
             ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
             ->replaceArgument(1, $config['website_name'])

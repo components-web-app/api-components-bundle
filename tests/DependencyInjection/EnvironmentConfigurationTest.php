@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -110,6 +111,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
         yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, 5];
         yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
+        yield 'two-factor setup skip days' => [['two_factor', 'setup_skip_days'], $int, '7', 7, TwoFactorSetupSkip::class, 2];
         yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, 3];
         yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, 4];
         yield 'passkey relying party' => [['two_factor', 'passkeys', 'rp_id'], $string, 'example.com', 'example.com', 'silverback.api_components.two_factor.passkeys', 0];

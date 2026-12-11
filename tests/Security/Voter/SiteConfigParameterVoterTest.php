@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
+use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -32,6 +33,8 @@ final class SiteConfigParameterVoterTest extends TestCase
     {
         yield 'a user admin writing the idle setting' => [IdleTimeout::SITE_CONFIG_KEY, [AdminRoles::USER_ADMIN], VoterInterface::ACCESS_GRANTED];
         yield 'a content admin writing the idle setting' => [IdleTimeout::SITE_CONFIG_KEY, [AdminRoles::CMS_ADMIN], VoterInterface::ACCESS_DENIED];
+        yield 'a super admin writing the two-factor setup skip setting' => [TwoFactorSetupSkip::SITE_CONFIG_KEY, [AdminRoles::SUPER_ADMIN], VoterInterface::ACCESS_GRANTED];
+        yield 'a user admin writing the two-factor setup skip setting' => [TwoFactorSetupSkip::SITE_CONFIG_KEY, [AdminRoles::USER_ADMIN], VoterInterface::ACCESS_DENIED];
         yield 'a content admin writing another key' => ['siteName', [AdminRoles::CMS_ADMIN], VoterInterface::ACCESS_GRANTED];
         yield 'anyone writing a parameter with no key' => ['', [], VoterInterface::ACCESS_GRANTED];
     }

@@ -180,6 +180,10 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     #[ApiProperty(readable: false, writable: false)]
     protected int $twoFactorStamp = 0;
 
+    #[ORM\Column(name: 'two_factor_setup_skipped_at', type: 'datetime_immutable', nullable: true)]
+    #[ApiProperty(readable: false, writable: false)]
+    protected ?\DateTimeImmutable $twoFactorSetupSkippedAt = null;
+
     #[ApiProperty(readable: false)]
     #[Groups(['User:input'])]
     #[AcbAssert\AccountChangeStepUp(groups: ['User:emailAddress', 'Default'])]
@@ -569,6 +573,18 @@ abstract class AbstractUser implements SymfonyUserInterface, PasswordAuthenticat
     public function bumpTwoFactorStamp(): self
     {
         $this->twoFactorStamp = $this->twoFactorStamp >= 2147483647 ? 1 : $this->twoFactorStamp + 1;
+
+        return $this;
+    }
+
+    public function getTwoFactorSetupSkippedAt(): ?\DateTimeImmutable
+    {
+        return null === $this->twoFactorSetupSkippedAt ? null : new \DateTimeImmutable($this->twoFactorSetupSkippedAt->format('Y-m-d H:i:s'), new \DateTimeZone('UTC'));
+    }
+
+    public function setTwoFactorSetupSkippedAt(?\DateTimeImmutable $twoFactorSetupSkippedAt): self
+    {
+        $this->twoFactorSetupSkippedAt = $twoFactorSetupSkippedAt?->setTimezone(new \DateTimeZone('UTC'));
 
         return $this;
     }

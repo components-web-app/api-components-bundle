@@ -139,6 +139,9 @@ final class PasskeyEnrolmentTest extends FunctionalTestCase
             'passkeysAvailable' => true,
             'passkeys' => [],
             'trustedDeviceDays' => null,
+            'setupSkipDays' => 30,
+            'setupSkip' => null,
+            'canSkipSetup' => true,
         ], $client->getResponse()->toArray());
     }
 

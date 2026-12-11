@@ -4,7 +4,11 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- Column `two_factor_setup_skipped_at` on the user table: generate and run a migration (`doctrine:migrations:diff`) ([#714](https://github.com/components-web-app/api-components-bundle/pull/714))
+
 ### Added
+- A user required to set up two-factor sign-in may skip it for a while: `POST /2fa/skip` with the enrolment cookie issues a session without the second factor (204, `403 setup_skip_not_allowed` otherwise) and records `two_factor_setup_skipped`; the skip lasts `two_factor.setup_skip_days` (default 30, 0 for none, null for no end), replaced by the super-admin-only site setting `twoFactorSetupSkipDays` (`"0"`–`"365"` or `"never"`); while it lasts the password alone signs in, and `GET /2fa` reports `setupSkipDays`, `setupSkip` (`null` or `{until}`) and `canSkipSetup`; turning two-factor on or a reset ends it ([#714](https://github.com/components-web-app/api-components-bundle/pull/714))
 - Two-factor set-up offers a passkey as well as an authenticator app, both when it is required at sign-in and from the account: `GET /2fa` lists `enrolMethods` (`totp`, `passkey`), the first passkey (`POST /2fa/passkeys/options` with the password, then `POST /2fa/passkeys`) turns two-factor on and returns `{recoveryCodes}` as `/2fa/totp/confirm` does, an authenticator app can be added beside a passkey later (`/2fa/totp/confirm` then answers 204), and the only passkey cannot be removed while no authenticator app is set up (409 `last_factor`) ([#714](https://github.com/components-web-app/api-components-bundle/pull/714))
 
 ### Changed

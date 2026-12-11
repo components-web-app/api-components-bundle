@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\TwoFactor\Action;
 
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
@@ -40,6 +41,7 @@ final readonly class ManageAction
         private TwoFactorPolicy $policy,
         private string $issuer,
         private ?LoggerInterface $logger = null,
+        private ?AuditLog $auditLog = null,
     ) {
     }
 
@@ -59,7 +61,29 @@ final readonly class ManageAction
             'passkeysAvailable' => $this->passkeys->isEnabled(),
             'passkeys' => array_map(self::passkey(...), $this->store->passkeys($user)),
             'trustedDeviceDays' => null === ($lifetime = $this->policy->trustedDeviceLifetime($user)) ? null : intdiv($lifetime, 86400),
+            'setupSkipDays' => $this->policy->setupSkipDays(),
+            'setupSkip' => $this->policy->setupSkip($user),
+            'canSkipSetup' => $this->policy->canSkipSetup($user),
         ]));
+    }
+
+    public function skip(Request $request): Response
+    {
+        TwoFactorRequests::json($request);
+        $user = $this->enrolling($request);
+        if (null === $user) {
+            return self::signIn();
+        }
+        if (!$this->policy->canSkipSetup($user)) {
+            return TwoFactorResponses::forbidden(TwoFactorResponses::SETUP_SKIP_NOT_ALLOWED, 'Two-factor sign-in must be set up now.');
+        }
+        $this->store->skipSetup($user);
+        $this->auditLog?->record(AuditLog::TWO_FACTOR_SETUP_SKIPPED, $user, actor: $user);
+        $this->logger?->notice('Setting up two-factor sign-in was skipped by {username}.', ['username' => $user->getUsername()]);
+        $response = $this->withSession($request, new JsonResponse(null, 204), $user, false, true);
+        $response->headers->setCookie($this->cookies->clearEnrolment());
+
+        return $response;
     }
 
     public function startTotp(Request $request): Response
@@ -121,7 +145,7 @@ final readonly class ManageAction
         if (!$user->isTwoFactorEnabled()) {
             return TwoFactorResponses::private(new JsonResponse(null, 204));
         }
-        if ($this->policy->isRequired($user)) {
+        if ($this->policy->isRequiredNow($user)) {
             return TwoFactorResponses::forbidden(TwoFactorResponses::REQUIRED, 'Two-factor sign-in is required for your account, so it cannot be turned off.');
         }
         $refusal = $this->refuse($user, TwoFactorRequests::json($request), $request);

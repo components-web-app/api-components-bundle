@@ -20,6 +20,7 @@ final class TwoFactorResponses
     public const string CROSS_SITE = 'cross_site';
     public const string USE_DISABLE = 'use_disable';
     public const string LAST_FACTOR = 'last_factor';
+    public const string SETUP_SKIP_NOT_ALLOWED = 'setup_skip_not_allowed';
     public const string CODE_REQUIRED = '3c9a6a40-5f7e-4f4b-9d1e-2f6c1d0b8a17';
     public const string CODE_PROPERTY = 'twoFactorCode';
     public const string METHODS_PAYLOAD = 'methods';

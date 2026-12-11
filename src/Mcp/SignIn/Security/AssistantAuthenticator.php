@@ -43,7 +43,7 @@ final readonly class AssistantAuthenticator implements AuthenticatorInterface
     {
         $isBearer = 1 === preg_match('/\ABearer ([0-9a-f]+)\z/i', (string) $request->headers->get('Authorization'), $matches);
         $connection = $isBearer && SignInUrls::ENDPOINT_ROUTE === $request->attributes->get('_route') ? $this->connections->findByAccessToken($matches[1]) : null;
-        if (null === $connection || (!$connection->user->isTwoFactorEnabled() && true === $this->twoFactorPolicy?->isRequired($connection->user))) {
+        if (null === $connection || (!$connection->user->isTwoFactorEnabled() && true === $this->twoFactorPolicy?->isRequiredNow($connection->user))) {
             throw new BadCredentialsException();
         }
         $this->connections->markUsed($connection);

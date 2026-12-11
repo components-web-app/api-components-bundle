@@ -19,6 +19,7 @@ return static function (RoutingConfigurator $routes): void {
     $routes->add('api_components_two_factor_verify', '/2fa/verify')->methods(['POST'])->controller([SignInAction::class, 'verify']);
     $routes->add('api_components_two_factor_passkey_options', '/2fa/passkey_options')->methods(['POST'])->controller([SignInAction::class, 'passkeyOptions']);
     $routes->add('api_components_two_factor_status', '/2fa')->methods(['GET'])->controller([ManageAction::class, 'status']);
+    $routes->add('api_components_two_factor_skip', '/2fa/skip')->methods(['POST'])->controller([ManageAction::class, 'skip']);
     $routes->add('api_components_two_factor_totp', '/2fa/totp')->methods(['POST'])->controller([ManageAction::class, 'startTotp']);
     $routes->add('api_components_two_factor_totp_confirm', '/2fa/totp/confirm')->methods(['POST'])->controller([ManageAction::class, 'confirmTotp']);
     $routes->add('api_components_two_factor_disable', '/2fa/disable')->methods(['POST'])->controller([ManageAction::class, 'disable']);

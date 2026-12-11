@@ -84,6 +84,7 @@ final class PersonalDataExportTest extends TestCase
             'enabled' => true,
             'authenticatorApp' => true,
             'lastTotpStep' => 123456,
+            'setupSkippedAt' => '2026-10-05T05:07:08.000+00:00',
             'recoveryCodesRemaining' => 10,
             'passkeys' => [[
                 'name' => 'Laptop',

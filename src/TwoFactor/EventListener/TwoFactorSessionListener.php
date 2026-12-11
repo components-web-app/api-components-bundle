@@ -22,7 +22,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class TwoFactorSessionListener
 {
-    public const array ENROLMENT_ROUTES = ['api_components_two_factor_status', 'api_components_two_factor_totp', 'api_components_two_factor_totp_confirm', 'api_components_two_factor_passkey_creation_options', 'api_components_two_factor_passkeys'];
+    public const array ENROLMENT_ROUTES = ['api_components_two_factor_status', 'api_components_two_factor_totp', 'api_components_two_factor_totp_confirm', 'api_components_two_factor_passkey_creation_options', 'api_components_two_factor_passkeys', 'api_components_two_factor_skip'];
 
     public function __construct(
         private TokenStorageInterface $tokenStorage,
@@ -41,9 +41,13 @@ final readonly class TwoFactorSessionListener
         if (!$user instanceof AbstractUser || !$token->hasAttribute(JWTManager::SESSION_CLAIM) || true === ($token->getAttributes()[TwoFactorProof::CLAIM] ?? null) || !$this->policy->isRequired($user)) {
             return;
         }
-        if ($this->requests->signedInUser()?->isTwoFactorEnabled()) {
+        $stored = $this->requests->signedInUser();
+        if ($stored?->isTwoFactorEnabled()) {
             $event->setResponse(TwoFactorResponses::unauthorized('Sign in again with your second factor.'));
 
+            return;
+        }
+        if (null !== $stored && !$this->policy->isRequiredNow($stored)) {
             return;
         }
         if (!\in_array($event->getRequest()->attributes->get('_route'), self::ENROLMENT_ROUTES, true)) {

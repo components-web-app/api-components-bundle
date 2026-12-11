@@ -56,7 +56,7 @@ final class ManageFlowTest extends TestCase
 
         $response = $this->action()->status(self::jsonRequest());
 
-        self::assertSame(['enabled' => false, 'methods' => [], 'enrolMethods' => ['totp', 'passkey'], 'required' => false, 'recoveryCodesRemaining' => 0, 'passkeysAvailable' => true, 'passkeys' => [], 'trustedDeviceDays' => 30], self::body($response));
+        self::assertSame(['enabled' => false, 'methods' => [], 'enrolMethods' => ['totp', 'passkey'], 'required' => false, 'recoveryCodesRemaining' => 0, 'passkeysAvailable' => true, 'passkeys' => [], 'trustedDeviceDays' => 30, 'setupSkipDays' => 0, 'setupSkip' => null, 'canSkipSetup' => false], self::body($response));
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
     }
 

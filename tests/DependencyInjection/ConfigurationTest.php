@@ -678,6 +678,46 @@ class ConfigurationTest extends TestCase
         self::assertSame([], $this->process($config)['two_factor']['required_roles']);
     }
 
+    public function test_setting_up_two_factor_may_be_skipped_for_thirty_days_by_default(): void
+    {
+        self::assertSame(30, $this->process(self::minimalConfig())['two_factor']['setup_skip_days']);
+    }
+
+    #[DataProvider('setupSkipDaysAccepted')]
+    public function test_setup_skip_days_from_zero_or_null_are_accepted(?int $days): void
+    {
+        $config = self::minimalConfig();
+        $config['two_factor']['setup_skip_days'] = $days;
+
+        self::assertSame($days, $this->process($config)['two_factor']['setup_skip_days']);
+    }
+
+    public static function setupSkipDaysAccepted(): iterable
+    {
+        yield 'no skip' => [0];
+        yield 'two years' => [730];
+        yield 'never ending' => [null];
+    }
+
+    #[DataProvider('setupSkipDaysRefused')]
+    public function test_setup_skip_days_that_are_not_whole_days_from_zero_are_rejected(mixed $days): void
+    {
+        $config = self::minimalConfig();
+        $config['two_factor']['setup_skip_days'] = $days;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The value must be a whole number of days from 0, or null for a skip that never ends');
+
+        $this->process($config);
+    }
+
+    public static function setupSkipDaysRefused(): iterable
+    {
+        yield 'negative' => [-1];
+        yield 'a string' => ['7'];
+        yield 'a fraction' => [1.5];
+    }
+
     public function test_a_trusted_browser_is_trusted_for_thirty_days_by_default(): void
     {
         self::assertSame(['enabled' => true, 'lifetime_days' => 30, 'required_roles' => false], $this->process(self::minimalConfig())['two_factor']['trusted_device']);
