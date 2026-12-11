@@ -254,6 +254,21 @@ final class NewEmailAddressTest extends FunctionalTestCase
         self::assertNoEmailSent();
     }
 
+    public function test_email_verification_is_reset_if_another_user_now_has_the_email_address_in_another_case(): void
+    {
+        $client = static::createClient();
+        $token = self::generatedSecret();
+        self::createUserWithRole('other', self::generatedSecret(), 'ROLE_USER', 'New@Email.com');
+        $user = self::createUserWithRole('another_user', self::generatedSecret(), 'ROLE_USER');
+        self::giveNewEmailAddress($user, 'new@email.com', $token);
+
+        self::requestJsonLd($client, 'GET', '/confirm-email/another_user/new@email.com/' . $token);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertEmailAddressConfirmed('test.user@example.com', 'another_user');
+        self::assertNoEmailSent();
+    }
+
     public function test_email_verification_is_reset_if_the_address_is_now_another_users_username(): void
     {
         $client = static::createClient();

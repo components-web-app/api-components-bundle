@@ -32,6 +32,8 @@ final class UniqueUserIdentifiersValidatorTest extends ConstraintValidatorTestCa
     /** @var array<string, mixed> */
     private array $stored = [];
 
+    private User $existing;
+
     protected function createValidator(): ConstraintValidatorInterface
     {
         $unitOfWork = $this->createStub(UnitOfWork::class);
@@ -41,7 +43,7 @@ final class UniqueUserIdentifiersValidatorTest extends ConstraintValidatorTestCa
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($entityManager);
 
-        return new UniqueUserIdentifiersValidator($registry, new InMemoryUserRepository([new User('name@example.com', 'email@example.com'), new User()]));
+        return new UniqueUserIdentifiersValidator($registry, new InMemoryUserRepository([$this->existing = new User('name@example.com', 'email@example.com'), new User()]));
     }
 
     /**
@@ -52,6 +54,10 @@ final class UniqueUserIdentifiersValidatorTest extends ConstraintValidatorTestCa
         yield 'the username' => ['username', new User('email@example.com', 'own@example.com'), 'Sorry, that user already exists in the database.'];
         yield 'the email address' => ['emailAddress', new User('own', 'name@example.com'), 'Sorry, that email address already exists in the database.'];
         yield 'the new email address' => ['newEmailAddress', (new User('own', 'own@example.com'))->setNewEmailAddress('name@example.com'), 'Someone else is already registered with that email address.'];
+        yield 'another users username in another case' => ['username', new User('Name@Example.com', 'own@example.com'), 'Sorry, that user already exists in the database.'];
+        yield 'another users username with surrounding whitespace' => ['username', new User(' name@example.com ', 'own@example.com'), 'Sorry, that user already exists in the database.'];
+        yield 'another users email address in another case' => ['emailAddress', new User('own', 'Email@Example.com'), 'Sorry, that email address already exists in the database.'];
+        yield 'another users email address as a new email address' => ['newEmailAddress', (new User('own', 'own@example.com'))->setNewEmailAddress('EMAIL@example.com'), 'Someone else is already registered with that email address.'];
     }
 
     #[DataProvider('clashes')]
@@ -96,9 +102,12 @@ final class UniqueUserIdentifiersValidatorTest extends ConstraintValidatorTestCa
             ->assertRaised();
     }
 
-    public function test_another_users_same_field_is_left_to_the_other_constraints(): void
+    public function test_a_users_own_values_never_conflict_with_themselves(): void
     {
-        $this->validator->validate((new User('name@example.com', 'email@example.com'))->setNewEmailAddress('email@example.com'), new UniqueUserIdentifiers());
+        $this->stored = ['username' => 'before', 'emailAddress' => 'before', 'newEmailAddress' => 'before'];
+        $this->existing->setUsername('Name@Example.com')->setEmailAddress('Email@Example.com')->setNewEmailAddress('NAME@example.com');
+
+        $this->validator->validate($this->existing, new UniqueUserIdentifiers());
 
         $this->assertNoViolation();
     }

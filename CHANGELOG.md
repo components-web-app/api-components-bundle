@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Fixed
+- A username or email address equal to another user's username or email address ignoring case or surrounding whitespace (`Bob` beside `bob`) is refused as a 422 on its field, on create and update, so no two users can share a sign-in identifier ([#715](https://github.com/components-web-app/api-components-bundle/pull/715))
+
 ## [2.0.0-alpha.62](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.61...2.0.0-alpha.62) - 2026-12-11
 
 ### Breaking
