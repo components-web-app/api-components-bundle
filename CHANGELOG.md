@@ -11,7 +11,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The personal data export's `twoFactor.authenticatorApp` is true only for a confirmed authenticator app, as sign-in decides it, not for a set-up that was started and never confirmed ([#718](https://github.com/components-web-app/api-components-bundle/pull/718))
 
 ### Tooling
-- Tests for the access token refresh and its sessions, including forged expired tokens (GHSA-f4f4-5h2c-4g45, fixed in 2.0.0-alpha.50), now that the advisory is published
+- Tests for the access token refresh and its sessions, including forged expired tokens (GHSA-f4f4-5h2c-4g45, fixed in 2.0.0-alpha.50), now that the advisory is published ([#720](https://github.com/components-web-app/api-components-bundle/pull/720))
 - Composer no longer ignores GHSA-7mxx-3cgm-xxv3 and GHSA-vr2x-7687-h6qv, whose API Platform advisory ranges now resolve (api-platform/core#8980) ([#718](https://github.com/components-web-app/api-components-bundle/pull/718))
 
 ## [2.0.0-alpha.63](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.62...2.0.0-alpha.63) - 2026-12-11
