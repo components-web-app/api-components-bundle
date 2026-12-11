@@ -146,7 +146,8 @@ final class MercureDraftGrantTest extends FunctionalTestCase
         static::bootKernel();
         $container = static::getContainer();
         if (null !== $role) {
-            $user = self::createUser([$role]);
+            $name = 'grant_' . bin2hex(random_bytes(4));
+            $user = self::createUser([$role], $name, $name . '@example.com');
             $container->get('security.token_storage')->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
         }
 

@@ -82,7 +82,7 @@ final class RefreshTokensExpireTest extends FunctionalTestCase
     public function test_a_username_that_matches_several_users_is_reported_as_ambiguous(): void
     {
         $user = self::createUserWithRefreshToken();
-        self::createUserWithRole('new_user', self::generatedSecret(), 'ROLE_USER', 'other@example.com');
+        self::createUserWithRole('NEW_USER', self::generatedSecret(), 'ROLE_USER', 'other@example.com');
 
         self::assertCommandFailedWith('cannot be identified. No refresh-tokens were expired.', self::expireRefreshTokens('new_user'));
         self::assertRefreshTokenExpired($user, false);
