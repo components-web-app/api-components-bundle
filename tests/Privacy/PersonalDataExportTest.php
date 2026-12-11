@@ -141,6 +141,18 @@ final class PersonalDataExportTest extends TestCase
         }
     }
 
+    public function test_an_authenticator_app_is_exported_only_once_its_set_up_is_confirmed(): void
+    {
+        $user = $this->persistUser();
+        self::assertFalse($this->export()->export($user, true)['twoFactor']['authenticatorApp']);
+
+        $this->store->startEnrolment($user);
+        self::assertFalse($this->export()->export($user, true)['twoFactor']['authenticatorApp']);
+
+        $this->store->claimTotpStep($user, 1);
+        self::assertTrue($this->export()->export($user, true)['twoFactor']['authenticatorApp']);
+    }
+
     public function test_admin_preferences_are_only_in_the_users_own_export(): void
     {
         $user = $this->persistUser()->setAdminPreferences(['theme' => 'dark']);
