@@ -193,6 +193,41 @@ final class RichTextCleanerTest extends TestCase
         self::assertEquals(new CleanedInput(['v' => $expected], ['v']), (new RichTextCleaner())->clean(['v' => $value]));
     }
 
+    public static function languagesAndDirections(): iterable
+    {
+        foreach (['en', 'fr-CA', 'zh-Hant-TW', 'x-klingon', 'i-default', 'EN-gb', 'abcdefgh-12345678'] as $lang) {
+            yield 'the language ' . $lang => ['<p lang="' . $lang . '">a</p>'];
+        }
+        foreach (['ltr', 'rtl', 'auto', 'RTL', 'Auto'] as $dir) {
+            yield 'the direction ' . $dir => ['<p dir="' . $dir . '">a</p>'];
+        }
+        yield 'both on every kind of tag' => ['<a href="/a" lang="cy" dir="ltr">a</a><span lang="ar" dir="rtl">b</span><h2 id="a" lang="he" dir="rtl">c</h2><img src="/a.jpg" lang="en" dir="auto" /><table lang="fr"><tbody><tr><td dir="rtl">d</td></tr></tbody></table><ol type="a" lang="en"><li dir="ltr">e</li></ol><blockquote lang="de"><pre dir="ltr">f</pre></blockquote>'];
+    }
+
+    #[DataProvider('languagesAndDirections')]
+    public function test_a_tag_keeps_a_valid_language_and_direction(string $value): void
+    {
+        self::assertEquals(new CleanedInput(['v' => $value], []), (new RichTextCleaner())->clean(['v' => $value]));
+    }
+
+    public static function droppedLanguagesAndDirections(): iterable
+    {
+        foreach (['' => 'empty', 'en_GB' => 'an underscore', '-en' => 'a leading dash', 'en-' => 'a trailing dash', 'abcdefghi' => 'a first part over 8 letters', 'en-abcdefghi' => 'a later part over 8 characters', 'en GB' => 'a space', 'en&#10;' => 'a trailing line break', ' en' => 'a leading space', 'e1' => 'a digit in the first part', 'en--gb' => 'two dashes', 'é' => 'a letter outside ASCII'] as $lang => $name) {
+            yield 'a language with ' . $name => ['<p lang="' . $lang . '" class="c" title="t">a</p>', '<p class="c" title="t">a</p>'];
+        }
+        foreach (['sideways' => 'an unknown word', '' => 'empty', 'rtl ' => 'a trailing space', 'rtl&#10;' => 'a trailing line break'] as $dir => $name) {
+            yield 'a direction with ' . $name => ['<p dir="' . $dir . '" class="c" title="t">a</p>', '<p class="c" title="t">a</p>'];
+        }
+        yield 'an invalid one beside a valid one' => ['<span lang="en_GB" dir="rtl">a</span><span lang="cy" dir="up">b</span>', '<span dir="rtl">a</span><span lang="cy">b</span>'];
+        yield 'on a tag that is unwrapped' => ['<article lang="en" dir="rtl">a</article>', 'a'];
+    }
+
+    #[DataProvider('droppedLanguagesAndDirections')]
+    public function test_an_invalid_language_or_direction_drops_only_that_attribute(string $value, string $expected): void
+    {
+        self::assertEquals(new CleanedInput(['v' => $expected], ['v']), (new RichTextCleaner())->clean(['v' => $value]));
+    }
+
     public function test_values_are_cleaned_at_any_depth_and_keep_their_types(): void
     {
         $bad = '<b onclick="x">a</b>';

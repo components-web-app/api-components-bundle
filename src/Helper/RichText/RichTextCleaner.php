@@ -111,7 +111,7 @@ final readonly class RichTextCleaner
             }
         }
         foreach (self::ELEMENTS as $element => $attributes) {
-            $config = $config->allowElement($element, ['class', 'title', ...$attributes]);
+            $config = $config->allowElement($element, ['class', 'title', 'lang', 'dir', ...$attributes]);
         }
         foreach (self::UNWRAPPED as $element) {
             $config = $config->blockElement($element);

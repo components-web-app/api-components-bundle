@@ -44,6 +44,13 @@ final class InputCleanerTest extends TestCase
         self::assertEquals(new CleanedInput(['v' => '<h2 id="hours">Hours</h2><h3>Bad</h3><p>x</p>'], ['v']), $cleaned);
     }
 
+    public function test_a_tool_keeps_a_language_and_direction_only_when_they_are_valid(): void
+    {
+        $cleaned = (new InputCleaner(new RichTextCleaner()))->clean(['v' => '<p lang="fr-CA" dir="RTL">a</p><p lang="en_GB" dir="sideways" class="c">b</p>']);
+
+        self::assertEquals(new CleanedInput(['v' => '<p lang="fr-CA" dir="RTL">a</p><p class="c">b</p>'], ['v']), $cleaned);
+    }
+
     public function test_a_refused_value_refuses_the_tool_call_with_its_path_and_reason(): void
     {
         $this->expectExceptionObject(new ToolRefusedException('a.b: the text contains a null character or is not valid UTF-8.'));

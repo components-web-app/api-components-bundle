@@ -39,6 +39,7 @@ final class RichTextTest extends FunctionalTestCase
         yield 'an SVG data image' => ['<p>a<img src="data:image/svg+xml;base64,PHN2Zz4=" alt="A" /></p>', '<p>a<img alt="A" /></p>'];
         yield 'a data image that is not base64' => ['<p>a<img src="data:image/png,abc" /></p>', '<p>a<img /></p>'];
         yield 'a list type outside the module\'s' => ['<ol type="x"><li>a</li></ol>', '<ol><li>a</li></ol>'];
+        yield 'a language or direction outside the module\'s' => ['<p lang="en_GB" dir="sideways" title="t">a</p>', '<p title="t">a</p>'];
         yield 'a column span that is not a number' => ['<table><colgroup span="x"><col span="2" /></colgroup></table>', '<table><colgroup><col span="2" /></colgroup></table>'];
     }
 
@@ -52,6 +53,7 @@ final class RichTextTest extends FunctionalTestCase
         yield 'a base64 PNG image' => ['<p><img src="data:image/png;base64,iVBORw0KGgo+/A==" alt="A" /></p>'];
         yield 'headings with ids' => ['<h1 id="top">A</h1><h2 id="opening-hours">B</h2><h3 id="a_1">C</h3><h4 id="d">D</h4><h5 id="e">E</h5><h6 id="f">F</h6>'];
         yield 'an image on another host' => ['<p><img src="https://images.example/a.jpg" alt="A" /></p>'];
+        yield 'a language and direction' => ['<p lang="ar" dir="rtl">a</p><p lang="zh-Hant-TW" dir="AUTO">b</p>'];
         yield 'plain text' => ["Fish & chips, 1 < 2 > 0, I <3 it, &amp;\r\n  spaced  "];
     }
 

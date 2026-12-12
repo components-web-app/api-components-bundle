@@ -20,14 +20,13 @@ final readonly class AttributeValueSanitizer implements AttributeSanitizerInterf
         'target' => '/^_(?:blank|self|parent|top)\z/i',
         'type' => '/^[1aAiI]\z/',
         'span' => '/^\d+\z/',
+        'lang' => '/^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*\z/',
+        'dir' => '/^(?:ltr|rtl|auto)\z/i',
     ];
 
-    /**
-     * @return list<string>
-     */
-    public function getSupportedElements(): array
+    public function getSupportedElements(): ?array
     {
-        return ['a', 'ol', 'col', 'colgroup'];
+        return null;
     }
 
     /**
