@@ -5,7 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Changed
-- Rich text keeps `lang` and `dir` on every allowed tag, as the module does: `lang` only when it is a language tag (letters, then dash-separated parts of letters and digits, each 1 to 8 long) and `dir` only when it is `ltr`, `rtl` or `auto` in any case; any other value drops only that attribute ([#721](https://github.com/components-web-app/api-components-bundle/issues/721))
+- Rich text keeps `lang` and `dir` on every allowed tag, as the module does: `lang` only when it is a language tag (letters, then dash-separated parts of letters and digits, each 1 to 8 long) and `dir` only when it is `ltr`, `rtl` or `auto` in any case; any other value drops only that attribute ([#722](https://github.com/components-web-app/api-components-bundle/pull/722))
 
 ## [2.0.0-alpha.64](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.63...2.0.0-alpha.64) - 2026-12-12
 
