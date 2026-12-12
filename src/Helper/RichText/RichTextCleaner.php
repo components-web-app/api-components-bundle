@@ -15,6 +15,7 @@ use Silverback\ApiComponentsBundle\Exception\RichTextRefusedException;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
+use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\LinkTargetAttributeSanitizer;
 use Uri\WhatWg\Url;
 
 final readonly class RichTextCleaner
@@ -23,8 +24,8 @@ final readonly class RichTextCleaner
     public const int MAX_NESTING = 200;
 
     private const array ELEMENTS = [
-        'a' => ['href', 'title', 'target', 'rel'],
-        'abbr' => ['title'],
+        'a' => ['href', 'target', 'rel'],
+        'abbr' => [],
         'address' => [],
         'b' => [],
         'blockquote' => [],
@@ -32,6 +33,8 @@ final readonly class RichTextCleaner
         'caption' => [],
         'cite' => [],
         'code' => [],
+        'col' => ['span'],
+        'colgroup' => ['span'],
         'dd' => [],
         'del' => [],
         'div' => [],
@@ -48,11 +51,11 @@ final readonly class RichTextCleaner
         'h6' => ['id'],
         'hr' => [],
         'i' => [],
-        'img' => ['src', 'alt', 'title', 'width', 'height', 'loading'],
+        'img' => ['src', 'alt', 'width', 'height', 'loading'],
         'ins' => [],
         'li' => [],
         'mark' => [],
-        'ol' => ['start'],
+        'ol' => ['start', 'type'],
         'p' => [],
         'pre' => [],
         's' => [],
@@ -79,6 +82,8 @@ final readonly class RichTextCleaner
 
     private const string RELATIVE_HOST = 'relative.invalid';
 
+    private const string DATA_IMAGE = '~^data:image/(?:png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}\z~';
+
     private HtmlSanitizerInterface $sanitizer;
 
     /**
@@ -95,12 +100,18 @@ final readonly class RichTextCleaner
         $config = (new HtmlSanitizerConfig())
             ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
             ->allowRelativeLinks()
-            ->allowMediaSchemes(['http', 'https'])
+            ->allowMediaSchemes(['http', 'https', 'data'])
             ->allowRelativeMedias()
             ->withMaxInputLength(self::MAX_MARKUP_LENGTH)
-            ->withAttributeSanitizer(new HeadingIdSanitizer());
+            ->withAttributeSanitizer(new HeadingIdSanitizer())
+            ->withAttributeSanitizer(new AttributeValueSanitizer());
+        foreach ($config->getAttributeSanitizers() as $attributeSanitizer) {
+            if ($attributeSanitizer instanceof LinkTargetAttributeSanitizer) {
+                $config = $config->withoutAttributeSanitizer($attributeSanitizer);
+            }
+        }
         foreach (self::ELEMENTS as $element => $attributes) {
-            $config = $config->allowElement($element, ['class', ...$attributes]);
+            $config = $config->allowElement($element, ['class', 'title', ...$attributes]);
         }
         foreach (self::UNWRAPPED as $element) {
             $config = $config->blockElement($element);
@@ -151,7 +162,8 @@ final readonly class RichTextCleaner
             throw new RichTextRefusedException($path, \sprintf('markup can be nested %d levels deep at most.', self::MAX_NESTING));
         }
 
-        $cleaned = (string) preg_replace_callback('~<img\b[^>]*>~', fn (array $matches): string => $this->isAllowedImage($matches[0], $anyImageHost) ? $matches[0] : '', $this->sanitizer->sanitize($value));
+        $cleaned = (string) preg_replace_callback('~<a\b[^>]*>~', static fn (array $matches): string => self::withSafeLinkTypes($matches[0]), $this->sanitizer->sanitize($value));
+        $cleaned = (string) preg_replace_callback('~<img\b[^>]*>~', fn (array $matches): string => $this->isAllowedImage($matches[0], $anyImageHost) ? $matches[0] : self::mapAttributes($matches[0], static fn (string $name, string $attribute): string => 'src' === $name ? '' : $attribute), $cleaned);
         $cleaned = strtr($cleaned, self::READABLE_CHARACTERS);
         $this->refuseUnsafeUrl($cleaned, $path);
 
@@ -172,9 +184,9 @@ final readonly class RichTextCleaner
 
     private function isAllowedImage(string $tag, bool $anyHost): bool
     {
-        $source = self::parse($tag)->querySelector('img')?->getAttribute('src');
-        if (null === $source) {
-            return false;
+        $source = self::parse($tag)->querySelector('img')?->getAttribute('src') ?? '';
+        if (str_starts_with($source, 'data:')) {
+            return $anyHost && 1 === preg_match(self::DATA_IMAGE, $source);
         }
         foreach (['http', 'https'] as $scheme) {
             $url = Url::parse($source, new Url($scheme . '://' . self::RELATIVE_HOST));
@@ -184,6 +196,32 @@ final readonly class RichTextCleaner
         }
 
         return true;
+    }
+
+    private static function withSafeLinkTypes(string $tag): string
+    {
+        $link = self::parse($tag)->querySelector('a');
+        if ('_blank' !== strtolower((string) $link?->getAttribute('target'))) {
+            return $tag;
+        }
+        $rel = $link?->getAttribute('rel');
+        $missing = implode(' ', array_diff(['noopener', 'noreferrer'], preg_split('/[\t\n\f\r ]+/', strtolower((string) $rel)) ?: []));
+        if ('' === $missing) {
+            return $tag;
+        }
+        if (null === $rel) {
+            return substr($tag, 0, -1) . ' rel="' . $missing . '">';
+        }
+
+        return self::mapAttributes($tag, static fn (string $name, string $attribute, string $value): string => 'rel' === $name ? ' rel="' . ('' === $value ? '' : $value . ' ') . $missing . '"' : $attribute);
+    }
+
+    /**
+     * @param \Closure(string, string, string): string $map
+     */
+    private static function mapAttributes(string $tag, \Closure $map): string
+    {
+        return (string) preg_replace_callback('/ ([^ =">]+)(?:="([^"]*)")?/', static fn (array $matches): string => $map($matches[1], $matches[0], $matches[2] ?? ''), $tag);
     }
 
     private function refuseUnsafeUrl(string $value, string $path): void

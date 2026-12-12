@@ -25,9 +25,16 @@ final class InputCleanerTest extends TestCase
     {
         $cleaner = new InputCleaner(new RichTextCleaner(['cdn.example']));
 
-        $cleaned = $cleaner->clean(['v' => '<p>a</p><img src="https://cdn.example/a.jpg"><img src="https://other.example/b.jpg">', 'n' => ['w' => '<img src="https://other.example/c.jpg">']]);
+        $cleaned = $cleaner->clean(['v' => '<p>a</p><img src="https://cdn.example/a.jpg"><img src="https://other.example/b.jpg" alt="B">', 'n' => ['w' => '<img src="https://other.example/c.jpg">']]);
 
-        self::assertEquals(new CleanedInput(['v' => '<p>a</p><img src="https://cdn.example/a.jpg" />', 'n' => ['w' => '']], ['v', 'n.w']), $cleaned);
+        self::assertEquals(new CleanedInput(['v' => '<p>a</p><img src="https://cdn.example/a.jpg" /><img alt="B" />', 'n' => ['w' => '<img />']], ['v', 'n.w']), $cleaned);
+    }
+
+    public function test_a_tool_never_keeps_a_data_image(): void
+    {
+        $cleaned = (new InputCleaner(new RichTextCleaner(['cdn.example'])))->clean(['v' => '<p>a</p><img src="data:image/png;base64,iVBORw0KGgo=" alt="A">']);
+
+        self::assertEquals(new CleanedInput(['v' => '<p>a</p><img alt="A" />'], ['v']), $cleaned);
     }
 
     public function test_a_tool_keeps_a_heading_id_only_when_the_module_can_link_to_it(): void

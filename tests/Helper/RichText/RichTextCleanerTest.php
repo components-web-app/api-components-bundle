@@ -15,12 +15,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\RichTextRefusedException;
+use Silverback\ApiComponentsBundle\Helper\RichText\AttributeValueSanitizer;
 use Silverback\ApiComponentsBundle\Helper\RichText\CleanedInput;
 use Silverback\ApiComponentsBundle\Helper\RichText\HeadingIdSanitizer;
 use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 
 #[CoversClass(RichTextCleaner::class)]
 #[CoversClass(HeadingIdSanitizer::class)]
+#[CoversClass(AttributeValueSanitizer::class)]
 #[CoversClass(CleanedInput::class)]
 #[CoversClass(RichTextRefusedException::class)]
 final class RichTextCleanerTest extends TestCase
@@ -31,7 +33,12 @@ final class RichTextCleanerTest extends TestCase
             'Fish & chips', 'I <3 you, 1 < 2 > 0', '', '  ', "line\r\nline", '&lt;b&gt;', '/shops/cardiff', 'https://example.com/?a=1&b=2', 'Our data: sales', 'database:x',
             '<p class="lead">a@b.com &amp; 1+1=2, it\'s</p>',
             '<h2>Hours</h2><ul class="list"><li><strong>Mon</strong> <em>9</em></li></ul>',
-            '<a href="/shops?a=1&amp;b=2" title="t" target="_blank" rel="nofollow" class="button">x</a>',
+            '<a href="/shops?a=1&amp;b=2" title="t" target="_blank" rel="nofollow noopener noreferrer" class="button">x</a>',
+            '<a href="/a" target="_self" rel="nofollow  external">x</a><a href="/b" target="_parent">x</a><a href="/c" target="_top">x</a>',
+            '<p title="t">a</p><ul title="t"><li title="t">b</li></ul><h2 id="a" title="t">c</h2><span title="t">d</span>',
+            '<ol start="2" type="a"><li>a</li></ol><ol type="I"><li>b</li></ol><ol type="1"><li>c</li></ol><ol type="A"><li>d</li></ol><ol type="i"><li>e</li></ol>',
+            '<a href="/a" rel="opener nofollow">x</a><a target="_blank" rel="opener noopener noreferrer">y</a>',
+            '<table title="t"><colgroup span="2" class="c"><col span="10" title="t" /></colgroup><colgroup><col /></colgroup><tbody><tr><td title="t">b</td></tr></tbody></table>',
             '<a href="#hours">x</a><a href="mailto:a@b.com">x</a><a href="tel:029">x</a><a href="https://example.com/">x</a>',
             '<table><tbody><tr><th scope="row">a</th><td colspan="2" rowspan="3">b</td></tr></tbody></table>',
             '<blockquote><pre>a  b</pre></blockquote>',
@@ -95,14 +102,14 @@ final class RichTextCleanerTest extends TestCase
 
         $cleaned = $cleaner->clean(['v' => 'a<img alt=" src=&quot;/ok.jpg&quot; /&gt;" src="' . $source . '" class="c">b<img src="/b.jpg">']);
 
-        self::assertSame($isKept ? 2 : 1, substr_count($cleaned->values['v'], '<img '), $cleaned->values['v']);
+        self::assertSame($isKept ? 2 : 1, substr_count($cleaned->values['v'], ' src="'), $cleaned->values['v']);
         self::assertStringEndsWith('b<img src="/b.jpg" />', $cleaned->values['v']);
-        $isKept || self::assertEquals(new CleanedInput(['v' => 'ab<img src="/b.jpg" />'], ['v']), $cleaned);
+        $isKept || self::assertEquals(new CleanedInput(['v' => 'a<img alt=" src=&#34;/ok.jpg&#34; /&gt;" class="c" />b<img src="/b.jpg" />'], ['v']), $cleaned);
     }
 
     public function test_only_relative_images_are_kept_when_no_host_is_configured(): void
     {
-        self::assertSame(['<img src="/a.jpg" />'], (new RichTextCleaner())->clean(['<img src="/a.jpg"><img src="https://example.com/a.jpg"><img alt="none">'])->values);
+        self::assertSame(['<img src="/a.jpg" /><img /><img alt="none" />'], (new RichTextCleaner())->clean(['<img src="/a.jpg"><img src="https://example.com/a.jpg"><img alt="none">'])->values);
     }
 
     public static function changedValues(): iterable
@@ -112,7 +119,22 @@ final class RichTextCleanerTest extends TestCase
         yield 'an attribute the module would pass on as a link property' => ['<a href="/ok" to="javascript:alert(1)">x</a>', '<a href="/ok">x</a>'];
         yield 'a script link with a hidden tab' => ['<a href="Java&#9;script:alert(1)">x</a>', '<a>x</a>'];
         yield 'a data link' => ['<a href="data:text/html,x">x</a>', '<a>x</a>'];
-        yield 'a data image' => ['a<img alt="a" src="data:image/png;base64,AA">', 'a'];
+        yield 'a data image' => ['a<img alt="a" src="data:image/png;base64,AA">', 'a<img alt="a" />'];
+        yield 'a list type outside the module\'s' => ['<ol type="x" start="2"><li>a</li></ol><ol type="ii"><li>b</li></ol><ol type=" a"><li>c</li></ol>', '<ol start="2"><li>a</li></ol><ol><li>b</li></ol><ol><li>c</li></ol>'];
+        yield 'a column span that is not a number' => ['<table><colgroup span="x" class="c"><col span="1.5" /><col span="-1" /><col span="" /></colgroup></table>', '<table><colgroup class="c"><col /><col /><col /></colgroup></table>'];
+        yield 'a title on a tag that is unwrapped' => ['<article title="t">a</article>', 'a'];
+        yield 'a span or type on a tag that does not take it' => ['<ul type="a"><li span="2">a</li></ul>', '<ul><li>a</li></ul>'];
+        yield 'a new tab link gains noopener and noreferrer' => ['<a href="/a" target="_blank">x</a>', '<a href="/a" target="_blank" rel="noopener noreferrer">x</a>'];
+        yield 'a new tab link keeps its own link types' => ['<a href="/a" rel="nofollow" target="_BLANK">x</a>', '<a href="/a" rel="nofollow noopener noreferrer" target="_BLANK">x</a>'];
+        yield 'a new tab link adds only the missing type' => ['<a target="_blank" rel="NoOpener">x</a>', '<a target="_blank" rel="NoOpener noreferrer">x</a>'];
+        yield 'a new tab link with an empty rel' => ['<a target="_blank" rel="">x</a>', '<a target="_blank" rel="noopener noreferrer">x</a>'];
+        yield 'a new tab link whose title names rel' => ['<a title=" rel=&quot;x&quot;" target="_blank">x</a>', '<a title=" rel=&#34;x&#34;" target="_blank" rel="noopener noreferrer">x</a>'];
+        yield 'a new tab link whose title holds rel as a word' => ['<a title="a rel b" rel="nofollow" target="_blank">x</a>', '<a title="a rel b" rel="nofollow noopener noreferrer" target="_blank">x</a>'];
+        yield 'a named target' => ['<a href="/a" target="shop">x</a>', '<a href="/a">x</a>'];
+        yield 'an empty target' => ['<a href="/a" target="">x</a>', '<a href="/a">x</a>'];
+        yield 'a target on an image' => ['<img src="/a.jpg" target="_blank">', '<img src="/a.jpg" />'];
+        yield 'an opener link type on a new tab link' => ['<a target="_blank" rel="opener">x</a>', '<a target="_blank" rel="opener noopener noreferrer">x</a>'];
+        yield 'an image source that is not allowed' => ['<img alt="A" src="https://example.com/a.jpg" width="1" class="c">', '<img alt="A" width="1" class="c" />'];
         yield 'styles and ids' => ['<p style="position:fixed" id="__NUXT_DATA__" data-x="1">x</p>', '<p>x</p>'];
         yield 'a frame' => ['a<iframe src="https://example.com"><p>b</p></iframe>', 'a'];
         yield 'a form keeps its text' => ['<form action="/x"><label>Name</label><input name="a"><button>Go</button></form>', 'NameGo'];
@@ -206,11 +228,62 @@ final class RichTextCleanerTest extends TestCase
 
     public function test_an_image_on_any_web_host_is_kept_when_any_host_is_allowed(): void
     {
-        $images = '<img src="https://other.example/a.jpg" alt="A"><img src="//other.example/b.jpg"><img src="/c.jpg"><img src="file:///d.jpg"><img src="data:image/png;base64,AA"><img alt="none">';
+        $images = '<img src="https://other.example/a.jpg" alt="A"><img src="//other.example/b.jpg"><img src="/c.jpg"><img src="file:///d.jpg" alt="D"><img alt="none">';
 
         $cleaned = (new RichTextCleaner(['cdn.example']))->clean(['v' => $images, 'n' => ['w' => '<img src="http://other.example/e.jpg">']], '', true);
 
-        self::assertEquals(new CleanedInput(['v' => '<img src="https://other.example/a.jpg" alt="A" /><img src="//other.example/b.jpg" /><img src="/c.jpg" />', 'n' => ['w' => '<img src="http://other.example/e.jpg" />']], ['v']), $cleaned);
+        self::assertEquals(new CleanedInput(['v' => '<img src="https://other.example/a.jpg" alt="A" /><img src="//other.example/b.jpg" /><img src="/c.jpg" /><img alt="D" /><img alt="none" />', 'n' => ['w' => '<img src="http://other.example/e.jpg" />']], ['v']), $cleaned);
+    }
+
+    public static function dataImages(): iterable
+    {
+        yield 'a PNG' => ['data:image/png;base64,iVBORw0KGgo+/A==', true];
+        yield 'a JPEG' => ['data:image/jpeg;base64,/9j/4AAQ', true];
+        yield 'a GIF' => ['data:image/gif;base64,R0lGODlh', true];
+        yield 'a WebP' => ['data:image/webp;base64,UklGRg=', true];
+        yield 'an AVIF' => ['data:image/avif;base64,AAAAHGZ0eXA', true];
+        yield 'an SVG' => ['data:image/svg+xml;base64,PHN2Zz4=', false];
+        yield 'an SVG as text' => ['data:image/svg+xml,&lt;svg onload=alert(1)&gt;', false];
+        yield 'a PNG that is not base64' => ['data:image/png,abc', false];
+        yield 'a PNG with no content' => ['data:image/png;base64,', false];
+        yield 'a PNG with a character outside base64' => ['data:image/png;base64,AA%3D', false];
+        yield 'a PNG with too much padding' => ['data:image/png;base64,AA===', false];
+        yield 'a PNG with a parameter' => ['data:image/png;charset=utf-8;base64,AA', false];
+        yield 'a PNG with a type in capitals' => ['data:IMAGE/PNG;base64,AA', false];
+        yield 'a BMP' => ['data:image/bmp;base64,Qk0=', false];
+        yield 'a page' => ['data:text/html;base64,PHA+', false];
+        yield 'text' => ['data:text/plain;base64,AA', false];
+        yield 'a PNG after another URL' => ['https://example.com/?data:image/png;base64,AA', true];
+    }
+
+    #[DataProvider('dataImages')]
+    public function test_a_written_data_image_is_kept_only_as_base64_of_a_raster_type(string $source, bool $isKept): void
+    {
+        $cleaned = (new RichTextCleaner())->clean(['v' => 'a<img src="' . $source . '" alt="A">'], '', true);
+
+        self::assertEquals($isKept ? new CleanedInput(['v' => 'a<img src="' . $source . '" alt="A" />'], []) : new CleanedInput(['v' => 'a<img alt="A" />'], ['v']), $cleaned);
+    }
+
+    public function test_a_data_image_is_never_kept_unless_any_image_host_is(): void
+    {
+        $cleaned = (new RichTextCleaner(['cdn.example']))->clean(['v' => 'a<img src="data:image/png;base64,AA" alt="A">']);
+
+        self::assertEquals(new CleanedInput(['v' => 'a<img alt="A" />'], ['v']), $cleaned);
+    }
+
+    public function test_a_data_url_is_never_kept_as_a_link(): void
+    {
+        $cleaned = (new RichTextCleaner())->clean(['v' => '<a href="data:image/png;base64,AA">x</a>'], '', true);
+
+        self::assertEquals(new CleanedInput(['v' => '<a>x</a>'], ['v']), $cleaned);
+    }
+
+    public function test_a_data_image_still_counts_towards_the_markup_limit(): void
+    {
+        $this->expectException(RichTextRefusedException::class);
+        $this->expectExceptionMessage('v: text with markup can be 500000 bytes at most.');
+
+        (new RichTextCleaner())->clean(['v' => '<img src="data:image/png;base64,' . str_repeat('A', RichTextCleaner::MAX_MARKUP_LENGTH) . '">'], '', true);
     }
 
     public function test_a_refusal_names_the_path_under_the_given_one_and_the_reason_apart(): void
