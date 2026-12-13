@@ -24,21 +24,26 @@ final class SessionEndedExceptionTest extends TestCase
     {
         $ended = SessionEndedException::idle();
 
-        self::assertSame([IdleTimeout::REASON, 'Your session ended after a period of inactivity. Sign in again.'], [$ended->reason, $ended->getMessage()]);
+        self::assertSame([IdleTimeout::REASON, 'Your session ended after a period of inactivity. Sign in again.', true], [$ended->reason, $ended->getMessage(), $ended->recorded]);
     }
 
     public function test_a_revoked_session_names_session_revoked(): void
     {
         $ended = SessionEndedException::revoked();
 
-        self::assertSame([IdleTimeout::REVOKED_REASON, 'Your session has ended. Sign in again.'], [$ended->reason, $ended->getMessage()]);
+        self::assertSame([IdleTimeout::REVOKED_REASON, 'Your session has ended. Sign in again.', false], [$ended->reason, $ended->getMessage(), $ended->recorded]);
+    }
+
+    public function test_a_revoked_session_already_recorded_says_so(): void
+    {
+        self::assertTrue(SessionEndedException::revoked(true)->recorded);
     }
 
     public function test_a_session_past_its_maximum_age_names_session_expired(): void
     {
         $ended = SessionEndedException::tooOld();
 
-        self::assertSame([SessionMaxAge::REASON, 'session_expired', 'Your session reached its maximum length. Sign in again.'], [$ended->reason, SessionMaxAge::REASON, $ended->getMessage()]);
+        self::assertSame([SessionMaxAge::REASON, 'session_expired', 'Your session reached its maximum length. Sign in again.', true], [$ended->reason, SessionMaxAge::REASON, $ended->getMessage(), $ended->recorded]);
     }
 
     public function test_it_is_an_invalid_token_for_the_authenticator(): void

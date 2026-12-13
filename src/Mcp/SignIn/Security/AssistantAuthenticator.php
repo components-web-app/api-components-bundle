@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
@@ -41,8 +42,10 @@ final readonly class AssistantAuthenticator implements AuthenticatorInterface
 
     public function authenticate(Request $request): Passport
     {
-        $isBearer = 1 === preg_match('/\ABearer ([0-9a-f]+)\z/i', (string) $request->headers->get('Authorization'), $matches);
-        $connection = $isBearer && SignInUrls::ENDPOINT_ROUTE === $request->attributes->get('_route') ? $this->connections->findByAccessToken($matches[1]) : null;
+        if (1 !== preg_match('/\ABearer (.*)\z/is', (string) $request->headers->get('Authorization'), $matches)) {
+            throw new AuthenticationCredentialsNotFoundException();
+        }
+        $connection = 1 === preg_match('/\A[0-9a-f]+\z/', $matches[1]) && SignInUrls::ENDPOINT_ROUTE === $request->attributes->get('_route') ? $this->connections->findByAccessToken($matches[1]) : null;
         if (null === $connection || (!$connection->user->isTwoFactorEnabled() && true === $this->twoFactorPolicy?->isRequiredNow($connection->user))) {
             throw new BadCredentialsException();
         }

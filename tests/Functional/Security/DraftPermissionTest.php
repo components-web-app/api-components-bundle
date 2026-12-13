@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
 
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory\ChangeHistoryTrait;
@@ -22,6 +23,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlC
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
@@ -29,6 +31,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
 final class DraftPermissionTest extends FunctionalTestCase
 {
     use ApiRequestTrait;
+    use AuditLogTrait;
     use AuthenticationTrait;
     use ChangeHistoryTrait;
     use ResourceTrait;
@@ -65,6 +68,7 @@ final class DraftPermissionTest extends FunctionalTestCase
         self::assertResponseHeaderSame('x-content-type-options', 'nosniff');
         self::assertResponseHeaderSame('content-security-policy', "frame-ancestors 'none'");
         self::assertResponseHeaderSame('x-frame-options', 'DENY');
+        self::assertSame([], self::auditRows(AuditLog::ACCESS_DENIED));
     }
 
     public function test_an_editor_creates_a_draft(): void

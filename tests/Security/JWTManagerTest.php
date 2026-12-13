@@ -141,7 +141,7 @@ class JWTManagerTest extends TestCase
             $this->refreshingManager($user, true)->parse($this->expiredToken());
             self::fail('The JWT was refreshed.');
         } catch (JWTDecodeFailureException $exception) {
-            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REVOKED_REASON], [$exception->getReason(), SessionEndedException::find($exception)?->reason]);
+            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REVOKED_REASON, true], [$exception->getReason(), SessionEndedException::find($exception)?->reason, SessionEndedException::find($exception)?->recorded]);
         }
 
         self::assertSame([[AuditLog::SESSION_REFRESH, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON]], array_map(static fn (array $row): array => [$row['event'], $row['outcome'], $row['reason']], $this->auditRows()));
@@ -213,7 +213,7 @@ class JWTManagerTest extends TestCase
             $this->refreshingManager($user, true)->parse($this->expiredToken());
             self::fail('The JWT was refreshed.');
         } catch (JWTDecodeFailureException $exception) {
-            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REVOKED_REASON], [$exception->getReason(), SessionEndedException::find($exception)?->reason]);
+            self::assertSame([JWTDecodeFailureException::INVALID_TOKEN, IdleTimeout::REVOKED_REASON, false], [$exception->getReason(), SessionEndedException::find($exception)?->reason, SessionEndedException::find($exception)?->recorded]);
         }
     }
 

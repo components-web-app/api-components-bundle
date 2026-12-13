@@ -22,24 +22,24 @@ final class SessionEndedException extends \RuntimeException
         SessionMaxAge::REASON => 'Your session reached its maximum length. Sign in again.',
     ];
 
-    private function __construct(public readonly string $reason)
+    private function __construct(public readonly string $reason, public readonly bool $recorded)
     {
         parent::__construct(self::DETAILS[$reason]);
     }
 
     public static function idle(): self
     {
-        return new self(IdleTimeout::REASON);
+        return new self(IdleTimeout::REASON, true);
     }
 
     public static function tooOld(): self
     {
-        return new self(SessionMaxAge::REASON);
+        return new self(SessionMaxAge::REASON, true);
     }
 
-    public static function revoked(): self
+    public static function revoked(bool $recorded = false): self
     {
-        return new self(IdleTimeout::REVOKED_REASON);
+        return new self(IdleTimeout::REVOKED_REASON, $recorded);
     }
 
     public function asInvalidToken(): InvalidTokenException
