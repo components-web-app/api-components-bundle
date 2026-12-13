@@ -31,6 +31,23 @@ Include:
 
 ## What to expect
 
-We aim to acknowledge a report, keep you updated while we look into it, and credit you when a fix is released, unless
-you'd rather stay anonymous. This is a small open-source project: there is no guaranteed response time, no bug bounty,
-and the software is provided "as is", without warranty, under the [MIT licence](LICENSE).
+We aim to acknowledge a report within 3 working days, keep you updated while we look into it, and credit you when a fix
+is released, unless you'd rather stay anonymous.
+
+## Fixing vulnerabilities
+
+The same time frames apply to a vulnerability reported to us and to a published advisory for one of our dependencies,
+counted from when we confirm it affects the bundle:
+
+| Severity (CVSS) | Fix released within |
+|---|---|
+| Critical | 7 days |
+| High | 30 days |
+| Medium | 90 days |
+| Low | the next planned release |
+
+Dependabot checks the Composer dependencies and GitHub Actions every week, and Composer's audit refuses to install a
+dependency with a published advisory.
+
+These are our aims, not a guarantee: this is a small open-source project with no bug bounty, and the software is
+provided "as is", without warranty, under the [MIT licence](LICENSE).

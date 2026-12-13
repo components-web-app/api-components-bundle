@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+- Dependabot checks the Composer dependencies and GitHub Actions weekly, and `SECURITY.md` states the time frames for fixing a vulnerability by severity ([#723](https://github.com/components-web-app/api-components-bundle/pull/723))
+
 ## [2.0.0-alpha.65](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.64...2.0.0-alpha.65) - 2026-12-12
 
 ### Changed
