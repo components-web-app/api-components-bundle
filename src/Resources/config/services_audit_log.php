@@ -128,7 +128,6 @@ return static function (ContainerConfigurator $configurator) {
             service('security.token_storage'),
             service(ClientAddressResolverInterface::SERVICE_ID),
             service('silverback.api_components.security.attempt_counter'),
-            5,
         ])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure']);

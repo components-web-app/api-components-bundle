@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
 use ApiPlatform\Test\Client;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -216,6 +217,33 @@ final class AccessDeniedAuditTest extends FunctionalTestCase
         self::request($client, 'GET', '/me');
 
         self::assertResponseStatusCodeSame(401);
+        self::assertSame([AuditLog::SESSION_REFRESH], self::eventsBesidesSetUp());
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function sessionRequests(): iterable
+    {
+        yield 'a request' => [10];
+        yield 'a refresh' => [-1];
+    }
+
+    #[DataProvider('sessionRequests')]
+    public function test_a_jwt_refused_for_a_session_past_its_maximum_age_is_recorded_only_as_a_session_refresh(int $jwtExpiresInMinutes): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        self::createRefreshToken($user, '+7 days', '-1 minute', '-7 days -1 minute');
+        $encoder = static::getContainer()->get(JWTEncoderInterface::class);
+        $jwt = $encoder->encode(['exp' => time() + $jwtExpiresInMinutes * 60] + $encoder->decode(static::getContainer()->get(JWTTokenManagerInterface::class)->createFromPayload($user, ['sid' => self::sessionIdOf($user)])));
+        static::rebootKernel();
+        $client->getKernelBrowser()->getCookieJar()->set(new Cookie('api_components', $jwt));
+
+        self::request($client, 'GET', '/me');
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame('session_expired', $client->getResponse()->toArray(false)['reason']);
         self::assertSame([AuditLog::SESSION_REFRESH], self::eventsBesidesSetUp());
     }
 

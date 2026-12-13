@@ -195,29 +195,22 @@ final class AccessDeniedAuditListenerTest extends TestCase
         self::assertSame([['alice', 'forbidden', 'bob'], ['alice', 'forbidden', 'carol'], ['alice', 'other', 'bob'], ['dave', 'forbidden', 'bob'], ['alice', 'forbidden', 'bob']], $this->actorReasonTarget());
     }
 
-    /**
-     * @return iterable<string, array{int, int}>
-     */
-    public static function windows(): iterable
+    public function test_each_refusal_is_counted_under_its_reason_subject_and_target(): void
     {
-        yield 'ten minutes' => [10, 600];
-        yield 'none, which is a minute' => [0, 60];
-        yield 'longer than the counter keeps, which is a day' => [100000, AttemptCounter::KEEP_SECONDS];
-    }
-
-    #[DataProvider('windows')]
-    public function test_the_window_is_its_minutes_between_a_minute_and_a_day(int $minutes, int $seconds): void
-    {
-        $listener = new AccessDeniedAuditListener($this->auditLog, $this->tokens, new ClientIpAddressResolver(), $this->counter, $minutes);
         $this->signIn($this->alice);
+        $this->listener->onKernelResponse($this->forbidden(data: self::user('bob')));
+        $this->listener->onKernelResponse($this->forbidden(reason: 'other'));
+        $this->listener->onLoginFailure($this->failure(new BadCredentialsException()));
+        $this->listener->onLoginFailure($this->failure(SessionEndedException::revoked()->asInvalidToken(), new SelfValidatingPassport(new UserBadge('alice', fn (): User => $this->alice))));
 
-        $listener->onKernelResponse($this->forbidden());
-        $this->clock->sleep($seconds - 1);
-        $listener->onKernelResponse($this->forbidden());
-        $this->clock->sleep(1);
-        $listener->onKernelResponse($this->forbidden());
-
-        self::assertCount(2, $this->rows());
+        foreach ([
+            "audit_log_access_denied:forbidden\0user:alice\0/users/bob",
+            "audit_log_access_denied:other\0user:alice\0",
+            "audit_log_access_denied:invalid_token\0network:20010db800010002\0",
+            "audit_log_access_denied:session_revoked\0network:20010db800010002\0/users/alice",
+        ] as $key) {
+            self::assertFalse($this->counter->consume($key, 1, AccessDeniedAuditListener::WINDOW_SECONDS)->isAccepted(), $key);
+        }
     }
 
     public function test_a_counter_that_cannot_count_records_every_refusal(): void
@@ -276,6 +269,8 @@ final class AccessDeniedAuditListenerTest extends TestCase
         yield 'an expired JWT' => [new ExpiredTokenException()];
         yield 'an expired JWT, wrapped' => [new BadCredentialsException('', 0, new ExpiredTokenException())];
         yield 'an idle session' => [SessionEndedException::idle()->asInvalidToken()];
+        yield 'a session past its maximum age' => [SessionEndedException::tooOld()->asInvalidToken()];
+        yield 'a refresh of a session past its maximum age' => [new InvalidTokenException('Invalid JWT Token', 0, SessionEndedException::tooOld()->asDecodeFailure())];
         yield 'a refresh already recorded as revoked' => [new InvalidTokenException('Invalid JWT Token', 0, SessionEndedException::revoked(true)->asDecodeFailure())];
     }
 

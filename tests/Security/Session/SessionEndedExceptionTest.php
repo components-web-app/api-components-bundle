@@ -43,7 +43,7 @@ final class SessionEndedExceptionTest extends TestCase
     {
         $ended = SessionEndedException::tooOld();
 
-        self::assertSame([SessionMaxAge::REASON, 'session_expired', 'Your session reached its maximum length. Sign in again.'], [$ended->reason, SessionMaxAge::REASON, $ended->getMessage()]);
+        self::assertSame([SessionMaxAge::REASON, 'session_expired', 'Your session reached its maximum length. Sign in again.', true], [$ended->reason, SessionMaxAge::REASON, $ended->getMessage(), $ended->recorded]);
     }
 
     public function test_it_is_an_invalid_token_for_the_authenticator(): void

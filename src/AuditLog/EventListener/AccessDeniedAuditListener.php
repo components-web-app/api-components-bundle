@@ -37,6 +37,7 @@ final readonly class AccessDeniedAuditListener
     public const string KEY_PREFIX = 'audit_log_access_denied:';
     public const string FORBIDDEN = 'forbidden';
     public const string INVALID_TOKEN = 'invalid_token';
+    public const int WINDOW_SECONDS = 300;
     public const array EXPECTED_REASONS = [
         TwoFactorResponses::ENROLMENT_REQUIRED,
         SsoProof::REAUTHENTICATION_REQUIRED,
@@ -48,7 +49,6 @@ final readonly class AccessDeniedAuditListener
         private TokenStorageInterface $tokenStorage,
         private ClientAddressResolverInterface $clientAddresses,
         private AttemptCounter $counter,
-        private int $windowMinutes = 5,
     ) {
     }
 
@@ -90,7 +90,7 @@ final readonly class AccessDeniedAuditListener
     private function isFirstInWindow(string $key): bool
     {
         try {
-            return $this->counter->consume($key, 1, min(max(1, $this->windowMinutes) * 60, AttemptCounter::KEEP_SECONDS))->isAccepted();
+            return $this->counter->consume($key, 1, self::WINDOW_SECONDS)->isAccepted();
         } catch (DBALException|\LogicException) {
             return true;
         }
