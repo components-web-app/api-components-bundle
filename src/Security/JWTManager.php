@@ -131,9 +131,12 @@ final class JWTManager implements JWTTokenManagerInterface
         }
 
         if (null === $session || !$this->storage->extend($user, $sessionId, $this->idleSessionGuard?->endsAt($session))) {
-            $user instanceof AbstractUser && $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON);
+            $recorded = $user instanceof AbstractUser && null !== $this->auditLog;
+            if ($recorded) {
+                $this->auditLog->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON);
+            }
 
-            throw SessionEndedException::revoked()->asDecodeFailure();
+            throw SessionEndedException::revoked($recorded)->asDecodeFailure();
         }
 
         $accessToken = $this->decorated->createFromPayload($user, [self::SESSION_CLAIM => $sessionId] + (true === ($payload[TwoFactorProof::CLAIM] ?? null) ? [TwoFactorProof::CLAIM => true] : []));

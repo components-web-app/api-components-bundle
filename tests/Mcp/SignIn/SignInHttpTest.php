@@ -58,7 +58,9 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 #[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
@@ -358,13 +360,16 @@ final class SignInHttpTest extends SignInTestCase
         $this->entityManager->clear();
         self::assertNotNull($this->entityManager->getRepository(AssistantConnection::class)->findAll()[0]->lastUsedAt);
 
-        foreach ([$request(null), $request('Basic ' . $token), $request($token), $request('Bearer ' . $token . 'x'), $request('Bearer abc'), $request('Bearer ' . $token, 'api_pages')] as $refused) {
+        $refusals = [];
+        foreach ([$request(null), $request('Basic ' . $token), $request($token), $request('Bearer ' . $token . 'x'), $request('Bearer abc'), $request('Bearer ' . $token, 'api_pages'), $request('bearer ' . $token . "\n"), $request('Bearer')] as $refused) {
             try {
                 $authenticator->authenticate($refused);
                 self::fail();
-            } catch (AuthenticationException) {
+            } catch (AuthenticationException $exception) {
+                $refusals[] = $exception::class;
             }
         }
+        self::assertSame([AuthenticationCredentialsNotFoundException::class, AuthenticationCredentialsNotFoundException::class, AuthenticationCredentialsNotFoundException::class, BadCredentialsException::class, BadCredentialsException::class, BadCredentialsException::class, BadCredentialsException::class, AuthenticationCredentialsNotFoundException::class], $refusals);
         $metadata = 'resource_metadata="https://api.example.com/.well-known/oauth-protected-resource/_api/mcp", scope="content:read content:draft"';
         $response = $authenticator->onAuthenticationFailure($request('Bearer abc'), new AuthenticationException());
         self::assertSame([401, 'Bearer error="invalid_token", ' . $metadata], [$response->getStatusCode(), $response->headers->get('WWW-Authenticate')]);

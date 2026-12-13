@@ -13,10 +13,12 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
@@ -25,6 +27,7 @@ use Silverback\ApiComponentsBundle\Tests\TwoFactor\SoftwareAuthenticator;
 final class SsoReauthenticateTest extends FunctionalTestCase
 {
     use ApiRequestTrait;
+    use AuditLogTrait;
     use AuthenticationTrait;
     use CookieTrait;
     use ResourceTrait;
@@ -122,6 +125,7 @@ final class SsoReauthenticateTest extends FunctionalTestCase
         $client->request('POST', self::API . '/2fa/passkeys/options', ['json' => []]);
         self::assertResponseStatusCodeSame(403);
         self::assertSame(SsoProof::REAUTHENTICATION_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame([], self::auditRows(AuditLog::ACCESS_DENIED));
 
         self::reauthenticate($client, 'google');
         $client->request('POST', self::API . '/2fa/passkeys/options', ['json' => []]);

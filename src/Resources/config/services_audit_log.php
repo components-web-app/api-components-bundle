@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\AuditLog\AuditLogDispatcher;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogPurger;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\AuditLog\AuditLogWriter;
+use Silverback\ApiComponentsBundle\AuditLog\EventListener\AccessDeniedAuditListener;
 use Silverback\ApiComponentsBundle\AuditLog\EventListener\AccountAuditListener;
 use Silverback\ApiComponentsBundle\AuditLog\EventListener\ImpersonationAuditListener;
 use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
@@ -120,6 +121,17 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => JwtEvents::AUTHENTICATION_SUCCESS, 'method' => 'onAuthenticationSuccess'])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure'])
         ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'onLogout', 'priority' => 64]);
+
+    $services->set($id . 'access_denied_listener', AccessDeniedAuditListener::class)
+        ->args([
+            service('silverback.api_components.audit_log'),
+            service('security.token_storage'),
+            service(ClientAddressResolverInterface::SERVICE_ID),
+            service('silverback.api_components.security.attempt_counter'),
+            5,
+        ])
+        ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
+        ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure']);
 
     $services->set($id . 'impersonation_listener', ImpersonationAuditListener::class)
         ->args([service('silverback.api_components.audit_log'), service('security.token_storage'), service('silverback.api_components.security.attempt_counter'), 15])

@@ -67,6 +67,7 @@ final readonly class AuditLog
     public const string SSO_UNLINKED = 'sso_unlinked';
     public const string IMPERSONATION_STARTED = 'impersonation_started';
     public const string IMPERSONATION_ENDED = 'impersonation_ended';
+    public const string ACCESS_DENIED = 'access_denied';
 
     public const array EVENTS = [
         self::SIGN_IN, self::SIGN_OUT, self::STEP_UP, self::SIGN_OUT_EVERYWHERE, self::SESSION_REFRESH,
@@ -76,7 +77,7 @@ final readonly class AuditLog
         self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED, self::TWO_FACTOR_SETUP_SKIPPED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
         self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED, self::PERSONAL_DATA_EXPORTED, self::USER_FORGOTTEN,
-        self::IMPERSONATION_STARTED, self::IMPERSONATION_ENDED,
+        self::IMPERSONATION_STARTED, self::IMPERSONATION_ENDED, self::ACCESS_DENIED,
     ];
 
     private const string FINGERPRINT_PURPOSE = 'cwa audit log attempted identifier';

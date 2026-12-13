@@ -193,6 +193,7 @@ final class SetupSkipTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame([], self::auditRows(AuditLog::ACCESS_DENIED));
     }
 
     public function test_a_skip_never_ends_when_the_site_setting_is_never(): void
