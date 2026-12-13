@@ -123,11 +123,14 @@ final class JWTManager implements JWTTokenManagerInterface
         }
 
         $session = $this->storage->findLive($user, $sessionId);
+        if (null !== $session && true === $this->idleSessionGuard?->endIfTooOld($user, $sessionId, $session)) {
+            throw SessionEndedException::tooOld()->asDecodeFailure();
+        }
         if (null !== $session && true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
             throw SessionEndedException::idle()->asDecodeFailure();
         }
 
-        if (null === $session || !$this->storage->extend($user, $sessionId)) {
+        if (null === $session || !$this->storage->extend($user, $sessionId, $this->idleSessionGuard?->endsAt($session))) {
             $user instanceof AbstractUser && $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REVOKED_REASON);
 
             throw SessionEndedException::revoked()->asDecodeFailure();

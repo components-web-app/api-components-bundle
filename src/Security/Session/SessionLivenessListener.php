@@ -43,6 +43,9 @@ final readonly class SessionLivenessListener
         if (null === $session) {
             throw SessionEndedException::revoked()->asInvalidToken();
         }
+        if (true === $this->idleSessionGuard?->endIfTooOld($user, $sessionId, $session)) {
+            throw SessionEndedException::tooOld()->asInvalidToken();
+        }
         if (true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
             throw SessionEndedException::idle()->asInvalidToken();
         }

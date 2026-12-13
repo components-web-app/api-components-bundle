@@ -73,21 +73,22 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
         $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN']);
         $user->setIdleTimeoutMinutes(15);
         $this->entityManager->flush();
-        $this->persistRefreshToken($user, 'live', '+1 hour', '2026-12-01 09:30:00');
+        $this->persistRefreshToken($user, 'live', '+1 hour', '2026-12-01 09:30:00', '2026-11-30 08:00:00');
         $user->setRoles(['ROLE_USER'])->setIdleTimeoutMinutes(null);
 
         $session = $this->storage->findLive($user, 'live');
 
-        self::assertEquals(new LiveSession(new \DateTimeImmutable('2026-12-01 09:30:00', new \DateTimeZone('UTC')), ['ROLE_CMS_ADMIN'], 15), $session);
+        self::assertEquals(new LiveSession(new \DateTimeImmutable('2026-12-01 09:30:00', new \DateTimeZone('UTC')), ['ROLE_CMS_ADMIN'], 15, new \DateTimeImmutable('2026-11-30 08:00:00')), $session);
+        self::assertSame((new \DateTimeImmutable('2026-11-30 08:00:00'))->getTimestamp(), $session?->startedAt?->getTimestamp());
         self::assertSame('UTC', $session?->lastActivityAt?->getTimezone()->getName());
     }
 
     public function test_a_live_session_with_no_recorded_activity_is_found_without_it(): void
     {
         $user = $this->persistUser();
-        $this->persistRefreshToken($user, 'live');
+        $this->persistRefreshToken($user, 'live', '+1 hour', null, '2026-11-30 08:00:00');
 
-        self::assertEquals(new LiveSession(null, ['ROLE_USER'], null), $this->storage->findLive($user, 'live'));
+        self::assertEquals(new LiveSession(null, ['ROLE_USER'], null, new \DateTimeImmutable('2026-11-30 08:00:00')), $this->storage->findLive($user, 'live'));
     }
 
     public function test_an_ended_unknown_or_another_users_session_is_not_found(): void
@@ -200,6 +201,27 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
 
         self::assertEqualsWithDelta(time() + 3600, $this->storedSession('session')->getExpiresAt()?->getTimestamp(), 5);
         self::assertEqualsWithDelta(time() + 60, $this->storedSession('phone')->getExpiresAt()?->getTimestamp(), 5);
+    }
+
+    public function test_extending_a_session_never_takes_it_past_the_time_given(): void
+    {
+        $user = $this->persistUser();
+        $this->persistRefreshToken($user, 'session', '+1 minute');
+        $notAfter = new \DateTimeImmutable('+10 minutes');
+
+        self::assertTrue($this->storage->extend($user, 'session', $notAfter));
+
+        self::assertSame($notAfter->getTimestamp(), $this->storedSession('session')->getExpiresAt()?->getTimestamp());
+    }
+
+    public function test_a_time_later_than_the_ttl_still_gives_the_session_only_the_ttl(): void
+    {
+        $user = $this->persistUser();
+        $this->persistRefreshToken($user, 'session', '+1 minute');
+
+        self::assertTrue($this->storage->extend($user, 'session', new \DateTimeImmutable('+2 hours')));
+
+        self::assertEqualsWithDelta(time() + 3600, $this->storedSession('session')->getExpiresAt()?->getTimestamp(), 5);
     }
 
     public function test_every_extension_changes_the_row_so_mysql_counts_it_when_the_expiry_is_the_same_second(): void

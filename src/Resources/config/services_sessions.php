@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
+use Silverback\ApiComponentsBundle\Security\Session\SessionMaxAge;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhere;
 use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
@@ -45,8 +46,11 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([service('security.role_hierarchy'), IdleTimeout::DEFAULT_MINUTES, IdleTimeout::DEFAULT_ROLES, service($id . 'idle_timeout_site_setting')]);
     $services->alias(IdleTimeout::class, $id . 'idle_timeout');
 
+    $services->set($id . 'max_age', SessionMaxAge::class)
+        ->args([SessionMaxAge::DEFAULT_DAYS]);
+
     $services->set($id . 'idle_session_guard', IdleSessionGuard::class)
-        ->args(['', service($id . 'idle_timeout'), service('clock'), service('silverback.api_components.audit_log')]);
+        ->args(['', service($id . 'idle_timeout'), service('clock'), service('silverback.api_components.audit_log'), service($id . 'max_age')]);
     $services->alias(IdleSessionGuard::class, $id . 'idle_session_guard');
 
     $services->set($id . 'idle_timeout_roles_listener', IdleTimeoutRolesListener::class)

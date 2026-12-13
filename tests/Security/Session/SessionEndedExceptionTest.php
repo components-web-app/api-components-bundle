@@ -16,6 +16,7 @@ use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
+use Silverback\ApiComponentsBundle\Security\Session\SessionMaxAge;
 
 final class SessionEndedExceptionTest extends TestCase
 {
@@ -31,6 +32,13 @@ final class SessionEndedExceptionTest extends TestCase
         $ended = SessionEndedException::revoked();
 
         self::assertSame([IdleTimeout::REVOKED_REASON, 'Your session has ended. Sign in again.'], [$ended->reason, $ended->getMessage()]);
+    }
+
+    public function test_a_session_past_its_maximum_age_names_session_expired(): void
+    {
+        $ended = SessionEndedException::tooOld();
+
+        self::assertSame([SessionMaxAge::REASON, 'session_expired', 'Your session reached its maximum length. Sign in again.'], [$ended->reason, SessionMaxAge::REASON, $ended->getMessage()]);
     }
 
     public function test_it_is_an_invalid_token_for_the_authenticator(): void

@@ -19,6 +19,7 @@ final class SessionEndedException extends \RuntimeException
     public const array DETAILS = [
         IdleTimeout::REASON => 'Your session ended after a period of inactivity. Sign in again.',
         IdleTimeout::REVOKED_REASON => 'Your session has ended. Sign in again.',
+        SessionMaxAge::REASON => 'Your session reached its maximum length. Sign in again.',
     ];
 
     private function __construct(public readonly string $reason)
@@ -29,6 +30,11 @@ final class SessionEndedException extends \RuntimeException
     public static function idle(): self
     {
         return new self(IdleTimeout::REASON);
+    }
+
+    public static function tooOld(): self
+    {
+        return new self(SessionMaxAge::REASON);
     }
 
     public static function revoked(): self

@@ -4,6 +4,12 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+- `RefreshTokenStorageInterface::extend()` takes a third argument, `?\DateTimeImmutable $notAfter = null`, the latest expiry the refresh may give the session, and `findLive()` should return the session's start as `LiveSession::$startedAt`; a custom storage must add both, or its sessions get no maximum age ([#728](https://github.com/components-web-app/api-components-bundle/pull/728))
+
+### Added
+- A session ends `user.session_max_age_days` after its sign-in however active it is, 7 days by default (1 to 365, or null for none): its JWT is refused on every request and on refresh as a private problem+json 401 with `reason: "session_expired"`, recorded as a `session_refresh` failure, and a refresh never extends it past that ([#728](https://github.com/components-web-app/api-components-bundle/pull/728))
+
 ### Tooling
 - Dependabot checks the Composer dependencies and GitHub Actions weekly, and `SECURITY.md` states the time frames for fixing a vulnerability by severity ([#723](https://github.com/components-web-app/api-components-bundle/pull/723))
 
