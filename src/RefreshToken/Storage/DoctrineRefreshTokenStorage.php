@@ -61,9 +61,11 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $em->flush();
     }
 
-    public function extend(UserInterface $user, string $sessionId): bool
+    public function extend(UserInterface $user, string $sessionId, ?\DateTimeImmutable $notAfter = null): bool
     {
-        return 1 === $this->updateLiveSession($user, $sessionId, $this->newExpiry());
+        $expiresAt = $this->newExpiry();
+
+        return 1 === $this->updateLiveSession($user, $sessionId, null === $notAfter ? $expiresAt : min($expiresAt, $notAfter));
     }
 
     public function expire(UserInterface $user, string $sessionId): void
@@ -84,7 +86,7 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
     {
         $entityManager = $this->getEntityManager();
         $query = $entityManager->createQueryBuilder()
-            ->select('rt.lastActivityAt')
+            ->select('rt.lastActivityAt', 'rt.createdAt')
             ->from($this->className, 'rt')
             ->where('rt.user = :user')->setParameter('user', $user)
             ->andWhere('rt.sessionId = :sessionId')->setParameter('sessionId', $sessionId)
@@ -105,6 +107,7 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
             $lastActivityAt instanceof \DateTimeInterface ? new \DateTimeImmutable($lastActivityAt->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) : null,
             $withUser ? array_values($row['roles']) : null,
             $withUser ? $row['idleTimeoutMinutes'] : null,
+            $row['createdAt'],
         );
     }
 

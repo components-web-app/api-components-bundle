@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
 use Silverback\ApiComponentsBundle\Security\Session\SessionLivenessListener;
+use Silverback\ApiComponentsBundle\Security\Session\SessionMaxAge;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
@@ -86,6 +87,37 @@ final class SessionLivenessListenerTest extends TestCase
         self::assertSame(IdleTimeout::REASON, self::refusal(fn () => (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user))));
     }
 
+    public function test_a_jwt_of_a_session_past_its_maximum_age_is_refused_and_the_session_ended(): void
+    {
+        $user = (new User())->setRoles(['ROLE_USER']);
+        $storage = $this->createMock(RefreshTokenStorageInterface::class);
+        $storage->method('findLive')->willReturn(new LiveSession($this->clock->now(), startedAt: $this->clock->now()->modify('-7 days')));
+        $storage->expects(self::once())->method('expire')->with($user, 'abc');
+        $storage->expects(self::never())->method('recordActivity');
+
+        self::assertSame(SessionMaxAge::REASON, self::refusal(fn () => (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user))));
+    }
+
+    public function test_a_jwt_of_a_session_past_its_maximum_age_and_idle_names_the_maximum_age(): void
+    {
+        $user = (new User())->setRoles(['ROLE_CMS_ADMIN']);
+        $storage = $this->createMock(RefreshTokenStorageInterface::class);
+        $storage->method('findLive')->willReturn(new LiveSession($this->clock->now()->modify('-2 hours'), startedAt: $this->clock->now()->modify('-8 days')));
+        $storage->expects(self::once())->method('expire')->with($user, 'abc');
+
+        self::assertSame(SessionMaxAge::REASON, self::refusal(fn () => (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user))));
+    }
+
+    public function test_a_jwt_of_a_session_within_its_maximum_age_is_accepted(): void
+    {
+        $user = (new User())->setRoles(['ROLE_USER']);
+        $storage = $this->createMock(RefreshTokenStorageInterface::class);
+        $storage->method('findLive')->willReturn(new LiveSession($this->clock->now(), startedAt: $this->clock->now()->modify('-7 days +1 second')));
+        $storage->expects(self::never())->method('expire');
+
+        (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user));
+    }
+
     /**
      * @return iterable<string, array{?string, ?string, ?string, bool}>
      */
@@ -133,7 +165,7 @@ final class SessionLivenessListenerTest extends TestCase
 
     private function guard(RefreshTokenStorageInterface $storage): IdleSessionGuard
     {
-        return new IdleSessionGuard($storage, new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY)), $this->clock);
+        return new IdleSessionGuard($storage, new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY)), $this->clock, null, new SessionMaxAge(7));
     }
 
     private static function event(User $user): JWTAuthenticatedEvent

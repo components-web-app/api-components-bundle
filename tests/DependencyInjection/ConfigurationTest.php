@@ -1288,6 +1288,50 @@ class ConfigurationTest extends TestCase
         self::assertNull($this->process($config)['user']['idle_timeout']['default_minutes']);
     }
 
+    public function test_a_session_ends_seven_days_after_its_sign_in_by_default(): void
+    {
+        self::assertSame(7, $this->process(self::minimalConfig())['user']['session_max_age_days']);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function sessionMaxAgesOutOfBounds(): iterable
+    {
+        yield 'no days' => [0];
+        yield 'over a year' => [366];
+        yield 'not a number' => ['week'];
+    }
+
+    #[DataProvider('sessionMaxAgesOutOfBounds')]
+    public function test_a_session_maximum_age_outside_a_day_to_a_year_is_refused(mixed $days): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['session_max_age_days'] = $days;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process($config);
+    }
+
+    /**
+     * @return iterable<string, array{?int}>
+     */
+    public static function sessionMaxAges(): iterable
+    {
+        yield 'one day' => [1];
+        yield 'a year' => [365];
+        yield 'no limit' => [null];
+    }
+
+    #[DataProvider('sessionMaxAges')]
+    public function test_a_session_maximum_age_from_a_day_to_a_year_or_none_is_allowed(?int $days): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['session_max_age_days'] = $days;
+
+        self::assertSame($days, $this->process($config)['user']['session_max_age_days']);
+    }
+
     /**
      * @return iterable<string, array{int}>
      */

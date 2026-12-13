@@ -24,7 +24,23 @@ final readonly class IdleSessionGuard
         private IdleTimeout $idleTimeout,
         private ClockInterface $clock,
         private ?AuditLog $auditLog = null,
+        private ?SessionMaxAge $maxAge = null,
     ) {
+    }
+
+    public function endsAt(LiveSession $session): ?\DateTimeImmutable
+    {
+        return $this->maxAge?->endsAt($session);
+    }
+
+    public function endIfTooOld(UserInterface $user, string $sessionId, LiveSession $session): bool
+    {
+        if (true !== $this->maxAge?->isReached($session, $this->clock->now())) {
+            return false;
+        }
+        $this->end($user, $sessionId, SessionMaxAge::REASON);
+
+        return true;
     }
 
     public function now(): \DateTimeImmutable
@@ -37,9 +53,14 @@ final readonly class IdleSessionGuard
         if (!$this->idleTimeout->isIdle($user, $session, $this->clock->now())) {
             return false;
         }
-        $this->storage->expire($user, $sessionId);
-        $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, IdleTimeout::REASON);
+        $this->end($user, $sessionId, IdleTimeout::REASON);
 
         return true;
+    }
+
+    private function end(UserInterface $user, string $sessionId, string $reason): void
+    {
+        $this->storage->expire($user, $sessionId);
+        $this->auditLog?->record(AuditLog::SESSION_REFRESH, $user, AuditLog::FAILURE, $reason);
     }
 }

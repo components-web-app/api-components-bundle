@@ -39,6 +39,7 @@ use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
 use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Security\Session\SessionMaxAge;
 use Silverback\ApiComponentsBundle\Sso\Oidc\OidcConfiguration;
 use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
 use Silverback\ApiComponentsBundle\Sso\Provider\OidcProvider;
@@ -1074,6 +1075,15 @@ class Configuration implements ConfigurationInterface
                                 ->end()
                             ->end()
                         ->end()
+                        ->append(
+                            (new EnvAwareScalarNodeDefinition('session_max_age_days'))
+                                ->info(\sprintf('End a session this many days after its sign-in, however active it is: from %d to %d, or null for no limit.', SessionMaxAge::MIN_DAYS, SessionMaxAge::MAX_DAYS))
+                                ->defaultValue(SessionMaxAge::DEFAULT_DAYS)
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_int($value) || $value < SessionMaxAge::MIN_DAYS || $value > SessionMaxAge::MAX_DAYS))
+                                    ->thenInvalid(\sprintf('The value must be an integer from %d to %d, or null for none; got %%s.', SessionMaxAge::MIN_DAYS, SessionMaxAge::MAX_DAYS))
+                                ->end()
+                        )
                         ->arrayNode('email_verification')
                             ->canBeDisabled()
                             ->addDefaultsIfNotSet()

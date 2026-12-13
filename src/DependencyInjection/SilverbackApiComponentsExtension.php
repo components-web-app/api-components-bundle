@@ -221,6 +221,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition('silverback.api_components.session.idle_timeout')
             ->setArgument(1, $config['user']['idle_timeout']['default_minutes'])
             ->setArgument(2, array_values(array_unique($config['user']['idle_timeout']['roles'])));
+        $container->getDefinition('silverback.api_components.session.max_age')->setArgument(0, $config['user']['session_max_age_days']);
 
         if (class_exists(LogoutEvent::class)) {
             $definition = $container->getDefinition('silverback.security.logout_listener');

@@ -20,7 +20,7 @@ interface RefreshTokenStorageInterface
 {
     public function create(UserInterface $user, string $sessionId): void;
 
-    public function extend(UserInterface $user, string $sessionId): bool;
+    public function extend(UserInterface $user, string $sessionId, ?\DateTimeImmutable $notAfter = null): bool;
 
     public function expire(UserInterface $user, string $sessionId): void;
 

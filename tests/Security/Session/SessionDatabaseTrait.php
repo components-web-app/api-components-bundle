@@ -59,10 +59,10 @@ trait SessionDatabaseTrait
         return $user;
     }
 
-    private function persistRefreshToken(User $user, string $sessionId, string $expiresAt = '+1 hour', ?string $lastActivityAt = null): RefreshToken
+    private function persistRefreshToken(User $user, string $sessionId, string $expiresAt = '+1 hour', ?string $lastActivityAt = null, string $createdAt = 'now'): RefreshToken
     {
         $token = new RefreshToken();
-        $token->setUser($user)->setSessionId($sessionId)->setCreatedAt(new \DateTimeImmutable())->setExpiresAt(new \DateTimeImmutable($expiresAt))
+        $token->setUser($user)->setSessionId($sessionId)->setCreatedAt(new \DateTimeImmutable($createdAt))->setExpiresAt(new \DateTimeImmutable($expiresAt))
             ->setLastActivityAt(null === $lastActivityAt ? null : new \DateTimeImmutable($lastActivityAt, new \DateTimeZone('UTC')));
         $this->entityManager->persist($token);
         $this->entityManager->flush();

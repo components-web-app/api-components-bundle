@@ -99,6 +99,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'silverback.api_components.change_history.purger', 2];
         yield 'password minimum length' => [['user', 'password_policy', 'min_length'], $int, '14', 14, 'silverback.api_components.security.password_policy_validator', 0];
         yield 'self deletion' => [['user', 'self_delete', 'enabled'], $bool, '0', false, UserDeletionAction::class, 8];
+        yield 'session maximum age' => [['user', 'session_max_age_days'], $int, '30', 30, 'silverback.api_components.session.max_age', 0];
         yield 'idle timeout default' => [['user', 'idle_timeout', 'default_minutes'], $int, '15', 15, 'silverback.api_components.session.idle_timeout', 1];
         yield 'breached password check' => [['user', 'password_policy', 'not_compromised'], $bool, '0', false, 'silverback.api_components.security.password_policy_validator', 1];
         yield 'login throttling' => [['user', 'login_throttling', 'enabled'], $bool, '0', false, 'silverback.api_components.security.login_throttle_listener', 4];
