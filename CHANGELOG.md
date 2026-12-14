@@ -4,6 +4,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+- CI uses `actions/checkout` 7, `actions/cache` 6, `actions/upload-artifact` 7 and `codecov/codecov-action` 7 ([#724](https://github.com/components-web-app/api-components-bundle/pull/724), [#725](https://github.com/components-web-app/api-components-bundle/pull/725), [#726](https://github.com/components-web-app/api-components-bundle/pull/726), [#727](https://github.com/components-web-app/api-components-bundle/pull/727))
+
 ## [2.0.0-alpha.66](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.65...2.0.0-alpha.66) - 2026-12-14
 
 ### Breaking
