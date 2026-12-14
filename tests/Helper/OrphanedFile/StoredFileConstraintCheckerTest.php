@@ -13,10 +13,13 @@ namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedFile;
 
 use League\Flysystem\FilesystemOperator;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Image;
@@ -147,6 +150,19 @@ class StoredFileConstraintCheckerTest extends TestCase
         );
         self::assertSame([], $checker->violations($this->file(StoredFile::SVG_MIME_TYPE, 5000, 7150), [new UploadedImage()]));
         self::assertSame([], $this->checker()->violations($this->file('image/png', 500, 715), [new UploadedImage()]));
+    }
+
+    public function test_an_uploaded_image_without_max_size_and_an_uploaded_file_with_a_profile_are_checked_against_the_given_limits(): void
+    {
+        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), null, null, 9, new UploadProfiles(['tiny' => ['max_size' => 8, 'mime_types' => ['image/png']]]));
+
+        self::assertSame(['The file is too large (10 bytes). Allowed maximum size is 9 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedImage()]));
+        self::assertSame(['The file is too large (10 bytes). Allowed maximum size is 8 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedFile(profile: 'tiny')]));
+        self::assertSame(['The mime type of the file is invalid ("image/jpeg"). Allowed mime types are "image/png".'], $checker->violations($this->file('image/jpeg', 500, 715), [new UploadedFile(profile: 'tiny', maxSize: 10)]));
+        self::assertSame([], $this->checker()->violations($this->file('image/png', 500, 715), [new UploadedFile()]));
+
+        $this->expectException(UnknownUploadProfileException::class);
+        $this->checker()->violations($this->file('image/png', 500, 715), [new UploadedFile(profile: 'tiny')]);
     }
 
     private function checker(): StoredFileConstraintChecker

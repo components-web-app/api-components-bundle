@@ -71,6 +71,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
@@ -289,8 +290,13 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$original', $config['uploadable']['cache_control']['original']);
         $definition->setArgument('$imagine', $config['uploadable']['cache_control']['imagine']);
 
-        $container->findDefinition(UploadedImageValidator::class)->setArgument('$defaultMaxPixels', $config['uploadable']['image_max_pixels']);
-        $container->findDefinition(StoredFileConstraintChecker::class)->setArgument('$defaultMaxPixels', $config['uploadable']['image_max_pixels']);
+        $definition = $container->findDefinition(UploadedImageValidator::class);
+        $definition->setArgument('$defaultMaxPixels', $config['uploadable']['image_max_pixels']);
+        $definition->setArgument('$defaultMaxSize', $config['uploadable']['image_max_size']);
+        $definition = $container->findDefinition(StoredFileConstraintChecker::class);
+        $definition->setArgument('$defaultMaxPixels', $config['uploadable']['image_max_pixels']);
+        $definition->setArgument('$defaultMaxSize', $config['uploadable']['image_max_size']);
+        $container->findDefinition(UploadProfiles::class)->setArgument('$profiles', $config['uploadable']['profiles']);
 
         $definition = $container->findDefinition(FixtureAssetStoreFactory::class);
         $definition->setArgument('$enabled', $config['fixtures']['assets']['enabled']);

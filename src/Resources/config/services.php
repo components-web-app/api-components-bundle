@@ -206,6 +206,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
@@ -277,6 +278,7 @@ use Silverback\ApiComponentsBundle\Validator\Constraints\ResourceIriValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\RoutePathCharactersValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\RoutePathStartValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UniqueUserIdentifiersValidator;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UserPasswordValidator;
 use Silverback\ApiComponentsBundle\Validator\MappingLoader\TimestampedLoader as TimestampedValidatorMappingLoader;
@@ -2005,6 +2007,19 @@ return static function (ContainerConfigurator $configurator) {
         ->class(UploadedImageValidator::class)
         ->tag('validator.constraint_validator');
     $services->alias(UploadedImageValidator::class, 'silverback.api_components.validator.uploaded_image');
+
+    $services
+        ->set('silverback.api_components.helper.upload_profiles')
+        ->class(UploadProfiles::class)
+        ->args(['$profiles' => []]);
+    $services->alias(UploadProfiles::class, 'silverback.api_components.helper.upload_profiles');
+
+    $services
+        ->set('silverback.api_components.validator.uploaded_file')
+        ->class(UploadedFileValidator::class)
+        ->args([new Reference('silverback.api_components.helper.upload_profiles')])
+        ->tag('validator.constraint_validator');
+    $services->alias(UploadedFileValidator::class, 'silverback.api_components.validator.uploaded_file');
 
     $services
         ->set('silverback.api_components.validator.timestamped')

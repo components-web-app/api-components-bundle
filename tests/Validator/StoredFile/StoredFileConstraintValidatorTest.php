@@ -16,7 +16,11 @@ use League\Flysystem\FilesystemOperator;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\StoredFileConstraintValidator;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\StoredFileConstraintValidatorFactory;
@@ -26,6 +30,7 @@ use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\ImageValidator;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Exception\UnexpectedValueException;
@@ -89,6 +94,9 @@ class StoredFileConstraintValidatorTest extends TestCase
             'uploaded image too large file' => new UploadedImage(maxSize: 10, maxPixels: 1),
             'uploaded image wrong type' => new UploadedImage(mimeTypes: ['image/jpeg']),
             'uploaded image no svg' => new UploadedImage(allowSvg: false, maxPixels: 1),
+            'uploaded file no options' => new UploadedFile(),
+            'uploaded file max size below' => new UploadedFile(maxSize: 3466),
+            'uploaded file mime types' => new UploadedFile(mimeTypes: ['image/png']),
             'uploaded image no svg and other options' => new UploadedImage(allowSvg: false, svgNotAllowedMessage: 'No SVG here.', mimeTypes: ['image/jpeg'], maxSize: 10),
         ];
         foreach (['image.png', 'image.svg', 'unsized.svg', 'image_viewbox_only.svg', 'image_length_units.svg', 'image_percentage.svg', 'test_file.txt'] as $asset) {
@@ -123,6 +131,54 @@ class StoredFileConstraintValidatorTest extends TestCase
         self::assertSame([], $this->summarise($this->validator(null)->validate($file, new UploadedImage())));
         self::assertSame([], $this->summarise($this->validator()->validate($file, new UploadedImage())));
         self::assertSame([], $this->summarise($this->validator(357499)->validate($file, new Image())));
+    }
+
+    public function test_an_uploaded_image_without_max_size_takes_the_configured_size_limit(): void
+    {
+        $file = $this->cached('image/png', 3467, 500, 715);
+        $svg = $this->cached('image/svg+xml', 3467, null, null);
+        $tooLarge = [[File::TOO_LARGE_ERROR, 'The file is too large (3.47 kB). Allowed maximum size is 3 kB.']];
+
+        self::assertSame($tooLarge, $this->summarise($this->validator(null, '3k')->validate($file, new UploadedImage())));
+        self::assertSame($tooLarge, $this->summarise($this->validator(null, '3k')->validate($svg, new UploadedImage())));
+        self::assertSame([], $this->summarise($this->validator(null, '3k')->validate($file, new UploadedImage(maxSize: '4k'))));
+        self::assertSame([], $this->summarise($this->validator(null, null)->validate($file, new UploadedImage())));
+        self::assertSame([], $this->summarise($this->validator(null, '3k')->validate($file, new Image())));
+    }
+
+    /**
+     * @return iterable<string, array{string, UploadedFile}>
+     */
+    public static function profiledConstraints(): iterable
+    {
+        foreach (['image.png', 'image.svg', 'test_file.txt'] as $asset) {
+            yield $asset . ': the profile' => [$asset, new UploadedFile(profile: 'small_png')];
+            yield $asset . ': a profile with no options' => [$asset, new UploadedFile(profile: 'anything')];
+            yield $asset . ': the fields own size' => [$asset, new UploadedFile(profile: 'small_png', maxSize: '1M')];
+            yield $asset . ': the fields own types' => [$asset, new UploadedFile(profile: 'small_png', mimeTypes: ['text/plain'])];
+        }
+    }
+
+    #[DataProvider('profiledConstraints')]
+    public function test_a_stored_file_gets_the_violations_the_upload_validator_gives_the_same_file_with_the_same_profiles(string $asset, UploadedFile $constraint): void
+    {
+        $profiles = new UploadProfiles(['small_png' => ['max_size' => 2000, 'mime_types' => ['image/png']], 'anything' => []]);
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $filesystem->write($asset, (string) file_get_contents(self::ASSETS . $asset));
+        $uploadValidator = Validation::createValidatorBuilder()
+            ->setConstraintValidatorFactory(new ConstraintValidatorFactory([UploadedFileValidator::class => new UploadedFileValidator($profiles)]))
+            ->getValidator();
+
+        $expected = $this->summarise($uploadValidator->validate(new FileObject(self::ASSETS . $asset), $constraint));
+        $actual = $this->summarise($this->validator(profiles: $profiles)->validate(new StoredFile($filesystem, $asset), $constraint));
+
+        self::assertSame($expected, $actual);
+    }
+
+    public function test_an_uploaded_file_naming_an_unknown_profile_fails_loudly(): void
+    {
+        $this->expectException(UnknownUploadProfileException::class);
+        $this->validator()->validate($this->cached('image/png', 10, 1, 1), new UploadedFile(profile: 'missing'));
     }
 
     public function test_an_empty_file_is_a_violation_as_symfony_reports_it(): void
@@ -237,9 +293,9 @@ class StoredFileConstraintValidatorTest extends TestCase
         return new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => $mimeType, 'fileSize' => $size, 'width' => $width, 'height' => $height]);
     }
 
-    private function validator(int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS): ValidatorInterface
+    private function validator(int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS, int|string|null $defaultMaxSize = null, UploadProfiles $profiles = new UploadProfiles()): ValidatorInterface
     {
-        return Validation::createValidatorBuilder()->setConstraintValidatorFactory(new StoredFileConstraintValidatorFactory(defaultMaxPixels: $defaultMaxPixels))->getValidator();
+        return Validation::createValidatorBuilder()->setConstraintValidatorFactory(new StoredFileConstraintValidatorFactory(defaultMaxPixels: $defaultMaxPixels, defaultMaxSize: $defaultMaxSize, profiles: $profiles))->getValidator();
     }
 
     /**

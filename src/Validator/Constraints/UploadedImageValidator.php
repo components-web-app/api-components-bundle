@@ -21,8 +21,10 @@ final class UploadedImageValidator extends ImageValidator
 {
     private const string SVG_MIME_TYPE = 'image/svg+xml';
 
-    public function __construct(private readonly int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS)
-    {
+    public function __construct(
+        private readonly int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS,
+        private readonly int|string|null $defaultMaxSize = null,
+    ) {
     }
 
     public function validate(mixed $value, Constraint $constraint): void
@@ -42,7 +44,7 @@ final class UploadedImageValidator extends ImageValidator
             return;
         }
 
-        parent::validate($value, $constraint->forFile($isSvg, $this->defaultMaxPixels));
+        parent::validate($value, $constraint->forFile($isSvg, $this->defaultMaxPixels, $this->defaultMaxSize));
     }
 
     private function isSvg(mixed $value): bool
