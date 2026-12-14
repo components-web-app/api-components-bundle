@@ -683,6 +683,11 @@ class ConfigurationTest extends TestCase
         self::assertSame(30, $this->process(self::minimalConfig())['two_factor']['setup_skip_days']);
     }
 
+    public function test_the_setup_skip_deadline_is_not_enforced_by_default(): void
+    {
+        self::assertFalse($this->process(self::minimalConfig())['two_factor']['enforce_setup_deadline']);
+    }
+
     #[DataProvider('setupSkipDaysAccepted')]
     public function test_setup_skip_days_from_zero_or_null_are_accepted(?int $days): void
     {

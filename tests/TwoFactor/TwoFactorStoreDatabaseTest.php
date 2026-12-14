@@ -130,9 +130,28 @@ final class TwoFactorStoreDatabaseTest extends TestCase
         self::assertSame([true, false, false], [$first, $second, $earlier]);
     }
 
-    private function store(EntityManager $entityManager): TwoFactorStore
+    public function test_a_skip_sets_the_time_and_keeps_the_first_skip_only_when_asked_to(): void
     {
-        return new TwoFactorStore($entityManager, new SecretBox(self::SECRET), new MockClock(), self::SECRET);
+        $first = new \DateTimeImmutable('2026-12-01 12:00:00', new \DateTimeZone('UTC'));
+        $now = new MockClock('2026-12-05 12:00:00', 'UTC');
+        $never = $this->persistUser();
+        $kept = $this->persistUser('kept')->setTwoFactorSetupSkippedAt($first);
+        $moved = $this->persistUser('moved')->setTwoFactorSetupSkippedAt($first);
+
+        $this->store($this->entityManager, $now, true)->skipSetup($never);
+        $this->store($this->entityManager, $now, true)->skipSetup($kept);
+        $this->store($this->entityManager, $now)->skipSetup($moved);
+        $this->entityManager->clear();
+
+        self::assertSame(['2026-12-05 12:00:00', '2026-12-01 12:00:00', '2026-12-05 12:00:00'], array_map(
+            fn (User $user): ?string => $this->entityManager->find(User::class, $user->getId())?->getTwoFactorSetupSkippedAt()?->format('Y-m-d H:i:s'),
+            [$never, $kept, $moved],
+        ));
+    }
+
+    private function store(EntityManager $entityManager, ?MockClock $clock = null, bool $keepFirstSetupSkip = false): TwoFactorStore
+    {
+        return new TwoFactorStore($entityManager, new SecretBox(self::SECRET), $clock ?? new MockClock(), self::SECRET, $keepFirstSetupSkip);
     }
 
     private function storedLastStep(User $user): int

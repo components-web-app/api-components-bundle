@@ -37,6 +37,7 @@ final readonly class TwoFactorStore
         private ClockInterface $clock,
         #[\SensitiveParameter]
         string $secret,
+        private bool $keepFirstSetupSkip = false,
     ) {
         $this->recoveryKey = DerivedKey::from($secret, self::RECOVERY_CODE_PURPOSE);
     }
@@ -93,7 +94,9 @@ final readonly class TwoFactorStore
 
     public function skipSetup(AbstractUser $user): void
     {
-        $user->setTwoFactorSetupSkippedAt($this->clock->now());
+        if (!$this->keepFirstSetupSkip || null === $user->getTwoFactorSetupSkippedAt()) {
+            $user->setTwoFactorSetupSkippedAt($this->clock->now());
+        }
         $this->entityManager->flush();
     }
 
