@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.67](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.66...2.0.0-alpha.67) - 2026-12-14
+
 ### Added
 - `two_factor.enforce_setup_deadline` (default `false`, accepts `%env(bool:…)%`): when on, skipping two-factor set-up keeps the date of the first skip while two-factor stays off, and once `setup_skip_days` (or the `twoFactorSetupSkipDays` site setting) from it has passed `POST /2fa/skip` is refused and `canSkipSetup` is false; `GET /2fa` adds `setupSkipDeadlineEnforced` ([#733](https://github.com/components-web-app/api-components-bundle/pull/733))
 
