@@ -159,7 +159,7 @@ jobs:
           fi
       - name: Upload test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phpunit-logs-php${{ matrix.php }}-symfony${{ matrix.symfony }}${{ matrix.coverage && format('-coverage{0}', matrix.shard) || format('-{0}', matrix.shard) }}
           path: build/logs/phpunit
@@ -223,7 +223,7 @@ jobs:
           ./infection.phar --min-covered-msi=80 --threads=30 --only-covering-test-cases --git-diff-lines --git-diff-base="origin/$BASE_REF" --ignore-msi-with-no-mutations
       - name: Upload Infection Mutation Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: infection-logs-php8.5
           path: build/logs/infection*
@@ -303,7 +303,7 @@ jobs:
           vendor/bin/paratest --processes="$TEST_PROCESSES" --testsuite functional --log-junit build/logs/functional/junit.xml
       - name: Upload test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: functional-logs-php${{ matrix.php }}-symfony${{ matrix.symfony }}-api-platform${{ matrix.api-platform }}-listeners${{ matrix.symfony-listeners }}
           path: build/logs/functional
@@ -364,7 +364,7 @@ jobs:
           vendor/bin/paratest --processes="$TEST_PROCESSES" --log-junit build/logs/phpunit/junit.xml
       - name: Upload test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phpunit-logs-php${{ matrix.php }}-lowest-deps
           path: build/logs/phpunit
@@ -499,7 +499,7 @@ jobs:
           vendor/bin/paratest --processes="$TEST_PROCESSES" --configuration=phpunit.shard.xml --log-junit build/logs/functional/junit.xml
       - name: Upload test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: functional-logs-postgresql-${{ matrix.shard }}
           path: build/logs/functional
@@ -580,7 +580,7 @@ jobs:
           vendor/bin/paratest --processes="$TEST_PROCESSES" --log-junit build/logs/phpunit/junit.xml
       - name: Upload test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phpunit-logs-php${{ matrix.php }}-symfony${{ matrix.symfony }}
           path: build/logs/phpunit
