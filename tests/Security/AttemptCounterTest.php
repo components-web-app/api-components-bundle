@@ -180,7 +180,18 @@ final class AttemptCounterTest extends TestCase
     public function test_an_attempt_whose_update_found_no_row_is_counted_when_another_connection_creates_the_row_before_it_reads_it(): void
     {
         $other = $this->counter(AttemptCounterDatabase::entityManager($this->parameters));
-        $counter = $this->counter(AttemptCounterDatabase::entityManager($this->parameters, new BeforeFirstSelectMiddleware(static fn () => $other->consume('editor', 5, 900))));
+        $counter = $this->counter(AttemptCounterDatabase::entityManager($this->parameters, new BeforeFirstStatementMiddleware('SELECT', static fn () => $other->consume('editor', 5, 900))));
+
+        $attempt = $counter->consume('editor', 5, 900);
+
+        self::assertSame([true, 3], [$attempt->isAccepted(), $attempt->getRemaining()]);
+        self::assertSame(['2'], array_values($this->counts()));
+    }
+
+    public function test_an_attempt_whose_insert_loses_to_another_connection_is_counted_on_the_row_that_connection_created(): void
+    {
+        $other = $this->counter(AttemptCounterDatabase::entityManager($this->parameters));
+        $counter = $this->counter(AttemptCounterDatabase::entityManager($this->parameters, new BeforeFirstStatementMiddleware('INSERT', static fn () => $other->consume('editor', 5, 900))));
 
         $attempt = $counter->consume('editor', 5, 900);
 

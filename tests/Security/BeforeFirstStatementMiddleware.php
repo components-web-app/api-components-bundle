@@ -18,16 +18,16 @@ use Doctrine\DBAL\Driver\Middleware\AbstractConnectionMiddleware;
 use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
 use Doctrine\DBAL\Driver\Statement;
 
-final class BeforeFirstSelectMiddleware implements Middleware
+final class BeforeFirstStatementMiddleware implements Middleware
 {
-    public function __construct(private ?\Closure $callback)
+    public function __construct(private readonly string $keyword, private ?\Closure $callback)
     {
     }
 
     public function runBefore(string $sql): void
     {
         $callback = $this->callback;
-        if (null === $callback || !str_starts_with(strtoupper(ltrim($sql)), 'SELECT')) {
+        if (null === $callback || !str_starts_with(strtoupper(ltrim($sql)), $this->keyword)) {
             return;
         }
         $this->callback = null;
@@ -37,7 +37,7 @@ final class BeforeFirstSelectMiddleware implements Middleware
     public function wrap(Driver $driver): Driver
     {
         return new class($driver, $this) extends AbstractDriverMiddleware {
-            public function __construct(Driver $driver, private readonly BeforeFirstSelectMiddleware $middleware)
+            public function __construct(Driver $driver, private readonly BeforeFirstStatementMiddleware $middleware)
             {
                 parent::__construct($driver);
             }
@@ -45,7 +45,7 @@ final class BeforeFirstSelectMiddleware implements Middleware
             public function connect(array $params): Connection
             {
                 return new class(parent::connect($params), $this->middleware) extends AbstractConnectionMiddleware {
-                    public function __construct(Connection $connection, private readonly BeforeFirstSelectMiddleware $middleware)
+                    public function __construct(Connection $connection, private readonly BeforeFirstStatementMiddleware $middleware)
                     {
                         parent::__construct($connection);
                     }

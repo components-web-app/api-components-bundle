@@ -49,9 +49,7 @@ final readonly class AttemptCounter
                 if ($this->insert($connection, $table, $columns, $hash, $now)) {
                     return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
                 }
-                continue;
-            }
-            if ($row['count'] >= $limit && $row['windowStart'] > $expired) {
+            } elseif ($row['count'] >= $limit && $row['windowStart'] > $expired) {
                 return new AttemptLimit(false, 0, $row['windowStart'], $row['windowStart']->modify(\sprintf('+%d seconds', $windowSeconds)));
             }
         }
