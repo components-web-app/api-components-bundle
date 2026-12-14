@@ -352,7 +352,7 @@ final class SetupSkipTest extends FunctionalTestCase
         $client->getKernelBrowser()->getCookieJar()->clear();
         self::signIn($client);
         self::assertResponseStatusCodeSame(403);
-        $before = new \DateTimeImmutable('-1 second');
+        $before = new \DateTimeImmutable('@' . (time() - 1));
         self::skip($client);
         self::assertResponseStatusCodeSame(204);
         self::assertGreaterThanOrEqual($before, self::reloadUser($user)->getTwoFactorSetupSkippedAt());
