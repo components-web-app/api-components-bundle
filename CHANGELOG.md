@@ -7,6 +7,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Added
 - `two_factor.enforce_setup_deadline` (default `false`, accepts `%env(bool:…)%`): when on, skipping two-factor set-up keeps the date of the first skip while two-factor stays off, and once `setup_skip_days` (or the `twoFactorSetupSkipDays` site setting) from it has passed `POST /2fa/skip` is refused and `canSkipSetup` is false; `GET /2fa` adds `setupSkipDeadlineEnforced` ([#733](https://github.com/components-web-app/api-components-bundle/pull/733))
 
+### Fixed
+- An attempt limit (two-factor codes, sign-in throttling, password and SSO limits) no longer refuses an attempt under the limit when another request creates the key's counter at the same moment: an attempt whose update found no row and then read one the other request had just inserted was refused without being counted ([#TBD])
+
 ### Tooling
 - CI uses `actions/checkout` 7, `actions/cache` 6, `actions/upload-artifact` 7 and `codecov/codecov-action` 7 ([#724](https://github.com/components-web-app/api-components-bundle/pull/724), [#725](https://github.com/components-web-app/api-components-bundle/pull/725), [#726](https://github.com/components-web-app/api-components-bundle/pull/726), [#727](https://github.com/components-web-app/api-components-bundle/pull/727))
 

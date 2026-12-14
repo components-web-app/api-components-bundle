@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Security;
 
+use Doctrine\DBAL\Driver\Middleware;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
@@ -29,11 +30,11 @@ final class AttemptCounterDatabase
     /**
      * @param array<string, mixed> $connectionParameters
      */
-    public static function entityManager(array $connectionParameters): EntityManager
+    public static function entityManager(array $connectionParameters, Middleware ...$middlewares): EntityManager
     {
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Security/Entity'], true);
         $configuration->enableNativeLazyObjects(true);
-        $configuration->setMiddlewares([new QueryCountingMiddleware()]);
+        $configuration->setMiddlewares([new QueryCountingMiddleware(), ...$middlewares]);
         $entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);
         $entityManager->getEventManager()->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));
 
