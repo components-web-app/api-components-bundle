@@ -40,16 +40,19 @@ final readonly class AttemptCounter
         $now = $this->now();
         $expired = $now->modify(\sprintf('-%d seconds', $windowSeconds));
 
-        if ($this->increment($connection, $table, $columns, $hash, $limit, $now, $expired)) {
-            return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
+        while (true) {
+            if ($this->increment($connection, $table, $columns, $hash, $limit, $now, $expired)) {
+                return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
+            }
+            $row = $this->row($connection, $table, $columns, $hash);
+            if (null === $row) {
+                if ($this->insert($connection, $table, $columns, $hash, $now)) {
+                    return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
+                }
+            } elseif ($row['count'] >= $limit && $row['windowStart'] > $expired) {
+                return new AttemptLimit(false, 0, $row['windowStart'], $row['windowStart']->modify(\sprintf('+%d seconds', $windowSeconds)));
+            }
         }
-        $row = $this->row($connection, $table, $columns, $hash);
-        if (null === $row && $this->insertOrIncrement($connection, $table, $columns, $hash, $limit, $now, $expired)) {
-            return $this->accepted($connection, $table, $columns, $hash, $limit, $now);
-        }
-        $row ??= $this->existingRow($connection, $table, $columns, $hash);
-
-        return new AttemptLimit(false, 0, $row['windowStart'], $row['windowStart']->modify(\sprintf('+%d seconds', $windowSeconds)));
     }
 
     public function refund(string $key, \DateTimeImmutable $windowStart): void
@@ -82,12 +85,12 @@ final readonly class AttemptCounter
     /**
      * @param array{key: string, count: string, windowStart: string} $columns
      */
-    private function insertOrIncrement(Connection $connection, string $table, array $columns, string $hash, int $limit, \DateTimeImmutable $now, \DateTimeImmutable $expired): bool
+    private function insert(Connection $connection, string $table, array $columns, string $hash, \DateTimeImmutable $now): bool
     {
         try {
             $connection->insert($table, [$columns['key'] => $hash, $columns['count'] => 1, $columns['windowStart'] => self::utc($now)], [ParameterType::STRING, ParameterType::INTEGER, ParameterType::STRING]);
         } catch (UniqueConstraintViolationException) {
-            return $this->increment($connection, $table, $columns, $hash, $limit, $now, $expired);
+            return false;
         }
         $connection->executeStatement(\sprintf('DELETE FROM %s WHERE %s < ?', $table, $columns['windowStart']), [self::utc($now->modify(\sprintf('-%d seconds', self::KEEP_SECONDS)))]);
 
