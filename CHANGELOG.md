@@ -7,6 +7,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Added
 - `uploadable.image_max_size` (a size such as `"20M"`, default `null`, accepts `%env()%`) limits every `#[UploadedImage]` that sets no `maxSize`, and `uploadable.profiles` names upload limits (`{max_size?, mime_types?}`) that `#[UploadedFile(profile: 'document')]` applies where the field sets none, on upload and in the orphaned files report; an unknown profile throws `UnknownUploadProfileException` ([#735](https://github.com/components-web-app/api-components-bundle/pull/735))
 
+### Tooling
+- The tampered trusted-device and SSO proof cookie tests change a character to one that always differs, instead of writing `AA`, which left about one cookie in 4,000 unchanged ([#TBD](#TBD))
+
 ## [2.0.0-alpha.67](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.66...2.0.0-alpha.67) - 2026-12-14
 
 ### Added

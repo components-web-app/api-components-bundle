@@ -155,8 +155,17 @@ final class TrustedDeviceTest extends FunctionalTestCase
     {
         $client = static::createClient();
         self::trust($client, self::enableTotp(self::createUser(['ROLE_USER']))['secret']);
-        $value = self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE)->getValue();
-        $client->getKernelBrowser()->getCookieJar()->set(new Cookie(TwoFactorCookies::TRUSTED_DEVICE, substr($value, 0, -2) . 'AA', null, '/login', 'example.com', true));
+        $jar = $client->getKernelBrowser()->getCookieJar();
+        $stored = array_filter($jar->all(), static fn (Cookie $cookie): bool => TwoFactorCookies::TRUSTED_DEVICE === $cookie->getName());
+        self::assertNotSame([], $stored);
+        foreach ($stored as $cookie) {
+            $value = $cookie->getValue();
+            $last = \strlen($value) - 1;
+            $value[$last] = 'A' === $value[$last] ? 'B' : 'A';
+            $jar->set(new Cookie(TwoFactorCookies::TRUSTED_DEVICE, $value, null, $cookie->getPath(), $cookie->getDomain(), true));
+            self::assertNotSame($cookie->getValue(), $jar->get(TwoFactorCookies::TRUSTED_DEVICE, $cookie->getPath(), $cookie->getDomain())?->getValue());
+        }
+        self::assertCount(\count($stored), array_filter($jar->all(), static fn (Cookie $cookie): bool => TwoFactorCookies::TRUSTED_DEVICE === $cookie->getName()));
 
         self::signIn($client);
 

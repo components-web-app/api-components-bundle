@@ -82,7 +82,9 @@ final class SsoProofTest extends TestCase
         $value = $this->proof->issue($user, 'google')->getValue();
 
         self::assertFalse($this->proof->isProvenFor($user));
-        $this->requests->push(self::request(substr($value, 0, -2) . 'AA'));
+        $tampered = $value;
+        $tampered[-1] = 'A' === $tampered[-1] ? 'B' : 'A';
+        $this->requests->push(self::request($tampered));
         self::assertFalse($this->proof->isProvenFor($user));
         $this->requests->push(new Request([], [], [], [SsoProof::COOKIE => [$value]]));
         self::assertFalse($this->proof->isProvenFor($user));
