@@ -17,7 +17,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - Creating a page or page data whose route is a draft no longer publishes a public Mercure delete of it ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
 - A resource created and updated in one flush is published on Mercure once ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
 - A route path change (`cascadeChildPaths`, or moving a page or page data) republishes on Mercure and purges every page and page data whose route changed, once, with its new `route` IRI ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
-- A change history restore's Mercure updates carry `_metadata.lastWrite` when the restore request sends `X-CWA-Client-Id` [#TBD]
+- A change history restore's Mercure updates carry `_metadata.lastWrite` when the restore request sends `X-CWA-Client-Id` ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
 
 ### Tooling
 - Dependabot checks the Composer dependencies and GitHub Actions weekly, and `SECURITY.md` states the time frames for fixing a vulnerability by severity ([#723](https://github.com/components-web-app/api-components-bundle/pull/723))
