@@ -12,6 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Validator\StoredFile;
 
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\File;
@@ -34,8 +36,11 @@ final class StoredFileConstraintValidator extends ConstraintValidator
         self::MIB_BYTES => 'MiB',
     ];
 
-    public function __construct(private readonly int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS)
-    {
+    public function __construct(
+        private readonly int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS,
+        private readonly int|string|null $defaultMaxSize = null,
+        private readonly UploadProfiles $profiles = new UploadProfiles(),
+    ) {
     }
 
     public function validate(mixed $value, Constraint $constraint): void
@@ -49,6 +54,9 @@ final class StoredFileConstraintValidator extends ConstraintValidator
         if (!$value instanceof StoredFile) {
             throw new UnexpectedValueException($value, StoredFile::class);
         }
+        if ($constraint instanceof UploadedFile) {
+            $constraint = $constraint->forProfiles($this->profiles);
+        }
         if ($constraint instanceof UploadedImage) {
             if ($value->isSvg() && !$constraint->allowSvg) {
                 $this->context->buildViolation($constraint->svgNotAllowedMessage)
@@ -57,7 +65,7 @@ final class StoredFileConstraintValidator extends ConstraintValidator
 
                 return;
             }
-            $constraint = $constraint->forFile($value->isSvg(), $this->defaultMaxPixels);
+            $constraint = $constraint->forFile($value->isSvg(), $this->defaultMaxPixels, $this->defaultMaxSize);
         }
         if (!$this->validateFile($value, $constraint) || !$constraint instanceof Image) {
             return;

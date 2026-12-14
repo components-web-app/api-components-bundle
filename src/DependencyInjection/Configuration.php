@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
@@ -399,8 +400,39 @@ class Configuration implements ConfigurationInterface
                             ->end()
                         ->end()
                         ->append(self::positiveIntegerOrNullNode('image_max_pixels', 'The pixel limit of a #[UploadedImage] constraint that sets no maxPixels, on upload and in the orphaned files report. 30 megapixels fits the default imagine memory_limit. null sets no limit.', UploadedImage::DEFAULT_MAX_PIXELS))
+                        ->append(self::maxSizeNode('image_max_size', 'The size limit of a #[UploadedImage] constraint that sets no maxSize, on upload and in the orphaned files report, as Symfony\'s File maxSize takes it: bytes, or a number with k, M, G, Ki, Mi or Gi, such as "20M". null sets no limit.'))
+                        ->arrayNode('profiles')
+                            ->info('Named upload profiles for #[UploadedFile(profile: \'<name>\')], on upload and in the orphaned files report. A profile\'s value applies only where the constraint does not set that option itself.')
+                            ->useAttributeAsKey('name')
+                            ->normalizeKeys(false)
+                            ->validate()
+                                ->ifTrue(static fn (array $profiles): bool => [] !== array_filter(array_keys($profiles), static fn (int|string $name): bool => 1 !== preg_match(UploadProfiles::NAME_PATTERN, (string) $name)))
+                                ->thenInvalid('An upload profile name must start with a lower-case letter and hold only lower-case letters, digits and underscores; got %s.')
+                            ->end()
+                            ->arrayPrototype()
+                                ->children()
+                                    ->append(self::maxSizeNode('max_size', 'The size limit, as Symfony\'s File maxSize takes it, such as "10M". null sets none.'))
+                                    ->arrayNode('mime_types')
+                                        ->info('The allowed media types, such as application/pdf or image/*. Empty allows any.')
+                                        ->scalarPrototype()->end()
+                                        ->defaultValue([])
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
+            ->end();
+    }
+
+    private static function maxSizeNode(string $name, string $info): NodeDefinition
+    {
+        return (new EnvAwareScalarNodeDefinition($name))
+            ->info($info)
+            ->defaultNull()
+            ->validate()
+                ->ifTrue(static fn (mixed $value): bool => null !== $value && !UploadProfiles::isMaxSize($value))
+                ->thenInvalid('A maximum size must be a positive number of bytes or a size such as "20M", or null for none; got %s.')
             ->end();
     }
 

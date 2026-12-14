@@ -39,9 +39,12 @@ class UploadedImage extends Image
         $this->svgNotAllowedMessage = $svgNotAllowedMessage ?? $this->svgNotAllowedMessage;
     }
 
-    public function forFile(bool $isSvg, int|float|null $defaultMaxPixels): Image
+    public function forFile(bool $isSvg, int|float|null $defaultMaxPixels, int|string|null $defaultMaxSize = null): Image
     {
         $resolved = clone $this;
+        if (null === $resolved->maxSize && null !== $defaultMaxSize) {
+            $resolved->__set('maxSize', $defaultMaxSize);
+        }
         if ($isSvg) {
             $resolved->minWidth = $resolved->maxWidth = $resolved->minHeight = $resolved->maxHeight = null;
             $resolved->minPixels = $resolved->maxPixels = $resolved->minRatio = $resolved->maxRatio = null;

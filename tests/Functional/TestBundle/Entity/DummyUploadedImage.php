@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Annotation as Silverback;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\HttpFoundation\File\File;
 
@@ -30,4 +31,22 @@ class DummyUploadedImage
     #[Silverback\UploadableField(adapter: 'local')]
     #[UploadedImage(mimeTypes: ['image/png', 'image/svg+xml'])]
     public ?File $file = null;
+
+    public ?string $largeImageFilename = null;
+
+    #[Silverback\UploadableField(adapter: 'local', property: 'largeImageFilename')]
+    #[UploadedImage(maxSize: '10k')]
+    public ?File $largeImage = null;
+
+    public ?string $documentFilename = null;
+
+    #[Silverback\UploadableField(adapter: 'local', property: 'documentFilename')]
+    #[UploadedFile(profile: 'document')]
+    public ?File $document = null;
+
+    public ?string $largeDocumentFilename = null;
+
+    #[Silverback\UploadableField(adapter: 'local', property: 'largeDocumentFilename')]
+    #[UploadedFile(profile: 'document', maxSize: '1k', mimeTypes: ['application/pdf'])]
+    public ?File $largeDocument = null;
 }
