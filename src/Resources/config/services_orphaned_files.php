@@ -63,6 +63,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('validator'),
             new Reference('validator.validator_factory', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$profiles' => new Reference('silverback.api_components.helper.upload_profiles'),
         ]);
     $services->alias(StoredFileConstraintChecker::class, 'silverback.api_components.orphaned_file.constraint_checker');
 

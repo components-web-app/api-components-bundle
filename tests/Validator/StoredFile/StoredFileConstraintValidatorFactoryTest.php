@@ -14,6 +14,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\StoredFile;
 use League\Flysystem\FilesystemOperator;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\SkippedConstraintValidator;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\StoredFileConstraintValidator;
@@ -50,6 +52,17 @@ class StoredFileConstraintValidatorFactoryTest extends TestCase
         self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory(defaultMaxPixels: null))->validate($file, new UploadedImage(maxPixels: null)));
         self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory())->validate($file, new UploadedImage()));
         self::assertCount(1, $this->validator(new StoredFileConstraintValidatorFactory())->validate($file, new UploadedImage(maxPixels: 357499)));
+    }
+
+    public function test_the_stored_file_validator_is_given_the_configured_size_limit_and_profiles(): void
+    {
+        $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 10, 'width' => 1, 'height' => 1]);
+        $factory = new StoredFileConstraintValidatorFactory(defaultMaxSize: 9, profiles: new UploadProfiles(['tiny' => ['max_size' => 9]]));
+
+        self::assertCount(1, $this->validator($factory)->validate($file, new UploadedImage()));
+        self::assertCount(1, $this->validator($factory)->validate($file, new UploadedFile(profile: 'tiny')));
+        self::assertSame($factory->getInstance(new File()), $factory->getInstance(new UploadedFile()));
+        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory())->validate($file, new UploadedImage()));
     }
 
     public function test_composites_are_validated_by_symfonys_own_validators_by_default(): void

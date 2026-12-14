@@ -98,6 +98,41 @@ class UploadedImageValidatorTest extends TestCase
         );
     }
 
+    public function test_the_size_limit_defaults_to_the_configured_one_for_a_raster_image_and_an_svg(): void
+    {
+        self::assertSame(
+            [[File::TOO_LARGE_ERROR, 'The file is too large (3.47 kB). Allowed maximum size is 3 kB.']],
+            $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, '3k')),
+        );
+        self::assertSame(
+            [[File::TOO_LARGE_ERROR, 'The file is too large (95 bytes). Allowed maximum size is 94 bytes.']],
+            $this->validate('unsized.svg', new UploadedImage(), new UploadedImageValidator(null, 94)),
+        );
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, '4k')));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, null)));
+    }
+
+    public function test_the_constraints_own_size_limit_wins_over_the_configured_one(): void
+    {
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxSize: '4k', maxPixels: null), new UploadedImageValidator(null, '3k')));
+        self::assertSame(
+            [[File::TOO_LARGE_ERROR, 'The file is too large (3.39 KiB). Allowed maximum size is 3 KiB.']],
+            $this->validate('image.png', new UploadedImage(maxSize: '3Ki', maxPixels: null), new UploadedImageValidator(null, '1M')),
+        );
+    }
+
+    public function test_the_configured_size_limit_follows_its_own_units_unless_the_constraint_sets_binary_format(): void
+    {
+        self::assertSame(
+            [[File::TOO_LARGE_ERROR, 'The file is too large (3.39 KiB). Allowed maximum size is 3 KiB.']],
+            $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, '3Ki')),
+        );
+        self::assertSame(
+            [[File::TOO_LARGE_ERROR, 'The file is too large (3467 bytes). Allowed maximum size is 3072 bytes.']],
+            $this->validate('image.png', new UploadedImage(maxPixels: null, binaryFormat: false), new UploadedImageValidator(null, '3Ki')),
+        );
+    }
+
     public function test_an_svg_is_refused_when_svg_is_not_allowed(): void
     {
         self::assertSame(
@@ -135,7 +170,11 @@ class UploadedImageValidatorTest extends TestCase
         $constraint = new UploadedImage(minWidth: 10);
         $this->validate('unsized.svg', $constraint, new UploadedImageValidator(357499));
 
+        $this->validate('image.png', $constraint, new UploadedImageValidator(357499, 1));
+
         self::assertNull($constraint->maxPixels);
+        self::assertNull($constraint->maxSize);
+        self::assertNull($constraint->binaryFormat);
         self::assertSame(10, $constraint->minWidth);
         self::assertStringContainsString('{{ max_width }}', $constraint->maxPixelsMessage);
     }

@@ -65,6 +65,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
@@ -83,6 +84,7 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
 use Symfony\Bundle\MercureBundle\DependencyInjection\MercureExtension;
@@ -377,6 +379,35 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame(30000000, $this->argument($container, UploadedImageValidator::class, '$defaultMaxPixels'));
         self::assertSame(30000000, $this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxPixels'));
+    }
+
+    public function test_the_uploaded_image_size_limit_and_the_upload_profiles_reach_the_upload_validators_and_the_orphaned_file_scan(): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['image_max_size'] = '20M';
+        $config['uploadable']['profiles'] = ['document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']]];
+
+        [$container] = $this->load($config);
+
+        self::assertSame('20M', $this->argument($container, UploadedImageValidator::class, '$defaultMaxSize'));
+        self::assertSame('20M', $this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxSize'));
+        $profiles = $container->findDefinition(UploadProfiles::class);
+        self::assertSame(UploadProfiles::class, $profiles->getClass());
+        self::assertSame(['document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']]], $profiles->getArgument('$profiles'));
+        $validator = $container->findDefinition(UploadedFileValidator::class);
+        self::assertSame(UploadedFileValidator::class, $validator->getClass());
+        self::assertTrue($validator->hasTag('validator.constraint_validator'));
+        self::assertSame('silverback.api_components.helper.upload_profiles', (string) $validator->getArgument(0));
+        self::assertSame('silverback.api_components.helper.upload_profiles', (string) $this->argument($container, StoredFileConstraintChecker::class, '$profiles'));
+    }
+
+    public function test_by_default_no_image_size_limit_and_no_profiles_reach_the_validators(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertNull($this->argument($container, UploadedImageValidator::class, '$defaultMaxSize'));
+        self::assertNull($this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxSize'));
+        self::assertSame([], $container->findDefinition(UploadProfiles::class)->getArgument('$profiles'));
     }
 
     public function test_with_imagine_enabled_the_generate_command_is_registered_with_its_helper(): void

@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\StoredFile;
 
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\Composite;
@@ -27,13 +28,15 @@ final class StoredFileConstraintValidatorFactory implements ConstraintValidatorF
     public function __construct(
         private readonly ConstraintValidatorFactoryInterface $compositeValidatorFactory = new ConstraintValidatorFactory(),
         private readonly int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS,
+        private readonly int|string|null $defaultMaxSize = null,
+        private readonly UploadProfiles $profiles = new UploadProfiles(),
     ) {
     }
 
     public function getInstance(Constraint $constraint): ConstraintValidatorInterface
     {
         if ($constraint instanceof File) {
-            return $this->storedFileValidator ??= new StoredFileConstraintValidator($this->defaultMaxPixels);
+            return $this->storedFileValidator ??= new StoredFileConstraintValidator($this->defaultMaxPixels, $this->defaultMaxSize, $this->profiles);
         }
         if ($constraint instanceof Composite) {
             return $this->compositeValidatorFactory->getInstance($constraint);

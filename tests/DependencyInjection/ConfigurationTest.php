@@ -993,7 +993,7 @@ class ConfigurationTest extends TestCase
     public function test_uploads_are_cached_for_a_year_and_their_variants_for_thirty_days_by_default(): void
     {
         self::assertSame(
-            ['cache_control' => ['original' => 'public, max-age=31536000, immutable', 'imagine' => 'public, max-age=2592000'], 'image_max_pixels' => 30000000],
+            ['cache_control' => ['original' => 'public, max-age=31536000, immutable', 'imagine' => 'public, max-age=2592000'], 'image_max_pixels' => 30000000, 'image_max_size' => null, 'profiles' => []],
             $this->process(self::minimalConfig())['uploadable']
         );
     }
@@ -1027,6 +1027,99 @@ class ConfigurationTest extends TestCase
     {
         $config = self::minimalConfig();
         $config['uploadable']['image_max_pixels'] = $value;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process($config);
+    }
+
+    public function test_the_uploaded_image_size_limit_can_be_configured_or_set_to_nothing(): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['image_max_size'] = '20M';
+        self::assertSame('20M', $this->process($config)['uploadable']['image_max_size']);
+
+        $config['uploadable']['image_max_size'] = 1048576;
+        self::assertSame(1048576, $this->process($config)['uploadable']['image_max_size']);
+
+        $config['uploadable']['image_max_size'] = null;
+        self::assertNull($this->process($config)['uploadable']['image_max_size']);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidMaxSizes(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'negative' => [-1];
+        yield 'an unknown unit' => ['20T'];
+        yield 'a decimal' => ['1.5M'];
+        yield 'empty' => [''];
+        yield 'float' => [1.5];
+        yield 'boolean' => [true];
+    }
+
+    #[DataProvider('invalidMaxSizes')]
+    public function test_an_uploaded_image_size_limit_symfony_cannot_read_is_rejected(mixed $value): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['image_max_size'] = $value;
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process($config);
+    }
+
+    public function test_upload_profiles_are_named_with_an_optional_size_and_types(): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['profiles'] = [
+            'document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']],
+            'hero_image_2' => ['mime_types' => ['image/*']],
+            'anything' => [],
+        ];
+
+        self::assertSame([
+            'document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']],
+            'hero_image_2' => ['mime_types' => ['image/*'], 'max_size' => null],
+            'anything' => ['max_size' => null, 'mime_types' => []],
+        ], $this->process($config)['uploadable']['profiles']);
+    }
+
+    #[DataProvider('invalidMaxSizes')]
+    public function test_an_upload_profile_size_symfony_cannot_read_is_rejected(mixed $value): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['profiles'] = ['document' => ['max_size' => $value]];
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process($config);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidProfileNames(): iterable
+    {
+        yield 'upper case' => ['Document'];
+        yield 'a dash' => ['hero-image'];
+        yield 'a leading digit' => ['2d'];
+    }
+
+    #[DataProvider('invalidProfileNames')]
+    public function test_an_upload_profile_name_that_is_not_lower_case_letters_digits_and_underscores_is_rejected(string $name): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['profiles'] = [$name => ['max_size' => '1M']];
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('An upload profile name must start with a lower-case letter');
+        $this->process($config);
+    }
+
+    public function test_an_upload_profile_with_an_unknown_option_is_rejected(): void
+    {
+        $config = self::minimalConfig();
+        $config['uploadable']['profiles'] = ['document' => ['maxSize' => '1M']];
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);

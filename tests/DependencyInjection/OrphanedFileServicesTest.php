@@ -103,14 +103,14 @@ class OrphanedFileServicesTest extends TestCase
         self::assertSame(self::LISTER_ID, (string) $container->getAlias(StoredFileLister::class));
     }
 
-    public function test_the_constraint_checker_reads_the_application_validator_metadata_and_its_composite_validators(): void
+    public function test_the_constraint_checker_reads_the_application_validator_metadata_its_composite_validators_and_the_upload_profiles(): void
     {
         $container = $this->loadContainer(false);
         $definition = $container->getDefinition(self::CONSTRAINT_CHECKER_ID);
 
         self::assertSame(StoredFileConstraintChecker::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
-        self::assertSame(['validator', 'validator.validator_factory'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['validator', 'validator.validator_factory', '$profiles' => 'silverback.api_components.helper.upload_profiles'], array_map('strval', $definition->getArguments()));
         self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $definition->getArgument(0)->getInvalidBehavior());
         self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $definition->getArgument(1)->getInvalidBehavior());
         self::assertSame(self::CONSTRAINT_CHECKER_ID, (string) $container->getAlias(StoredFileConstraintChecker::class));
