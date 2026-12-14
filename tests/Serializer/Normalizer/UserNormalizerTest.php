@@ -24,7 +24,11 @@ use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
+use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
+use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\Session\CurrentSessionEnd;
+use Silverback\ApiComponentsBundle\Security\Session\SessionMaxAge;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
@@ -161,6 +165,52 @@ final class UserNormalizerTest extends TestCase
         self::assertFalse($output['canPublish']);
     }
 
+    public function test_the_current_user_is_told_when_their_session_ends(): void
+    {
+        $user = self::savedUser();
+        $sessions = $this->createStub(RefreshTokenStorageInterface::class);
+        $sessions->method('findLive')->willReturn(new LiveSession(startedAt: new \DateTimeImmutable('2026-12-01 12:00:00', new \DateTimeZone('UTC'))));
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), sessions: $sessions)->normalize($user, null, ['groups' => ['User:output']]);
+
+        self::assertSame('2026-12-08T12:00:00+00:00', $output['sessionEndsAt']);
+    }
+
+    public function test_the_current_user_without_a_session_end_carries_null(): void
+    {
+        $user = self::savedUser();
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), sessions: $this->createStub(RefreshTokenStorageInterface::class))->normalize($user, null, ['groups' => ['User:output']]);
+
+        self::assertArrayHasKey('sessionEndsAt', $output);
+        self::assertNull($output['sessionEndsAt']);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    #[DataProvider('contextsThatAreNeverSelf')]
+    public function test_a_collection_or_a_mercure_update_never_carries_the_session_end(array $context): void
+    {
+        $user = self::savedUser();
+        $sessions = $this->createMock(RefreshTokenStorageInterface::class);
+        $sessions->expects(self::never())->method('findLive');
+
+        $output = $this->createSelfNormalizer($user, new RecordingUserSerializer(['username' => 'new_user']), sessions: $sessions)->normalize($user, null, $context);
+
+        self::assertSame(['username' => 'new_user'], $output);
+    }
+
+    public function test_another_user_never_carries_the_session_end(): void
+    {
+        $sessions = $this->createMock(RefreshTokenStorageInterface::class);
+        $sessions->expects(self::never())->method('findLive');
+
+        $output = $this->createSelfNormalizer(self::savedUser(), new RecordingUserSerializer(['username' => 'other_user']), sessions: $sessions)->normalize(self::savedUser(), null, ['groups' => ['User:output']]);
+
+        self::assertSame(['username' => 'other_user'], $output);
+    }
+
     public function test_the_current_user_without_admin_preferences_carries_null(): void
     {
         $user = self::savedUser();
@@ -290,14 +340,16 @@ final class UserNormalizerTest extends TestCase
         return clone $user;
     }
 
-    private function createSelfNormalizer(User $current, RecordingUserSerializer $inner, bool $selfDeleteEnabled = true, bool $canPublish = true, ?PublishableStatusChecker $checker = null, bool $withChecker = true): UserNormalizer
+    private function createSelfNormalizer(User $current, RecordingUserSerializer $inner, bool $selfDeleteEnabled = true, bool $canPublish = true, ?PublishableStatusChecker $checker = null, bool $withChecker = true, ?RefreshTokenStorageInterface $sessions = null): UserNormalizer
     {
         if (null === $checker && $withChecker) {
             $checker = $this->createStub(PublishableStatusChecker::class);
             $checker->method('isPublishGranted')->willReturn($canPublish);
         }
         $tokenStorage = new TokenStorage();
-        $tokenStorage->setToken(new UsernamePasswordToken($current, 'main', $current->getRoles()));
+        $token = new UsernamePasswordToken($current, 'main', $current->getRoles());
+        $token->setAttribute('sid', 'abc');
+        $tokenStorage->setToken($token);
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('hashPassword')->willReturn('hashed');
 
@@ -316,6 +368,7 @@ final class UserNormalizerTest extends TestCase
             new CurrentUserMatcher($tokenStorage),
             selfDeleteEnabled: $selfDeleteEnabled,
             publishableStatusChecker: $checker,
+            currentSessionEnd: null === $sessions ? null : new CurrentSessionEnd($tokenStorage, $sessions, new SessionMaxAge(7)),
         );
         $normalizer->setNormalizer($inner);
         $normalizer->setDenormalizer($inner);

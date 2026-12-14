@@ -9,6 +9,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Added
 - A session ends `user.session_max_age_days` after its sign-in however active it is, 7 days by default (1 to 365, or null for none): its JWT is refused on every request and on refresh as a private problem+json 401 with `reason: "session_expired"`, recorded as a `session_refresh` failure, and a refresh never extends it past that ([#728](https://github.com/components-web-app/api-components-bundle/pull/728))
+- `sessionEndsAt` on the user's own record and `/me`: when the current session reaches `user.session_max_age_days` (RFC 3339, UTC), or `null` with no maximum age or no session; never on another user's record, a collection or a Mercure update [#TBD]
 - The security audit log records refused access as `access_denied` (outcome `failure`): a 403 to a signed-in user (reason the response's own `reason`, else `forbidden`; target the resource when known), and a 401 for credentials that were presented and refused (`invalid_token`, or `session_revoked` for a JWT of an ended session), never a request with no credentials, an expired JWT, a wrong password, an idle, expired or already recorded session end, or the refusals the module expects (two-factor enrolment, SSO reauthentication, publish permission); each is recorded once per user or network, reason and target in 5 minutes ([#729](https://github.com/components-web-app/api-components-bundle/pull/729))
 
 ### Tooling

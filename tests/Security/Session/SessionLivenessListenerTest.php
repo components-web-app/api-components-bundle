@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\Session\CurrentSessionEnd;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
@@ -28,6 +29,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
@@ -118,6 +120,29 @@ final class SessionLivenessListenerTest extends TestCase
         (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage)))->onJWTAuthenticated(self::event($user));
     }
 
+    public function test_an_accepted_session_is_remembered_as_the_current_one(): void
+    {
+        $user = (new User())->setRoles(['ROLE_USER']);
+        $storage = $this->createMock(RefreshTokenStorageInterface::class);
+        $storage->expects(self::once())->method('findLive')->willReturn(new LiveSession($this->clock->now(), startedAt: $this->clock->now()->modify('-1 day')));
+        $end = new CurrentSessionEnd(self::tokenStorage($user), $storage, new SessionMaxAge(7));
+
+        (new SessionLivenessListener($storage, new RequestStack(), $this->guard($storage), $end))->onJWTAuthenticated(self::event($user));
+
+        self::assertSame('2026-12-07T12:00:00+00:00', $end->endsAt()?->format(\DateTimeInterface::RFC3339));
+    }
+
+    public function test_a_refused_session_is_not_remembered(): void
+    {
+        $user = (new User())->setRoles(['ROLE_USER']);
+        $storage = $this->createStub(RefreshTokenStorageInterface::class);
+        $storage->method('findLive')->willReturn(new LiveSession($this->clock->now(), startedAt: $this->clock->now()->modify('-8 days')));
+        $end = new CurrentSessionEnd(self::tokenStorage($user), $this->createStub(RefreshTokenStorageInterface::class), new SessionMaxAge(7));
+
+        self::assertSame(SessionMaxAge::REASON, self::refusal(fn () => (new SessionLivenessListener($storage, self::requestStack(), $this->guard($storage), $end))->onJWTAuthenticated(self::event($user))));
+        self::assertNull($end->endsAt());
+    }
+
     /**
      * @return iterable<string, array{?string, ?string, ?string, bool}>
      */
@@ -166,6 +191,16 @@ final class SessionLivenessListenerTest extends TestCase
     private function guard(RefreshTokenStorageInterface $storage): IdleSessionGuard
     {
         return new IdleSessionGuard($storage, new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY)), $this->clock, null, new SessionMaxAge(7));
+    }
+
+    private static function tokenStorage(User $user): TokenStorage
+    {
+        $token = new UsernamePasswordToken($user, 'main');
+        $token->setAttribute('sid', 'abc');
+        $tokenStorage = new TokenStorage();
+        $tokenStorage->setToken($token);
+
+        return $tokenStorage;
     }
 
     private static function event(User $user): JWTAuthenticatedEvent

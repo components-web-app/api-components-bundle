@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\Privacy\UserDeleter;
 use Silverback\ApiComponentsBundle\Privacy\UserDeletionAction;
 use Silverback\ApiComponentsBundle\Privacy\UserErasure;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Silverback\ApiComponentsBundle\Security\Session\CurrentSessionEnd;
 use Silverback\ApiComponentsBundle\Security\Session\IdleSessionGuard;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
@@ -49,6 +50,10 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'max_age', SessionMaxAge::class)
         ->args([SessionMaxAge::DEFAULT_DAYS]);
 
+    $services->set($id . 'current_session_end', CurrentSessionEnd::class)
+        ->args([service('security.token_storage'), '', service($id . 'max_age')])
+        ->tag('kernel.reset', ['method' => 'reset']);
+
     $services->set($id . 'idle_session_guard', IdleSessionGuard::class)
         ->args(['', service($id . 'idle_timeout'), service('clock'), service('silverback.api_components.audit_log'), service($id . 'max_age')]);
     $services->alias(IdleSessionGuard::class, $id . 'idle_session_guard');
@@ -59,7 +64,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush]);
 
     $services->set($id . 'liveness_listener', SessionLivenessListener::class)
-        ->args(['', service('request_stack'), service($id . 'idle_session_guard')])
+        ->args(['', service('request_stack'), service($id . 'idle_session_guard'), service($id . 'current_session_end')])
         ->tag('kernel.event_listener', ['event' => Events::JWT_AUTHENTICATED, 'method' => 'onJWTAuthenticated']);
 
     $services->set($id . 'sign_out_everywhere', SignOutEverywhere::class)

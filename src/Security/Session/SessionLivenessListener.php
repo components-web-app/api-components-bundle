@@ -28,6 +28,7 @@ final readonly class SessionLivenessListener
         private RefreshTokenStorageInterface $storage,
         private ?RequestStack $requestStack = null,
         private ?IdleSessionGuard $idleSessionGuard = null,
+        private ?CurrentSessionEnd $currentSessionEnd = null,
     ) {
     }
 
@@ -49,6 +50,7 @@ final readonly class SessionLivenessListener
         if (true === $this->idleSessionGuard?->endIfIdle($user, $sessionId, $session)) {
             throw SessionEndedException::idle()->asInvalidToken();
         }
+        $this->currentSessionEnd?->remember($sessionId, $session);
         if (null === $request || null === $this->idleSessionGuard || self::isBackground($request)) {
             return;
         }

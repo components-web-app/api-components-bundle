@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
+use Silverback\ApiComponentsBundle\Security\Session\CurrentSessionEnd;
 use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
@@ -46,6 +47,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
     private const string SSO_ONLY = 'ssoOnly';
     private const string CAN_DELETE_SELF = 'canDeleteSelf';
     private const string CAN_PUBLISH = 'canPublish';
+    private const string SESSION_ENDS_AT = 'sessionEndsAt';
     private const string SSO_PROVIDERS = 'ssoProviders';
     private const string TWO_FACTOR_ENABLED = 'twoFactorEnabled';
     private const string TWO_FACTOR_METHODS = 'twoFactorMethods';
@@ -65,6 +67,7 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
         private readonly ?IdleTimeout $idleTimeout = null,
         private readonly bool $selfDeleteEnabled = true,
         private readonly ?PublishableStatusChecker $publishableStatusChecker = null,
+        private readonly ?CurrentSessionEnd $currentSessionEnd = null,
     ) {
     }
 
@@ -128,6 +131,9 @@ class UserNormalizer implements DenormalizerInterface, DenormalizerAwareInterfac
             $normalized[self::SSO_ONLY] = $object->isSsoOnly();
             $normalized[self::CAN_DELETE_SELF] = $this->selfDeleteEnabled;
             $normalized[self::CAN_PUBLISH] = $this->publishableStatusChecker?->isPublishGranted(Page::class) ?? false;
+            if (null !== $this->currentSessionEnd) {
+                $normalized[self::SESSION_ENDS_AT] = $this->currentSessionEnd->endsAt()?->format(\DateTimeInterface::RFC3339);
+            }
         } else {
             unset($normalized[self::SELF_ONLY_PROPERTY]);
         }
