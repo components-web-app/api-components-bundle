@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.66](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.65...2.0.0-alpha.66) - 2026-12-14
+
 ### Breaking
 - `RefreshTokenStorageInterface::extend()` takes a third argument, `?\DateTimeImmutable $notAfter = null`, the latest expiry the refresh may give the session, and `findLive()` should return the session's start as `LiveSession::$startedAt`; a custom storage must add both, or its sessions get no maximum age ([#728](https://github.com/components-web-app/api-components-bundle/pull/728))
 
