@@ -28,6 +28,8 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\CollaborationState;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PropagateUpdatesListener;
@@ -193,6 +195,33 @@ class PropagateUpdatesListenerTest extends TestCase
         $listener->onFlush(new OnFlushEventArgs($this->entityManager([], $changeSet, [$entity])));
 
         self::assertSame($propagatesPositions, \in_array([$position, 'updated'], $added, true));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, array<mixed>>, bool}>
+     */
+    public static function routeChanges(): iterable
+    {
+        yield 'a new path' => [['path' => ['/old', '/new']], true];
+        yield 'a new live date' => [['liveAt' => [null, new \DateTime()]], false];
+    }
+
+    #[DataProvider('routeChanges')]
+    public function test_only_a_new_route_path_propagates_the_page_and_page_data_holding_the_route(array $changeSet, bool $propagatesRoutables): void
+    {
+        $page = new Page();
+        $pageData = new PageData();
+        $route = (new Route())->setPage($page)->setPageData($pageData);
+        $propagator = $this->createStub(ResourceChangedPropagatorInterface::class);
+        $added = [];
+        $propagator->method('add')->willReturnCallback(static function (object $item, ?string $type) use (&$added): void {
+            $added[] = [$item, $type];
+        });
+        $listener = $this->listener($this->createStub(ComponentPositionRepository::class), $this->createStub(EntityRepository::class), $propagator, resourceClass: Route::class);
+
+        $listener->onFlush(new OnFlushEventArgs($this->entityManager([], $changeSet, [$route])));
+
+        self::assertSame($propagatesRoutables ? [[$route, 'updated'], [$page, 'updated'], [$pageData, 'updated']] : [[$route, 'updated']], $added);
     }
 
     public function test_without_a_publishable_attribute_reader_a_publication_change_propagates_no_positions(): void

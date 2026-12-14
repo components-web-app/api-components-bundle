@@ -697,6 +697,55 @@ class MercureResourcePublisherTest extends TestCase
         ], $this->publishedShape());
     }
 
+    public function test_a_removed_draft_is_deleted_under_its_plain_iri_on_both_deletes(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), resourceClass: DummyPublishableComponent::class, lastWriteResolver: $this->lastWriteResolver('DELETE', self::CLIENT_ID));
+        $publisher->add($this->publishable('first', null), 'deleted');
+
+        $publisher->propagate();
+
+        self::assertSame([
+            ['https://example.com/_/layouts/first?draft=1', '{"@id":"\\/_\\/layouts\\/first"}', false],
+            ['https://example.com/_/layouts/first?draft=1', '{"@id":"\\/_\\/layouts\\/first","_metadata":{"deleted":true,"lastWrite":{"clientId":"' . self::CLIENT_ID . '","userId":"writer","at":"2026-10-21T10:00:00.250+00:00"}}}', true],
+        ], $this->publishedShape());
+    }
+
+    public function test_a_created_resource_that_cannot_be_read_publishes_no_public_delete_whatever_its_change_set(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), anonymousResponse: $this->denied(), resourceClass: Page::class, changeSet: ['parentPage' => [null, null], 'route' => [null, null]]);
+        $publisher->add(new Page(), 'created');
+
+        $publisher->propagate();
+
+        self::assertSame([['https://example.com/_/layouts/first?draft=1', '{"@id":"/_/layouts/first","admin":true}', true]], $this->publishedShape());
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function createdAndUpdated(): iterable
+    {
+        yield 'updated first' => [['updated', 'created']];
+        yield 'created first' => [['created', 'updated']];
+    }
+
+    /**
+     * @param list<string> $types
+     */
+    #[DataProvider('createdAndUpdated')]
+    public function test_a_resource_created_and_updated_in_one_flush_is_published_once_as_created(array $types): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), anonymousResponse: $this->denied(), resourceClass: Page::class, changeSet: ['parentPage' => [null, new Page()]]);
+        $page = new Page();
+        foreach ($types as $type) {
+            $publisher->add($page, $type);
+        }
+
+        $publisher->propagate();
+
+        self::assertSame([['https://example.com/_/layouts/first?draft=1', '{"@id":"/_/layouts/first","admin":true}', true]], $this->publishedShape());
+    }
+
     public function test_a_draft_is_published_only_privately_on_its_draft_topic(): void
     {
         $publisher = $this->buildPublisher($this->recordingHub(), resourceClass: DummyPublishableComponent::class);

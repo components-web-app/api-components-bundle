@@ -156,8 +156,19 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
             return;
         }
 
-        $objectData['leftPublic'] = ($this->{$property}[$object]['leftPublic'] ?? false) || $this->leftPublicInThisWrite($object);
-        $this->{$property}[$object] = $objectData;
+        if ('createdObjects' === $property) {
+            $this->updatedObjects->offsetUnset($object);
+            $this->createdObjects[$object] = $objectData;
+
+            return;
+        }
+
+        if ($this->createdObjects->offsetExists($object)) {
+            return;
+        }
+
+        $objectData['leftPublic'] = ($this->updatedObjects[$object]['leftPublic'] ?? false) || $this->leftPublicInThisWrite($object);
+        $this->updatedObjects[$object] = $objectData;
     }
 
     private function isDraft(object $object): bool
@@ -357,13 +368,14 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
     {
         $options = $objectData['mercureOptions'];
         $topics = $options['topics'] ?? $objectData['iri'];
-        $deleteData = json_encode(['@id' => $objectData['id']], \JSON_THROW_ON_ERROR);
+        $id = DraftTopic::without($objectData['id']);
+        $deleteData = json_encode(['@id' => $id], \JSON_THROW_ON_ERROR);
 
         if ('delete' === $type) {
             $updates = [$this->buildUpdate($topics, $deleteData, $options)];
             $lastWrite = $this->lastWriteResolver?->resolve();
             if (null !== $lastWrite) {
-                $updates[] = $this->buildUpdate(DraftTopic::with($topics), json_encode(['@id' => $objectData['id'], '_metadata' => ['deleted' => true, 'lastWrite' => $lastWrite]], \JSON_THROW_ON_ERROR), $options, true);
+                $updates[] = $this->buildUpdate(DraftTopic::with($topics), json_encode(['@id' => $id, '_metadata' => ['deleted' => true, 'lastWrite' => $lastWrite]], \JSON_THROW_ON_ERROR), $options, true);
             }
 
             return $updates;
@@ -377,7 +389,7 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
             $writerData = $this->getWriterData($object, $objectData['iri'], $options);
             $updates = [];
             if ($objectData['leftPublic']) {
-                $updates[] = $this->buildUpdate(DraftTopic::without($topics), json_encode(['@id' => DraftTopic::without($objectData['id'])], \JSON_THROW_ON_ERROR), $options);
+                $updates[] = $this->buildUpdate(DraftTopic::without($topics), $deleteData, $options);
             }
             if (null !== $writerData) {
                 $updates[] = $this->buildUpdate(DraftTopic::with($topics), $writerData, $options, true);

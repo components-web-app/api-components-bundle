@@ -51,7 +51,7 @@ class RoutableMoveStateProcessorTest extends TestCase
     }
 
     #[DataProvider('writes')]
-    public function test_a_moved_page_is_written_then_its_route_is_rewritten_redirected_and_flushed(Operation $operation): void
+    public function test_a_moved_page_is_written_with_its_rewritten_route_then_redirected_and_flushed(Operation $operation): void
     {
         $blog = self::routed(new Page(), '/blog');
         $news = self::routed(new Page(), '/news');
@@ -75,7 +75,7 @@ class RoutableMoveStateProcessorTest extends TestCase
         $result = $this->processor($inner, $entityManager)->process($post, $operation, ['id' => 1], ['k' => 'v']);
 
         self::assertSame('written', $result);
-        self::assertSame([['write', '/blog/post'], ['flush', '/news/post'], ['redirect', '/blog/post'], ['flush', '/news/post']], $calls);
+        self::assertSame([['write', '/news/post'], ['flush', '/news/post'], ['redirect', '/blog/post'], ['flush', '/news/post']], $calls);
     }
 
     public function test_a_move_that_plans_nothing_writes_only_the_page(): void

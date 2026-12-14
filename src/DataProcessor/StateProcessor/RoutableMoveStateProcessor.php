@@ -67,6 +67,7 @@ final readonly class RoutableMoveStateProcessor implements ProcessorInterface
             throw new ValidationException($violations);
         }
 
+        $this->cascadePlanner->setPaths($nodes);
         $result = $this->decorated->process($data, $operation, $uriVariables, $context);
 
         if ([] !== $nodes) {
