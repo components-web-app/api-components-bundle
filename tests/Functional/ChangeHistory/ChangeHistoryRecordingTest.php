@@ -15,6 +15,7 @@ use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\Privacy\UserErasure;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -120,6 +121,22 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
             [$route, 'schedule', ['liveAt' => $past], ['liveAt' => $future], true],
             [$route, 'publish', ['liveAt' => null], ['liveAt' => $past], true],
         ], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['before'], $entry['after'], $entry['canRestore']], self::historyEntries($client)));
+    }
+
+    public function test_a_links_route_is_recorded_as_its_iri_beside_its_raw_path(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $route = self::iriOf(self::createRouteWithPage('/about'));
+        $link = new DummyNavigationLink();
+        self::persistAndFlush($link);
+        $linkIri = self::iriOf($link);
+        self::clearHistory();
+
+        self::requestJsonLd($client, 'PATCH', $linkIri, ['route' => $route, 'rawPath' => '#top']);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame([[$linkIri, 'update', ['rawPath' => null, 'route' => null], ['rawPath' => '#top', 'route' => $route]]], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind'], $entry['before'], $entry['after']], self::historyEntries($client)));
     }
 
     public function test_only_the_deletes_asked_for_are_recorded(): void

@@ -334,6 +334,17 @@ trait FixtureScenarioTrait
         $cwa->layout('main', 'Primary')->group('top')->add($link);
     }
 
+    protected function siteHasANavigationLinkWithARawPath(string $path, string $rawPath): void
+    {
+        $cwa = $this->siteBuilder();
+        $cwa->layout('main', 'Primary');
+        $cwa->page('about', 'Primary', layout: 'main', route: $path, routeName: 'about');
+        $link = new DummyNavigationLink();
+        $link->rawPath = $rawPath;
+        $cwa->component($link)->linkRoute('route', routeName: 'about');
+        $cwa->layout('main', 'Primary')->group('top')->add($link);
+    }
+
     protected function siteHasAPageWithAMetaDescriptionGoingLiveAt(string $reference, string $description, string $path, string $liveAt): void
     {
         $cwa = $this->siteBuilder();
@@ -1161,6 +1172,11 @@ trait FixtureScenarioTrait
     {
         $link = $this->findNavigationLink();
         self::assertSame([(new \DateTimeImmutable($date))->format(\DATE_ATOM), $theme, $note], [$link->eventDate?->format(\DATE_ATOM), $link->theme, $link->getInternalNote()]);
+    }
+
+    protected function assertNavigationLinkHasTheRawPath(string $rawPath): void
+    {
+        self::assertSame($rawPath, $this->findNavigationLink()->rawPath);
     }
 
     protected function assertNavigationLinkLabelledPointsAtTheRoute(string $label, string $path): void

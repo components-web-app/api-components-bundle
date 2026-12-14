@@ -13,18 +13,17 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
+use Silverback\ApiComponentsBundle\Entity\Utility\LinkTrait;
 
-#[ApiResource]
+#[ApiResource(mercure: true)]
 #[ORM\Entity]
-class DummyNavigationLink extends AbstractDummyAppComponent
+class DummyNavigationLink extends AbstractDummyAppComponent implements LinkInterface
 {
+    use LinkTrait;
+
     #[ORM\Column(nullable: true)]
     public ?string $label = null;
-
-    #[ORM\ManyToOne(targetEntity: Route::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
-    public ?Route $route = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     public ?\DateTimeImmutable $eventDate = null;

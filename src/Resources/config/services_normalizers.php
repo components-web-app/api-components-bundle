@@ -38,6 +38,7 @@ use Silverback\ApiComponentsBundle\Serializer\Normalizer\ComponentPositionNormal
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\DataUriNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\LayoutManifestNormalizer;
+use Silverback\ApiComponentsBundle\Serializer\Normalizer\LinkNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\NestedWriteDenormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageDataNormalizer;
@@ -137,6 +138,18 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(DataUriNormalizer::class, 'silverback.api_components.serializer.normalizer.data_uri');
+
+    $services
+        ->set('silverback.api_components.serializer.normalizer.link')
+        ->class(LinkNormalizer::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference('api_platform.security.resource_access_checker'),
+            new Reference(RouteLiveResolver::class),
+            new Reference(RequestStack::class),
+        ])
+        ->tag('serializer.normalizer', ['priority' => -499]);
+    $services->alias(LinkNormalizer::class, 'silverback.api_components.serializer.normalizer.link');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.metadata')

@@ -183,6 +183,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
 use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
+use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResourceHelper;
 use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
 use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
@@ -2800,11 +2801,17 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
             new Reference('silverback.api_components.http_cache.public_content_purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            new Reference('silverback.api_components.helper.link_holders'),
         ])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(PropagateUpdatesListener::class, 'silverback.api_components.event_listener.doctrine.propagate_updates_listener');
+
+    $services
+        ->set('silverback.api_components.helper.link_holders')
+        ->class(LinkHolders::class);
+    $services->alias(LinkHolders::class, 'silverback.api_components.helper.link_holders');
 
     $services
         ->set('silverback.api_components.fixture.cwa_fixture_builder')
