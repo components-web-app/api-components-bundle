@@ -12,6 +12,13 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - `sessionEndsAt` on the user's own record and `/me`: when the current session reaches `user.session_max_age_days` (RFC 3339, UTC), or `null` with no maximum age or no session; never on another user's record, a collection or a Mercure update ([#730](https://github.com/components-web-app/api-components-bundle/pull/730))
 - The security audit log records refused access as `access_denied` (outcome `failure`): a 403 to a signed-in user (reason the response's own `reason`, else `forbidden`; target the resource when known), and a 401 for credentials that were presented and refused (`invalid_token`, or `session_revoked` for a JWT of an ended session), never a request with no credentials, an expired JWT, a wrong password, an idle, expired or already recorded session end, or the refusals the module expects (two-factor enrolment, SSO reauthentication, publish permission); each is recorded once per user or network, reason and target in 5 minutes ([#729](https://github.com/components-web-app/api-components-bundle/pull/729))
 
+### Fixed
+- A Mercure delete of a draft names the plain IRI in its `@id`, on the public and the private delete, never the IRI with `?draft=1` ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
+- Creating a page or page data whose route is a draft no longer publishes a public Mercure delete of it ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
+- A resource created and updated in one flush is published on Mercure once ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
+- A route path change (`cascadeChildPaths`, or moving a page or page data) republishes on Mercure and purges every page and page data whose route changed, once, with its new `route` IRI ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
+- A change history restore's Mercure updates carry `_metadata.lastWrite` when the restore request sends `X-CWA-Client-Id` ([#732](https://github.com/components-web-app/api-components-bundle/pull/732))
+
 ### Tooling
 - Dependabot checks the Composer dependencies and GitHub Actions weekly, and `SECURITY.md` states the time frames for fixing a vulnerability by severity ([#723](https://github.com/components-web-app/api-components-bundle/pull/723))
 

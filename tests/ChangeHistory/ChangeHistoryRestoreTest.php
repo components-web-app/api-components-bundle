@@ -35,6 +35,7 @@ use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
@@ -104,6 +105,33 @@ final class ChangeHistoryRestoreTest extends TestCase
         $body = json_decode((string) $response->getContent(), true);
         self::assertSame(['live', 'restore', ['id' => $first, 'createdAt' => '2026-12-01T12:00:00+00:00'], $iri, ['@id' => $iri]], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['resource'], $body['resource']]);
         self::assertSame(['update', 'update', 'restore'], array_column($this->rows(), 'kind'));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, ?string}>
+     */
+    public static function clientIds(): iterable
+    {
+        yield 'a client id' => [['HTTP_X_CWA_CLIENT_ID' => '0b9f7a3e-2c4d-4e5f-8a6b-7c8d9e0f1a2b'], '0b9f7a3e-2c4d-4e5f-8a6b-7c8d9e0f1a2b'];
+        yield 'no client id' => [[], null];
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('clientIds')]
+    public function test_the_restore_write_carries_the_client_id_of_the_request_that_asked_for_it(array $server, ?string $clientId): void
+    {
+        $component = $this->component('<p>Second</p>');
+        $iri = '/dummyhtmlcontent/' . $component->getId();
+        $first = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['html' => null], ['html' => '<p>First</p>']);
+        $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['html' => '<p>First</p>'], ['html' => '<p>Second</p>']);
+        $this->entityManager->clear();
+        $requestStack = new RequestStack();
+        $requestStack->push(new Request(server: $server));
+
+        self::assertSame(200, $this->restore(requestStack: $requestStack)->restore($first)->getStatusCode());
+        self::assertSame($clientId, $this->sent[0]->headers->get(LastWriteResolver::HEADER));
     }
 
     public function test_the_preview_answers_what_would_change_and_writes_nothing(): void

@@ -98,10 +98,7 @@ final readonly class RouteCascadePlanner
             return;
         }
 
-        foreach ($nodes as $node) {
-            $node['route']->setPath($node['newPath'])->setName($node['newPath']);
-        }
-
+        $this->setPaths($nodes);
         $em->flush();
 
         foreach ($nodes as $node) {
@@ -109,6 +106,16 @@ final readonly class RouteCascadePlanner
             /** @var list<CascadeNode> $children */
             $children = $node['children'];
             $this->apply($children, $em);
+        }
+    }
+
+    /**
+     * @param list<CascadeNode> $nodes
+     */
+    public function setPaths(array $nodes): void
+    {
+        foreach ($nodes as $node) {
+            $node['route']->setPath($node['newPath'])->setName($node['newPath']);
         }
     }
 

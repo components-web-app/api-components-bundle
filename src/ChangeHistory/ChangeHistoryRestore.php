@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
+use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
@@ -504,6 +505,10 @@ final readonly class ChangeHistoryRestore
         $server = array_intersect_key($this->requestStack->getMainRequest()?->server->all() ?? [], array_flip(AnonymousResourceReader::DEPLOYMENT_SERVER_KEYS));
         $server['HTTP_ACCEPT'] = 'application/ld+json';
         $server['CONTENT_TYPE'] = 'application/merge-patch+json';
+        $clientId = $this->requestStack->getMainRequest()?->headers->get(LastWriteResolver::HEADER);
+        if (null !== $clientId) {
+            $server['HTTP_X_CWA_CLIENT_ID'] = $clientId;
+        }
         if (null !== $version) {
             $server['HTTP_IF_MATCH'] = '"' . $version . '"';
         }

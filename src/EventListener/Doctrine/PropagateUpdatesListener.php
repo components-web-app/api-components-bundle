@@ -173,6 +173,7 @@ class PropagateUpdatesListener implements ResetInterface
         if ('updated' === $type) {
             $this->gatherUpdatedAssociatedEntities($associationMappings, $changeSet);
             $this->gatherPositionsOfPublicationChange($entity, $changeSet);
+            $this->gatherRoutablesOfPathChange($entity, $changeSet);
 
             return;
         }
@@ -213,6 +214,16 @@ class PropagateUpdatesListener implements ResetInterface
         foreach ($this->positionRepository->findByComponent($entity) as $position) {
             $this->collectUpdatedResource($position, 'updated');
         }
+    }
+
+    private function gatherRoutablesOfPathChange(object $entity, array $changeSet): void
+    {
+        if (!$entity instanceof Route || !isset($changeSet['path'])) {
+            return;
+        }
+
+        $this->collectUpdatedResource($entity->getPage(), 'updated');
+        $this->collectUpdatedResource($entity->getPageData(), 'updated');
     }
 
     private function gatherAllAssociatedEntities(object $entity, array $associationMappings): void
