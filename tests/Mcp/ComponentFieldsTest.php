@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
@@ -35,6 +36,14 @@ final class ComponentFieldsTest extends ContentToolsTestCase
         $this->fields()->assertWritable(DummyComponentWithRelations::class, ['photo' => '/x']);
         $this->fields()->assertWritable(DummyComponentWithRelations::class, ['photo' => null]);
         $this->fields()->assertWritable(DummyComponent::class, []);
+    }
+
+    public function test_a_links_route_and_raw_path_are_written_like_any_owned_column_and_relation(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $this->fields()->assertWritable(DummyNavigationLink::class, ['route' => '/_/routes//about', 'rawPath' => '#top']);
+        $this->fields()->assertWritable(DummyNavigationLink::class, ['route' => null, 'rawPath' => null]);
     }
 
     public static function refusedFields(): iterable

@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\PageDataInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
+use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\SignInEntityInterface;
@@ -46,10 +47,17 @@ use Symfony\Contracts\Service\ResetInterface;
 
 class PropagateUpdatesListener implements ResetInterface
 {
+    private const array LINKED_ROUTE_FIELDS = ['path' => true, 'liveAt' => true, 'liveUntil' => true];
+
     private PropertyAccessor $propertyAccessor;
     private ObjectRepository|EntityRepository $collectionRepository;
     private \SplObjectStorage $updatedResources;
     private array $pageDataPropertiesChanged = [];
+
+    /**
+     * @var list<string>
+     */
+    private array $changedRouteIds = [];
     private array $updatedCollectionClassToIriMapping = [];
 
     /**
@@ -66,6 +74,7 @@ class PropagateUpdatesListener implements ResetInterface
         private readonly ?FixtureLoadListener $fixtureLoad = null,
         private readonly ?PublishableAttributeReader $publishableAttributeReader = null,
         private readonly ?PublicContentPurger $publicContentPurger = null,
+        private readonly ?LinkHolders $linkHolders = null,
     ) {
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
         $this->collectionRepository = $entityManager->getRepository(Collection::class);
@@ -104,6 +113,7 @@ class PropagateUpdatesListener implements ResetInterface
             }
         }
 
+        $this->collectLinksOfChangedRoutes($em);
         $this->collectUpdatedPageDataAndPositions();
         $this->publicContentPurger?->beforeFlush($em);
     }
@@ -174,6 +184,7 @@ class PropagateUpdatesListener implements ResetInterface
             $this->gatherUpdatedAssociatedEntities($associationMappings, $changeSet);
             $this->gatherPositionsOfPublicationChange($entity, $changeSet);
             $this->gatherRoutablesOfPathChange($entity, $changeSet);
+            $this->gatherLinksOfRouteChange($entity, $changeSet);
 
             return;
         }
@@ -224,6 +235,25 @@ class PropagateUpdatesListener implements ResetInterface
 
         $this->collectUpdatedResource($entity->getPage(), 'updated');
         $this->collectUpdatedResource($entity->getPageData(), 'updated');
+    }
+
+    private function gatherLinksOfRouteChange(object $entity, array $changeSet): void
+    {
+        if ($entity instanceof Route && [] !== array_intersect_key($changeSet, self::LINKED_ROUTE_FIELDS)) {
+            $this->changedRouteIds[] = (string) $entity->getId();
+        }
+    }
+
+    private function collectLinksOfChangedRoutes(EntityManagerInterface $em): void
+    {
+        if (null === $this->linkHolders) {
+            return;
+        }
+
+        foreach ($this->linkHolders->findLinkingTo($em, $this->changedRouteIds) as $holder) {
+            $this->collectUpdatedResource($holder, 'updated');
+        }
+        $this->changedRouteIds = [];
     }
 
     private function gatherAllAssociatedEntities(object $entity, array $associationMappings): void
@@ -349,6 +379,7 @@ class PropagateUpdatesListener implements ResetInterface
     {
         $this->updatedResources = new \SplObjectStorage();
         $this->pageDataPropertiesChanged = [];
+        $this->changedRouteIds = [];
         $this->updatedCollectionClassToIriMapping = [];
         $this->publicContentPurger?->reset();
     }

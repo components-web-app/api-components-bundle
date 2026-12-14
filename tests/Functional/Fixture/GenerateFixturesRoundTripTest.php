@@ -224,6 +224,16 @@ final class GenerateFixturesRoundTripTest extends FunctionalTestCase
         $this->assertGeneratedFixturesContain("->linkRoute('route', routeName: 'about');");
     }
 
+    public function test_a_link_keeps_its_raw_path_beside_its_route(): void
+    {
+        $this->siteHasANavigationLinkWithARawPath('/about', 'mailto:hello@example.org');
+        $this->generateSiteAndReload();
+
+        $this->assertNavigationLinkPointsAtTheRoute('/about');
+        $this->assertNavigationLinkHasTheRawPath('mailto:hello@example.org');
+        $this->assertGeneratedFixturesContain("->linkRoute('route', routeName: 'about');");
+    }
+
     public function test_page_and_route_fields_survive_including_scheduled_and_draft_routes_and_redirects(): void
     {
         $this->siteHasAPageWithAMetaDescriptionGoingLiveAt('about', 'About us', '/about', '2999-01-01T00:00:00+00:00');

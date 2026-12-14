@@ -5,6 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Added
+- `Entity\Utility\LinkTrait` with `LinkInterface`: a component gets a link, `route` (a `Route` IRI) and `rawPath` (a path, `#fragment`, `http(s)://`, `mailto:` or `tel:` URL, at most 2048 characters), and its output carries `url`, the raw path when set, else the route's path, which only a caller granted `read_route` on that route is given; for anyone else the route is left out too, and an anonymous response expires when the route goes live. A route's path, `liveAt` or `liveUntil` change purges and republishes every link to it ([#736](https://github.com/components-web-app/api-components-bundle/pull/736))
 - `uploadable.image_max_size` (a size such as `"20M"`, default `null`, accepts `%env()%`) limits every `#[UploadedImage]` that sets no `maxSize`, and `uploadable.profiles` names upload limits (`{max_size?, mime_types?}`) that `#[UploadedFile(profile: 'document')]` applies where the field sets none, on upload and in the orphaned files report; an unknown profile throws `UnknownUploadProfileException` ([#735](https://github.com/components-web-app/api-components-bundle/pull/735))
 
 ### Tooling
