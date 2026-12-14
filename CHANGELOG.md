@@ -5,7 +5,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ## Unreleased
 
 ### Added
-- `two_factor.enforce_setup_deadline` (default `false`, accepts `%env(bool:…)%`): when on, skipping two-factor set-up keeps the date of the first skip while two-factor stays off, and once `setup_skip_days` (or the `twoFactorSetupSkipDays` site setting) from it has passed `POST /2fa/skip` is refused and `canSkipSetup` is false; `GET /2fa` adds `setupSkipDeadlineEnforced` ([#TBD])
+- `two_factor.enforce_setup_deadline` (default `false`, accepts `%env(bool:…)%`): when on, skipping two-factor set-up keeps the date of the first skip while two-factor stays off, and once `setup_skip_days` (or the `twoFactorSetupSkipDays` site setting) from it has passed `POST /2fa/skip` is refused and `canSkipSetup` is false; `GET /2fa` adds `setupSkipDeadlineEnforced` ([#733](https://github.com/components-web-app/api-components-bundle/pull/733))
 
 ### Tooling
 - CI uses `actions/checkout` 7, `actions/cache` 6, `actions/upload-artifact` 7 and `codecov/codecov-action` 7 ([#724](https://github.com/components-web-app/api-components-bundle/pull/724), [#725](https://github.com/components-web-app/api-components-bundle/pull/725), [#726](https://github.com/components-web-app/api-components-bundle/pull/726), [#727](https://github.com/components-web-app/api-components-bundle/pull/727))
