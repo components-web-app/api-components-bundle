@@ -59,10 +59,10 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'signed_tokens', SignedTokens::class)->args([param('kernel.secret'), service('clock')]);
     $alias(SignedTokens::class, $id . 'signed_tokens');
     $services->set($id . 'totp', TotpAuthenticator::class)->args([service('clock')]);
-    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service($id . 'secret_box'), service('clock'), param('kernel.secret')]);
+    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service($id . 'secret_box'), service('clock'), param('kernel.secret'), false]);
     $alias(TwoFactorStore::class, $id . 'store');
     $services->set($id . 'setup_skip', TwoFactorSetupSkip::class)
-        ->args([service('doctrine'), service('clock'), TwoFactorSetupSkip::DEFAULT_DAYS])
+        ->args([service('doctrine'), service('clock'), TwoFactorSetupSkip::DEFAULT_DAYS, false])
         ->tag('kernel.reset', ['method' => 'reset']);
     $alias(TwoFactorSetupSkip::class, $id . 'setup_skip');
     $services->set($id . 'policy', TwoFactorPolicy::class)->args([service('security.role_hierarchy'), [], true, 30, false, true, service($id . 'setup_skip')]);

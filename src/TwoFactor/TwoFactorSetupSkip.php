@@ -32,6 +32,7 @@ final class TwoFactorSetupSkip implements ResetInterface
         private readonly ManagerRegistry $registry,
         private readonly ClockInterface $clock,
         int|string|null $configuredDays = self::DEFAULT_DAYS,
+        private readonly bool $deadlineEnforced = false,
     ) {
         $this->configuredDays = self::validDays($configuredDays);
     }
@@ -63,6 +64,20 @@ final class TwoFactorSetupSkip implements ResetInterface
     public function isAllowed(): bool
     {
         return 0 !== $this->days();
+    }
+
+    public function isDeadlineEnforced(): bool
+    {
+        return $this->deadlineEnforced;
+    }
+
+    public function canSkip(AbstractUser $user): bool
+    {
+        if (!$this->isAllowed()) {
+            return false;
+        }
+
+        return !$this->deadlineEnforced || null === $user->getTwoFactorSetupSkippedAt() || $this->isInForce($user);
     }
 
     /**

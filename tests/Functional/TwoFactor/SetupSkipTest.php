@@ -39,6 +39,7 @@ final class SetupSkipTest extends FunctionalTestCase
     use TwoFactorTrait;
 
     private const array REQUIRED = ['bundleConfig' => ['two_factor' => ['required_roles' => ['ROLE_CMS_ADMIN']]]];
+    private const array DEADLINE = ['bundleConfig' => ['two_factor' => ['required_roles' => ['ROLE_CMS_ADMIN'], 'enforce_setup_deadline' => true]]];
     private const array NO_SKIP = ['bundleConfig' => ['two_factor' => ['required_roles' => ['ROLE_CMS_ADMIN'], 'setup_skip_days' => 0]]];
 
     public function test_an_unenrolled_required_user_skips_setting_up_and_gets_a_session_without_the_second_factor(): void
@@ -259,6 +260,104 @@ final class SetupSkipTest extends FunctionalTestCase
         self::assertNull(self::reloadUser($user)->getTwoFactorSetupSkippedAt());
     }
 
+    public function test_with_the_deadline_enforced_no_skip_is_allowed_once_the_first_skip_ends(): void
+    {
+        static::bootKernel(self::DEADLINE);
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_ADMIN']);
+        $first = self::skipAt($user, new \DateTimeImmutable('-31 days'));
+        self::signIn($client);
+        self::assertResponseStatusCodeSame(403);
+        self::deleteAuditRows();
+
+        self::skip($client);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(TwoFactorResponses::SETUP_SKIP_NOT_ALLOWED, $client->getResponse()->toArray(false)['reason']);
+        self::assertResponseHasNoCookie('api_components');
+        self::assertEquals($first, self::reloadUser($user)->getTwoFactorSetupSkippedAt());
+        self::assertSame([], self::auditRows(AuditLog::TWO_FACTOR_SETUP_SKIPPED));
+    }
+
+    public function test_with_the_deadline_enforced_the_status_offers_no_skip_once_the_first_skip_ends(): void
+    {
+        static::bootKernel(self::DEADLINE);
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_ADMIN']);
+        self::skipAt($user, new \DateTimeImmutable('-31 days'));
+        self::signIn($client);
+
+        $client->request('GET', self::BASE . '/2fa');
+
+        self::assertSame([30, null, false], self::skipStatus($client));
+        self::assertTrue($client->getResponse()->toArray()['setupSkipDeadlineEnforced']);
+    }
+
+    public function test_with_the_deadline_enforced_a_skip_before_it_keeps_the_first_date(): void
+    {
+        static::bootKernel(self::DEADLINE);
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_ADMIN']);
+        $first = self::skipAt($user, new \DateTimeImmutable('-10 days'));
+        self::setEnrolmentCookie($client, self::reloadUser($user));
+        $client->request('GET', self::BASE . '/2fa');
+        $until = $first->modify('+30 days')->format(\DATE_ATOM);
+        self::assertSame([30, ['until' => $until], true], self::skipStatus($client));
+
+        self::skip($client);
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertEquals($first, self::reloadUser($user)->getTwoFactorSetupSkippedAt());
+        $client->request('GET', self::BASE . '/2fa');
+        self::assertSame([30, ['until' => $until], true], self::skipStatus($client));
+    }
+
+    public function test_with_the_deadline_enforced_a_skip_never_ends_when_the_site_setting_is_never(): void
+    {
+        static::bootKernel(self::DEADLINE);
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_ADMIN']);
+        self::persistAndFlush((new SiteConfigParameter())->setKey(TwoFactorSetupSkip::SITE_CONFIG_KEY)->setValue('never'));
+        $first = self::skipAt($user, new \DateTimeImmutable('-10 years'));
+        self::setEnrolmentCookie($client, self::reloadUser($user));
+
+        self::skip($client);
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertEquals($first, self::reloadUser($user)->getTwoFactorSetupSkippedAt());
+        $client->request('GET', self::BASE . '/2fa');
+        self::assertSame([null, ['until' => null], true], self::skipStatus($client));
+    }
+
+    public function test_with_the_deadline_enforced_turning_two_factor_on_and_a_reset_start_the_skip_again(): void
+    {
+        static::bootKernel(self::DEADLINE);
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_ADMIN']);
+        self::signIn($client);
+        self::skip($client);
+        self::assertResponseStatusCodeSame(204);
+
+        self::postJson($client, '/2fa/totp', ['password' => 'password']);
+        parse_str((string) parse_url($client->getResponse()->toArray()['otpauthUri'], \PHP_URL_QUERY), $query);
+        self::postJson($client, '/2fa/totp/confirm', ['code' => self::totpCode((string) $query['secret'])]);
+        self::assertResponseIsSuccessful();
+        self::assertNull(self::reloadUser($user)->getTwoFactorSetupSkippedAt());
+
+        self::skipAt($user, new \DateTimeImmutable('-31 days'));
+        $tester = self::runConsoleCommand(UserResetTwoFactorCommand::NAME, ['username' => 'new_user']);
+        self::assertSame(0, $tester->getStatusCode());
+        self::assertNull(self::reloadUser($user)->getTwoFactorSetupSkippedAt());
+
+        $client->getKernelBrowser()->getCookieJar()->clear();
+        self::signIn($client);
+        self::assertResponseStatusCodeSame(403);
+        $before = new \DateTimeImmutable('-1 second');
+        self::skip($client);
+        self::assertResponseStatusCodeSame(204);
+        self::assertGreaterThanOrEqual($before, self::reloadUser($user)->getTwoFactorSetupSkippedAt());
+    }
+
     public function test_the_export_holds_when_setting_up_was_skipped(): void
     {
         static::bootKernel(self::REQUIRED);
@@ -305,12 +404,17 @@ final class SetupSkipTest extends FunctionalTestCase
         $client->getKernelBrowser()->getCookieJar()->set(new Cookie(TwoFactorCookies::ENROLMENT, (string) $cookie->getValue(), null, '/2fa', 'example.com', true));
     }
 
-    private static function skipAt(User $user, \DateTimeImmutable $at): void
+    private static function skipAt(User $user, \DateTimeImmutable $at): \DateTimeImmutable
     {
         $manager = static::getEntityManager();
         $manager->find(User::class, $user->getId())?->setTwoFactorSetupSkippedAt($at);
         $manager->flush();
         $manager->clear();
         static::rebootKernel();
+
+        $skippedAt = self::reloadUser($user)->getTwoFactorSetupSkippedAt();
+        self::assertNotNull($skippedAt);
+
+        return $skippedAt;
     }
 }

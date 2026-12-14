@@ -142,6 +142,7 @@ final class PasskeyEnrolmentTest extends FunctionalTestCase
             'setupSkipDays' => 30,
             'setupSkip' => null,
             'canSkipSetup' => true,
+            'setupSkipDeadlineEnforced' => false,
         ], $client->getResponse()->toArray());
     }
 

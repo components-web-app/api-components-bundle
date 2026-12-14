@@ -64,6 +64,7 @@ final readonly class ManageAction
             'setupSkipDays' => $this->policy->setupSkipDays(),
             'setupSkip' => $this->policy->setupSkip($user),
             'canSkipSetup' => $this->policy->canSkipSetup($user),
+            'setupSkipDeadlineEnforced' => $this->policy->isSetupSkipDeadlineEnforced(),
         ]));
     }
 

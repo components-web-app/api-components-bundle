@@ -193,6 +193,31 @@ final class TwoFactorSetupSkipTest extends TestCase
         self::assertSame(0, self::policy(null)->setupSkipDays());
     }
 
+    public function test_with_the_deadline_enforced_a_user_may_skip_again_only_while_the_first_skip_is_in_force(): void
+    {
+        $admin = (new User('admin', 'admin@example.com'))->setRoles(['ROLE_ADMIN']);
+        $skipping = self::skippedUser('2026-12-10 12:00:00')->setRoles(['ROLE_ADMIN']);
+        $ended = self::skippedUser('2026-12-04 12:00:00')->setRoles(['ROLE_ADMIN']);
+
+        self::assertSame([true, true, false], array_map(self::policy($this->skip(7, null, deadline: true))->canSkipSetup(...), [$admin, $skipping, $ended]));
+        self::assertSame([true, true, true], array_map(self::policy($this->skip(7, null))->canSkipSetup(...), [$admin, $skipping, $ended]));
+        self::assertTrue(self::policy($this->skip(7, '30', deadline: true))->canSkipSetup($ended));
+        self::assertTrue(self::policy($this->skip(7, 'never', deadline: true))->canSkipSetup(self::skippedUser('2020-01-01 00:00:00')->setRoles(['ROLE_ADMIN'])));
+        self::assertFalse(self::policy($this->skip(0, null, deadline: true))->canSkipSetup($admin));
+        self::assertFalse($this->skip(7, '0', deadline: true)->canSkip($skipping));
+    }
+
+    public function test_the_deadline_is_not_enforced_unless_configured(): void
+    {
+        self::assertTrue($this->skip(7, null, deadline: true)->isDeadlineEnforced());
+        self::assertTrue(self::policy($this->skip(7, null, deadline: true))->isSetupSkipDeadlineEnforced());
+        self::assertFalse($this->skip(7, null)->isDeadlineEnforced());
+        self::assertFalse(self::policy($this->skip(7, null))->isSetupSkipDeadlineEnforced());
+        self::assertFalse(self::policy(null)->isSetupSkipDeadlineEnforced());
+        $registry = $this->createStub(ManagerRegistry::class);
+        self::assertFalse((new TwoFactorSetupSkip($registry, new MockClock()))->isDeadlineEnforced());
+    }
+
     private static function policy(?TwoFactorSetupSkip $skip): TwoFactorPolicy
     {
         return new TwoFactorPolicy(new RoleHierarchy(AdminRoles::HIERARCHY), [AdminRoles::CMS_EDITOR], true, 30, false, true, $skip);
@@ -203,13 +228,13 @@ final class TwoFactorSetupSkipTest extends TestCase
         return (new User('user', 'user@example.com'))->setTwoFactorSetupSkippedAt(new \DateTimeImmutable($at, new \DateTimeZone('UTC')));
     }
 
-    private function skip(int|string|null $configured, ?string $siteSetting, string $now = self::NOW): TwoFactorSetupSkip
+    private function skip(int|string|null $configured, ?string $siteSetting, string $now = self::NOW, bool $deadline = false): TwoFactorSetupSkip
     {
         $manager = $this->createStub(ObjectManager::class);
         $manager->method('find')->willReturn(null === $siteSetting ? null : (new SiteConfigParameter())->setKey(TwoFactorSetupSkip::SITE_CONFIG_KEY)->setValue($siteSetting));
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($manager);
 
-        return new TwoFactorSetupSkip($registry, new MockClock($now, 'UTC'), $configured);
+        return new TwoFactorSetupSkip($registry, new MockClock($now, 'UTC'), $configured, $deadline);
     }
 }

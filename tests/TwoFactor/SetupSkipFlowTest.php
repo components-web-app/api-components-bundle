@@ -154,14 +154,14 @@ final class SetupSkipFlowTest extends TestCase
     {
         $user = $this->admin();
         $enrolment = $this->cookies->enrolment($user);
-        $status = fn (): array => array_intersect_key(self::body($this->action()->status(self::jsonRequest(null, [$enrolment]))), array_flip(['required', 'setupSkipDays', 'setupSkip', 'canSkipSetup']));
+        $status = fn (): array => array_intersect_key(self::body($this->action()->status(self::jsonRequest(null, [$enrolment]))), array_flip(['required', 'setupSkipDays', 'setupSkip', 'canSkipSetup', 'setupSkipDeadlineEnforced']));
 
-        self::assertSame(['required' => true, 'setupSkipDays' => 7, 'setupSkip' => null, 'canSkipSetup' => true], $status());
+        self::assertSame(['required' => true, 'setupSkipDays' => 7, 'setupSkip' => null, 'canSkipSetup' => true, 'setupSkipDeadlineEnforced' => false], $status());
         $this->action()->skip(self::jsonRequest(null, [$enrolment]));
         $until = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->modify('+7 days')->format(\DATE_ATOM);
         $this->signInWithSession($user, false);
 
-        self::assertSame(['required' => true, 'setupSkipDays' => 7, 'setupSkip' => ['until' => $until], 'canSkipSetup' => true], array_intersect_key(self::body($this->action()->status(self::jsonRequest())), array_flip(['required', 'setupSkipDays', 'setupSkip', 'canSkipSetup'])));
+        self::assertSame(['required' => true, 'setupSkipDays' => 7, 'setupSkip' => ['until' => $until], 'canSkipSetup' => true, 'setupSkipDeadlineEnforced' => false], array_intersect_key(self::body($this->action()->status(self::jsonRequest())), array_flip(['required', 'setupSkipDays', 'setupSkip', 'canSkipSetup', 'setupSkipDeadlineEnforced'])));
     }
 
     public function test_a_skipping_user_signs_in_with_the_password_alone_until_the_skip_ends(): void

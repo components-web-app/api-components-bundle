@@ -54,12 +54,17 @@ final readonly class TwoFactorPolicy
 
     public function canSkipSetup(AbstractUser $user): bool
     {
-        return !$user->isTwoFactorEnabled() && $this->isRequired($user) && true === $this->setupSkip?->isAllowed();
+        return !$user->isTwoFactorEnabled() && $this->isRequired($user) && true === $this->setupSkip?->canSkip($user);
     }
 
     public function setupSkipDays(): ?int
     {
         return null === $this->setupSkip ? 0 : $this->setupSkip->days();
+    }
+
+    public function isSetupSkipDeadlineEnforced(): bool
+    {
+        return true === $this->setupSkip?->isDeadlineEnforced();
     }
 
     /**
