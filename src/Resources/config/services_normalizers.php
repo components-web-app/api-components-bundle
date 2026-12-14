@@ -326,6 +326,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->arg('$publishableStatusChecker', new Reference(PublishableStatusChecker::class))
+        ->arg('$currentSessionEnd', new Reference('silverback.api_components.session.current_session_end'))
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(UserNormalizer::class, 'silverback.api_components.serializer.normalizer.user');
 };
