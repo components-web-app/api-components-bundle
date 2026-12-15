@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\AccountChangeStepUpStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
@@ -95,6 +96,12 @@ class StateDecoratorServicesTest extends TestCase
             QueryStringStateProvider::class,
             'api_platform.state_provider.read',
             -80,
+        ];
+        yield 'account change factor spent outside every other user write and outside the last super admin transaction, after validation, so a refused or wrong factor writes and sends nothing' => [
+            'silverback.api_components.api_platform.state_processor.account_change_step_up',
+            AccountChangeStepUpStateProcessor::class,
+            'api_platform.state_processor.locator',
+            14,
         ];
         yield 'user notification after the persist, outside uploadable and inside publishable' => [
             'silverback.api_components.api_platform.state_processor.user_notification',

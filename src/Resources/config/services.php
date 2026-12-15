@@ -58,6 +58,7 @@ use Silverback\ApiComponentsBundle\Command\RefreshTokensExpireCommand;
 use Silverback\ApiComponentsBundle\Command\UserCreateCommand;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\DataCollector\CwaDataCollector;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\AccountChangeStepUpStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentGroupOrderStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
@@ -204,7 +205,7 @@ use Silverback\ApiComponentsBundle\Helper\Route\RoutePrefixResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
@@ -763,6 +764,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UserWriteNotifier::class),
                 new Reference(NormalizerInterface::class),
                 new Reference(UserDataProcessor::class),
+                new Reference(AccountChangeFactor::class),
             ]
         );
 
@@ -1069,12 +1071,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.validator.account_change_step_up')
         ->class(AccountChangeStepUpValidator::class)
-        ->args(
-            [
-                new Reference(ManagerRegistry::class),
-                new Reference(StepUp::class),
-            ]
-        )
+        ->args(['$factor' => new Reference(AccountChangeFactor::class)])
         ->tag('validator.constraint_validator');
     $services->alias(AccountChangeStepUpValidator::class, 'silverback.api_components.validator.account_change_step_up');
 
@@ -2293,6 +2290,18 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(UserPasswordStateProcessor::class, 'silverback.api_components.api_platform.state_processor.user_password');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_processor.account_change_step_up')
+        ->class(AccountChangeStepUpStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 14)
+        ->args(
+            [
+                '$decorated' => new Reference('silverback.api_components.api_platform.state_processor.account_change_step_up.inner'),
+                '$factor' => new Reference(AccountChangeFactor::class),
+            ]
+        );
+    $services->alias(AccountChangeStepUpStateProcessor::class, 'silverback.api_components.api_platform.state_processor.account_change_step_up');
 
     $services
         ->set('silverback.api_components.helper.user.active_super_admins')

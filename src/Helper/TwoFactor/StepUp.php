@@ -17,19 +17,14 @@ use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Contracts\Service\ResetInterface;
 
-final class StepUp implements ResetInterface
+final readonly class StepUp
 {
-    /** @var \WeakMap<AbstractUser, array<string, true>> */
-    private \WeakMap $verified;
-
     public function __construct(
-        private readonly SecondFactor $secondFactor,
-        private readonly AccountRequests $requests,
-        private readonly RequestStack $requestStack,
+        private SecondFactor $secondFactor,
+        private AccountRequests $requests,
+        private RequestStack $requestStack,
     ) {
-        $this->verified = new \WeakMap();
     }
 
     public function actingUser(): ?AbstractUser
@@ -38,26 +33,33 @@ final class StepUp implements ResetInterface
     }
 
     /**
+     * @return list<string>|null
+     */
+    public function missingFactor(AbstractUser $user, #[\SensitiveParameter] mixed $factor): ?array
+    {
+        if (!$user->isTwoFactorEnabled() || (null !== $factor && '' !== $factor)) {
+            return null;
+        }
+
+        return $this->secondFactor->methods($user);
+    }
+
+    /**
      * @return array{methods: list<string>, wasSent: bool}|null
      */
     public function refusal(AbstractUser $user, #[\SensitiveParameter] mixed $factor): ?array
     {
+        $missing = $this->missingFactor($user, $factor);
+        if (null !== $missing) {
+            return ['methods' => $missing, 'wasSent' => false];
+        }
         if (!$user->isTwoFactorEnabled()) {
-            return null;
-        }
-        $methods = $this->secondFactor->methods($user);
-        if (null === $factor || '' === $factor) {
-            return ['methods' => $methods, 'wasSent' => false];
-        }
-        $key = hash('sha256', (string) json_encode($factor));
-        if (isset($this->verified[$user][$key])) {
             return null;
         }
         $request = $this->requestStack->getMainRequest() ?? new Request();
         if (null === $this->secondFactor->verify($user, $factor, $this->requests->sessionBinding(), $request)) {
-            return ['methods' => $methods, 'wasSent' => true];
+            return ['methods' => $this->secondFactor->methods($user), 'wasSent' => true];
         }
-        $this->verified[$user] = [...($this->verified[$user] ?? []), $key => true];
 
         return null;
     }
@@ -67,10 +69,5 @@ final class StepUp implements ResetInterface
         $refusal = $this->refusal($user, $factor);
 
         return null === $refusal ? null : ProblemResponses::codeViolation($refusal['methods'], $refusal['wasSent']);
-    }
-
-    public function reset(): void
-    {
-        $this->verified = new \WeakMap();
     }
 }
