@@ -39,12 +39,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
-use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
 use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
@@ -144,20 +138,14 @@ class SilverbackApiComponentsExtensionTest extends TestCase
      * @return array{0: ContainerBuilder, 1: list<string>} the built container and any warnings or
      *                                                     notices raised while loading it
      */
-    public function test_bundle_exceptions_are_mapped_to_their_http_status(): void
+    public function test_the_bundle_leaves_api_platforms_exception_statuses_to_api_platform_and_the_application(): void
     {
         $container = new ContainerBuilder();
         $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
 
         (new SilverbackApiComponentsExtension())->prepend($container);
 
-        $mapped = array_merge(...array_column($container->getExtensionConfig('api_platform'), 'exception_to_status'));
-
-        self::assertSame(400, $mapped[UnparseableRequestHeaderException::class]);
-        self::assertSame(401, $mapped[ApiPlatformAuthenticationException::class]);
-        self::assertSame(401, $mapped[UserDisabledException::class]);
-        self::assertSame(502, $mapped[HttpCachePurgeFailedException::class]);
-        self::assertSame(502, $mapped[HttpCacheFlushFailedException::class]);
+        self::assertSame([], array_column($container->getExtensionConfig('api_platform'), 'exception_to_status'));
     }
 
     public function test_doctrine_resolves_the_abstract_user_to_the_configured_user_class(): void
@@ -877,11 +865,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame(['https://www\.example\.com'], $this->argument($container, RefererUrlResolver::class, '$allowedOrigins'));
         self::assertSame('https://www.example.com', $this->argument($container, RefererUrlResolver::class, '$defaultOrigin'));
-    }
-
-    public function test_a_disallowed_request_origin_is_mapped_to_bad_request(): void
-    {
-        self::assertTrue(is_a(DisallowedRequestOriginException::class, UnparseableRequestHeaderException::class, true));
     }
 
     public function test_with_no_fixture_asset_store_configured_the_factory_is_wired_disabled(): void

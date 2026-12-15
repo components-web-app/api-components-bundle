@@ -11,9 +11,20 @@
 
 namespace Silverback\ApiComponentsBundle\Exception;
 
+use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
+
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class UnparseableRequestHeaderException extends \RuntimeException
+class UnparseableRequestHeaderException extends \RuntimeException implements HttpExceptionInterface
 {
+    public function getStatusCode(): int
+    {
+        return 400;
+    }
+
+    public function getHeaders(): array
+    {
+        return [];
+    }
 }
