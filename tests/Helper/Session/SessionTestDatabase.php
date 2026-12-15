@@ -24,17 +24,16 @@ use Silverback\ApiComponentsBundle\Entity\AuditLog\AuditLogEntry;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\EventListener\TwoFactor\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListener as AssistantUserAssociationListener;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -62,8 +61,7 @@ final class SessionTestDatabase
         $events = $entityManager->getEventManager();
         $events->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));
         $events->addEventListener(Events::loadClassMetadata, new MappedSuperclassDiscriminatorMapListener());
-        $events->addEventListener(Events::loadClassMetadata, new UserAssociationListener(User::class));
-        $events->addEventListener(Events::loadClassMetadata, new AssistantUserAssociationListener(User::class));
+        $events->addEventSubscriber(UserTargetEntity::listener());
         (new SchemaTool($entityManager))->createSchema(array_map($entityManager->getClassMetadata(...), [
             User::class,
             RefreshToken::class,

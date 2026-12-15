@@ -18,7 +18,6 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\PurgeChangeHistoryCommand;
-use Silverback\ApiComponentsBundle\EventListener\ChangeHistory\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
@@ -119,8 +118,4 @@ return static function (ContainerConfigurator $configurator) {
     $services->set('silverback.api_components.command.purge_change_history', PurgeChangeHistoryCommand::class)
         ->args([service($id . 'purger')])
         ->tag('console.command', ['command' => PurgeChangeHistoryCommand::NAME]);
-
-    $services->set($id . 'user_association_listener', UserAssociationListener::class)
-        ->args([null])
-        ->tag('doctrine.event_listener', ['event' => Events::loadClassMetadata]);
 };

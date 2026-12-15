@@ -15,7 +15,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManager;
-use Doctrine\ORM\Events;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
@@ -36,7 +35,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
@@ -47,6 +45,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -88,7 +87,7 @@ abstract class SignInTestCase extends TestCase
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../src/Mcp/SignIn/Entity', __DIR__ . '/../../../src/Entity/User', __DIR__ . '/../../Functional/TestBundle/Entity'], true);
         $configuration->enableNativeLazyObjects(true);
         $entityManager = new EntityManager($connection, $configuration);
-        $entityManager->getEventManager()->addEventListener(Events::loadClassMetadata, new UserAssociationListener(User::class));
+        $entityManager->getEventManager()->addEventSubscriber(UserTargetEntity::listener());
 
         return $entityManager;
     }

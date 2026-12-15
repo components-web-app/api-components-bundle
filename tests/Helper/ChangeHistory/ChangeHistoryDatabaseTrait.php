@@ -29,7 +29,6 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\EventListener\ChangeHistory\UserAssociationListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
@@ -43,7 +42,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -93,7 +92,7 @@ trait ChangeHistoryDatabaseTrait
         $events->addEventListener(Events::loadClassMetadata, new PublishableListener($this->publishableAttributeReader));
         $events->addEventListener(Events::loadClassMetadata, new UploadableListener(new UploadableAttributeReader($registry, true)));
         $events->addEventListener(Events::loadClassMetadata, new TimestampedListener(new TimestampedAttributeReader($registry)));
-        $events->addEventListener(Events::loadClassMetadata, new UserAssociationListener(User::class));
+        $events->addEventSubscriber(UserTargetEntity::listener());
         $schemaTool = new SchemaTool($this->entityManager);
         $allMetadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
         if (!($connectionParameters['memory'] ?? false)) {

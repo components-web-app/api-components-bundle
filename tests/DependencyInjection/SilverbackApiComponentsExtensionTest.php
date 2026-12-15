@@ -35,6 +35,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
 use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
@@ -156,6 +157,16 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(401, $mapped[UserDisabledException::class]);
         self::assertSame(502, $mapped[HttpCachePurgeFailedException::class]);
         self::assertSame(502, $mapped[HttpCacheFlushFailedException::class]);
+    }
+
+    public function test_doctrine_resolves_the_abstract_user_to_the_configured_user_class(): void
+    {
+        $container = new ContainerBuilder();
+        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+
+        (new SilverbackApiComponentsExtension())->prepend($container);
+
+        self::assertSame([AbstractUser::class => 'App\Entity\User'], array_merge(...array_column(array_column($container->getExtensionConfig('doctrine'), 'orm'), 'resolve_target_entities')));
     }
 
     public function test_the_mercure_bundle_leaves_the_subscriber_cookie_to_this_bundle_on_logout(): void
@@ -778,7 +789,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         $passkeys = $container->getDefinition($id . 'passkeys')->getArguments();
         self::assertSame(['example.com', 'Test Website', ['https://a.example.com', 'https://b.example.com']], \array_slice($passkeys, 0, 3));
         self::assertSame('App\Entity\User', $container->getDefinition($id . 'requests')->getArgument(4));
-        self::assertSame('App\Entity\User', $container->getDefinition($id . 'user_association_listener')->getArgument(0));
         self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getDefinition($id . 'cookies')->getArgument(2));
         self::assertSame('router', (string) $container->getDefinition($id . 'cookies')->getArgument(1));
         self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(0));
