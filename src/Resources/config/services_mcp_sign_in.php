@@ -109,7 +109,7 @@ return static function (ContainerConfigurator $configurator) {
         service('router'),
         service($id . 'live_changes_grant'),
     ])->tag('controller.service_arguments');
-    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args([service('silverback.api_components.security.attempt_counter')]);
+    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args(['$limiter' => service('silverback.api_components.security.attempt_limiter')]);
     $services->set($id . 'live_changes_grant', LiveChangesGrant::class)->args([
         service(PublishableStatusChecker::class),
         service('security.user_password_hasher'),

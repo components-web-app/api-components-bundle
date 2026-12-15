@@ -19,8 +19,8 @@ final class AttemptLimitException extends TooManyRequestsHttpException
     public const string TOO_MANY_ATTEMPTS = 'too_many_attempts';
     public const string TOO_MANY_REQUESTS = 'too_many_requests';
 
-    public function __construct(public readonly string $reason, int $retryAfter, string $message, public readonly ?\DateTimeImmutable $until = null)
+    public function __construct(public readonly string $reason, public readonly int $retryAfterSeconds, string $message, public readonly ?\DateTimeImmutable $until = null)
     {
-        parent::__construct($retryAfter, $message);
+        parent::__construct($retryAfterSeconds, $message);
     }
 }

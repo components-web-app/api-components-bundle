@@ -12,9 +12,11 @@
 namespace Silverback\ApiComponentsBundle\Security\EventListener;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Exception\LoginThrottledException;
-use Silverback\ApiComponentsBundle\Helper\Login\LoginAttempt;
-use Silverback\ApiComponentsBundle\Helper\Login\LoginAttemptCounter;
+use Silverback\ApiComponentsBundle\Security\Attempt;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
+use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
@@ -36,21 +38,25 @@ final class LoginThrottleListener
     public const string NETWORK_KEY_PREFIX = 'login_network:';
 
     private readonly string $key;
+    private readonly AttemptPolicy $userPolicy;
+    private readonly AttemptPolicy $networkPolicy;
 
-    /** @var \WeakMap<Passport, list<LoginAttempt>> */
+    /** @var \WeakMap<Passport, list<Attempt>> */
     private \WeakMap $attempts;
 
     public function __construct(
-        private readonly LoginAttemptCounter $counter,
+        private readonly AttemptLimiter $limiter,
         private readonly ClientAddressResolverInterface $addresses,
         private readonly RequestStack $requestStack,
         #[\SensitiveParameter]
         string $secret,
         private readonly bool $enabled = true,
-        private readonly int $userLimit = self::USER_LIMIT,
-        private readonly int $networkLimit = self::NETWORK_LIMIT,
+        int $userLimit = self::USER_LIMIT,
+        int $networkLimit = self::NETWORK_LIMIT,
     ) {
         $this->key = DerivedKey::from($secret, 'cwa login throttle');
+        $this->userPolicy = new AttemptPolicy(self::USER_KEY_PREFIX, $userLimit, self::WINDOW_SECONDS, AttemptLimitException::TOO_MANY_ATTEMPTS, 'Too many sign-in attempts. Try again later.', failOpen: true);
+        $this->networkPolicy = new AttemptPolicy(self::NETWORK_KEY_PREFIX, $networkLimit, self::WINDOW_SECONDS, AttemptLimitException::TOO_MANY_ATTEMPTS, 'Too many sign-in attempts. Try again later.', failOpen: true);
         $this->attempts = new \WeakMap();
     }
 
@@ -60,11 +66,11 @@ final class LoginThrottleListener
         if (!$this->enabled || !$passport->hasBadge(PasswordCredentials::class) || !$passport->hasBadge(UserBadge::class)) {
             return;
         }
-        $networkAttempt = $this->counter->consume(self::NETWORK_KEY_PREFIX . $this->hash($this->network()), $this->networkLimit, self::WINDOW_SECONDS);
-        if (!$networkAttempt->accepted) {
-            throw new LoginThrottledException($networkAttempt->retryAfter);
+        try {
+            $this->attempts[$passport] = [$this->limiter->attempt($this->networkPolicy, $this->hash($this->network()))];
+        } catch (AttemptLimitException $exception) {
+            throw new LoginThrottledException($exception->retryAfterSeconds);
         }
-        $this->attempts[$passport] = [$networkAttempt];
     }
 
     public function onCheckPassportUser(CheckPassportEvent $event): void
@@ -81,11 +87,12 @@ final class LoginThrottleListener
         } catch (UserNotFoundException) {
             $subject = 'name:' . mb_strtolower(trim($badge->getUserIdentifier()));
         }
-        $userAttempt = $this->counter->consume(self::USER_KEY_PREFIX . $this->hash($subject . "\0" . $this->network()), $this->userLimit, self::WINDOW_SECONDS);
-        if (!$userAttempt->accepted) {
-            $this->counter->refund($this->attempts[$passport][0]);
+        try {
+            $userAttempt = $this->limiter->attempt($this->userPolicy, $this->hash($subject . "\0" . $this->network()));
+        } catch (AttemptLimitException $exception) {
+            $this->limiter->refund(...$this->attempts[$passport]);
             unset($this->attempts[$passport]);
-            throw new LoginThrottledException($userAttempt->retryAfter);
+            throw new LoginThrottledException($exception->retryAfterSeconds);
         }
         $this->attempts[$passport] = [...$this->attempts[$passport], $userAttempt];
     }
@@ -93,9 +100,7 @@ final class LoginThrottleListener
     public function onLoginSuccess(LoginSuccessEvent $event): void
     {
         $passport = $event->getPassport();
-        foreach ($this->attempts[$passport] ?? [] as $attempt) {
-            $this->counter->refund($attempt);
-        }
+        $this->limiter->refund(...$this->attempts[$passport] ?? []);
         unset($this->attempts[$passport]);
     }
 

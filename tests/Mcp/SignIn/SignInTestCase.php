@@ -134,7 +134,7 @@ abstract class SignInTestCase extends TestCase
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (object $user, string $password): bool => 'password' === $password);
 
-        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'draft', 'publish'), $hasher, new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter()), $isEnabled, null, $this->ssoProof());
+        return new LiveChangesGrant(new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $checker, 'draft', 'publish'), $hasher, new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryLimiter()), $isEnabled, null, $this->ssoProof());
     }
 
     protected function ssoProof(): SsoProof

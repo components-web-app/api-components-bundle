@@ -22,6 +22,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Symfony\Component\Clock\NativeClock;
 
@@ -56,6 +57,11 @@ final class AttemptCounterDatabase
         self::recreateSchema($entityManager, true);
 
         return new AttemptCounter(self::registry($entityManager), new NativeClock());
+    }
+
+    public static function inMemoryLimiter(): AttemptLimiter
+    {
+        return new AttemptLimiter(self::inMemoryCounter(), new NativeClock());
     }
 
     public static function registry(EntityManager $entityManager): ManagerRegistry

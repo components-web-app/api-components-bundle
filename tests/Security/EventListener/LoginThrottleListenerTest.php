@@ -15,8 +15,8 @@ use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Silverback\ApiComponentsBundle\Exception\LoginThrottledException;
-use Silverback\ApiComponentsBundle\Helper\Login\LoginAttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\EventListener\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
@@ -250,7 +250,7 @@ final class LoginThrottleListenerTest extends TestCase
                 $this->logged[] = [(string) $level, (string) $message, $context];
             }
         };
-        $counter = new LoginAttemptCounter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), new NativeClock()), new NativeClock(), $logger);
+        $counter = new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), new NativeClock()), new NativeClock(), $logger);
 
         return new LoginThrottleListener($counter, new ClientIpAddressResolver(), $this->requests, bin2hex(random_bytes(16)), $enabled, $userLimit, $networkLimit);
     }
