@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\TestCase;
@@ -20,10 +21,15 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Mcp\ToolChangeHistoryReader;
+use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -169,10 +175,19 @@ final class ChangeHistoryReaderTest extends TestCase
         $token = new AssistantToken($user, 'mcp', ['ROLE_CMS_ADMIN']);
         $token->setAttribute(AssistantToken::CONNECTION, 'mine');
         $tokenStorage->setToken($token);
-        $reader = $this->reader(null, $tokenStorage);
-
-        $byTool = $reader->list(null, null, null, 1, true)['entries'];
+        $requestStack = new RequestStack();
+        $reader = $this->toolReader($requestStack, $tokenStorage);
         $byRest = $reader->list(null, null, null, 1)['entries'];
+        $toolRead = static function (array $query = []) use ($requestStack): void {
+            while (null !== $requestStack->pop()) {
+            }
+            $requestStack->push($main = new Request());
+            ToolRequest::mark($main, $read = new Request($query));
+            $requestStack->push($read);
+        };
+        $toolRead();
+
+        $byTool = $reader->list(null, '/user/' . $other->getId(), null, 1)['entries'];
 
         self::assertSame([
             '/mine' => [['self' => true], ['self' => true, 'name' => 'Claude']],
@@ -180,13 +195,39 @@ final class ChangeHistoryReaderTest extends TestCase
             '/other' => [['self' => false], null],
             '/console' => [null, null],
         ], array_combine(array_column($byTool, 'resource'), array_map(static fn (array $entry): array => [$entry['user'], $entry['agent']], $byTool)));
-        self::assertEquals($byTool[0], $reader->find($byTool[0]['id'], false, true));
-        self::assertSame([2, ['/mine', '/theirs']], [($mineOnly = $reader->list(null, null, null, 1, true, true))['totalItems'], array_column($mineOnly['entries'], 'resource')]);
-        self::assertSame(4, $reader->list(null, null, null, 1, true, false)['totalItems']);
+        self::assertEquals($byTool[0], $reader->find($byTool[0]['id']));
+        self::assertEquals($byTool[0], $reader->latest('/mine'));
+        self::assertSame($byRest[0]['user'], $reader->find($byTool[0]['id'], true)['user'] ?? null);
+        $toolRead(['mine' => 'true']);
+        self::assertSame([2, ['/mine', '/theirs']], [($mineOnly = $reader->list(null, null, null, 1))['totalItems'], array_column($mineOnly['entries'], 'resource')]);
+        $toolRead(['mine' => 'false']);
+        self::assertSame(4, $reader->list(null, null, null, 1)['totalItems']);
         self::assertSame([['@id' => '/user/' . $other->getId(), 'username' => 'other@example.com'], ['id' => 'theirs', 'name' => 'Other']], [$byRest[2]['user'], $byRest[1]['agent']]);
         $tokenStorage->setToken(null);
-        self::assertSame(['totalItems' => 0, 'entries' => []], $reader->list(null, null, null, 1, true, true));
-        self::assertSame([['self' => false], ['self' => false, 'name' => null]], [$reader->find($byTool[0]['id'], false, true)['user'], $reader->find($byTool[0]['id'], false, true)['agent']]);
+        $toolRead(['mine' => 'true']);
+        self::assertSame(['totalItems' => 0, 'entries' => []], $reader->list(null, null, null, 1));
+        self::assertSame([['self' => false], ['self' => false, 'name' => null]], [$reader->find($byTool[0]['id'])['user'], $reader->find($byTool[0]['id'])['agent']]);
+        $toolRead(['mine' => ['true']]);
+        $this->expectException(BadRequestHttpException::class);
+        $reader->list(null, null, null, 1);
+    }
+
+    public function test_a_tool_whose_caller_has_no_iri_sees_no_change_as_its_own(): void
+    {
+        $user = $this->user();
+        $this->writer()->write([self::change('/mine', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], [])], ['userId' => (string) $user->getId(), 'username' => 'editor'] + self::CONSOLE, false);
+        $tokenStorage = new TokenStorage();
+        $tokenStorage->setToken(new AssistantToken($user, 'mcp', ['ROLE_CMS_ADMIN']));
+        $requestStack = new RequestStack();
+        $requestStack->push($main = new Request());
+        ToolRequest::mark($main, $read = new Request(['mine' => 'true']));
+        $requestStack->push($read);
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willThrowException(new InvalidArgumentException());
+        $reader = new ToolChangeHistoryReader($this->reader(), $requestStack, $tokenStorage, $iriConverter);
+
+        self::assertSame(['totalItems' => 0, 'entries' => []], $reader->list(null, null, null, 1));
+        self::assertSame(['self' => false], $reader->latest('/mine')['user'] ?? null);
     }
 
     public function test_an_entry_of_a_class_the_reader_may_not_publish_is_never_listed_read_or_found(): void
@@ -194,10 +235,10 @@ final class ChangeHistoryReaderTest extends TestCase
         $this->writer()->write([self::change('/allowed', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], [])], self::CONSOLE, false);
         $this->writer()->write([self::change('/secured', ChangeHistoryRecorder::UPDATE, DummyPublishableWithSecurityGroups::class, [], [])], self::CONSOLE, false);
         $this->writer()->write([self::change('/removed', ChangeHistoryRecorder::UPDATE, 'App\Entity\Removed', [], [])], self::CONSOLE, false);
-        $all = $this->reader(null, null, ['ROLE_CMS_ADMIN', 'ROLE_USER'])->list(null, null, null, 1);
+        $all = $this->reader(null, ['ROLE_CMS_ADMIN', 'ROLE_USER'])->list(null, null, null, 1);
         $secured = array_column($all['entries'], 'id', 'resource')['/secured'];
 
-        $reader = $this->reader(null, null, ['ROLE_CMS_ADMIN']);
+        $reader = $this->reader(null, ['ROLE_CMS_ADMIN']);
         self::assertSame([2, ['/secured', '/allowed']], [$all['totalItems'], array_column($all['entries'], 'resource')]);
         self::assertSame(['totalItems' => 1, 'resources' => ['/allowed']], ['totalItems' => ($list = $reader->list(null, null, null, 1))['totalItems'], 'resources' => array_column($list['entries'], 'resource')]);
         self::assertSame(0, $reader->list('/secured', null, null, 1)['totalItems']);
@@ -217,7 +258,11 @@ final class ChangeHistoryReaderTest extends TestCase
         ], self::CONSOLE, false);
 
         self::assertSame([['v' => 'current'], ['v' => 'unknown']], array_column($this->reader(reused: $current)->list('/reused', null, null, 1)['entries'], 'before'));
-        self::assertSame(2, $this->reader(reused: $current)->list('/reused', null, null, 1, true)['totalItems']);
+        $toolCall = new RequestStack();
+        $toolCall->push($main = new Request());
+        ToolRequest::mark($main, $read = new Request());
+        $toolCall->push($read);
+        self::assertSame(2, $this->toolReader($toolCall, new TokenStorage(), $this->reader(reused: $current))->list('/reused', null, null, 1)['totalItems']);
         self::assertSame([['v' => 'gone']], array_column($this->reader(reused: $current)->list('/gone', null, null, 1)['entries'], 'before'));
     }
 
@@ -264,6 +309,7 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame($first, $this->reader()->latest('/page')['id'] ?? null);
         self::assertSame(['x' => 2, 'y' => 'before 1'], $this->reader()->versionAt('/page', null, 1, $second, ['x', 'y']));
         self::assertSame(['x' => 3, 'y' => 'before 2'], $this->reader()->versionAt('/page', null, 1, $third, ['x', 'y']));
+        self::assertSame(['x' => 2, 'y' => 'before 1'], $this->toolReader(new RequestStack(), new TokenStorage())->versionAt('/page', null, 1, $second, ['x', 'y']));
     }
 
     public function test_a_version_read_over_several_pages_of_entries_written_in_the_same_microsecond_misses_none(): void
@@ -275,7 +321,15 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame(['x' => 1, 'z' => 'oldest'], $this->reader()->versionAt('/page', null, 1, $ids[0], ['x', 'z']));
     }
 
-    private function reader(?FieldAccess $fieldAccess = null, ?TokenStorage $tokenStorage = null, array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER'], ?string $reused = null): ChangeHistoryReader
+    private function toolReader(RequestStack $requestStack, TokenStorage $tokenStorage, ?ChangeHistoryReader $reader = null): ToolChangeHistoryReader
+    {
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (User $user): string => '/user/' . $user->getId());
+
+        return new ToolChangeHistoryReader($reader ?? $this->reader(), $requestStack, $tokenStorage, $iriConverter);
+    }
+
+    private function reader(?FieldAccess $fieldAccess = null, array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER'], ?string $reused = null): ChangeHistoryReader
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (User $user): string => '/user/' . $user->getId());
@@ -288,7 +342,7 @@ final class ChangeHistoryReaderTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
 
-        return new ChangeHistoryReader($this->writer(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker($roles), $tokenStorage ?? new TokenStorage());
+        return new ChangeHistoryReader($this->writer(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker($roles));
     }
 
     private function user(string $username = 'editor'): User

@@ -25,6 +25,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Event\ChangeHistoryRestoreEvent;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
@@ -38,6 +39,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
@@ -46,6 +48,7 @@ use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
+use Silverback\ApiComponentsBundle\Mcp\ToolSubRequestKernel;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
@@ -55,6 +58,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavig
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -375,6 +379,47 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertCount(1, $this->rows());
     }
 
+    public function test_a_listener_refusing_a_restore_stops_it_before_anything_is_sent_or_recorded_and_a_preview_asks_no_listener(): void
+    {
+        $component = $this->component('<p>Now</p>');
+        $id = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::UPDATE, [], ['html' => '<p>Then</p>']);
+        $this->entityManager->clear();
+        $events = [];
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ChangeHistoryRestoreEvent::class, static function (ChangeHistoryRestoreEvent $event) use (&$events): void {
+            $events[] = $event;
+            throw new AccessDeniedHttpException('Refused.');
+        });
+        $restore = $this->restore(eventDispatcher: $eventDispatcher);
+
+        self::assertSame(200, $restore->preview($id)->getStatusCode());
+        self::assertSame([], $events);
+        try {
+            $restore->restore($id);
+            self::fail('The restore ran.');
+        } catch (AccessDeniedHttpException $exception) {
+            self::assertSame('Refused.', $exception->getMessage());
+        }
+
+        self::assertSame([], $this->sent);
+        self::assertCount(1, $this->rows());
+        self::assertCount(1, $events);
+        self::assertInstanceOf(DummyHtmlContent::class, $events[0]->resource);
+        self::assertSame([(string) $component->getId(), ['html' => '<p>Then</p>'], false], [(string) $events[0]->resource->getId(), $events[0]->write, $events[0]->isDate]);
+        self::assertSame($events[0]->resource, $events[0]->target);
+    }
+
+    public function test_a_restore_with_no_listener_holds_no_caller_to_the_assistant_rules(): void
+    {
+        $component = $this->component('<p>Now</p>');
+        $id = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::UPDATE, [], ['html' => '<p>Then</p>']);
+        $this->entityManager->clear();
+        $this->tokenStorage->setToken(new AssistantToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'mcp', ['ROLE_CMS_ADMIN']));
+
+        self::assertSame(200, $this->restore(eventDispatcher: new EventDispatcher())->restore($id)->getStatusCode());
+        self::assertCount(1, $this->sent);
+    }
+
     public function test_an_assistant_is_held_to_the_publishable_checks(): void
     {
         [$published] = $this->publishedWithDraft(null);
@@ -433,6 +478,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         yield 'a live route' => ['page', ['route' => 'live-route'], false];
         yield 'a scheduled route' => ['page', ['route' => 'scheduled-route'], false];
         yield 'a route that is gone' => ['page', ['route' => '/route/00000000-0000-4000-8000-000000000000'], false];
+        yield 'a route address that names no resource' => ['page', ['route' => '/unknown/00000000-0000-4000-8000-000000000000'], false];
         yield 'another group visitors cannot see' => ['position', ['componentGroup' => 'other-hidden-group'], true];
         yield 'a group placed nowhere' => ['position', ['componentGroup' => 'unowned-group'], false];
         yield 'no group' => ['position', ['componentGroup' => null], true];
@@ -528,12 +574,6 @@ final class ChangeHistoryRestoreTest extends TestCase
         } catch (AccessDeniedHttpException $exception) {
             self::assertStringContainsString('This needs the permission to make live changes', $exception->getMessage());
         }
-        try {
-            $this->restore(null, requestStack: $atEndpoint)->restore($live);
-            self::fail('The live restore ran without the live changes service.');
-        } catch (AccessDeniedHttpException $exception) {
-            self::assertStringContainsString('This needs the permission to make live changes', $exception->getMessage());
-        }
         self::assertSame([], $this->sent);
         self::assertSame(200, $this->restore($liveChanges, requestStack: $atEndpoint)->restore($draft)->getStatusCode());
         self::assertSame(200, $this->restore($liveChanges)->restore($live)->getStatusCode());
@@ -572,9 +612,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $this->entityManager->flush();
         $id = $this->entry('/collection/' . $listing->getId(), ChangeHistoryRecorder::UPDATE, [], ['resourceIri' => '/users']);
         $this->entityManager->clear();
-        $router = $this->createStub(RouterInterface::class);
-        $router->method('match')->willReturnCallback(static fn (string $path): array => ['_api_resource_class' => ['/users' => User::class, '/_/pages' => Page::class][$path] ?? throw new ResourceNotFoundException()]);
-        $iriResolver = new ContentIriResolver(new ApiResourceRouteFinder($router), $this->createStub(IriConverterInterface::class), $this->createStub(ResourceNameCollectionFactoryInterface::class), $this->createStub(ResourceMetadataCollectionFactoryInterface::class));
+        $iriResolver = $this->contentIriResolver();
         $this->tokenStorage->setToken(new AssistantToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'mcp', ['ROLE_CMS_ADMIN']));
         $this->tokenStorage->getToken()->setAttribute(AssistantToken::LIVE_CHANGES, true);
         $liveChanges = new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), true);
@@ -784,7 +822,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, $pageDataProvider), $componentRelations, new PublishableComponents($this->statusChecker()));
     }
 
-    private function restore(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null, bool $isGranted = true, ?HiddenContentChecker $hiddenContentChecker = null, ?RequestStack $requestStack = null, ?ContentIriResolver $iriResolver = null): ChangeHistoryRestore
+    private function restore(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null, bool $isGranted = true, ?HiddenContentChecker $hiddenContentChecker = null, ?RequestStack $requestStack = null, ?ContentIriResolver $iriResolver = null, ?EventDispatcher $eventDispatcher = null): ChangeHistoryRestore
     {
         $iriConverter = $this->iriConverter();
         $resolving = $this->createStub(IriConverterInterface::class);
@@ -812,9 +850,25 @@ final class ChangeHistoryRestoreTest extends TestCase
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
         $snapshots = new Snapshots($this->registry, $resolving, $this->recordedFields());
         $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions());
+        $requestStack ??= new RequestStack();
+        if (null === $eventDispatcher) {
+            $eventDispatcher = new EventDispatcher();
+            $eventDispatcher->addListener(ChangeHistoryRestoreEvent::class, new AssistantRestoreGuard(
+                $this->tokenStorage,
+                $requestStack,
+                $this->registry,
+                $resolving,
+                $this->publishableAttributeReader,
+                $liveChanges ?? new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), false),
+                $hiddenContentChecker ?? $this->hiddenContentChecker(),
+                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+                new PublishableComponents($this->statusChecker($isGranted ? ['ROLE_CMS_ADMIN', 'ROLE_USER'] : [])),
+                $iriResolver ?? $this->contentIriResolver(),
+            ));
+        }
 
         return new ChangeHistoryRestore(
-            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker(), $this->tokenStorage),
+            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
             $snapshots,
             $fieldAccess ?? $this->fieldAccess(),
             $recorder,
@@ -822,15 +876,18 @@ final class ChangeHistoryRestoreTest extends TestCase
             $resolving,
             $this->publishableAttributeReader,
             new UploadableAttributeReader($this->registry, true),
-            new SubRequestKernel($kernel),
-            $requestStack ?? new RequestStack(),
-            $this->tokenStorage,
-            $liveChanges,
-            $hiddenContentChecker,
-            new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
-            new PublishableComponents($this->statusChecker($isGranted ? ['ROLE_CMS_ADMIN', 'ROLE_USER'] : [])),
-            $iriResolver,
+            new SubRequestKernel(new ToolSubRequestKernel($kernel, $requestStack)),
+            $requestStack,
+            $eventDispatcher,
         );
+    }
+
+    private function contentIriResolver(): ContentIriResolver
+    {
+        $router = $this->createStub(RouterInterface::class);
+        $router->method('match')->willReturnCallback(static fn (string $path): array => ['_api_resource_class' => ['/users' => User::class, '/_/pages' => Page::class][$path] ?? throw new ResourceNotFoundException()]);
+
+        return new ContentIriResolver(new ApiResourceRouteFinder($router), $this->createStub(IriConverterInterface::class), $this->createStub(ResourceNameCollectionFactoryInterface::class), $this->createStub(ResourceMetadataCollectionFactoryInterface::class));
     }
 
     private function publishableStatusChecker(): PublishableStatusChecker
