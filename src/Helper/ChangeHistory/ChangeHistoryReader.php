@@ -22,11 +22,9 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
-final readonly class ChangeHistoryReader
+final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
 {
     public const int PER_PAGE = 30;
     public const int VERSION_PAGE = 50;
@@ -45,14 +43,13 @@ final readonly class ChangeHistoryReader
         private string $userClass,
         private FieldAccess $fieldAccess,
         private PublishableStatusChecker $publishableStatusChecker,
-        private TokenStorageInterface $tokenStorage,
     ) {
     }
 
     /**
      * @return array{totalItems: int, entries: list<array<string, mixed>>}
      */
-    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, bool $isReadByTool = false, bool $isMine = false, ?string $q = null, ?\DateTimeImmutable $after = null, ?\DateTimeImmutable $before = null): array
+    public function list(?string $resource, ?string $userIri, ?string $kind, int $page, ?string $q = null, ?\DateTimeImmutable $after = null, ?\DateTimeImmutable $before = null): array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder()->from($table);
@@ -70,8 +67,8 @@ final readonly class ChangeHistoryReader
         if (null !== $kind) {
             $query->andWhere($columns['kind'] . ' = :kind')->setParameter('kind', $kind);
         }
-        if (null !== $userIri || $isMine) {
-            $userId = $isMine ? $this->callerId() : $this->userId($userIri);
+        if (null !== $userIri) {
+            $userId = $this->userId($userIri);
             if (null === $userId) {
                 return ['totalItems' => 0, 'entries' => []];
             }
@@ -99,13 +96,13 @@ final readonly class ChangeHistoryReader
 
         $missing = $this->missing($rows, $columns);
 
-        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection, false, $isReadByTool, $missing), $rows)];
+        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection, false, $missing), $rows)];
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function find(string $id, bool $unfiltered = false, bool $isReadByTool = false): ?array
+    public function find(string $id, bool $unfiltered = false): ?array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $query = $connection->createQueryBuilder();
@@ -114,18 +111,18 @@ final readonly class ChangeHistoryReader
             return null;
         }
 
-        return $this->entry($row, $columns, $connection, $unfiltered, $isReadByTool, $this->missing([$row], $columns));
+        return $this->entry($row, $columns, $connection, $unfiltered, $this->missing([$row], $columns));
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function latest(string $iri, bool $isReadByTool = false): ?array
+    public function latest(string $iri): ?array
     {
         [$connection, $table, $columns] = $this->writer->table();
         $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
 
-        return false === $row ? null : $this->entry($row, $columns, $connection, false, $isReadByTool, $this->missing([$row], $columns));
+        return false === $row ? null : $this->entry($row, $columns, $connection, false, $this->missing([$row], $columns));
     }
 
     /**
@@ -205,7 +202,7 @@ final readonly class ChangeHistoryReader
      *
      * @return array<string, mixed>
      */
-    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered, bool $isReadByTool, array $missing): array
+    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered, array $missing): array
     {
         $userId = $row[$columns['user']];
         $agentId = $row[$columns['agentId']];
@@ -227,12 +224,10 @@ final readonly class ChangeHistoryReader
             'label' => $row[$columns['label']],
             'user' => match (true) {
                 null === $userId && null === $row[$columns['username']] => null,
-                $isReadByTool => ['self' => $this->isCaller($userId)],
                 default => ['@id' => null === $userId ? null : $this->userIri((string) $userId), 'username' => $row[$columns['username']]],
             },
             'agent' => match (true) {
                 null === $agentId => null,
-                $isReadByTool => $this->isCallersConnection((string) $agentId) ? ['self' => true, 'name' => $row[$columns['agentName']]] : ['self' => false, 'name' => null],
                 default => ['id' => $agentId, 'name' => $row[$columns['agentName']]],
             },
             'changeCount' => (int) $row[$columns['changeCount']],
@@ -255,27 +250,6 @@ final readonly class ChangeHistoryReader
     private static function object(?array $values): array|\stdClass|null
     {
         return [] === $values ? new \stdClass() : $values;
-    }
-
-    private function isCaller(mixed $userId): bool
-    {
-        $callerId = $this->callerId();
-
-        return null !== $userId && null !== $callerId && strtolower($callerId) === strtolower((string) $userId);
-    }
-
-    private function callerId(): ?string
-    {
-        $user = $this->tokenStorage->getToken()?->getUser();
-
-        return $user instanceof AbstractUser && null !== $user->getId() ? (string) $user->getId() : null;
-    }
-
-    private function isCallersConnection(string $agentId): bool
-    {
-        $token = $this->tokenStorage->getToken();
-
-        return $token instanceof AssistantToken && $token->hasAttribute(AssistantToken::CONNECTION) && $agentId === $token->getAttribute(AssistantToken::CONNECTION);
     }
 
     private function userIri(string $id): ?string

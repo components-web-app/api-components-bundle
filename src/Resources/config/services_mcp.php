@@ -16,13 +16,15 @@ use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Silverback\ApiComponentsBundle\Event\ChangeHistoryRestoreEvent;
 use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mcp\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Mcp\AssistantDeleteGuard;
+use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
@@ -36,7 +38,10 @@ use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\ToolChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
+use Silverback\ApiComponentsBundle\Mcp\ToolSubRequestKernel;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
@@ -153,6 +158,43 @@ return static function (ContainerConfigurator $configurator) {
             service(PublishableAttributeReader::class),
         ])
         ->tag('doctrine.event_listener', ['event' => 'onFlush', 'priority' => -1000]);
+
+    $services
+        ->set('silverback.api_components.mcp.assistant_restore_guard', AssistantRestoreGuard::class)
+        ->autoconfigure(false)
+        ->args([
+            '$tokenStorage' => service('security.token_storage'),
+            '$requestStack' => service('request_stack'),
+            '$registry' => service('doctrine'),
+            '$iriConverter' => service(IriConverterInterface::class),
+            '$publishableAttributeReader' => service(PublishableAttributeReader::class),
+            '$liveChanges' => service('silverback.api_components.mcp.live_changes'),
+            '$hiddenContentChecker' => service('silverback.api_components.mcp.hidden_content_checker'),
+            '$componentFields' => service('silverback.api_components.mcp.component_fields'),
+            '$publishableComponents' => service('silverback.api_components.mcp.publishable_components'),
+            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
+        ])
+        ->tag('kernel.event_listener', ['event' => ChangeHistoryRestoreEvent::class]);
+
+    $services
+        ->set('silverback.api_components.mcp.change_history_reader', ToolChangeHistoryReader::class)
+        ->decorate('silverback.api_components.change_history.reader', invalidBehavior: ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+        ->autoconfigure(false)
+        ->args([
+            '$reader' => service('.inner'),
+            '$requestStack' => service('request_stack'),
+            '$tokenStorage' => service('security.token_storage'),
+            '$iriConverter' => service(IriConverterInterface::class),
+        ]);
+
+    $services
+        ->set('silverback.api_components.mcp.change_history_sub_request_kernel', ToolSubRequestKernel::class)
+        ->decorate('silverback.api_components.change_history.access_controlled_kernel', invalidBehavior: ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+        ->autoconfigure(false)
+        ->args([
+            '$kernel' => service('.inner'),
+            '$requestStack' => service('request_stack'),
+        ]);
 
     $services
         ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)

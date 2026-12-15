@@ -28,8 +28,8 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mcp\AccessControlledKernel;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
@@ -74,7 +74,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service($id . 'recorded_fields'), service('security.authorization_checker')]);
 
     $services->set($id . 'reader', ChangeHistoryReader::class)
-        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class), service('security.token_storage')]);
+        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class)]);
 
     $services->set($id . 'access_controlled_kernel', AccessControlledKernel::class)
         ->args([service('http_kernel'), service('security.access_listener')]);
@@ -94,12 +94,7 @@ return static function (ContainerConfigurator $configurator) {
             service(UploadableAttributeReader::class),
             service($id . 'sub_request_kernel'),
             service('request_stack'),
-            service('security.token_storage'),
-            service('silverback.api_components.mcp.live_changes')->nullOnInvalid(),
-            service('silverback.api_components.mcp.hidden_content_checker')->nullOnInvalid(),
-            service('silverback.api_components.mcp.component_fields')->nullOnInvalid(),
-            service('silverback.api_components.mcp.publishable_components')->nullOnInvalid(),
-            service('silverback.api_components.mcp.content_iri_resolver')->nullOnInvalid(),
+            service('event_dispatcher'),
         ]);
 
     $services->set(ChangeHistoryAction::class)
