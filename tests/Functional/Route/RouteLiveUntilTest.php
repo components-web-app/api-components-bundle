@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheControlTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ManifestTrait;
+use Symfony\Component\HttpFoundation\Request;
 
 final class RouteLiveUntilTest extends FunctionalTestCase
 {
@@ -450,5 +451,24 @@ final class RouteLiveUntilTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertSharedMaxAgeAtMost(120);
         self::assertSame($withoutLiveUntil, QueryCountingMiddleware::count());
+    }
+
+    public function test_an_expiry_recorded_for_one_request_never_reaches_the_next_through_the_same_kernel(): void
+    {
+        static::bootKernel();
+        $component = self::iriOf(self::createComponentInRoute('/offer')['component']);
+        self::createRouteWithPage('/about');
+        self::setRouteLiveUntil('/offer', new \DateTimeImmutable('+120 seconds'));
+        $kernel = static::$kernel;
+        $request = static fn (string $url): Request => Request::create($url, 'GET', server: ['HTTP_ACCEPT' => 'application/ld+json']);
+
+        $capped = $kernel->handle($request($component));
+        $kernel->getContainer()->get('services_resetter')->reset();
+        $next = $kernel->handle($request('/_/routes//about'));
+
+        self::assertSame(200, $capped->getStatusCode());
+        self::assertNotNull($capped->getExpires());
+        self::assertSame(200, $next->getStatusCode());
+        self::assertNull($next->getExpires());
     }
 }
