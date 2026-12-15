@@ -134,13 +134,15 @@ class PublicContentTest extends TestCase
      */
     private static function content(array $pages): PublicContent
     {
-        return new PublicContent(array_map(static fn (array $page): array => $page + [
+        return new PublicContent(array_map(static fn (array $page): array => [
+            'liveAt' => ($page['routeIsLive'] ?? false) ? new \DateTimeImmutable('2000-01-01T00:00:00+00:00') : null,
+        ] + array_diff_key($page, ['routeIsLive' => true]) + [
             'class' => Page::class,
             'parent' => null,
             'template' => null,
             'layout' => null,
             'routePath' => null,
-            'routeIsLive' => false,
+            'liveUntil' => null,
             'routeIsRestricted' => false,
             'isReachableWithoutRoute' => false,
         ], $pages));
