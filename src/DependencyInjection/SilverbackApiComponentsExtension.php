@@ -321,12 +321,13 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         if ($imagineEnabled) {
             $container->register('silverback.api_components.imagine.filter_generator', ImagineFilterGenerator::class)
                 ->setArguments([
-                    new Reference('liip_imagine.service.filter'),
-                    new Reference('liip_imagine.cache.manager'),
-                    new Reference(PhpMemoryLimit::class),
-                    '%liip_imagine.driver_service%',
-                    $config['imagine']['memory_limit'],
-                    new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    '$filterService' => new Reference('liip_imagine.service.filter'),
+                    '$cacheManager' => new Reference('liip_imagine.cache.manager'),
+                    '$cacheControl' => new Reference(UploadableCacheControl::class),
+                    '$memoryLimit' => new Reference(PhpMemoryLimit::class),
+                    '$driverService' => '%liip_imagine.driver_service%',
+                    '$memoryLimitCeiling' => $config['imagine']['memory_limit'],
+                    '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 ]);
             $container->setAlias(ImagineFilterGenerator::class, 'silverback.api_components.imagine.filter_generator');
 
@@ -338,7 +339,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                     new Reference(FilesystemProvider::class),
                     new Reference(FlysystemDataLoader::class),
                     new Reference(FileInfoCacheManager::class),
-                    new Reference(UploadableCacheControl::class),
                     new Reference(ImagineFilterGenerator::class),
                     50,
                     new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -357,7 +357,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
             $definition = $container->findDefinition(MediaObjectFactory::class);
             $definition->setArgument('$imagineFilterGenerator', new Reference(ImagineFilterGenerator::class));
-            $definition->setArgument('$cacheControl', new Reference(UploadableCacheControl::class));
         }
 
         $definition = $container->findDefinition(RouteExtension::class);

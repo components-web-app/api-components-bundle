@@ -429,12 +429,13 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(ImagineFilterGenerator::class, $generator->getClass());
         self::assertEquals(
             [
-                new Reference('liip_imagine.service.filter'),
-                new Reference('liip_imagine.cache.manager'),
-                new Reference(PhpMemoryLimit::class),
-                '%liip_imagine.driver_service%',
-                '320M',
-                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                '$filterService' => new Reference('liip_imagine.service.filter'),
+                '$cacheManager' => new Reference('liip_imagine.cache.manager'),
+                '$cacheControl' => new Reference(UploadableCacheControl::class),
+                '$memoryLimit' => new Reference(PhpMemoryLimit::class),
+                '$driverService' => '%liip_imagine.driver_service%',
+                '$memoryLimitCeiling' => '320M',
+                '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ],
             $generator->getArguments()
         );
@@ -453,7 +454,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('public, max-age=60', $this->argument($container, UploadableCacheControl::class, '$original'));
         self::assertNull($this->argument($container, UploadableCacheControl::class, '$imagine'));
         self::assertEquals(new Reference(UploadableCacheControl::class), $this->argument($container, UploadableFileManager::class, 5));
-        self::assertEquals(new Reference(UploadableCacheControl::class), $this->argument($container, MediaObjectFactory::class, '$cacheControl'));
+        self::assertEquals(new Reference(UploadableCacheControl::class), $this->argument($container, ImagineFilterGenerator::class, '$cacheControl'));
     }
 
     public function test_the_default_upload_cache_control_reaches_its_service(): void
@@ -537,7 +538,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
                 new Reference(FilesystemProvider::class),
                 new Reference(FlysystemDataLoader::class),
                 new Reference(FileInfoCacheManager::class),
-                new Reference(UploadableCacheControl::class),
                 new Reference(ImagineFilterGenerator::class),
                 50,
                 new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -554,7 +554,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         [$container] = $this->load($config, true);
 
-        self::assertNull($container->findDefinition(ImagineFilterGenerator::class)->getArgument(4));
+        self::assertNull($container->findDefinition(ImagineFilterGenerator::class)->getArgument('$memoryLimitCeiling'));
     }
 
     public function test_the_file_info_deduplication_command_is_registered_with_its_helper(): void

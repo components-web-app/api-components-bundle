@@ -100,8 +100,7 @@ trait ImagineVariantGeneratorTestTrait
             $filesystemProvider,
             $this->dataLoader,
             new FileInfoCacheManager($this->entityManager, new FileInfoRepository($this->registry)),
-            $this->cacheControl,
-            new ImagineFilterGenerator($filterService, $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', $this->memoryCeiling, $logger),
+            new ImagineFilterGenerator($filterService, $cacheManager, $this->cacheControl, new PhpMemoryLimit(), 'liip_imagine.gd', $this->memoryCeiling, $logger),
             $batchSize,
             $logger,
         );

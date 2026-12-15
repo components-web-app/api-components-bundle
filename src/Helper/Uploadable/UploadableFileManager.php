@@ -149,9 +149,8 @@ class UploadableFileManager
                 }
                 $dimensions = @getimagesizefromstring($filesystem->read($filename));
                 $filters = $object->getImagineFilters($fileProperty, null);
-                $this->cacheControl->registerVariantSource($filename, $fieldConfiguration);
                 foreach ($filters as $filter) {
-                    $this->imagineFilterGenerator->filteredImageUrl($filename, $filter, $dimensions ? $dimensions[0] : null, $dimensions ? $dimensions[1] : null);
+                    $this->imagineFilterGenerator->filteredImageUrl($filename, $filter, $dimensions ? $dimensions[0] : null, $dimensions ? $dimensions[1] : null, $fieldConfiguration);
                 }
             }
         }

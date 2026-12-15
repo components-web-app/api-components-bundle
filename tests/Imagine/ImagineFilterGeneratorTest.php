@@ -17,9 +17,13 @@ use Liip\ImagineBundle\Service\FilterService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\Annotation\UploadableField;
+use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterOutcome;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class ImagineFilterGeneratorTest extends TestCase
 {
@@ -61,7 +65,7 @@ class ImagineFilterGeneratorTest extends TestCase
                 return '/media/cache/thumbnail/' . self::PATH;
             });
 
-        $result = $this->buildGeneratorWithCacheManager($filterService, $cacheManager)->filter(self::PATH, 'thumbnail', 8202, 5468);
+        $result = $this->buildGeneratorWithCacheManager($filterService, $cacheManager)->filter(self::PATH, 'thumbnail', 8202, 5468, self::field());
 
         self::assertSame(ImagineFilterOutcome::Resolved, $result->outcome);
         self::assertSame('/media/cache/thumbnail/' . self::PATH, $result->url);
@@ -98,7 +102,7 @@ class ImagineFilterGeneratorTest extends TestCase
                 return '/media/cache/thumbnail/' . self::PATH;
             });
 
-        $result = $this->buildGeneratorWithCacheManager($filterService, $cacheManager)->filter(self::PATH, 'thumbnail', 400, 300);
+        $result = $this->buildGeneratorWithCacheManager($filterService, $cacheManager)->filter(self::PATH, 'thumbnail', 400, 300, self::field());
 
         self::assertSame(ImagineFilterOutcome::Resolved, $result->outcome);
         self::assertSame('/media/cache/thumbnail/' . self::PATH, $result->url);
@@ -125,7 +129,7 @@ class ImagineFilterGeneratorTest extends TestCase
             return true;
         });
 
-        $url = $this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000);
+        $url = $this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000, self::field());
 
         self::assertSame('/media/cache/thumbnail/' . self::PATH, $url);
         self::assertSame((string) self::bytesOf($this->ceiling), $limitDuringCall);
@@ -145,7 +149,7 @@ class ImagineFilterGeneratorTest extends TestCase
             self::callback(static fn (array $context): bool => 'thumbnail' === $context['filter'] && self::PATH === $context['path'] && $failure === $context['exception'])
         );
 
-        self::assertNull($this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000));
+        self::assertNull($this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000, self::field()));
         self::assertSame($this->limit, \ini_get('memory_limit'));
     }
 
@@ -155,7 +159,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $cacheManager->method('isStored')->willReturn(true);
         $cacheManager->method('resolve')->willThrowException(new \RuntimeException('resolve failed'));
 
-        $result = $this->buildGeneratorWithCacheManager($this->createStub(FilterService::class), $cacheManager)->filter(self::PATH, 'thumbnail', 4000, 3000);
+        $result = $this->buildGeneratorWithCacheManager($this->createStub(FilterService::class), $cacheManager)->filter(self::PATH, 'thumbnail', 4000, 3000, self::field());
 
         self::assertSame(ImagineFilterOutcome::Failed, $result->outcome);
         self::assertNull($result->url);
@@ -174,7 +178,7 @@ class ImagineFilterGeneratorTest extends TestCase
             self::callback(static fn (array $context): bool => 'thumbnail' === $context['filter'] && self::PATH === $context['path'] && $missing === $context['exception'])
         );
 
-        self::assertNull($this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000));
+        self::assertNull($this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000, self::field()));
     }
 
     public function test_a_failed_filter_needs_no_logger(): void
@@ -182,7 +186,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService = $this->createStub(FilterService::class);
         $filterService->method('warmUpCache')->willThrowException(new \RuntimeException('generation failed'));
 
-        self::assertNull($this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000));
+        self::assertNull($this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000, self::field()));
     }
 
     public function test_a_php_error_during_generation_is_not_swallowed_and_the_limit_is_restored(): void
@@ -192,7 +196,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService->method('warmUpCache')->willThrowException($error);
 
         try {
-            $this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000);
+            $this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 4000, 3000, self::field());
             self::fail('The error was swallowed.');
         } catch (\Error $exception) {
             self::assertSame($error, $exception);
@@ -218,7 +222,7 @@ class ImagineFilterGeneratorTest extends TestCase
                 && $ceilingBytes === $context['memory_limit'])
         );
 
-        $url = $this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 8202, 5468);
+        $url = $this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 8202, 5468, self::field());
 
         self::assertNull($url);
         self::assertSame($this->limit, \ini_get('memory_limit'));
@@ -226,7 +230,7 @@ class ImagineFilterGeneratorTest extends TestCase
 
     public function test_a_skipped_filter_needs_no_logger(): void
     {
-        self::assertNull($this->buildGenerator($this->createStub(FilterService::class))->filteredImageUrl(self::PATH, 'thumbnail', 8202, 5468));
+        self::assertNull($this->buildGenerator($this->createStub(FilterService::class))->filteredImageUrl(self::PATH, 'thumbnail', 8202, 5468, self::field()));
     }
 
     public function test_an_unlimited_memory_limit_never_skips_or_changes(): void
@@ -235,7 +239,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService = $this->createStub(FilterService::class);
         $filterService->method('warmUpCache')->willReturn(true);
 
-        self::assertSame('/media/cache/thumbnail/' . self::PATH, $this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 8202, 5468));
+        self::assertSame('/media/cache/thumbnail/' . self::PATH, $this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 8202, 5468, self::field()));
         self::assertSame('-1', \ini_get('memory_limit'));
     }
 
@@ -251,7 +255,7 @@ class ImagineFilterGeneratorTest extends TestCase
             return true;
         });
 
-        self::assertNotNull($this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 7000, 6000));
+        self::assertNotNull($this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', 7000, 6000, self::field()));
         self::assertSame($aboveCeiling, $limitDuringCall);
     }
 
@@ -267,9 +271,9 @@ class ImagineFilterGeneratorTest extends TestCase
         });
         $generator = $this->buildGeneratorWithCeiling($filterService, $ceiling);
 
-        self::assertNotNull($generator->filteredImageUrl(self::PATH, 'thumbnail', 2000, 1500));
+        self::assertNotNull($generator->filteredImageUrl(self::PATH, 'thumbnail', 2000, 1500, self::field()));
         self::assertSame($this->limit, $limitDuringCall);
-        self::assertNull($generator->filteredImageUrl(self::PATH, 'thumbnail', 4000, 6000));
+        self::assertNull($generator->filteredImageUrl(self::PATH, 'thumbnail', 4000, 6000, self::field()));
     }
 
     /**
@@ -291,7 +295,7 @@ class ImagineFilterGeneratorTest extends TestCase
             return true;
         });
 
-        self::assertNotNull($this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', null, null));
+        self::assertNotNull($this->buildGenerator($filterService)->filteredImageUrl(self::PATH, 'thumbnail', null, null, self::field()));
         self::assertSame((string) self::bytesOf($this->ceiling), $limitDuringCall);
     }
 
@@ -313,7 +317,7 @@ class ImagineFilterGeneratorTest extends TestCase
             self::callback(static fn (array $context): bool => $previous === $context['previous_memory_limit'] && $ceilingBytes === $context['memory_limit'])
         );
 
-        $this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 100, 100);
+        $this->buildGenerator($filterService, logger: $logger)->filteredImageUrl(self::PATH, 'thumbnail', 100, 100, self::field());
 
         self::assertSame((string) self::bytesOf($this->ceiling), \ini_get('memory_limit'));
     }
@@ -323,7 +327,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService = $this->createStub(FilterService::class);
         $filterService->method('warmUpCache')->willReturn(true);
 
-        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 4000, 3000);
+        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 4000, 3000, self::field());
 
         self::assertSame(ImagineFilterOutcome::Resolved, $result->outcome);
         self::assertSame('/media/cache/thumbnail/' . self::PATH, $result->url);
@@ -334,7 +338,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService = $this->createMock(FilterService::class);
         $filterService->expects(self::never())->method('warmUpCache');
 
-        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 8202, 5468);
+        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 8202, 5468, self::field());
 
         self::assertSame(ImagineFilterOutcome::Skipped, $result->outcome);
         self::assertNull($result->url);
@@ -346,7 +350,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService = $this->createStub(FilterService::class);
         $filterService->method('warmUpCache')->willThrowException(new \RuntimeException('generation failed'));
 
-        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 4000, 3000);
+        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 4000, 3000, self::field());
 
         self::assertSame(ImagineFilterOutcome::Failed, $result->outcome);
         self::assertNull($result->url);
@@ -357,7 +361,7 @@ class ImagineFilterGeneratorTest extends TestCase
         $filterService = $this->createStub(FilterService::class);
         $filterService->method('warmUpCache')->willThrowException(new NotLoadableException('Source image not found.'));
 
-        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 4000, 3000);
+        $result = $this->buildGenerator($filterService)->filter(self::PATH, 'thumbnail', 4000, 3000, self::field());
 
         self::assertSame(ImagineFilterOutcome::Failed, $result->outcome);
         self::assertNull($result->url);
@@ -377,7 +381,7 @@ class ImagineFilterGeneratorTest extends TestCase
     {
         $cacheManager = $this->createMock(CacheManager::class);
         $cacheManager->expects(self::once())->method('isStored')->with(self::PATH, 'thumbnail')->willReturn($stored);
-        $generator = new ImagineFilterGenerator($this->createStub(FilterService::class), $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', '512M');
+        $generator = new ImagineFilterGenerator($this->createStub(FilterService::class), $cacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', '512M');
 
         self::assertSame($stored, $generator->isStored(self::PATH, 'thumbnail'));
     }
@@ -430,6 +434,50 @@ class ImagineFilterGeneratorTest extends TestCase
         self::assertSame($megabytesPerMegapixel * 1048576 * 45, $generator->estimateBytes(9000, 5000));
     }
 
+    /**
+     * @return iterable<string, array{bool, bool}>
+     */
+    public static function generationOutcomes(): iterable
+    {
+        yield 'stored' => [true, false];
+        yield 'generated' => [false, false];
+        yield 'failed' => [false, true];
+    }
+
+    #[DataProvider('generationOutcomes')]
+    public function test_the_fields_imagine_cache_control_applies_to_the_variant_while_it_is_generated_and_to_nothing_after(bool $stored, bool $fails): void
+    {
+        $cacheControl = new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, 'public, max-age=2592000');
+        $seen = [];
+        $filterService = $this->createStub(FilterService::class);
+        $filterService->method('warmUpCache')->willReturnCallback(static function (string $path) use ($cacheControl, $fails, &$seen): bool {
+            $seen[] = $cacheControl->forVariantOf($path);
+            if ($fails) {
+                throw new \RuntimeException('The driver failed.');
+            }
+
+            return true;
+        });
+        $cacheManager = $this->createStub(CacheManager::class);
+        $cacheManager->method('isStored')->willReturn($stored);
+        $cacheManager->method('resolve')->willReturnCallback(static function (string $path, string $filter) use ($cacheControl, &$seen): string {
+            $seen[] = $cacheControl->forVariantOf($path);
+
+            return '/media/cache/' . $filter . '/' . $path;
+        });
+        $generator = new ImagineFilterGenerator($filterService, $cacheManager, $cacheControl, new PhpMemoryLimit(), 'liip_imagine.gd', null);
+
+        $generator->filter(self::PATH, 'thumbnail', 10, 10, new UploadableField(adapter: 'local', imagineCacheControl: 'public, max-age=600'));
+
+        self::assertSame($stored ? ['public, max-age=600'] : ($fails ? ['public, max-age=600'] : ['public, max-age=600', 'public, max-age=600']), $seen);
+        self::assertSame('public, max-age=2592000', $cacheControl->forVariantOf(self::PATH));
+    }
+
+    private static function field(): UploadableField
+    {
+        return new UploadableField(adapter: 'local');
+    }
+
     private function buildGenerator(FilterService $filterService, bool $stored = false, ?LoggerInterface $logger = null, string $driverService = 'liip_imagine.gd'): ImagineFilterGenerator
     {
         return $this->buildGeneratorWithCeiling($filterService, $this->ceiling, $stored, $logger, $driverService);
@@ -441,11 +489,11 @@ class ImagineFilterGeneratorTest extends TestCase
         $cacheManager->method('isStored')->willReturn($stored);
         $cacheManager->method('resolve')->willReturnCallback(static fn (string $path, string $filter): string => '/media/cache/' . $filter . '/' . $path);
 
-        return new ImagineFilterGenerator($filterService, $cacheManager, new PhpMemoryLimit(), $driverService, $ceiling, $logger);
+        return new ImagineFilterGenerator($filterService, $cacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), $driverService, $ceiling, $logger);
     }
 
     private function buildGeneratorWithCacheManager(FilterService $filterService, CacheManager $cacheManager): ImagineFilterGenerator
     {
-        return new ImagineFilterGenerator($filterService, $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', $this->ceiling);
+        return new ImagineFilterGenerator($filterService, $cacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', $this->ceiling);
     }
 }
