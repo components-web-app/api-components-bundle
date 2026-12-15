@@ -579,13 +579,53 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertEquals([new Reference(EntityManagerInterface::class)], $prefixer->getArguments());
     }
 
+    public function test_each_bundle_normalizer_has_its_own_priority_in_a_fixed_order(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        $priorities = [];
+        foreach ($container->findTaggedServiceIds('serializer.normalizer') as $id => $tags) {
+            if (str_starts_with($id, 'silverback.api_components.serializer.normalizer.')) {
+                self::assertCount(1, $tags, $id);
+                $priorities[substr($id, \strlen('silverback.api_components.serializer.normalizer.'))] = $tags[0]['priority'];
+            }
+        }
+        arsort($priorities);
+
+        self::assertSame([
+            'unresolvable_relation' => -390,
+            'rich_text' => -398,
+            'nested_write' => -399,
+            'publishable' => -400,
+            'component_group' => -470,
+            'layout_manifest' => -471,
+            'abstract_resource' => -480,
+            'collection' => -481,
+            'component_position' => -482,
+            'data_uri' => -483,
+            'link' => -484,
+            'persisted' => -485,
+            'page_data' => -486,
+            'resource_manifest' => -487,
+            'route_children' => -488,
+            'route' => -489,
+            'template_page' => -490,
+            'page_ui_component' => -491,
+            'embedded_route' => -492,
+            'timestamped' => -493,
+            'uploadable' => -494,
+            'user' => -495,
+            'metadata' => -500,
+        ], $priorities);
+    }
+
     public function test_the_page_ui_component_normalizer_runs_before_the_item_denormalizers(): void
     {
         [$container] = $this->load(self::minimalConfig());
 
         $normalizer = $container->findDefinition(PageUiComponentNormalizer::class);
         self::assertSame(PageUiComponentNormalizer::class, $normalizer->getClass());
-        self::assertSame([['priority' => -499]], $normalizer->getTag('serializer.normalizer'));
+        self::assertSame([['priority' => -491]], $normalizer->getTag('serializer.normalizer'));
         self::assertFalse($normalizer->isAutoconfigured());
     }
 
@@ -595,7 +635,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         $denormalizer = $container->findDefinition(EmbeddedRouteDenormalizer::class);
         self::assertSame(EmbeddedRouteDenormalizer::class, $denormalizer->getClass());
-        self::assertSame([['priority' => -499]], $denormalizer->getTag('serializer.normalizer'));
+        self::assertSame([['priority' => -492]], $denormalizer->getTag('serializer.normalizer'));
         self::assertFalse($denormalizer->isAutoconfigured());
         self::assertEquals([new Reference(RouteRepository::class)], $denormalizer->getArguments());
     }

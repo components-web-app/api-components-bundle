@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
@@ -249,7 +250,7 @@ class EmbeddedRouteDenormalizerTest extends TestCase
 
     public function test_it_declares_objects_without_caching(): void
     {
-        self::assertSame(['object' => false], $this->buildDenormalizer()->getSupportedTypes(null));
+        self::assertSame([AbstractPage::class => false], $this->buildDenormalizer()->getSupportedTypes(null));
     }
 }
 

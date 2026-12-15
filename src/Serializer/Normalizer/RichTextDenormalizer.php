@@ -63,7 +63,7 @@ final class RichTextDenormalizer implements DenormalizerInterface, DenormalizerA
 
     public function getSupportedTypes(?string $format): array
     {
-        return ['object' => false];
+        return [AbstractComponent::class => false, AbstractPageData::class => false];
     }
 
     private static function path(array $context): string

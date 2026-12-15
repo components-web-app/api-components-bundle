@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Component\Form;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\CollaborationState;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -116,6 +117,16 @@ class NestedWriteDenormalizerTest extends TestCase
 
     public function test_the_decision_is_never_cached(): void
     {
-        self::assertSame(['object' => false], (new NestedWriteDenormalizer())->getSupportedTypes('jsonld'));
+        self::assertSame([
+            AbstractUser::class => false,
+            AbstractComponent::class => false,
+            AbstractPage::class => false,
+            CollaborationState::class => false,
+            ComponentGroup::class => false,
+            ComponentPosition::class => false,
+            Layout::class => false,
+            Route::class => false,
+            SiteConfigParameter::class => false,
+        ], (new NestedWriteDenormalizer())->getSupportedTypes('jsonld'));
     }
 }
