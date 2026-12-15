@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\AuditLog;
+namespace Silverback\ApiComponentsBundle\Tests\Repository\AuditLog;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\DBAL\Exception\TableNotFoundException;
@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\AuditLog\AuditLogDatabaseTrait;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Request;
@@ -122,10 +123,10 @@ final class AuditLogStoreTest extends TestCase
                 $this->records[] = [(string) $level, (string) $message];
             }
         };
-        [$connection, $table] = $this->writer()->table();
+        [$connection, $table] = $this->store()->table();
         $connection->executeStatement('DROP TABLE ' . $table);
 
-        new AuditLogWriter($this->registry, $this->clock, $logger)->write(new AuditLogRecord(AuditLog::SIGN_IN));
+        new AuditLogWriter($this->store(), $this->clock, $logger)->write(new AuditLogRecord(AuditLog::SIGN_IN));
 
         self::assertSame([['error', 'The audit log entry {event} could not be written: {message}']], $logger->records);
         $this->expectException(TableNotFoundException::class);
@@ -259,7 +260,7 @@ final class AuditLogStoreTest extends TestCase
 
     public function test_entries_written_at_one_instant_are_paged_without_repeating_or_skipping_one(): void
     {
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->store()->table();
         foreach (range(1, 51) as $i) {
             $this->write(AuditLog::SIGN_IN, self::ALICE);
         }
@@ -273,7 +274,7 @@ final class AuditLogStoreTest extends TestCase
 
     public function test_an_entry_outside_a_transaction_is_a_plain_insert_and_inside_one_a_savepoint(): void
     {
-        [$connection] = $this->writer()->table();
+        [$connection] = $this->store()->table();
         $this->statements = [];
 
         $this->write(AuditLog::SIGN_IN, self::ALICE);
@@ -368,7 +369,7 @@ final class AuditLogStoreTest extends TestCase
 
     private function purger(mixed $maxAgeDays, mixed $clientAddressMaxAgeDays): AuditLogPurger
     {
-        return new AuditLogPurger($this->writer(), $this->clock, $maxAgeDays, $clientAddressMaxAgeDays);
+        return new AuditLogPurger($this->store(), $this->clock, $maxAgeDays, $clientAddressMaxAgeDays);
     }
 
     /**
@@ -376,7 +377,7 @@ final class AuditLogStoreTest extends TestCase
      */
     private function rowsByIdDescending(): array
     {
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->store()->table();
 
         return $connection->fetchAllAssociative(\sprintf('SELECT %s AS id FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['id']));
     }

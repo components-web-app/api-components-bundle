@@ -210,13 +210,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument(8, $config['user']['self_delete']['enabled']);
         $container->getDefinition('silverback.api_components.serializer.normalizer.user')
             ->setArgument('$selfDeleteEnabled', $config['user']['self_delete']['enabled']);
-        $container->getDefinition('silverback.api_components.privacy.erasure')
-            ->setArgument(4, $config['user']['class_name'])
-            ->setArgument(6, $config['change_history']['enabled']);
+        $container->getDefinition('silverback.api_components.privacy.erasure')->setArgument(3, $config['user']['class_name']);
         $container->getDefinition('silverback.api_components.command.user_forget')->setArgument(2, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.privacy.export')
-            ->setArgument(5, $config['refresh_token']['options']['class'] ?? null)
-            ->setArgument(6, $config['change_history']['enabled']);
         $container->getDefinition('silverback.api_components.session.idle_timeout')
             ->setArgument(1, $config['user']['idle_timeout']['default_minutes'])
             ->setArgument(2, array_values(array_unique($config['user']['idle_timeout']['roles'])));

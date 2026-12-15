@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
 use Silverback\ApiComponentsBundle\Helper\Session\SessionMaxAge;
 use Silverback\ApiComponentsBundle\Helper\Session\SignOutEverywhere;
+use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\EventListener\SessionLivenessListener;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
@@ -96,8 +97,8 @@ return static function (ContainerConfigurator $configurator): void {
             service('silverback.api_components.audit_log.reader'),
             service('security.role_hierarchy'),
             service($id . 'idle_timeout'),
-            null,
-            false,
+            service(RefreshTokenRepository::class)->nullOnInvalid(),
+            service('silverback.api_components.change_history.repository')->nullOnInvalid(),
             service('silverback.api_components.mcp.sign_in.connections')->nullOnInvalid(),
             service('silverback.api_components.mcp.sign_in.allowed_hosts')->nullOnInvalid(),
         ]);
@@ -119,13 +120,12 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set('silverback.api_components.privacy.erasure', UserErasure::class)
         ->args([
-            service('doctrine.orm.entity_manager'),
-            service('silverback.api_components.audit_log.writer'),
+            service('silverback.api_components.audit_log.store'),
             service('silverback.api_components.audit_log'),
             service('api_platform.iri_converter'),
             null,
             param('kernel.secret'),
-            false,
+            service('silverback.api_components.change_history.repository')->nullOnInvalid(),
         ]);
     $services->alias(UserErasure::class, 'silverback.api_components.privacy.erasure');
 

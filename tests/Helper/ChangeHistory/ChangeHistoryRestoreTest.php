@@ -740,7 +740,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $response = $this->restore()->preview($first);
 
         self::assertSame(['now' => '<p>Now</p>', 'restored' => '<p>1</p>'], json_decode((string) $response->getContent(), true)['changes']['html']);
-        [, $table] = $this->writer()->table();
+        [, $table] = $this->repository()->table();
         $reads = array_values(array_filter(QueryCountingMiddleware::queriesOnTable($table), static fn (string $sql): bool => str_contains($sql, 'after_data')));
         self::assertCount(1, $reads, implode("\n", $reads));
         self::assertMatchesRegularExpression('/LIMIT ' . ChangeHistoryReader::VERSION_PAGE . '\b/', $reads[0]);
@@ -868,7 +868,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         }
 
         return new ChangeHistoryRestore(
-            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
+            new ChangeHistoryReader($this->repository(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
             $snapshots,
             $fieldAccess ?? $this->fieldAccess(),
             $recorder,
@@ -949,7 +949,7 @@ final class ChangeHistoryRestoreTest extends TestCase
     private function entry(string $iri, string $kind, ?array $before, ?array $after, ?string $resourceId = null, string $class = DummyHtmlContent::class): string
     {
         $this->writer()->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => $before, 'after' => $after, 'resourceId' => $resourceId]], self::CONSOLE, false);
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->repository()->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['sequence'])));
     }

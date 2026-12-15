@@ -13,15 +13,13 @@ namespace Silverback\ApiComponentsBundle\Helper\ChangeHistory;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
@@ -36,7 +34,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      * @param class-string<AbstractUser> $userClass
      */
     public function __construct(
-        private ChangeHistoryWriter $writer,
+        private ChangeHistoryRepository $repository,
         private ManagerRegistry $registry,
         private IriConverterInterface $iriConverter,
         private UrlGeneratorInterface $urlGenerator,
@@ -51,53 +49,19 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      */
     public function list(?string $resource, ?string $userIri, ?string $kind, int $page, ?string $q = null, ?\DateTimeImmutable $after = null, ?\DateTimeImmutable $before = null): array
     {
-        [$connection, $table, $columns] = $this->writer->table();
-        $query = $connection->createQueryBuilder()->from($table);
-        $denied = $this->deniedClasses($connection, $table, $columns);
-        if ([] !== $denied) {
-            $query->andWhere($query->expr()->notIn($columns['resourceClass'], ':denied'))->setParameter('denied', $denied, ArrayParameterType::STRING);
-        }
-        if (null !== $resource) {
-            $query->andWhere($columns['resourceIri'] . ' = :resource')->setParameter('resource', $resource);
-            $resourceId = $this->resourceId($resource);
-            if (null !== $resourceId) {
-                $query->andWhere(\sprintf('(%1$s = :resourceId OR %1$s IS NULL)', $columns['resourceId']))->setParameter('resourceId', $resourceId);
-            }
-        }
-        if (null !== $kind) {
-            $query->andWhere($columns['kind'] . ' = :kind')->setParameter('kind', $kind);
-        }
+        $denied = $this->deniedClasses();
+        $resourceId = null === $resource ? null : $this->resourceId($resource);
+        $userId = null;
         if (null !== $userIri) {
             $userId = $this->userId($userIri);
             if (null === $userId) {
                 return ['totalItems' => 0, 'entries' => []];
             }
-            $query->andWhere($columns['user'] . ' = :user')->setParameter('user', $userId);
         }
-        if (null !== $q) {
-            $pattern = '%' . strtr($q, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            $query->andWhere($query->expr()->or(...array_map(static fn (string $column): string => \sprintf("LOWER(%s) LIKE LOWER(:q) ESCAPE '!'", $column), [$columns['label'], $columns['username'], $columns['agentName']])))
-                ->setParameter('q', $pattern);
-        }
-        $zone = new \DateTimeZone(date_default_timezone_get());
-        if (null !== $after) {
-            $query->andWhere($columns['createdAt'] . ' >= :after')->setParameter('after', $after->setTimezone($zone), Types::DATETIME_IMMUTABLE);
-        }
-        if (null !== $before) {
-            $query->andWhere($columns['createdAt'] . ' <= :before')->setParameter('before', $before->setTimezone($zone), Types::DATETIME_IMMUTABLE);
-        }
-        $total = (int) (clone $query)->select('COUNT(*)')->executeQuery()->fetchOne();
-        $rows = $query->select('*')
-            ->orderBy($columns['sequence'], 'DESC')
-            ->addOrderBy($columns['id'], 'DESC')
-            ->setFirstResult(($page - 1) * self::PER_PAGE)
-            ->setMaxResults(self::PER_PAGE)
-            ->executeQuery()
-            ->fetchAllAssociative();
+        [$total, $rows] = $this->repository->findPage(new ChangeHistoryFilters($denied, $resource, $resourceId, $kind, $userId, $q, $after, $before), ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+        $missing = $this->missing($rows);
 
-        $missing = $this->missing($rows, $columns);
-
-        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns, $connection, false, $missing), $rows)];
+        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, false, $missing), $rows)];
     }
 
     /**
@@ -105,14 +69,12 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      */
     public function find(string $id, bool $unfiltered = false): ?array
     {
-        [$connection, $table, $columns] = $this->writer->table();
-        $query = $connection->createQueryBuilder();
-        $row = $query->select('*')->from($table)->where($columns['id'] . ' = :id')->setParameter('id', $id)->executeQuery()->fetchAssociative();
-        if (false === $row || !$this->isClassGranted((string) $row[$columns['resourceClass']])) {
+        $row = $this->repository->find($id);
+        if (null === $row || !$this->isClassGranted((string) $row['resourceClass'])) {
             return null;
         }
 
-        return $this->entry($row, $columns, $connection, $unfiltered, $this->missing([$row], $columns));
+        return $this->entry($row, $unfiltered, $this->missing([$row]));
     }
 
     /**
@@ -120,10 +82,9 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      */
     public function latest(string $iri): ?array
     {
-        [$connection, $table, $columns] = $this->writer->table();
-        $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->addOrderBy($columns['id'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
+        $row = $this->repository->findLatest($iri);
 
-        return false === $row ? null : $this->entry($row, $columns, $connection, false, $this->missing([$row], $columns));
+        return null === $row ? null : $this->entry($row, false, $this->missing([$row]));
     }
 
     /**
@@ -146,37 +107,20 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      */
     private function fold(array &$state, string $iri, ?string $resourceId, int $sequence, string $id, bool $isEarlier, array $fields): void
     {
-        [$connection, $table, $columns] = $this->writer->table();
-        $column = $columns[$isEarlier ? 'after' : 'before'];
-        $direction = $isEarlier ? 'DESC' : 'ASC';
-        $tie = $isEarlier ? '<=' : '>';
+        $includesId = true;
         $read = 0;
         while ($read < self::MAX_VERSIONS_READ && [] !== array_diff($fields, array_keys($state))) {
-            $query = $connection->createQueryBuilder()
-                ->select($columns['sequence'], $columns['id'], $column)
-                ->from($table)
-                ->where($columns['resourceIri'] . ' = :iri')
-                ->andWhere(\sprintf('(%1$s %3$s :sequence OR (%1$s = :sequence AND %2$s %4$s :id))', $columns['sequence'], $columns['id'], $isEarlier ? '<' : '>', $tie))
-                ->setParameter('iri', $iri)
-                ->setParameter('sequence', $sequence, Types::BIGINT)
-                ->setParameter('id', $id)
-                ->orderBy($columns['sequence'], $direction)
-                ->addOrderBy($columns['id'], $direction)
-                ->setMaxResults(self::VERSION_PAGE);
-            if (null !== $resourceId) {
-                $query->andWhere(\sprintf('(%1$s = :resourceId OR %1$s IS NULL)', $columns['resourceId']))->setParameter('resourceId', $resourceId);
-            }
-            $rows = $query->executeQuery()->fetchAllAssociative();
+            $rows = $this->repository->findVersions($iri, $resourceId, $sequence, $id, $isEarlier, $includesId, self::VERSION_PAGE);
             foreach ($rows as $row) {
-                foreach ((array) ($connection->convertToPHPValue($row[$column], Types::JSON) ?? []) as $field => $value) {
+                foreach ($row['values'] as $field => $value) {
                     if (\is_string($field) && !\array_key_exists($field, $state)) {
                         $state[$field] = $value;
                     }
                 }
-                $sequence = (int) $row[$columns['sequence']];
-                $id = (string) $row[$columns['id']];
+                $sequence = $row['sequence'];
+                $id = $row['id'];
             }
-            $tie = $isEarlier ? '<' : '>';
+            $includesId = false;
             $read += \count($rows);
             if (\count($rows) < self::VERSION_PAGE) {
                 return;
@@ -185,15 +129,11 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
     }
 
     /**
-     * @param array<string, string> $columns
-     *
      * @return list<string>
      */
-    private function deniedClasses(Connection $connection, string $table, array $columns): array
+    private function deniedClasses(): array
     {
-        $classes = $connection->createQueryBuilder()->select('DISTINCT ' . $columns['resourceClass'])->from($table)->executeQuery()->fetchFirstColumn();
-
-        return array_values(array_filter(array_map(strval(...), $classes), fn (string $class): bool => !$this->isClassGranted($class)));
+        return array_values(array_filter($this->repository->resourceClasses(), fn (string $class): bool => !$this->isClassGranted($class)));
     }
 
     private function isClassGranted(string $class): bool
@@ -202,50 +142,49 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
     }
 
     /**
-     * @param array<string, mixed>  $row
-     * @param array<string, string> $columns
-     * @param array<string, true>   $missing
+     * @param array<string, mixed> $row
+     * @param array<string, true>  $missing
      *
      * @return array<string, mixed>
      */
-    private function entry(array $row, array $columns, Connection $connection, bool $unfiltered, array $missing): array
+    private function entry(array $row, bool $unfiltered, array $missing): array
     {
-        $userId = $row[$columns['user']];
-        $agentId = $row[$columns['agentId']];
-        $before = $connection->convertToPHPValue($row[$columns['before']], Types::JSON);
-        $after = $connection->convertToPHPValue($row[$columns['after']], Types::JSON);
-        $kind = $row[$columns['kind']];
-        $withheld = $this->fieldAccess->denied((string) $row[$columns['resourceClass']], array_values(array_unique([...array_keys($before ?? []), ...array_keys($after ?? [])])));
+        $userId = $row['user'];
+        $agentId = $row['agentId'];
+        $before = $row['before'];
+        $after = $row['after'];
+        $kind = $row['kind'];
+        $withheld = $this->fieldAccess->denied((string) $row['resourceClass'], array_values(array_unique([...array_keys($before ?? []), ...array_keys($after ?? [])])));
         if (!$unfiltered && [] !== $withheld) {
             $before = null === $before ? null : array_diff_key($before, array_flip($withheld));
             $after = null === $after ? null : array_diff_key($after, array_flip($withheld));
         }
 
         $entry = [
-            '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::ENTRY, ['id' => strtolower((string) $row[$columns['id']])]),
-            'id' => strtolower((string) $row[$columns['id']]),
-            'resource' => $row[$columns['resourceIri']],
-            'resourceType' => substr(strrchr('\\' . $row[$columns['resourceClass']], '\\'), 1),
+            '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::ENTRY, ['id' => strtolower((string) $row['id'])]),
+            'id' => strtolower((string) $row['id']),
+            'resource' => $row['resourceIri'],
+            'resourceType' => substr(strrchr('\\' . $row['resourceClass'], '\\'), 1),
             'kind' => $kind,
-            'label' => $row[$columns['label']],
+            'label' => $row['label'],
             'user' => match (true) {
-                null === $userId && null === $row[$columns['username']] => null,
-                default => ['@id' => null === $userId ? null : $this->userIri((string) $userId), 'username' => $row[$columns['username']]],
+                null === $userId && null === $row['username'] => null,
+                default => ['@id' => null === $userId ? null : $this->userIri((string) $userId), 'username' => $row['username']],
             },
             'agent' => match (true) {
                 null === $agentId => null,
-                default => ['id' => $agentId, 'name' => $row[$columns['agentName']]],
+                default => ['id' => $agentId, 'name' => $row['agentName']],
             },
-            'changeCount' => (int) $row[$columns['changeCount']],
-            'createdAt' => $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
-            'modifiedAt' => $connection->convertToPHPValue($row[$columns['modifiedAt']], Types::DATETIME_IMMUTABLE)->format(\DATE_ATOM),
+            'changeCount' => (int) $row['changeCount'],
+            'createdAt' => $row['createdAt']->format(\DATE_ATOM),
+            'modifiedAt' => $row['modifiedAt']->format(\DATE_ATOM),
             'before' => self::object($before),
             'after' => self::object($after),
-            'restoredFrom' => $connection->convertToPHPValue($row[$columns['restoredFrom']], Types::JSON),
-            'canRestore' => \in_array($kind, self::RESTORABLE, true) && !isset($missing[$row[$columns['resourceClass']] . ' ' . strtolower((string) $row[$columns['resourceId']])]),
+            'restoredFrom' => $row['restoredFrom'],
+            'canRestore' => \in_array($kind, self::RESTORABLE, true) && !isset($missing[$row['resourceClass'] . ' ' . strtolower((string) $row['resourceId'])]),
         ];
 
-        return $unfiltered ? $entry + ['withheld' => $withheld, 'sequence' => (int) $row[$columns['sequence']], 'resourceId' => $row[$columns['resourceId']]] : $entry;
+        return $unfiltered ? $entry + ['withheld' => $withheld, 'sequence' => (int) $row['sequence'], 'resourceId' => $row['resourceId']] : $entry;
     }
 
     /**
@@ -273,36 +212,24 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
 
     /**
      * @param list<array<string, mixed>> $rows
-     * @param array<string, string>      $columns
      *
      * @return array<string, true>
      */
-    private function missing(array $rows, array $columns): array
+    private function missing(array $rows): array
     {
         $ids = [];
         foreach ($rows as $row) {
-            if (null !== $row[$columns['resourceId']]) {
-                $ids[(string) $row[$columns['resourceClass']]][strtolower((string) $row[$columns['resourceId']])] = true;
+            if (null !== $row['resourceId']) {
+                $ids[(string) $row['resourceClass']][strtolower((string) $row['resourceId'])] = true;
             }
         }
         $missing = [];
         foreach ($ids as $class => $classIds) {
-            $entityManager = class_exists($class) ? $this->registry->getManagerForClass($class) : null;
-            if (!$entityManager instanceof EntityManagerInterface || $entityManager->getMetadataFactory()->isTransient($class)) {
+            $found = class_exists($class) ? $this->repository->existingResourceIds($class, array_keys($classIds)) : null;
+            if (null === $found) {
                 continue;
             }
-            $identifier = $entityManager->getClassMetadata($class)->getIdentifierFieldNames();
-            if (1 !== \count($identifier)) {
-                continue;
-            }
-            $found = $entityManager->createQueryBuilder()
-                ->select(\sprintf('entity.%s', $identifier[0]))
-                ->from($class, 'entity')
-                ->where(\sprintf('entity.%s IN (:ids)', $identifier[0]))
-                ->setParameter('ids', array_keys($classIds))
-                ->getQuery()
-                ->getSingleColumnResult();
-            foreach (array_diff_key($classIds, array_flip(array_map(static fn (mixed $id): string => strtolower((string) $id), $found))) as $id => $true) {
+            foreach (array_diff_key($classIds, array_flip($found)) as $id => $true) {
                 $missing[$class . ' ' . $id] = true;
             }
         }

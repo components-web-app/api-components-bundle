@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Repository\Core;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
 
 /**
@@ -32,5 +33,16 @@ class RefreshTokenRepository extends ServiceEntityRepository
             throw new InvalidArgumentException(\sprintf('The entity class `%s` used for the repository `%s` must be a subclass of `%s`', $entityClass, __CLASS__, AbstractRefreshToken::class));
         }
         parent::__construct($registry, $entityClass);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function findSessionsOf(AbstractUser $user, int $limit): array
+    {
+        return $this->getEntityManager()->createQuery(\sprintf('SELECT t.createdAt, t.expiresAt, t.lastActivityAt FROM %s t WHERE t.user = :user ORDER BY t.createdAt DESC', $this->getEntityName()))
+            ->setParameter('user', $user)
+            ->setMaxResults($limit)
+            ->getArrayResult();
     }
 }

@@ -45,8 +45,10 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
     $id = 'silverback.api_components.audit_log.';
 
+    $services->set($id . 'store', \Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogStore::class)
+        ->args([service('doctrine')]);
     $services->set($id . 'writer', AuditLogWriter::class)
-        ->args([service('doctrine'), service('clock'), service('logger')->nullOnInvalid()]);
+        ->args([service($id . 'store'), service('clock'), service('logger')->nullOnInvalid()]);
     $services->set('silverback.api_components.audit_log', AuditLog::class)
         ->args([
             service($id . 'writer'),
@@ -85,7 +87,7 @@ return static function (ContainerConfigurator $configurator) {
         ]);
     $services->set($id . 'dispatcher', AuditLogDispatcher::class)
         ->args([
-            service($id . 'writer'),
+            service($id . 'store'),
             service($id . 'reader'),
             service($id . 'forwarder'),
             service($id . 'alerter'),
@@ -98,9 +100,9 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(AuditLogDispatcher::class, $id . 'dispatcher');
     $services->set($id . 'reader', AuditLogReader::class)
-        ->args([service($id . 'writer'), service(IriConverterInterface::class), null]);
+        ->args([service($id . 'store'), service(IriConverterInterface::class), null]);
     $services->set($id . 'purger', AuditLogPurger::class)
-        ->args([service($id . 'writer'), service('clock'), null, null]);
+        ->args([service($id . 'store'), service('clock'), null, null]);
     $services->set('silverback.api_components.command.purge_audit_log', PurgeAuditLogCommand::class)
         ->args([service($id . 'purger')])
         ->tag('console.command', ['command' => PurgeAuditLogCommand::NAME]);
