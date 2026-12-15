@@ -17,10 +17,12 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyImage
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\UploadsTrait;
+use Silverback\ApiComponentsBundle\Tests\Imagine\MemoryLimitAboveUsageTrait;
 
 final class StoredVariantStorageCallsTest extends FunctionalTestCase
 {
     use ApiRequestTrait;
+    use MemoryLimitAboveUsageTrait;
     use UploadsTrait;
 
     private string $originalMemoryLimit;
@@ -38,18 +40,18 @@ final class StoredVariantStorageCallsTest extends FunctionalTestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{?int}>
      */
     public static function memoryLimits(): iterable
     {
-        yield 'a memory limit' => ['1G'];
-        yield 'an unlimited memory limit' => ['-1'];
+        yield 'a memory limit' => [512];
+        yield 'an unlimited memory limit' => [null];
     }
 
     #[DataProvider('memoryLimits')]
-    public function test_each_stored_variant_costs_one_storage_check_when_its_resource_is_read(string $memoryLimit): void
+    public function test_each_stored_variant_costs_one_storage_check_when_its_resource_is_read(?int $megabytesAboveUsage): void
     {
-        ini_set('memory_limit', $memoryLimit);
+        self::setMemoryLimit(null === $megabytesAboveUsage ? '-1' : self::megabytesAboveUsage($megabytesAboveUsage));
         $client = static::createClient();
         $image = self::createUploadable(new DummyImageComponent());
         $iri = self::iriOf($image);

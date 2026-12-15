@@ -125,7 +125,7 @@ final class MercurePublicUpdatesTest extends FunctionalTestCase
         self::assertPublishedPubliclyAndThenPrivately($routeIri);
         self::assertPublicUpdateIsADelete($routeIri);
         self::assertSame('2999-01-01T00:00:00+00:00', self::mercureUpdateData(self::mercureUpdateFor($routeIri, true))['liveAt'] ?? null);
-        self::assertNoPublicMercureUpdateContains('2999');
+        self::assertNoPublicMercureUpdateContains('2999-01-01T00:00:00');
     }
 
     public function test_an_admin_ending_a_live_route_publishes_only_a_delete_publicly(): void
@@ -154,8 +154,10 @@ final class MercurePublicUpdatesTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertPublishedPubliclyAndThenPrivately($routeIri);
-        self::assertSame('/ending', self::mercureUpdateData(self::mercureUpdateFor($routeIri, false))['path'] ?? null);
-        self::assertNoPublicMercureUpdateContains('2999');
+        $public = self::mercureUpdateData(self::mercureUpdateFor($routeIri, false));
+        self::assertSame('/ending', $public['path'] ?? null);
+        self::assertArrayNotHasKey('liveUntil', $public);
+        self::assertNoPublicMercureUpdateContains('2999-01-01T00:00:00');
     }
 
     public function test_an_admin_rescheduling_a_route_that_is_not_live_yet_publishes_nothing_publicly(): void

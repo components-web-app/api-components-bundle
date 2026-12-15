@@ -26,6 +26,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - Change history entries written in the same microsecond (two pods) are listed, merged, restored and purged in one order, `sequence` then `id`, instead of whatever order the database returned ([#747](https://github.com/components-web-app/api-components-bundle/pull/747))
 - A redirecting route is no longer given its target's page and page data while it is normalized: `RouteNormalizer` normalizes the target's instead and copies them into the output, so a normalization that throws can no longer leave the route holding the target's page for the rest of the request ([#754](https://github.com/components-web-app/api-components-bundle/pull/754))
 
+### Tooling
+- `StoredVariantStorageCallsTest` sets its memory limit above the current usage instead of a fixed `1G`, and the Mercure test for a route given a future end asserts on the whole date written instead of `2999`, which a random UUID could contain ([#756](https://github.com/components-web-app/api-components-bundle/pull/756))
+
 ## [2.0.0-alpha.68](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.67...2.0.0-alpha.68) - 2026-12-14
 
 ### Added
