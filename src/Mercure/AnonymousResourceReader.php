@@ -13,7 +13,6 @@ namespace Silverback\ApiComponentsBundle\Mercure;
 
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -48,15 +47,25 @@ final class AnonymousResourceReader
      */
     public function __construct(
         private readonly SubRequestKernel $subRequestKernel,
-        private readonly RequestStack $requestStack,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly iterable $callerScopedStates,
     ) {
     }
 
-    public function read(string $path, string $accept): ?string
+    /**
+     * @return array<string, mixed>
+     */
+    public static function deploymentServer(?Request $request): array
     {
-        $request = $this->createRequest($path, $accept);
+        return array_intersect_key($request?->server->all() ?? [], array_flip(self::DEPLOYMENT_SERVER_KEYS));
+    }
+
+    /**
+     * @param array<string, mixed> $server
+     */
+    public function read(string $path, string $accept, array $server = []): ?string
+    {
+        $request = $this->createRequest($path, $accept, $server);
         $token = $this->tokenStorage->getToken();
         $restores = [];
         foreach ($this->callerScopedStates as $callerScopedState) {
@@ -88,9 +97,12 @@ final class AnonymousResourceReader
         return (string) $response->getContent();
     }
 
-    private function createRequest(string $path, string $accept): Request
+    /**
+     * @param array<string, mixed> $server
+     */
+    private function createRequest(string $path, string $accept, array $server): Request
     {
-        $server = array_intersect_key($this->requestStack->getMainRequest()?->server->all() ?? [], array_flip(self::DEPLOYMENT_SERVER_KEYS));
+        $server = array_intersect_key($server, array_flip(self::DEPLOYMENT_SERVER_KEYS));
         $server['HTTP_ACCEPT'] = $accept;
 
         $request = Request::create($path, Request::METHOD_GET, [], [], [], $server);

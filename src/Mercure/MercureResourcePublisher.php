@@ -11,8 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Mercure;
 
-use ApiPlatform\GraphQl\Subscription\MercureSubscriptionIriGeneratorInterface as GraphQlMercureSubscriptionIriGeneratorInterface;
-use ApiPlatform\GraphQl\Subscription\SubscriptionManagerInterface as GraphQlSubscriptionManagerInterface;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
@@ -20,7 +18,6 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use ApiPlatform\State\SerializerContextBuilderInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\PersistentCollection;
 use Doctrine\Persistence\ManagerRegistry;
@@ -28,30 +25,29 @@ use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
+use Silverback\ApiComponentsBundle\MessageHandler\PublishMercureUpdatesHandler;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Silverback\ApiComponentsBundle\Utility\ResourceClassInfoTrait;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mercure\Exception\RuntimeException as MercureRuntimeException;
-use Symfony\Component\Mercure\HubRegistry;
-use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Serializer\SerializerAwareInterface;
-use Symfony\Component\Serializer\SerializerAwareTrait;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
-class MercureResourcePublisher implements SerializerAwareInterface, ResourceChangedPropagatorInterface
+class MercureResourcePublisher implements ResourceChangedPropagatorInterface, ResetInterface
 {
     use DispatchTrait;
     use ResourceClassInfoTrait;
-    use SerializerAwareTrait;
     private const ALLOWED_KEYS = [
         'topics' => true,
         'data' => true,
@@ -63,9 +59,15 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
         'hub' => true,
         'enable_async_update' => true,
     ];
+    private const array MESSAGE_OPTIONS = [
+        'data' => true,
+        'private' => true,
+        'id' => true,
+        'type' => true,
+        'retry' => true,
+        'normalization_context' => true,
+    ];
     public const string NORMALIZATION_CONTEXT_KEY = 'silverback_mercure_update';
-
-    private const string SERIALIZATION_ID_PATTERN = '~"@id":"[^"]*(?:\\.well-known(?:\\\\/|/)genid|media_objects)(?:\\\\/|/)[^"]*"~';
 
     private readonly ?ExpressionLanguage $expressionLanguage;
     private \SplObjectStorage $createdObjects;
@@ -73,20 +75,20 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
     private \SplObjectStorage $deletedObjects;
     private bool $isPropagating = false;
 
+    /** @var list<PublishMercureUpdatesMessage> */
+    private array $queued = [];
+
     public function __construct(
-        private readonly HubRegistry $hubRegistry,
         private readonly IriConverterInterface $iriConverter,
-        private readonly SerializerContextBuilderInterface $serializerContextBuilder,
         private readonly RequestStack $requestStack,
-        private readonly array $formats,
-        private readonly AnonymousResourceReader $anonymousResourceReader,
         private readonly PublishableStatusChecker $publishableStatusChecker,
         private readonly ManagerRegistry $registry,
+        private readonly PublishMercureUpdatesHandler $publishUpdatesHandler,
         ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory,
         ResourceClassResolverInterface $resourceClassResolver,
         ?MessageBusInterface $messageBus = null,
-        private readonly ?GraphQlSubscriptionManagerInterface $graphQlSubscriptionManager = null,
-        private readonly ?GraphQlMercureSubscriptionIriGeneratorInterface $graphQlMercureSubscriptionIriGenerator = null,
+        private readonly ?SendersLocatorInterface $sendersLocator = null,
+        private readonly ?TokenStorageInterface $tokenStorage = null,
         ?ExpressionLanguage $expressionLanguage = null,
         private readonly ?CwaCollectorData $collectorData = null,
         private readonly ?LoggerInterface $logger = null,
@@ -108,6 +110,12 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
     }
 
     public function reset(): void
+    {
+        $this->clearCollected();
+        $this->queued = [];
+    }
+
+    private function clearCollected(): void
     {
         $this->createdObjects = new \SplObjectStorage();
         $this->updatedObjects = new \SplObjectStorage();
@@ -291,190 +299,132 @@ class MercureResourcePublisher implements SerializerAwareInterface, ResourceChan
             return;
         }
         $this->isPropagating = true;
+        $messages = [];
         try {
             foreach ($this->createdObjects as $object) {
-                $this->publishUpdate($object, $this->createdObjects[$object], 'create');
+                $messages[] = $this->createMessage($object, $this->createdObjects[$object], PublishMercureUpdatesMessage::CREATE);
             }
 
             foreach ($this->updatedObjects as $object) {
-                $this->publishUpdate($object, $this->updatedObjects[$object], 'update');
+                $messages[] = $this->createMessage($object, $this->updatedObjects[$object], PublishMercureUpdatesMessage::UPDATE);
             }
 
             foreach ($this->deletedObjects as $object) {
-                $this->publishUpdate($object, $this->deletedObjects[$object], 'delete');
+                $messages[] = $this->createMessage($object, $this->deletedObjects[$object], PublishMercureUpdatesMessage::DELETE);
             }
         } finally {
             $this->isPropagating = false;
-            $this->reset();
+            $this->clearCollected();
+        }
+
+        foreach ($messages as [$message, $asyncEnabled]) {
+            $this->send($message, $asyncEnabled);
         }
     }
 
-    private function getObjectData(object $object, string $iri, array $options): string
+    public function onKernelTerminate(): void
     {
-        $resourceClass = $this->getObjectClass($object);
-
-        $request = $this->requestStack->getCurrentRequest();
-        if (!$request) {
-            $request = Request::create($iri);
+        $queued = $this->queued;
+        $this->queued = [];
+        try {
+            foreach ($queued as $message) {
+                $this->publishUpdatesHandler->publish($message);
+            }
+        } finally {
+            $this->queued = [];
         }
-        $attributes = [
-            'operation' => $this->resourceMetadataFactory->create($resourceClass)->getOperation(),
-            'resource_class' => $resourceClass,
-        ];
-        $baseContext = $this->serializerContextBuilder->createFromRequest($request, true, $attributes);
-        $context = array_merge($baseContext, $options['normalization_context'] ?? [], [self::NORMALIZATION_CONTEXT_KEY => true]);
-
-        return $this->serializer->serialize($object, key($this->formats), $context);
     }
 
-    private function publishUpdate(object $object, array $objectData, string $type): void
+    /**
+     * @return array{PublishMercureUpdatesMessage, bool}
+     */
+    private function createMessage(object $object, array $objectData, string $type): array
     {
         $options = $objectData['mercureOptions'];
+        $resourceClass = $this->getObjectClass($object);
+        $isDelete = PublishMercureUpdatesMessage::DELETE === $type;
 
-        $updates = array_merge(
-            $this->buildResourceUpdates($object, $objectData, $type),
-            $this->getGraphQlSubscriptionUpdates($object, $options, $type)
+        $message = new PublishMercureUpdatesMessage(
+            type: $type,
+            resourceClass: $resourceClass,
+            identifier: $isDelete ? [] : $this->identifier($object, $resourceClass),
+            iri: $objectData['id'],
+            absoluteIri: $objectData['iri'],
+            topics: $options['topics'] ?? $objectData['iri'],
+            options: array_intersect_key($options, self::MESSAGE_OPTIONS),
+            hub: $options['hub'] ?? null,
+            draft: !$isDelete && !isset($options['data']) && $this->isDraft($object),
+            leftPublic: $objectData['leftPublic'],
+            server: AnonymousResourceReader::deploymentServer($this->requestStack->getMainRequest()),
+            writer: $isDelete ? null : $this->writer(),
+            lastWrite: $this->lastWriteResolver?->resolve(),
         );
 
-        foreach ($updates as $update) {
-            foreach ($update->getTopics() as $topic) {
-                $this->collectorData?->recordMercurePublication($topic);
-            }
+        foreach ((array) $message->topics as $topic) {
+            $this->collectorData?->recordMercurePublication($topic);
         }
 
-        if ($options['enable_async_update'] && $this->messageBus) {
+        return [$message, (bool) $options['enable_async_update']];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function identifier(object $object, string $resourceClass): array
+    {
+        $manager = $this->registry->getManagerForClass($resourceClass);
+        if (!$manager instanceof EntityManagerInterface) {
+            return [];
+        }
+
+        return array_map(static fn (mixed $value): mixed => $value instanceof \Stringable ? (string) $value : $value, $manager->getClassMetadata($resourceClass)->getIdentifierValues($object));
+    }
+
+    /**
+     * @return array{class: class-string, id: string}|null
+     */
+    private function writer(): ?array
+    {
+        $user = $this->tokenStorage?->getToken()?->getUser();
+        if (!$user instanceof AbstractUser || null === $user->getId()) {
+            return null;
+        }
+
+        $class = $this->getObjectClass($user);
+        if (null === $this->registry->getManagerForClass($class)) {
+            return null;
+        }
+
+        return ['class' => $class, 'id' => (string) $user->getId()];
+    }
+
+    private function send(PublishMercureUpdatesMessage $message, bool $asyncEnabled): void
+    {
+        if ($asyncEnabled && $this->messageBus && $this->isRoutedToTransport($message)) {
             try {
-                $this->dispatch(1 === \count($updates) ? $updates[0] : new PublishMercureUpdatesMessage($updates, $options['hub'] ?? null));
+                $this->dispatch($message);
             } catch (MercureRuntimeException|HttpClientExceptionInterface $exception) {
-                $this->logPublishFailure($updates, $objectData['iri'], $exception);
+                PublishMercureUpdatesHandler::logPublishFailure($this->logger, (array) $message->topics, $message->absoluteIri, $exception);
             }
 
             return;
         }
 
-        foreach ($updates as $update) {
-            try {
-                $this->hubRegistry->getHub($options['hub'] ?? null)->publish($update);
-            } catch (MercureRuntimeException|HttpClientExceptionInterface $exception) {
-                $this->logPublishFailure([$update], $objectData['iri'], $exception);
-            }
+        if (null !== $this->requestStack->getMainRequest()) {
+            $this->queued[] = $message;
+
+            return;
         }
+
+        $this->publishUpdatesHandler->publish($message);
     }
 
-    /**
-     * @return list<Update>
-     */
-    private function buildResourceUpdates(object $object, array $objectData, string $type): array
+    private function isRoutedToTransport(PublishMercureUpdatesMessage $message): bool
     {
-        $options = $objectData['mercureOptions'];
-        $topics = $options['topics'] ?? $objectData['iri'];
-        $id = DraftTopic::without($objectData['id']);
-        $deleteData = json_encode(['@id' => $id], \JSON_THROW_ON_ERROR);
-
-        if ('delete' === $type) {
-            $updates = [$this->buildUpdate($topics, $deleteData, $options)];
-            $lastWrite = $this->lastWriteResolver?->resolve();
-            if (null !== $lastWrite) {
-                $updates[] = $this->buildUpdate(DraftTopic::with($topics), json_encode(['@id' => $id, '_metadata' => ['deleted' => true, 'lastWrite' => $lastWrite]], \JSON_THROW_ON_ERROR), $options, true);
-            }
-
-            return $updates;
+        foreach ($this->sendersLocator?->getSenders(new Envelope($message)) ?? [] as $sender) {
+            return true;
         }
 
-        if (isset($options['data'])) {
-            return [$this->buildUpdate($topics, $options['data'], $options)];
-        }
-
-        if ($this->isDraft($object)) {
-            $writerData = $this->getWriterData($object, $objectData['iri'], $options);
-            $updates = [];
-            if ($objectData['leftPublic']) {
-                $updates[] = $this->buildUpdate(DraftTopic::without($topics), $deleteData, $options);
-            }
-            if (null !== $writerData) {
-                $updates[] = $this->buildUpdate(DraftTopic::with($topics), $writerData, $options, true);
-            }
-
-            return $updates;
-        }
-
-        $publicData = $this->anonymousResourceReader->read($objectData['id'], $this->getAcceptedMimeType());
-        $updates = [];
-        if (null !== $publicData) {
-            $updates[] = $this->buildUpdate($topics, $publicData, $options);
-        } elseif ($objectData['leftPublic']) {
-            $updates[] = $this->buildUpdate($topics, $deleteData, $options);
-        }
-        $writerData = $this->getWriterData($object, $objectData['iri'], $options);
-        if (null !== $writerData && (null === $publicData || $this->withoutSerializationIds($writerData) !== $this->withoutSerializationIds($publicData))) {
-            $updates[] = $this->buildUpdate(DraftTopic::with($topics), $writerData, $options, true);
-        }
-
-        return $updates;
-    }
-
-    private function withoutSerializationIds(string $data): string
-    {
-        return (string) preg_replace(self::SERIALIZATION_ID_PATTERN, '', $data);
-    }
-
-    private function getWriterData(object $object, string $iri, array $options): ?string
-    {
-        try {
-            return $this->getObjectData($object, $iri, $options);
-        } catch (InvalidArgumentException) {
-            return null;
-        }
-    }
-
-    private function getAcceptedMimeType(): string
-    {
-        $mimeTypes = (array) current($this->formats);
-
-        return (string) reset($mimeTypes);
-    }
-
-    /**
-     * @param list<Update> $updates
-     */
-    private function logPublishFailure(array $updates, string $resourceIri, \Throwable $exception): void
-    {
-        $topics = array_merge(...array_map(static fn (Update $update): array => $update->getTopics(), $updates));
-        $this->logger?->error(\sprintf('The Mercure update for "%s" could not be published and was dropped; the write itself was saved: %s', implode('", "', $topics), $exception->getMessage()), [
-            'topics' => $topics,
-            'resource' => $resourceIri,
-            'exception' => $exception,
-        ]);
-    }
-
-    /**
-     * @return Update[]
-     */
-    private function getGraphQlSubscriptionUpdates(object $object, array $options, string $type): array
-    {
-        if ('update' !== $type || !$this->graphQlSubscriptionManager || !$this->graphQlMercureSubscriptionIriGenerator) {
-            return [];
-        }
-
-        $payloads = $this->graphQlSubscriptionManager->getPushPayloads($object);
-
-        $updates = [];
-        foreach ($payloads as [$subscriptionId, $data]) {
-            $updates[] = $this->buildUpdate(
-                $this->graphQlMercureSubscriptionIriGenerator->generateTopicIri($subscriptionId),
-                (string) (new JsonResponse($data))->getContent(),
-                $options
-            );
-        }
-
-        return $updates;
-    }
-
-    /**
-     * @param string|string[] $iri
-     */
-    private function buildUpdate(string|array $iri, string $data, array $options, bool $private = false): Update
-    {
-        return new Update($iri, $data, $private || ($options['private'] ?? false), $options['id'] ?? null, $options['type'] ?? null, $options['retry'] ?? null);
+        return false;
     }
 }

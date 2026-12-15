@@ -229,6 +229,25 @@ class PersistedNormalizerTest extends TestCase
         self::assertNull($resourceMetadata->getLastWrite());
     }
 
+    public function test_a_last_write_in_the_context_is_recorded_instead_of_the_one_the_request_resolves(): void
+    {
+        $resourceMetadata = new ResourceMetadata();
+        $captured = ['clientId' => 'f1e2d3c4-b5a6-4978-8a6b-7c8d9e0f1a2b', 'userId' => '/users/2', 'at' => '2026-10-21T09:00:00.000+00:00'];
+
+        $this->lastWriteNormalizer($resourceMetadata, Request::create('/component/dummy_components/1', 'PATCH'))->normalize(new DummyComponent(), 'jsonld', [LastWriteResolver::CONTEXT_KEY => $captured]);
+
+        self::assertSame($captured, $resourceMetadata->getLastWrite());
+    }
+
+    public function test_a_null_last_write_in_the_context_records_none_whatever_the_request(): void
+    {
+        $resourceMetadata = new ResourceMetadata();
+
+        $this->lastWriteNormalizer($resourceMetadata, Request::create('/component/dummy_components/1', 'PATCH'))->normalize(new DummyComponent(), 'jsonld', [LastWriteResolver::CONTEXT_KEY => null]);
+
+        self::assertNull($resourceMetadata->getLastWrite());
+    }
+
     public function test_no_last_write_is_recorded_without_a_resolver(): void
     {
         $resourceMetadata = new ResourceMetadata();

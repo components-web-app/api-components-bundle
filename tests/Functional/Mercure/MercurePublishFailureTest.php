@@ -94,9 +94,12 @@ final class MercurePublishFailureTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         HubStub::failWith(new MercureInvalidArgumentException('The provided JWT is not valid.'));
 
-        self::requestJsonLd($client, 'POST', '/_/layouts', ['reference' => 'primary', 'uiComponent' => 'PrimaryLayout']);
+        try {
+            self::requestJsonLd($client, 'POST', '/_/layouts', ['reference' => 'primary', 'uiComponent' => 'PrimaryLayout']);
+            self::fail('The invalid JWT was swallowed.');
+        } catch (MercureInvalidArgumentException) {
+        }
 
-        self::assertResponseStatusCodeSame(500);
         self::assertSame(1, self::countEntities(Layout::class));
         self::assertNotLogged('a swallowed publish failure', static fn (LogRecord $record): bool => ($record->context['exception'] ?? null) instanceof MercureInvalidArgumentException && \array_key_exists('topics', $record->context));
     }

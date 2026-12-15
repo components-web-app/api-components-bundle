@@ -19,6 +19,7 @@ final readonly class LastWriteResolver
 {
     public const string HEADER = 'X-CWA-Client-Id';
     public const string AT_ATTRIBUTE = '_cwa_last_write_at';
+    public const string CONTEXT_KEY = 'cwa_last_write';
 
     public function __construct(
         private RequestStack $requestStack,

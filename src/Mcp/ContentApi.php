@@ -92,7 +92,7 @@ final readonly class ContentApi
      */
     private function createRequest(string $method, string $uri, ?string $contentType, array $body): Request
     {
-        $server = array_intersect_key($this->requestStack->getMainRequest()?->server->all() ?? [], array_flip(AnonymousResourceReader::DEPLOYMENT_SERVER_KEYS));
+        $server = AnonymousResourceReader::deploymentServer($this->requestStack->getMainRequest());
         $server['HTTP_ACCEPT'] = 'application/ld+json';
         if (null === $contentType) {
             return Request::create($uri, $method, [], [], [], $server);

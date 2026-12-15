@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
+use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
@@ -38,9 +39,12 @@ use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
+use Silverback\ApiComponentsBundle\Mercure\WriterResourceReader;
 use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
+use Silverback\ApiComponentsBundle\MessageHandler\PublishMercureUpdatesHandler;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
@@ -62,6 +66,8 @@ use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -81,12 +87,20 @@ class MercureResourcePublisherTest extends TestCase
     /** @var list<Request> */
     private array $anonymousRequests = [];
 
+    /** @var array<string, object> */
+    private array $managed = [];
+
     private RecordingLogger $logger;
 
     protected function setUp(): void
     {
         $this->logger = new RecordingLogger();
     }
+
+    /** @var list<object> */
+    private array $writerSerialized = [];
+
+    private PublishMercureUpdatesHandler $handler;
 
     private function buildPublisher(
         callable $publish,
@@ -98,6 +112,9 @@ class MercureResourcePublisherTest extends TestCase
         string $resourceClass = Layout::class,
         array $changeSet = [],
         ?LastWriteResolver $lastWriteResolver = null,
+        ?RequestStack $requestStack = null,
+        bool $routed = false,
+        ?TokenStorage $tokenStorage = null,
     ): MercureResourcePublisher {
         $hub = new MockHub('https://internal.example.com/.well-known/mercure', new StaticTokenProvider('publisher-jwt'), $publish);
 
@@ -124,39 +141,56 @@ class MercureResourcePublisherTest extends TestCase
 
         $classMetadata = $this->createStub(ClassMetadata::class);
         $classMetadata->method('getFieldValue')->willReturnCallback(static fn (object $object, string $field): ?object => 'publishedResource' === $field ? $object->getPublishedResource() : $object->getPublishedAt());
+        $classMetadata->method('getIdentifierValues')->willReturnCallback(function (object $object): array {
+            $this->managed[$object->reference ?? 'first'] = $object;
+
+            return ['id' => $object->reference ?? 'first'];
+        });
         $unitOfWork = $this->createStub(UnitOfWork::class);
         $unitOfWork->method('getEntityChangeSet')->willReturnOnConsecutiveCalls($changeSet, [], [], []);
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getClassMetadata')->willReturn($classMetadata);
         $entityManager->method('getUnitOfWork')->willReturn($unitOfWork);
+        $entityManager->method('find')->willReturnCallback(fn (string $class, array|string $id): ?object => $this->managed[\is_array($id) ? $id['id'] : $id] ?? null);
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($entityManager);
 
         $serializer = $this->createStub(SerializerInterface::class);
-        $serializer->method('serialize')->willReturnCallback($writerData ?? static fn (object $object): string => '{"@id":"/_/layouts/' . ($object->reference ?? 'first') . '","admin":true}');
+        $serializer->method('serialize')->willReturnCallback(function (object $object, string $format, array $context) use ($writerData): string {
+            $this->writerSerialized[] = $object;
 
-        $publisher = new MercureResourcePublisher(
+            return ($writerData ?? static fn (object $object): string => '{"@id":"/_/layouts/' . ($object->reference ?? 'first') . '","admin":true}')($object, $format, $context);
+        });
+
+        $formats = ['jsonld' => ['application/ld+json']];
+        $tokenStorage ??= new TokenStorage();
+        $handler = $this->handler = new PublishMercureUpdatesHandler(
             new HubRegistry($hub, ['default' => $hub]),
+            new AnonymousResourceReader(new SubRequestKernel($httpKernel), $tokenStorage, []),
+            new WriterResourceReader($serializer, $this->createStub(SerializerContextBuilderInterface::class), $metadataFactory, $registry, $tokenStorage, [], $formats),
+            $formats,
+            $withLogger ? $this->logger : null,
+        );
+
+        $sendersLocator = $this->createStub(SendersLocatorInterface::class);
+        $sendersLocator->method('getSenders')->willReturnCallback(fn (): iterable => $routed ? ['async' => $this->createStub(SenderInterface::class)] : []);
+
+        return new MercureResourcePublisher(
             $iriConverter,
-            $this->createStub(SerializerContextBuilderInterface::class),
-            new RequestStack(),
-            ['jsonld' => ['application/ld+json']],
-            new AnonymousResourceReader(new SubRequestKernel($httpKernel), new RequestStack(), new TokenStorage(), []),
+            $requestStack ?? new RequestStack(),
             new PublishableStatusChecker($registry, new PublishableAttributeReader($registry), $this->createStub(AuthorizationCheckerInterface::class), "is_granted('ROLE_ADMIN')"),
             $registry,
+            $handler,
             $metadataFactory,
             $resourceClassResolver,
             $messageBus,
-            null,
-            null,
+            $sendersLocator,
+            $tokenStorage,
             null,
             null,
             $withLogger ? $this->logger : null,
             $lastWriteResolver,
         );
-        $publisher->setSerializer($serializer);
-
-        return $publisher;
     }
 
     private function recordingHub(): callable
@@ -226,30 +260,25 @@ class MercureResourcePublisherTest extends TestCase
         return new MercureRuntimeException('Failed to send an update.', 0, new TransportException('Could not resolve host: hub'));
     }
 
-    public function test_the_service_definition_wires_the_logger_explicitly_and_optionally(): void
+    public function test_the_service_definition_wires_the_optional_collaborators_by_name(): void
     {
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
 
-        $arguments = $container->getDefinition('silverback.api_components.mercure.resource_publisher')->getArguments();
-        $logger = $arguments[15];
+        $definition = $container->getDefinition('silverback.api_components.mercure.resource_publisher');
 
-        self::assertInstanceOf(Reference::class, $logger);
-        self::assertSame('logger', (string) $logger);
-        self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $logger->getInvalidBehavior());
-    }
-
-    public function test_the_service_definition_wires_the_last_write_resolver(): void
-    {
-        $container = new ContainerBuilder();
-        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
-
-        $arguments = $container->getDefinition('silverback.api_components.mercure.resource_publisher')->getArguments();
-
-        self::assertCount(17, $arguments);
-        self::assertInstanceOf(Reference::class, $arguments[16]);
-        self::assertSame('silverback.api_components.helper.realtime.last_write_resolver', (string) $arguments[16]);
-        self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $arguments[16]->getInvalidBehavior());
+        foreach (['$logger' => 'logger', '$messageBus' => 'messenger.default_bus', '$sendersLocator' => 'messenger.senders_locator', '$tokenStorage' => 'security.token_storage'] as $argument => $id) {
+            $reference = $definition->getArgument($argument);
+            self::assertInstanceOf(Reference::class, $reference);
+            self::assertSame($id, (string) $reference);
+            self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $reference->getInvalidBehavior());
+        }
+        $lastWriteResolver = $definition->getArgument('$lastWriteResolver');
+        self::assertSame('silverback.api_components.helper.realtime.last_write_resolver', (string) $lastWriteResolver);
+        self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $lastWriteResolver->getInvalidBehavior());
+        self::assertSame('silverback.api_components.message_handler.publish_mercure_updates', (string) $definition->getArgument('$publishUpdatesHandler'));
+        self::assertSame([['event' => 'kernel.terminate', 'method' => 'onKernelTerminate']], $definition->getTag('kernel.event_listener'));
+        self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
     }
 
     public function test_a_resource_with_no_operation_is_not_published(): void
@@ -326,14 +355,14 @@ class MercureResourcePublisherTest extends TestCase
         self::assertSame(['https://example.com/_/layouts/second'], $this->published);
     }
 
-    public function test_a_hub_failure_from_a_synchronously_handled_messenger_dispatch_is_logged(): void
+    public function test_a_hub_failure_from_a_messenger_dispatch_handled_synchronously_by_a_routed_transport_is_logged(): void
     {
         $exception = $this->hubFailure();
         $messageBus = $this->createStub(MessageBusInterface::class);
         $messageBus->method('dispatch')->willReturnCallback(static function (object $message) use ($exception): Envelope {
             throw new HandlerFailedException(new Envelope($message), [$exception]);
         });
-        $publisher = $this->buildPublisher(static fn (): string => 'urn:uuid:published', $messageBus);
+        $publisher = $this->buildPublisher(static fn (): string => 'urn:uuid:published', $messageBus, routed: true);
         $publisher->add($this->layout('first'), 'deleted');
         $publisher->add($this->layout('second'), 'deleted');
 
@@ -628,14 +657,16 @@ class MercureResourcePublisherTest extends TestCase
     public function test_an_asynchronous_delete_by_a_known_writer_dispatches_the_public_and_private_deletes_in_order_as_one_message(): void
     {
         $dispatched = [];
-        $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), lastWriteResolver: $this->lastWriteResolver('DELETE', self::CLIENT_ID));
+        $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), lastWriteResolver: $this->lastWriteResolver('DELETE', self::CLIENT_ID), routed: true);
         $publisher->add($this->layout('first'), 'deleted');
 
         $publisher->propagate();
 
         self::assertCount(1, $dispatched);
         self::assertInstanceOf(PublishMercureUpdatesMessage::class, $dispatched[0]);
-        self::assertSame([false, true], array_map(static fn (Update $update): bool => $update->isPrivate(), $dispatched[0]->updates));
+        self::assertSame([], $this->updates);
+        ($this->handler)($dispatched[0]);
+        self::assertSame([false, true], array_map(static fn (Update $update): bool => $update->isPrivate(), $this->updates));
     }
 
     private function lastWriteResolver(string $method, ?string $clientId): LastWriteResolver
@@ -827,10 +858,10 @@ class MercureResourcePublisherTest extends TestCase
         self::assertSame([], $this->anonymousRequests);
     }
 
-    public function test_an_asynchronous_publish_dispatches_the_public_and_private_updates_in_order_as_one_message(): void
+    public function test_an_asynchronous_publish_dispatches_one_message_and_reads_nothing_until_it_is_handled(): void
     {
         $dispatched = [];
-        $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched));
+        $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), routed: true);
         $publisher->add($this->layout('first'), 'updated');
 
         $publisher->propagate();
@@ -838,8 +869,13 @@ class MercureResourcePublisherTest extends TestCase
         self::assertCount(1, $dispatched);
         self::assertInstanceOf(PublishMercureUpdatesMessage::class, $dispatched[0]);
         self::assertNull($dispatched[0]->hub);
-        self::assertSame([[false, '{"@id":"/_/layouts/first","public":true}'], [true, '{"@id":"/_/layouts/first","admin":true}']], array_map(static fn (Update $update): array => [$update->isPrivate(), $update->getData()], $dispatched[0]->updates));
+        self::assertSame([], $this->anonymousRequests);
+        self::assertSame([], $this->writerSerialized);
         self::assertSame([], $this->updates);
+
+        ($this->handler)(unserialize(serialize($dispatched[0])));
+
+        self::assertSame([[false, '{"@id":"/_/layouts/first","public":true}'], [true, '{"@id":"/_/layouts/first","admin":true}']], array_map(static fn (Update $update): array => [$update->isPrivate(), $update->getData()], $this->updates));
     }
 
     public function test_an_asynchronous_publish_names_the_configured_hub(): void
@@ -847,7 +883,7 @@ class MercureResourcePublisherTest extends TestCase
         $dispatched = [];
         $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), resourceMetadata: new ResourceMetadataCollection(Layout::class, [
             new ApiResource(operations: [new Get(mercure: ['hub' => 'default'])]),
-        ]));
+        ]), routed: true);
         $publisher->add($this->layout('first'), 'updated');
 
         $publisher->propagate();
@@ -855,7 +891,7 @@ class MercureResourcePublisherTest extends TestCase
         self::assertSame('default', $dispatched[0]->hub);
     }
 
-    public function test_an_asynchronous_publish_of_one_update_dispatches_the_update_itself(): void
+    public function test_a_message_no_transport_is_routed_for_is_handled_in_process_and_not_dispatched(): void
     {
         $dispatched = [];
         $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched));
@@ -863,8 +899,8 @@ class MercureResourcePublisherTest extends TestCase
 
         $publisher->propagate();
 
-        self::assertCount(1, $dispatched);
-        self::assertInstanceOf(Update::class, $dispatched[0]);
+        self::assertSame([], $dispatched);
+        self::assertCount(1, $this->updates);
     }
 
     public function test_a_publish_with_async_updates_disabled_goes_straight_to_the_hub(): void
@@ -872,7 +908,7 @@ class MercureResourcePublisherTest extends TestCase
         $dispatched = [];
         $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), resourceMetadata: new ResourceMetadataCollection(Layout::class, [
             new ApiResource(operations: [new Get(mercure: ['enable_async_update' => false])]),
-        ]));
+        ]), routed: true);
         $publisher->add($this->layout('first'), 'updated');
 
         $publisher->propagate();
@@ -881,27 +917,28 @@ class MercureResourcePublisherTest extends TestCase
         self::assertCount(2, $this->updates);
     }
 
-    public function test_a_failed_asynchronous_pair_is_logged_with_both_topics(): void
+    public function test_a_failed_asynchronous_dispatch_is_logged_with_the_resource_topics(): void
     {
         $exception = $this->hubFailure();
         $messageBus = $this->createStub(MessageBusInterface::class);
         $messageBus->method('dispatch')->willReturnCallback(static function (object $message) use ($exception): Envelope {
             throw new HandlerFailedException(new Envelope($message), [$exception]);
         });
-        $publisher = $this->buildPublisher($this->recordingHub(), $messageBus);
+        $publisher = $this->buildPublisher($this->recordingHub(), $messageBus, routed: true);
         $publisher->add($this->layout('first'), 'updated');
 
         $publisher->propagate();
 
         self::assertCount(1, $this->logger->records);
-        self::assertSame(['https://example.com/_/layouts/first', 'https://example.com/_/layouts/first?draft=1'], $this->logger->records[0][2]['topics']);
+        self::assertSame(['https://example.com/_/layouts/first'], $this->logger->records[0][2]['topics']);
+        self::assertSame('https://example.com/_/layouts/first', $this->logger->records[0][2]['resource']);
     }
 
-    public function test_an_http_client_failure_of_an_asynchronous_pair_is_logged(): void
+    public function test_an_http_client_failure_of_an_asynchronous_dispatch_is_logged(): void
     {
         $messageBus = $this->createStub(MessageBusInterface::class);
         $messageBus->method('dispatch')->willThrowException(new TransportException('Connection refused'));
-        $publisher = $this->buildPublisher($this->recordingHub(), $messageBus);
+        $publisher = $this->buildPublisher($this->recordingHub(), $messageBus, routed: true);
         $publisher->add($this->layout('first'), 'updated');
 
         $publisher->propagate();
@@ -918,6 +955,110 @@ class MercureResourcePublisherTest extends TestCase
 
         self::assertSame(['https://example.com/_/layouts/first?draft=1'], $this->published);
         self::assertSame(['https://example.com/_/layouts/first'], $this->logger->records[0][2]['topics']);
+    }
+
+    private function inARequest(): RequestStack
+    {
+        $requestStack = new RequestStack();
+        $requestStack->push(Request::create('https://admin.example.com/_/layouts/first', 'PATCH', server: ['HTTP_AUTHORIZATION' => 'Bearer jwt', 'HTTP_X_CWA_CLIENT_ID' => self::CLIENT_ID]));
+
+        return $requestStack;
+    }
+
+    public function test_a_write_during_a_request_reads_and_publishes_nothing_until_the_kernel_terminates(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), requestStack: $this->inARequest());
+        $publisher->add($this->layout('first'), 'updated');
+        $publisher->add($this->layout('second'), 'deleted');
+
+        $publisher->propagate();
+
+        self::assertSame([], $this->updates);
+        self::assertSame([], $this->anonymousRequests);
+        self::assertSame([], $this->writerSerialized);
+
+        $publisher->onKernelTerminate();
+
+        self::assertSame([
+            ['https://example.com/_/layouts/first', '{"@id":"/_/layouts/first","public":true}', false],
+            ['https://example.com/_/layouts/first?draft=1', '{"@id":"/_/layouts/first","admin":true}', true],
+            ['https://example.com/_/layouts/second', '{"@id":"\\/_\\/layouts\\/second"}', false],
+        ], $this->publishedShape());
+    }
+
+    public function test_the_anonymous_read_at_termination_uses_the_deployment_values_of_the_write_and_nothing_else(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), requestStack: $this->inARequest());
+        $publisher->add($this->layout('first'), 'updated');
+        $publisher->propagate();
+
+        $publisher->onKernelTerminate();
+
+        self::assertSame('https://admin.example.com/_/layouts/first', $this->anonymousRequests[0]->getUri());
+        self::assertFalse($this->anonymousRequests[0]->headers->has('Authorization'));
+        self::assertFalse($this->anonymousRequests[0]->headers->has(LastWriteResolver::HEADER));
+    }
+
+    public function test_writes_queued_during_a_request_are_published_once(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), requestStack: $this->inARequest());
+        $publisher->add($this->layout('first'), 'deleted');
+        $publisher->propagate();
+
+        $publisher->onKernelTerminate();
+        $publisher->onKernelTerminate();
+
+        self::assertCount(1, $this->updates);
+    }
+
+    public function test_a_reset_drops_what_a_request_queued(): void
+    {
+        $publisher = $this->buildPublisher($this->recordingHub(), requestStack: $this->inARequest());
+        $publisher->add($this->layout('first'), 'deleted');
+        $publisher->propagate();
+
+        $publisher->reset();
+        $publisher->onKernelTerminate();
+
+        self::assertSame([], $this->updates);
+    }
+
+    public function test_the_queue_is_cleared_when_publishing_at_termination_throws(): void
+    {
+        $publisher = $this->buildPublisher($this->failingFor('https://example.com/_/layouts/first', new \LogicException('A programming error')), requestStack: $this->inARequest());
+        $publisher->add($this->layout('first'), 'deleted');
+        $publisher->add($this->layout('second'), 'deleted');
+        $publisher->propagate();
+
+        try {
+            $publisher->onKernelTerminate();
+            self::fail('The exception was swallowed.');
+        } catch (\LogicException) {
+        }
+        $publisher->onKernelTerminate();
+
+        self::assertSame([], $this->published);
+    }
+
+    public function test_the_message_names_the_signed_in_writer_and_the_writer_echo_but_carries_no_token(): void
+    {
+        $dispatched = [];
+        $tokenStorage = new TokenStorage();
+        $user = new User('writer');
+        (new \ReflectionProperty($user, 'id'))->setValue($user, Uuid::fromString('6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f'));
+        $tokenStorage->setToken(new UsernamePasswordToken($user, 'main', ['ROLE_ADMIN']));
+        $publisher = $this->buildPublisher($this->recordingHub(), $this->recordingBus($dispatched), lastWriteResolver: $this->lastWriteResolver('PATCH', self::CLIENT_ID), requestStack: $this->inARequest(), routed: true, tokenStorage: $tokenStorage);
+        $publisher->add($this->layout('first'), 'updated');
+
+        $publisher->propagate();
+
+        $message = $dispatched[0];
+        self::assertSame(['class' => User::class, 'id' => '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f'], $message->writer);
+        self::assertSame(['clientId' => self::CLIENT_ID, 'userId' => 'writer', 'at' => '2026-10-21T10:00:00.250+00:00'], $message->lastWrite);
+        self::assertSame(['id' => 'first'], $message->identifier);
+        self::assertSame('admin.example.com', $message->server['HTTP_HOST']);
+        self::assertSame([], array_diff_key($message->server, array_flip(AnonymousResourceReader::DEPLOYMENT_SERVER_KEYS)));
+        self::assertStringNotContainsString('Bearer', serialize($message));
     }
 }
 

@@ -32,6 +32,8 @@ class HubStub implements HubInterface
     /** @var list<Update> */
     private static array $published = [];
 
+    private static int $requestStart = 0;
+
     public function __construct(private readonly TokenFactoryInterface $factory)
     {
     }
@@ -54,9 +56,23 @@ class HubStub implements HubInterface
         return self::$published;
     }
 
+    /**
+     * @return list<Update>
+     */
+    public static function getPublishedSinceRequestStart(): array
+    {
+        return \array_slice(self::$published, self::$requestStart);
+    }
+
+    public static function startRequest(): void
+    {
+        self::$requestStart = \count(self::$published);
+    }
+
     public static function clearPublished(): void
     {
         self::$published = [];
+        self::$requestStart = 0;
     }
 
     public function publish(Update $update): string

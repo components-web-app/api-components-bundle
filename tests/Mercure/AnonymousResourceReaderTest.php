@@ -21,7 +21,6 @@ use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -53,12 +52,8 @@ class AnonymousResourceReaderTest extends TestCase
     /**
      * @param iterable<CallerScopedStateInterface> $states
      */
-    private function reader(\Closure $respond, iterable $states = [], ?Request $mainRequest = null, ?Stopwatch $stopwatch = null): AnonymousResourceReader
+    private function reader(\Closure $respond, iterable $states = [], ?Stopwatch $stopwatch = null): AnonymousResourceReader
     {
-        $requestStack = new RequestStack();
-        if ($mainRequest) {
-            $requestStack->push($mainRequest);
-        }
         $kernel = $this->createStub(HttpKernelInterface::class);
         $kernel->method('handle')->willReturnCallback(function (Request $request, int $type, bool $catch) use ($respond): Response {
             $this->handled[] = [$request, $type, $catch, $this->tokenStorage->getToken()];
@@ -66,7 +61,7 @@ class AnonymousResourceReaderTest extends TestCase
             return $respond($request);
         });
 
-        return new AnonymousResourceReader(new SubRequestKernel($kernel, $stopwatch), $requestStack, $this->tokenStorage, $states);
+        return new AnonymousResourceReader(new SubRequestKernel($kernel, $stopwatch), $this->tokenStorage, $states);
     }
 
     public function test_it_returns_the_body_of_an_anonymous_sub_request_for_the_path(): void
@@ -132,7 +127,7 @@ class AnonymousResourceReaderTest extends TestCase
         ], '{"title":"secret"}');
         $main->headers->set('Cookie', 'api_components=jwt');
 
-        $this->reader(static fn (): Response => new Response('{}'), mainRequest: $main)->read('/_/pages/1', 'application/ld+json');
+        $this->reader(static fn (): Response => new Response('{}'))->read('/_/pages/1', 'application/ld+json', AnonymousResourceReader::deploymentServer($main));
 
         $request = $this->handled[0][0];
         self::assertSame([], $request->cookies->all());
@@ -158,7 +153,7 @@ class AnonymousResourceReaderTest extends TestCase
             'PHP_SELF' => '/app/index.php',
         ]);
 
-        $this->reader(static fn (): Response => new Response('{}'), mainRequest: $main)->read('/app/_/pages/1', 'application/ld+json');
+        $this->reader(static fn (): Response => new Response('{}'))->read('/app/_/pages/1', 'application/ld+json', AnonymousResourceReader::deploymentServer($main));
 
         $request = $this->handled[0][0];
         self::assertSame('https://example.com:8443/app/_/pages/1', $request->getUri());
@@ -189,7 +184,7 @@ class AnonymousResourceReaderTest extends TestCase
         try {
             $main = Request::create('http://pod:8080/_/pages/1', 'PATCH', server: ['REMOTE_ADDR' => '10.0.0.1'] + $headers);
 
-            $this->reader(static fn (): Response => new Response('{}'), mainRequest: $main)->read('/_/pages/1', 'application/ld+json');
+            $this->reader(static fn (): Response => new Response('{}'))->read('/_/pages/1', 'application/ld+json', AnonymousResourceReader::deploymentServer($main));
 
             $request = $this->handled[0][0];
             self::assertSame($publicUrl, $request->getSchemeAndHttpHost() . $request->getBaseUrl());
@@ -342,16 +337,10 @@ class AnonymousResourceReaderTest extends TestCase
         $arguments = $definition->getArguments();
 
         self::assertSame(AnonymousResourceReader::class, $definition->getClass());
-        self::assertCount(4, $arguments);
-        self::assertSame(SubRequestKernel::class, (string) $arguments[0]);
-        self::assertSame('request_stack', (string) $arguments[1]);
-        self::assertSame('security.token_storage', (string) $arguments[2]);
-        self::assertInstanceOf(TaggedIteratorArgument::class, $arguments[3]);
-        self::assertSame('silverback.api_components.caller_scoped_state', $arguments[3]->getTag());
-
-        $publisherArguments = $container->getDefinition('silverback.api_components.mercure.resource_publisher')->getArguments();
-        self::assertSame('silverback.api_components.mercure.anonymous_resource_reader', (string) $publisherArguments[5]);
-        self::assertSame('doctrine', (string) $publisherArguments[7]);
+        self::assertSame(SubRequestKernel::class, (string) $arguments['$subRequestKernel']);
+        self::assertSame('security.token_storage', (string) $arguments['$tokenStorage']);
+        self::assertInstanceOf(TaggedIteratorArgument::class, $arguments['$callerScopedStates']);
+        self::assertSame('silverback.api_components.caller_scoped_state', $arguments['$callerScopedStates']->getTag());
     }
 
     public function test_the_services_holding_caller_dependent_memos_are_isolated(): void
