@@ -514,6 +514,13 @@ class Configuration implements ConfigurationInterface
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('realtime.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
                     ->end()
+                    ->children()
+                        ->scalarNode('hub')
+                            ->info('The mercure-bundle hub the channel publishes through, such as a second hub on the same server whose `http_client` is a scoped client with a 1 second timeout and no retries. Defaults to `mercure.hub_name`, else the default hub. Fixed when the container is compiled.')
+                            ->defaultNull()
+                            ->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('realtime.hub'))->end()
+                        ->end()
+                    ->end()
                 ->end()
             ->end();
     }

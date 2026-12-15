@@ -26,7 +26,7 @@ use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
@@ -119,6 +119,7 @@ use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
 /**
@@ -404,7 +405,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$realtimeEnabled', $config['realtime']['enabled']);
         $definition->setArgument('$realtimeSecurity', $draftReadPermission);
 
-        $container->setParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER, $config['mercure']['hub_name']);
+        $container->setParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER, $config['mercure']['hub_name']);
+        $realtimeHub = $config['realtime']['hub'] ?? $config['mercure']['hub_name'];
+        $container->setAlias(RealtimeEventStateProcessor::HUB_ID, null === $realtimeHub ? HubInterface::class : \sprintf('mercure.hub.%s', $realtimeHub));
     }
 
     private function setEmailVerificationArguments(ContainerBuilder $container, array $userConfig): void

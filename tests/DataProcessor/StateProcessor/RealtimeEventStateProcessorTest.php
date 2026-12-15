@@ -18,7 +18,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeEventRequest;
 use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
@@ -473,7 +472,7 @@ class RealtimeEventStateProcessorTest extends TestCase
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(RealtimeEventStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.realtime_event'));
         self::assertSame(MercureAuthorization::class, (string) $definition->getArgument('$mercureAuthorization'));
-        self::assertSame(RealtimeHubCompilerPass::HUB_ID, (string) $definition->getArgument('$hub'));
+        self::assertSame(RealtimeEventStateProcessor::HUB_ID, (string) $definition->getArgument('$hub'));
         self::assertSame('silverback.api_components.realtime.client_rate_limiter', (string) $definition->getArgument('$clientRateLimiterFactory'));
         self::assertSame('silverback.api_components.realtime.user_rate_limiter', (string) $definition->getArgument('$userRateLimiterFactory'));
         self::assertSame('silverback.api_components.helper.realtime.user_resolver', (string) $definition->getArgument('$userResolver'));

@@ -14,14 +14,12 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\Mercure\PublishableAwareHub;
 use Symfony\Bundle\MercureBundle\DependencyInjection\MercureExtension;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
-use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Mercure\HubInterface;
 
 class PublishableAwareHubCompilerPassTest extends TestCase
@@ -42,13 +40,13 @@ class PublishableAwareHubCompilerPassTest extends TestCase
      * @param array<string, bool> $expected
      */
     #[DataProvider('hubs')]
-    public function test_the_hubs_the_bundle_uses_are_publishable_aware_and_the_realtime_copy_is_not(array $hubNames, ?string $hubName, array $expected): void
+    public function test_the_hubs_the_bundle_uses_are_publishable_aware(array $hubNames, ?string $hubName, array $expected): void
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.debug', false);
         $container->setParameter('kernel.bundles', []);
         (new MercureExtension())->load([['hubs' => array_fill_keys($hubNames, ['url' => 'https://example.com/.well-known/mercure', 'protocol_version' => '1.0', 'jwt' => ['value' => 'jwt']])]], $container);
-        $container->setParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER, $hubName);
+        $container->setParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER, $hubName);
         $container->setDefinition(PublishableAwareHubCompilerPass::HUB_ID, self::bundleServices()->getDefinition(PublishableAwareHubCompilerPass::HUB_ID));
         foreach ($container->getDefinition(PublishableAwareHubCompilerPass::HUB_ID)->getArguments() as $argument) {
             \assert($argument instanceof Reference);
@@ -56,10 +54,9 @@ class PublishableAwareHubCompilerPassTest extends TestCase
                 $container->register((string) $argument)->setSynthetic(true);
             }
         }
-        $container->addCompilerPass(new RealtimeHubCompilerPass());
         $container->addCompilerPass(new PublishableAwareHubCompilerPass());
         $aliases = [];
-        foreach ([...array_map(static fn (string $name): string => 'mercure.hub.' . $name, $hubNames), RealtimeHubCompilerPass::HUB_ID] as $id) {
+        foreach (array_map(static fn (string $name): string => 'mercure.hub.' . $name, $hubNames) as $id) {
             $aliases[$id] = 'test.' . $id;
             $container->setAlias($aliases[$id], $id)->setPublic(true);
         }
@@ -71,13 +68,12 @@ class PublishableAwareHubCompilerPassTest extends TestCase
             $decorated[$name] = is_a((string) $container->findDefinition($aliases['mercure.hub.' . $name])->getClass(), PublishableAwareHub::class, true);
         }
         self::assertSame($expected, $decorated);
-        self::assertContains($container->findDefinition($aliases[RealtimeHubCompilerPass::HUB_ID])->getClass(), [Hub::class, HubInterface::class]);
     }
 
     public function test_the_configured_and_the_default_hub_are_decorated_at_priority_minus_one(): void
     {
         $container = new ContainerBuilder();
-        $container->setParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER, 'main');
+        $container->setParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER, 'main');
         $container->setAlias(HubInterface::class, 'mercure.hub.default');
         $container->register(PublishableAwareHubCompilerPass::HUB_ID, PublishableAwareHub::class);
 

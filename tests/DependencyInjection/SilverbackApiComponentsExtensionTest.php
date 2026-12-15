@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
@@ -24,7 +25,7 @@ use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
@@ -97,6 +98,7 @@ use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\HubRegistry;
 
 /**
@@ -222,6 +224,27 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         $this->expectExceptionMessage('realtime.enabled is fixed when the container is compiled');
 
         self::apiPlatformMappingPaths($config);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    #[DataProvider('realtimeHubs')]
+    public function test_the_realtime_channel_publishes_through_the_hub_it_names_else_the_configured_hub_else_the_default_hub(array $config, string $hubId): void
+    {
+        [$container] = $this->load($config + self::minimalConfig());
+
+        self::assertSame($hubId, (string) $container->getAlias(RealtimeEventStateProcessor::HUB_ID));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function realtimeHubs(): iterable
+    {
+        yield 'nothing configured' => [[], HubInterface::class];
+        yield 'the configured hub' => [['mercure' => ['hub_name' => 'main']], 'mercure.hub.main'];
+        yield 'a realtime hub' => [['mercure' => ['hub_name' => 'main'], 'realtime' => ['hub' => 'realtime']], 'mercure.hub.realtime'];
     }
 
     public function test_the_realtime_rate_limiter_pool_is_a_framework_pool_over_cache_app_by_default(): void
@@ -608,7 +631,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('logger', new \ReflectionMethod(MercureAuthorization::class, '__construct')->getParameters()[14]->getName());
         self::assertSame(Cookie::SAMESITE_STRICT, $this->argument($container, MercureAuthorization::class, '$cookieSameSite'));
         self::assertNull($this->argument($container, MercureAuthorization::class, '$hubName'));
-        self::assertNull($container->getParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER));
+        self::assertNull($container->getParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($container->hasDefinition(RealtimeEventStateProcessor::class));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
@@ -667,7 +690,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame(Cookie::SAMESITE_LAX, $this->argument($container, MercureAuthorization::class, '$cookieSameSite'));
         self::assertSame('default', $this->argument($container, MercureAuthorization::class, '$hubName'));
-        self::assertSame('default', $container->getParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER));
+        self::assertSame('default', $container->getParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
         self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));

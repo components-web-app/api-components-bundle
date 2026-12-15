@@ -34,6 +34,7 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExcep
  */
 final class RealtimeEventStateProcessor implements ProcessorInterface
 {
+    public const string HUB_ID = 'silverback.api_components.realtime.hub';
     public const string TYPE = 'CwaRealtimeEvent';
     public const int VERSION = 1;
     public const int LIFETIME_SECONDS = 180;

@@ -189,6 +189,7 @@ final class EnvironmentConfigurationTest extends TestCase
     public static function compileTimeOptions(): iterable
     {
         yield 'hub name' => [['mercure', 'hub_name'], '%env(CWA_CONFIG_TEST)%', 'mercure.hub_name'];
+        yield 'realtime hub' => [['realtime', 'hub'], '%env(CWA_CONFIG_TEST)%', 'realtime.hub'];
         yield 'refresh token handler' => [['refresh_token', 'handler_id'], '%env(CWA_CONFIG_TEST)%', 'refresh_token.handler_id'];
         yield 'refresh token cookie' => [['refresh_token', 'cookie_name'], '%env(CWA_CONFIG_TEST)%', 'refresh_token.cookie_name'];
         yield 'refresh token user provider' => [['refresh_token', 'database_user_provider'], 'users_%env(CWA_CONFIG_TEST)%', 'refresh_token.database_user_provider'];
