@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Serializer\MappingLoader;
 
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
+use Silverback\ApiComponentsBundle\Serializer\CwaGroups;
 use Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
 use Symfony\Component\Serializer\Mapping\Loader\LoaderInterface;
 
@@ -41,8 +42,8 @@ final class CwaResourceLoader implements LoaderInterface
 
         $allAttributesMetadata = $classMetadata->getAttributesMetadata();
         $shortClassName = $reflectionClass->getShortName();
-        $readGroup = \sprintf('%s:%s:read', $shortClassName, self::GROUP_NAME);
-        $writeGroup = \sprintf('%s:%s:write', $shortClassName, self::GROUP_NAME);
+        $readGroup = CwaGroups::resource($shortClassName, true);
+        $writeGroup = CwaGroups::resource($shortClassName, false);
 
         foreach ($allAttributesMetadata as $attributeMetadatum) {
             $name = $attributeMetadatum->getName();

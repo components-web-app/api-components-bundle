@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Serializer\ContextBuilder;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
+use Silverback\ApiComponentsBundle\Serializer\CwaGroups;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
@@ -42,25 +42,8 @@ final class CwaResourceContextBuilder implements SerializerContextBuilderInterfa
             return $context;
         }
 
-        $reflectionClass = new \ReflectionClass($resourceClass);
-        $shortName = $reflectionClass->getShortName();
-        $componentNames = [$shortName];
-        while ($parent = $reflectionClass->getParentClass()) {
-            $componentNames[] = $parent->getShortName();
-            $reflectionClass = $parent;
-        }
-        $rw = $normalization ? 'read' : 'write';
-        foreach ($componentNames as $componentName) {
-            $context['groups'][] = \sprintf('%s:%s:%s', $componentName, CwaResourceLoader::GROUP_NAME, $rw);
-        }
-
         $user = $this->security->getUser();
-        if ($user) {
-            $reachableRoles = $this->roleHierarchy->getReachableRoleNames($user->getRoles());
-            foreach ($reachableRoles as $reachableRole) {
-                $context['groups'][] = \sprintf('%s:%s:%s:%s', $shortName, CwaResourceLoader::GROUP_NAME, $rw, strtolower($reachableRole));
-            }
-        }
+        $context['groups'] = [...($context['groups'] ?? []), ...CwaGroups::for($resourceClass, $normalization, null === $user ? [] : $this->roleHierarchy->getReachableRoleNames($user->getRoles()))];
 
         return $context;
     }

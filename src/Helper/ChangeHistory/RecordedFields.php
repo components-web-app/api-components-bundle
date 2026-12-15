@@ -20,11 +20,8 @@ use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
+use Silverback\ApiComponentsBundle\Serializer\CwaGroups;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 
@@ -132,26 +129,9 @@ final class RecordedFields
             }
         }
 
-        $rw = $isRead ? 'read' : 'write';
-        $roles = array_map(strtolower(...), $this->roleHierarchy->getReachableRoleNames([AdminRoles::CMS_ADMIN]));
-        if (is_a($class, AbstractComponent::class, true) || is_a($class, AbstractPageData::class, true)) {
-            $reflection = new \ReflectionClass($class);
-            $shortName = $reflection->getShortName();
-            do {
-                $groups[] = \sprintf('%s:%s:%s', $reflection->getShortName(), CwaResourceLoader::GROUP_NAME, $rw);
-            } while ($reflection = $reflection->getParentClass());
-            foreach ($roles as $role) {
-                $groups[] = \sprintf('%s:%s:%s:%s', $shortName, CwaResourceLoader::GROUP_NAME, $rw, $role);
-            }
-        }
-        if (ComponentPosition::class === $class) {
-            $groups[] = 'ComponentPosition:' . $rw;
-            foreach ($roles as $role) {
-                $groups[] = \sprintf('ComponentPosition:%s:%s', $rw, $role);
-            }
-        }
+        $cwaGroups = CwaGroups::for($class, $isRead, $this->roleHierarchy->getReachableRoleNames([AdminRoles::CMS_ADMIN]));
 
-        return $groups;
+        return [] === $cwaGroups ? $groups : [...($groups ?? []), ...$cwaGroups];
     }
 
     /**
