@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
@@ -166,7 +167,14 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         (new SilverbackApiComponentsExtension())->prepend($container);
 
-        self::assertSame([AbstractUser::class => 'App\Entity\User'], array_merge(...array_column(array_column($container->getExtensionConfig('doctrine'), 'orm'), 'resolve_target_entities')));
+        self::assertSame([['dbal' => ['types' => ['uuid' => UuidType::class]], 'orm' => ['resolve_target_entities' => [AbstractUser::class => 'App\Entity\User']]]], $container->getExtensionConfig('doctrine'));
+    }
+
+    public function test_the_assistant_sign_in_admin_looks_up_users_of_the_configured_class(): void
+    {
+        [$container] = $this->load(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.example.com', 'sign_in' => ['enabled' => true]]] + self::minimalConfig());
+
+        self::assertSame('App\Entity\User', $container->getDefinition('silverback.api_components.mcp.sign_in.admin')->getArgument('$userClass'));
     }
 
     public function test_the_mercure_bundle_leaves_the_subscriber_cookie_to_this_bundle_on_logout(): void

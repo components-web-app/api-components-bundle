@@ -11,8 +11,10 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
 
+use Composer\InstalledVersions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
@@ -29,8 +31,6 @@ final class UserAssociationsTest extends FunctionalTestCase
         yield 'a passkey' => [TwoFactorPasskey::class, false, 'CASCADE'];
         yield 'a provider identity' => [SsoIdentity::class, false, 'CASCADE'];
         yield 'a change history entry' => [ChangeHistoryEntry::class, true, 'SET NULL'];
-        yield 'an assistant connection' => [AssistantConnection::class, false, 'CASCADE'];
-        yield 'an assistant allowed host' => [AssistantAllowedHost::class, false, 'CASCADE'];
     }
 
     #[DataProvider('userAssociations')]
@@ -38,6 +38,28 @@ final class UserAssociationsTest extends FunctionalTestCase
     {
         static::bootKernel();
 
+        self::assertUserAssociation($class, $nullable, $onDelete);
+    }
+
+    public static function assistantSignInUserAssociations(): iterable
+    {
+        yield 'an assistant connection' => [AssistantConnection::class];
+        yield 'an assistant allowed host' => [AssistantAllowedHost::class];
+    }
+
+    #[DataProvider('assistantSignInUserAssociations')]
+    public function test_an_assistant_sign_in_entity_points_at_the_applications_user_class_with_its_join_column(string $class): void
+    {
+        if (!McpRequirements::supportsApiPlatform(class_exists(...), InstalledVersions::getVersion('api-platform/core'))) {
+            self::markTestSkipped('The MCP packages do not support this API Platform version.');
+        }
+        static::bootKernel(['bundleConfig' => ['mcp' => ['enabled' => true, 'api_origin' => 'https://example.com', 'front_end_origin' => 'https://www.example.com', 'sign_in' => ['enabled' => true]]]]);
+
+        self::assertUserAssociation($class, false, 'CASCADE');
+    }
+
+    private static function assertUserAssociation(string $class, bool $nullable, string $onDelete): void
+    {
         $mapping = static::getEntityManager()->getClassMetadata($class)->getAssociationMapping('user');
 
         self::assertSame(User::class, $mapping->targetEntity);
