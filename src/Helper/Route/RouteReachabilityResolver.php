@@ -16,8 +16,8 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Mercure\CallerScopedStateInterface;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Silverback\ApiComponentsBundle\Utility\CallerScopedStateInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**

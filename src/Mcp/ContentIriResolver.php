@@ -19,7 +19,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
+use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 
 final readonly class ContentIriResolver
 {

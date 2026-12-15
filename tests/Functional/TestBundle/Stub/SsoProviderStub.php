@@ -11,10 +11,10 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub;
 
-use Silverback\ApiComponentsBundle\Sso\Pkce;
-use Silverback\ApiComponentsBundle\Sso\Provider\GitHubProvider;
-use Silverback\ApiComponentsBundle\Sso\Provider\GoogleProvider;
-use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
+use Silverback\ApiComponentsBundle\Helper\Sso\Pkce;
+use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GitHubProvider;
+use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GoogleProvider;
+use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class SsoProviderStub

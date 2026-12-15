@@ -13,9 +13,9 @@ namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
-use Silverback\ApiComponentsBundle\Sso\SsoAccounts;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;

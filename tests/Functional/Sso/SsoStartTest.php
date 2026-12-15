@@ -12,10 +12,10 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Sso\Pkce;
-use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Helper\Sso\Pkce;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
+use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 

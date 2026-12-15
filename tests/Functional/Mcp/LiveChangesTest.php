@@ -16,7 +16,10 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -27,9 +30,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CwaFixtureTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 class LiveChangesTest extends FunctionalTestCase
@@ -117,12 +117,12 @@ class LiveChangesTest extends FunctionalTestCase
         $connection = self::settings($client)['connections'][0]['@id'];
 
         $response = self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password']);
-        self::assertViolation(TwoFactorResponses::CODE_PROPERTY, $response);
+        self::assertViolation(ProblemResponses::CODE_PROPERTY, $response);
         self::assertSame('totp,recovery', $response->toArray(false)['violations'][0]['hint']);
-        self::assertViolation(TwoFactorResponses::CODE_PROPERTY, self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password', TwoFactorResponses::CODE_PROPERTY => '000000']));
+        self::assertViolation(ProblemResponses::CODE_PROPERTY, self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password', ProblemResponses::CODE_PROPERTY => '000000']));
         self::assertFalse(self::settings($client)['connections'][0]['liveChanges']);
 
-        $response = self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password', TwoFactorResponses::CODE_PROPERTY => TotpAuthenticator::codeAt($secret, time())]);
+        $response = self::patchConnection($client, $connection, ['liveChanges' => true, 'password' => 'password', ProblemResponses::CODE_PROPERTY => TotpAuthenticator::codeAt($secret, time())]);
         self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
         self::assertTrue($response->toArray()['liveChanges']);
     }

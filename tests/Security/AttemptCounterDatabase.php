@@ -32,7 +32,7 @@ final class AttemptCounterDatabase
      */
     public static function entityManager(array $connectionParameters, Middleware ...$middlewares): EntityManager
     {
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Security/Entity'], true);
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity/Security'], true);
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMiddlewares([new QueryCountingMiddleware(), ...$middlewares]);
         $entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);

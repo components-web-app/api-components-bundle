@@ -15,7 +15,7 @@ use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Sso\SsoUserProviders;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoUserProviders;
 
 /**
  * @implements ProviderInterface<object>

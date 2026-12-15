@@ -12,10 +12,11 @@
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
@@ -36,7 +37,6 @@ use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
-use Silverback\ApiComponentsBundle\Utility\ApiResourceRouteFinder;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();

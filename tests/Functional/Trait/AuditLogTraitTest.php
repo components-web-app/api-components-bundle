@@ -11,8 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
 
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class AuditLogTraitTest extends FunctionalTestCase

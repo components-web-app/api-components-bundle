@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedFile;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
-use Silverback\ApiComponentsBundle\Entity\Core\OrphanedFileReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\OrphanedFileReportRecord;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 

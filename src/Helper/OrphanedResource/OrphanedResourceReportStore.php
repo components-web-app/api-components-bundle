@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Helper\OrphanedResource;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
-use Silverback\ApiComponentsBundle\Entity\Core\OrphanedResourceReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\OrphanedResourceReportRecord;
 
 /**
  * @internal

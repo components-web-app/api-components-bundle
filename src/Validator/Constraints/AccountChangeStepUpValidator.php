@@ -14,8 +14,8 @@ namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -62,10 +62,10 @@ final class AccountChangeStepUpValidator extends ConstraintValidator
         if (null === $refusal) {
             return;
         }
-        $message = TwoFactorResponses::codeMessage($refusal['methods'], $refusal['wasSent']);
+        $message = ProblemResponses::codeMessage($refusal['methods'], $refusal['wasSent']);
         $withMethods = clone $constraint;
-        $withMethods->payload = [TwoFactorResponses::METHODS_PAYLOAD => $refusal['methods']];
-        $this->context->getViolations()->add(new ConstraintViolation($message, $message, ['hint' => implode(',', $refusal['methods'])], $this->context->getRoot(), $this->context->getPropertyPath(), $value, null, TwoFactorResponses::CODE_REQUIRED, $withMethods));
+        $withMethods->payload = [ProblemResponses::METHODS_PAYLOAD => $refusal['methods']];
+        $this->context->getViolations()->add(new ConstraintViolation($message, $message, ['hint' => implode(',', $refusal['methods'])], $this->context->getRoot(), $this->context->getPropertyPath(), $value, null, ProblemResponses::CODE_REQUIRED, $withMethods));
     }
 
     /**

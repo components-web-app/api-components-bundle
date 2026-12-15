@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Helper\OrphanedFile;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
-use Silverback\ApiComponentsBundle\Entity\Core\OrphanedFileReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\OrphanedFileReportRecord;
 
 /**
  * @internal

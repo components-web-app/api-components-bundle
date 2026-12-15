@@ -11,8 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Security\EventListener\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;

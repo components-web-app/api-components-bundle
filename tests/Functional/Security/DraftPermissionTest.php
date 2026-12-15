@@ -13,8 +13,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
 
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory\ChangeHistoryTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;

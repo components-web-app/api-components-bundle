@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;

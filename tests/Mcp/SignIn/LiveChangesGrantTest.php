@@ -13,10 +13,10 @@ namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\Sso\SsoProof;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 

@@ -12,9 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Security\Voter;
 
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;

@@ -15,7 +15,7 @@ use Composer\InstalledVersions;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Privacy\PersonalDataInventory;
+use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataInventory;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class PersonalDataInventoryTest extends FunctionalTestCase

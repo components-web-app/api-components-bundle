@@ -12,11 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Sso\Action\IdentitiesAction;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Action\Sso\IdentitiesAction;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
+use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -24,7 +25,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheControlTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 
 final class SsoLinkTest extends FunctionalTestCase
 {
@@ -122,9 +122,9 @@ final class SsoLinkTest extends FunctionalTestCase
 
         self::postJson($client, '/sso/google/link', ['password' => 'password']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(TwoFactorResponses::CODE_PROPERTY, $client->getResponse()->toArray(false)['violations'][0]['propertyPath']);
+        self::assertSame(ProblemResponses::CODE_PROPERTY, $client->getResponse()->toArray(false)['violations'][0]['propertyPath']);
 
-        self::postJson($client, '/sso/google/link', ['password' => 'password', TwoFactorResponses::CODE_PROPERTY => $totp['recoveryCodes'][0]]);
+        self::postJson($client, '/sso/google/link', ['password' => 'password', ProblemResponses::CODE_PROPERTY => $totp['recoveryCodes'][0]]);
         self::assertResponseIsSuccessful();
     }
 

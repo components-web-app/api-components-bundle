@@ -11,8 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\EventListener\Http;
 
+use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 

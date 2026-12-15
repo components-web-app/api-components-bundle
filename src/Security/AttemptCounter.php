@@ -17,7 +17,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
+use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
 
 final readonly class AttemptCounter
 {

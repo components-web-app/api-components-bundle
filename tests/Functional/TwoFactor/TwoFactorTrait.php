@@ -12,13 +12,13 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;

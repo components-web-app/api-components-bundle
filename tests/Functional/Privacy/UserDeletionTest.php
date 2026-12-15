@@ -12,17 +12,17 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Privacy;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Command\AuditLogPseudonymCommand;
 use Silverback\ApiComponentsBundle\Command\UserForgetCommand;
-use Silverback\ApiComponentsBundle\Privacy\UserErasure;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class UserDeletionTest extends FunctionalTestCase
@@ -94,7 +94,7 @@ final class UserDeletionTest extends FunctionalTestCase
         $client->request('POST', '/me/delete', ['headers' => ['Content-Type' => 'text/plain', 'Sec-Fetch-Site' => 'cross-site'], 'body' => json_encode(['password' => $secret])]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::CROSS_SITE, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::CROSS_SITE, $client->getResponse()->toArray(false)['reason']);
     }
 
     public function test_self_deletion_can_be_switched_off(): void

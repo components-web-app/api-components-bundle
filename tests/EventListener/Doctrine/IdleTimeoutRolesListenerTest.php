@@ -15,10 +15,10 @@ use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
+use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 final class IdleTimeoutRolesListenerTest extends TestCase

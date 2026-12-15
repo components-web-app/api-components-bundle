@@ -12,10 +12,10 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 

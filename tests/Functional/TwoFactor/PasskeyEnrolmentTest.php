@@ -12,13 +12,13 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\TwoFactor\SoftwareAuthenticator;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
 
 final class PasskeyEnrolmentTest extends FunctionalTestCase
 {
@@ -214,7 +214,7 @@ final class PasskeyEnrolmentTest extends FunctionalTestCase
         self::postJson($client, '/2fa/passkeys/' . $id . '/delete', ['password' => 'password', 'code' => $codes[0]]);
 
         self::assertResponseStatusCodeSame(409);
-        self::assertSame(TwoFactorResponses::LAST_FACTOR, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::LAST_FACTOR, $client->getResponse()->toArray(false)['reason']);
         $client->request('GET', self::BASE . '/2fa');
         self::assertSame([$id], array_column($client->getResponse()->toArray()['passkeys'], 'id'));
         self::assertTrue(self::reloadUser($user)->isTwoFactorEnabled());

@@ -11,9 +11,9 @@
 
 namespace Symfony\Component\Routing\Loader\Configurator;
 
-use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
-use Silverback\ApiComponentsBundle\TwoFactor\Action\ResetAction;
-use Silverback\ApiComponentsBundle\TwoFactor\Action\SignInAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\ResetAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\SignInAction;
 
 return static function (RoutingConfigurator $routes): void {
     $routes->add('api_components_two_factor_verify', '/2fa/verify')->methods(['POST'])->controller([SignInAction::class, 'verify']);

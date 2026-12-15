@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
-use Silverback\ApiComponentsBundle\Realtime\RealtimePublishClient;
+use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimePublishClient;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;

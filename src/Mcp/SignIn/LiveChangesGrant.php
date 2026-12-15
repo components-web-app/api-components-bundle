@@ -14,13 +14,13 @@ namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -72,7 +72,7 @@ final readonly class LiveChangesGrant
             return SignedInAdmin::forbidden(SignedInAdmin::CANNOT_PUBLISH, 'Only an admin who can publish can let an assistant make live changes.');
         }
         if ($user->isSsoOnly()) {
-            return $this->ssoProof?->isProvenFor($user) ? $this->stepUp?->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null) : SsoProof::refusal();
+            return $this->ssoProof?->isProvenFor($user) ? $this->stepUp?->refuse($user, $body[ProblemResponses::CODE_PROPERTY] ?? null) : SsoProof::refusal();
         }
         $password = $body['password'] ?? null;
         if (!\is_string($password) || '' === $password) {
@@ -83,7 +83,7 @@ final readonly class LiveChangesGrant
             return self::violation('password', 'The password is not correct.');
         }
 
-        return $this->stepUp?->refuse($user, $body[TwoFactorResponses::CODE_PROPERTY] ?? null);
+        return $this->stepUp?->refuse($user, $body[ProblemResponses::CODE_PROPERTY] ?? null);
     }
 
     public static function violation(string $propertyPath, string $message): JsonResponse

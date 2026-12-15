@@ -29,7 +29,7 @@ use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserProviderInterface;

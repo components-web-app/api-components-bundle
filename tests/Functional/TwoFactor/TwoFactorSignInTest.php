@@ -13,18 +13,18 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
+use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\SignedTokens;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class TwoFactorSignInTest extends FunctionalTestCase
@@ -321,6 +321,6 @@ final class TwoFactorSignInTest extends FunctionalTestCase
         self::postJson($client, '/2fa/verify');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(TwoFactorResponses::CODE_REQUIRED, $client->getResponse()->toArray(false)['violations'][0]['code']);
+        self::assertSame(ProblemResponses::CODE_REQUIRED, $client->getResponse()->toArray(false)['violations'][0]['code']);
     }
 }

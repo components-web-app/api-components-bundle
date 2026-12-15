@@ -13,15 +13,15 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Privacy;
 
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class PersonalDataExportTest extends FunctionalTestCase
@@ -42,7 +42,7 @@ final class PersonalDataExportTest extends FunctionalTestCase
         $manager->flush();
         static::rebootKernel();
 
-        self::export($client, '/me/export', ['password' => $secret, TwoFactorResponses::CODE_PROPERTY => self::totpCode($twoFactor['secret'])]);
+        self::export($client, '/me/export', ['password' => $secret, ProblemResponses::CODE_PROPERTY => self::totpCode($twoFactor['secret'])]);
 
         self::assertResponseIsSuccessful();
         $headers = $client->getResponse()->getHeaders(false);
@@ -110,7 +110,7 @@ final class PersonalDataExportTest extends FunctionalTestCase
     {
         yield 'no password' => [null, 'password', null];
         yield 'a wrong password' => ['wrong', 'password', null];
-        yield 'no second factor' => ['right', TwoFactorResponses::CODE_PROPERTY, TwoFactorResponses::CODE_REQUIRED];
+        yield 'no second factor' => ['right', ProblemResponses::CODE_PROPERTY, ProblemResponses::CODE_REQUIRED];
     }
 
     #[DataProvider('stepUpRefusals')]
@@ -150,7 +150,7 @@ final class PersonalDataExportTest extends FunctionalTestCase
         $client->request('POST', '/me/export', ['headers' => ['Content-Type' => 'text/plain', 'Sec-Fetch-Site' => 'cross-site'], 'body' => json_encode(['password' => $secret])]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::CROSS_SITE, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::CROSS_SITE, $client->getResponse()->toArray(false)['reason']);
     }
 
     public function test_a_user_admin_exports_a_user_they_may_manage_without_their_own_preferences(): void

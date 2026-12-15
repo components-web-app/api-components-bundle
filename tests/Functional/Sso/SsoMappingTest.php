@@ -11,9 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
-use Silverback\ApiComponentsBundle\Sso\SsoRouteLoader;
+use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class SsoMappingTest extends FunctionalTestCase

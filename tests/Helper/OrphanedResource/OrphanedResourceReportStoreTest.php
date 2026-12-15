@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource;
 
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
-use Silverback\ApiComponentsBundle\Entity\Core\OrphanedResourceReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\OrphanedResourceReportRecord;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
 
 class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase

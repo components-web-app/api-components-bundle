@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Serializer\ResourceMetadata;
 
-use Silverback\ApiComponentsBundle\Utility\CallerScopedStateInterface;
+use Silverback\ApiComponentsBundle\Mercure\CallerScopedStateInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**

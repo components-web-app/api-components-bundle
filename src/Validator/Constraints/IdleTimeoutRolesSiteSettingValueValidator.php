@@ -12,8 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Security\Session\IdleTimeoutSiteSetting;
+use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;

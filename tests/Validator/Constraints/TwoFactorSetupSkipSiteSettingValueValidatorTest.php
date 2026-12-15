@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Validator\Constraints\TwoFactorSetupSkipSiteSettingValue;
 use Silverback\ApiComponentsBundle\Validator\Constraints\TwoFactorSetupSkipSiteSettingValueValidator;
 use Symfony\Component\Validator\Constraints\NotBlank;

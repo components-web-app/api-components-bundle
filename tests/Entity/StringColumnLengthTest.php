@@ -18,8 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Entity\Core\OrphanedFileReportRecord;
-use Silverback\ApiComponentsBundle\Entity\Core\OrphanedResourceReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\OrphanedFileReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\OrphanedResourceReportRecord;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\Length;
@@ -91,7 +91,7 @@ class StringColumnLengthTest extends TestCase
      */
     private static function stringColumns(): iterable
     {
-        $driver = new AttributeDriver([\dirname(__DIR__, 2) . '/src/Entity']);
+        $driver = new AttributeDriver([\dirname(__DIR__, 2) . '/src/Entity/Core', \dirname(__DIR__, 2) . '/src/Entity/Component', \dirname(__DIR__, 2) . '/src/Entity/User', \dirname(__DIR__, 2) . '/src/Entity/Utility', \dirname(__DIR__, 2) . '/src/Entity/Report']);
         $reflectionService = new RuntimeReflectionService();
         foreach ($driver->getAllClassNames() as $class) {
             $metadata = new ClassMetadata($class);

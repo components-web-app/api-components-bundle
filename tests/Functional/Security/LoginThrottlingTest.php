@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
