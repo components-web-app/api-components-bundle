@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\AssistantDeleteGuard;
 use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
@@ -154,8 +155,8 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.mcp.assistant_delete_guard', AssistantDeleteGuard::class)
         ->autoconfigure(false)
         ->args([
-            service('request_stack'),
-            service(PublishableAttributeReader::class),
+            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$publishableAttributeReader' => service(PublishableAttributeReader::class),
         ])
         ->tag('doctrine.event_listener', ['event' => 'onFlush', 'priority' => -1000]);
 
@@ -163,8 +164,7 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.mcp.assistant_restore_guard', AssistantRestoreGuard::class)
         ->autoconfigure(false)
         ->args([
-            '$tokenStorage' => service('security.token_storage'),
-            '$requestStack' => service('request_stack'),
+            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
             '$registry' => service('doctrine'),
             '$iriConverter' => service(IriConverterInterface::class),
             '$publishableAttributeReader' => service(PublishableAttributeReader::class),
@@ -197,12 +197,19 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
+        ->set('silverback.api_components.mcp.assistant_context', AssistantContext::class)
+        ->autoconfigure(false)
+        ->args([
+            '$requestStack' => service('request_stack'),
+            '$tokenStorage' => service('security.token_storage'),
+        ]);
+
+    $services
         ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)
         ->autoconfigure(false)
         ->args([
-            service('request_stack'),
-            service('security.token_storage'),
-            param(SignInRouteLoader::ENABLED_PARAMETER),
+            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$isSignInEnabled' => param(SignInRouteLoader::ENABLED_PARAMETER),
         ]);
 
     $services

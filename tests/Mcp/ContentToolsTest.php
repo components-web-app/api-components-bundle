@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentTools;
@@ -379,7 +380,7 @@ final class ContentToolsTest extends ContentToolsTestCase
     {
         $this->requestStack->getMainRequest()?->attributes->set('_route', $route);
 
-        return (new ToolStateProcessor($this->tools(), $this->requestStack, new ToolGate($this->requestStack, new TokenStorage(), false)))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
+        return (new ToolStateProcessor($this->tools(), $this->requestStack, new ToolGate(new AssistantContext($this->requestStack, new TokenStorage()), false)))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
     }
 
     private function tools(bool $changeHistoryEnabled = true): ContentTools
