@@ -545,6 +545,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $this->prependFrameworkConfiguration($container);
         $this->prependSecurityConfiguration($container);
         $this->prependMercureConfiguration($container);
+        $this->prependRealtimeHub($container, $config);
         if ($config['mcp']['enabled']) {
             $this->prependMcpConfiguration($container, $config['mcp']['sign_in']['enabled']);
         }
@@ -716,6 +717,20 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         if ($container->hasExtension('mercure') && class_exists(ClearSubscriberCookieOnLogoutListener::class)) {
             $container->prependExtensionConfig('mercure', ['clear_cookie_on_logout' => false]);
         }
+    }
+
+    private function prependRealtimeHub(ContainerBuilder $container, array $config): void
+    {
+        if (!$config['realtime']['enabled'] || null !== $config['realtime']['hub'] || !$container->hasExtension('mercure')) {
+            return;
+        }
+        $prepended = RealtimeHubCopy::prependedConfigs($container->getExtensionConfig('mercure'), $config['mercure']['hub_name']);
+        if (null === $prepended) {
+            return;
+        }
+        $container->prependExtensionConfig('mercure', $prepended['mercure']);
+        $container->prependExtensionConfig('framework', $prepended['framework']);
+        $container->prependExtensionConfig($this->getAlias(), ['realtime' => ['hub' => RealtimeHubCopy::HUB_NAME]]);
     }
 
     private function prependSecurityConfiguration(ContainerBuilder $container): void
