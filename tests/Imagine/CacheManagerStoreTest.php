@@ -36,7 +36,7 @@ class CacheManagerStoreTest extends OrphanedResourceDatabaseTestCase
         parent::setUp();
 
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(ImagineStoreEvent::class, (new ImagineEventListener(new FileInfoCacheManager($this->entityManager, new FileInfoRepository($this->registry))))->onStore(...));
+        $dispatcher->addListener(ImagineStoreEvent::class, (new ImagineEventListener(new FileInfoCacheManager(new FileInfoRepository($this->registry))))->onStore(...));
         $this->cacheManager = new CacheManager(
             new FilterConfiguration(['thumbnail' => ['filters' => []], 'square' => ['filters' => []]]),
             $this->createStub(RouterInterface::class),

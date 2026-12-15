@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileDeletion;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 
 /**
  * @internal
@@ -33,7 +34,7 @@ class OrphanedFileDeleter
         private readonly OrphanedFileDetector $detector,
         private readonly UploadableFileManager $uploadableFileManager,
         private readonly FilesystemProvider $filesystemProvider,
-        private readonly OrphanedFileReportStore $store,
+        private readonly OrphanedFileReportRepository $reports,
         private readonly ?LoggerInterface $logger = null,
     ) {
     }
@@ -84,7 +85,7 @@ class OrphanedFileDeleter
             }
         }
 
-        $this->store->save(new OrphanedFileReport(
+        $this->reports->save(new OrphanedFileReport(
             $report->generatedAt,
             array_values(array_filter($report->orphanedFiles, static fn (array $file): bool => !\in_array($file, $deleted, true))),
             $report->missingFiles,

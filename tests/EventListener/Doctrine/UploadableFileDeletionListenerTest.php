@@ -111,7 +111,7 @@ class UploadableFileDeletionListenerTest extends TestCase
             $this->reader,
             $filesystemProvider,
             $this->createStub(FlysystemDataLoader::class),
-            new FileInfoCacheManager($this->entityManager, new FileInfoRepository($registry)),
+            new FileInfoCacheManager(new FileInfoRepository($registry)),
             new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null),
             null,
             null

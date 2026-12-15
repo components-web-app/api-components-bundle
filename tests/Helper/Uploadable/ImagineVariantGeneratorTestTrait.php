@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Tests\Imagine\MemoryLimitAboveUsageTrait;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
@@ -99,10 +100,11 @@ trait ImagineVariantGeneratorTestTrait
             new UploadableAttributeReader($this->registry, true),
             $filesystemProvider,
             $this->dataLoader,
-            new FileInfoCacheManager($this->entityManager, new FileInfoRepository($this->registry)),
+            new FileInfoCacheManager(new FileInfoRepository($this->registry)),
             $this->cacheControl,
             new ImagineFilterGenerator($filterService, $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', $this->memoryCeiling, $logger),
             $batchSize,
+            new UploadableRepository($this->registry),
             $logger,
         );
     }

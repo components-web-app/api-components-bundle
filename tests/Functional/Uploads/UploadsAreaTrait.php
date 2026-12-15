@@ -16,8 +16,8 @@ use Liip\ImagineBundle\Exception\Binary\Loader\NotLoadableException;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\After;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
@@ -181,10 +181,10 @@ trait UploadsAreaTrait
         return static::requestJsonLd($client, 'POST', '/_/orphaned_files/delete', ['paths' => $paths]);
     }
 
-    protected static function orphanedFileReportStore(): OrphanedFileReportStore
+    protected static function orphanedFileReportStore(): OrphanedFileReportRepository
     {
         static::getEntityManager()->clear();
 
-        return static::getContainer()->get(OrphanedFileReportStore::class);
+        return static::getContainer()->get(OrphanedFileReportRepository::class);
     }
 }

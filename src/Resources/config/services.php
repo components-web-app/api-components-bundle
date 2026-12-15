@@ -238,6 +238,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
@@ -775,7 +776,6 @@ return static function (ContainerConfigurator $configurator) {
         ->class(FileInfoCacheManager::class)
         ->args(
             [
-                new Reference(EntityManagerInterface::class),
                 new Reference(FileInfoRepository::class),
             ]
         );
@@ -784,7 +784,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.helper.uploadable.file_info_deduplicator')
         ->class(FileInfoDeduplicator::class)
-        ->args([new Reference(EntityManagerInterface::class)]);
+        ->args([new Reference(FileInfoRepository::class)]);
     $services->alias(FileInfoDeduplicator::class, 'silverback.api_components.helper.uploadable.file_info_deduplicator');
 
     $services
@@ -862,6 +862,16 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('doctrine.repository_service');
     $services->alias(FileInfoRepository::class, 'silverback.api_components.repository.file_info');
+
+    $services
+        ->set('silverback.api_components.repository.uploadable')
+        ->class(UploadableRepository::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+            ]
+        );
+    $services->alias(UploadableRepository::class, 'silverback.api_components.repository.uploadable');
 
     $services
         ->set('silverback.api_components.flysystem.filesystem_factory')

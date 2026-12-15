@@ -28,11 +28,11 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetec
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotificationResult;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportChange;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\InMemoryOrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedResourceReportRepository;
+use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\InMemoryOrphanedResourceReportRepository;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -50,7 +50,7 @@ class OrphanedResourceServicesTest extends TestCase
     private const string BUS_ID = 'messenger.default_bus';
     private const string DETECTOR_ID = 'silverback.api_components.orphaned_resource.detector';
     private const string HANDLER_ID = 'silverback.api_components.message_handler.scan_orphaned_resources';
-    private const string STORE_ID = 'silverback.api_components.orphaned_resource.report_store';
+    private const string STORE_ID = 'silverback.api_components.repository.orphaned_resource_report';
     private const string NOTIFIER_ID = 'silverback.api_components.orphaned_resource.notifier';
     private const string EMAIL_FACTORY_ID = 'silverback.api_components.factory.orphaned_resource.changed_email';
 
@@ -59,10 +59,10 @@ class OrphanedResourceServicesTest extends TestCase
         $container = $this->loadContainer(false);
         $definition = $container->getDefinition(self::STORE_ID);
 
-        self::assertSame(OrphanedResourceReportStore::class, $definition->getClass());
+        self::assertSame(OrphanedResourceReportRepository::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([ManagerRegistry::class], array_map('strval', $definition->getArguments()));
-        self::assertSame(self::STORE_ID, (string) $container->getAlias(OrphanedResourceReportStore::class));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias(OrphanedResourceReportRepository::class));
     }
 
     public function test_the_notifier_is_wired_to_the_mailer_the_email_factory_the_link_resolver_and_an_optional_logger(): void
@@ -104,7 +104,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(OrphanedResourceDetector::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
+            [ManagerRegistry::class, 'silverback.api_components.repository.orphan_candidate', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
             array_map('strval', $definition->getArguments())
         );
         self::assertSame(self::DETECTOR_ID, (string) $container->getAlias(OrphanedResourceDetector::class));
@@ -151,8 +151,8 @@ class OrphanedResourceServicesTest extends TestCase
 
         self::assertNull($container->get(OrphanedResourceScanStateProcessor::class)->process(null, new Post()));
 
-        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
-        self::assertNull($container->get(OrphanedResourceReportStore::class)->fetchNotified());
+        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
+        self::assertNull($container->get(OrphanedResourceReportRepository::class)->fetchNotified());
     }
 
     public function test_the_handler_stores_the_detected_report(): void
@@ -162,7 +162,7 @@ class OrphanedResourceServicesTest extends TestCase
 
         $container->get(self::HANDLER_ID)(new ScanOrphanedResourcesMessage());
 
-        self::assertSame(['/_/component_groups/2'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
+        self::assertSame(['/_/component_groups/2'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
     }
 
     public function test_the_provider_returns_the_stored_report_and_null_when_there_is_none(): void
@@ -173,7 +173,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertNull($provider->provide(new Get()));
 
         $report = new OrphanedResourceReport(new \DateTimeImmutable(), [], [], ['/component/dummy_components/1']);
-        $container->get(OrphanedResourceReportStore::class)->save($report);
+        $container->get(OrphanedResourceReportRepository::class)->save($report);
 
         self::assertSame(['/component/dummy_components/1'], $provider->provide(new Get())?->components);
     }
@@ -205,7 +205,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(0, $tester->execute([]));
 
         self::assertSame("Component groups: 2\nComponent positions: 0\nComponents: 0\n", $tester->getDisplay());
-        self::assertSame(['/_/component_groups/1', '/_/component_groups/2'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
+        self::assertSame(['/_/component_groups/1', '/_/component_groups/2'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
     }
 
     public function test_the_scan_command_lists_the_iris_when_verbose(): void
@@ -239,7 +239,7 @@ class OrphanedResourceServicesTest extends TestCase
     public function test_the_scan_command_compares_with_the_last_alert_not_the_stored_report(): void
     {
         $container = $this->loadContainer();
-        $store = $container->get(OrphanedResourceReportStore::class);
+        $store = $container->get(OrphanedResourceReportRepository::class);
         $store->markNotified(new OrphanedResourceReport(new \DateTimeImmutable(), ['/_/component_groups/9']));
         $store->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/_/component_groups/8']));
         $container->set(self::DETECTOR_ID, $this->detectorReturning(['/_/component_groups/1']));
@@ -267,13 +267,13 @@ class OrphanedResourceServicesTest extends TestCase
 
         (new CommandTester($container->get(ScanOrphanedCommand::class)))->execute([]);
 
-        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportStore::class)->fetchNotified()?->componentGroups);
+        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportRepository::class)->fetchNotified()?->componentGroups);
     }
 
     public function test_no_notify_leaves_the_last_alert_alone(): void
     {
         $container = $this->loadContainer();
-        $store = $container->get(OrphanedResourceReportStore::class);
+        $store = $container->get(OrphanedResourceReportRepository::class);
         $store->markNotified(new OrphanedResourceReport(new \DateTimeImmutable(), ['/_/component_groups/9']));
         $container->set(self::DETECTOR_ID, $this->detectorReturning(['/_/component_groups/1']));
         $notifier = $this->createMock(OrphanedResourceNotifier::class);
@@ -298,7 +298,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(0, $tester->execute([]));
 
         self::assertStringEndsWith("Components: 0\nThe report has changed, but the notification could not be sent. The error has been logged.\n", $tester->getDisplay());
-        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
+        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
     }
 
     public function test_the_scan_command_says_nothing_about_notifications_when_no_recipients_are_configured(): void
@@ -327,7 +327,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(0, $tester->execute(['--no-notify' => true]));
 
         self::assertSame("Component groups: 1\nComponent positions: 0\nComponents: 0\n", $tester->getDisplay());
-        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
+        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
     }
 
     public function test_the_http_scan_and_the_deletion_refresh_never_notify(): void
@@ -346,7 +346,7 @@ class OrphanedResourceServicesTest extends TestCase
         $container->get(OrphanedResourceScanStateProcessor::class)->process(null, new Post());
         $container->get(OrphanedResourceDeletionStateProcessor::class)->process($request, new Post());
 
-        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
+        self::assertSame(['/_/component_groups/1'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
     }
 
     public function test_the_deletion_processor_keeps_its_class_name_as_service_id_and_is_wired_explicitly(): void
@@ -386,7 +386,7 @@ class OrphanedResourceServicesTest extends TestCase
         $request->iris = ['/_/component_groups/1'];
 
         self::assertSame($result, $container->get(OrphanedResourceDeletionStateProcessor::class)->process($request, new Post()));
-        self::assertSame(['/_/component_groups/3'], $container->get(OrphanedResourceReportStore::class)->fetch()?->componentGroups);
+        self::assertSame(['/_/component_groups/3'], $container->get(OrphanedResourceReportRepository::class)->fetch()?->componentGroups);
     }
 
     public function test_the_deletion_processor_deletes_every_orphan_when_all_is_requested(): void
@@ -430,7 +430,7 @@ class OrphanedResourceServicesTest extends TestCase
         $loader->load('services_orphaned_resources.php');
         (new ResolveClassPass())->process($container);
         if ($withTestDoubles) {
-            $container->set(self::STORE_ID, new InMemoryOrphanedResourceReportStore());
+            $container->set(self::STORE_ID, new InMemoryOrphanedResourceReportRepository());
             $notifier = $this->createStub(OrphanedResourceNotifier::class);
             $notifier->method('notify')->willReturn(OrphanedResourceNotificationResult::NoRecipients);
             $container->set(self::NOTIFIER_ID, $notifier);

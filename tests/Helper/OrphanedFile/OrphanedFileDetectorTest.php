@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileLister;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileNameMatcher;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
@@ -637,6 +638,7 @@ class OrphanedFileDetectorTest extends OrphanedResourceDatabaseTestCase
             new StoredFileLister(),
             new StoredFileNameMatcher(),
             new FileInfoRepository($this->registry),
+            new UploadableRepository($this->registry),
             $cacheResolvers,
             $excludedPaths,
             $minimumAge,

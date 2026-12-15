@@ -37,7 +37,7 @@ class CacheManagerRemoveTest extends OrphanedResourceDatabaseTestCase
 
         $this->cache = new Filesystem(new InMemoryFilesystemAdapter());
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(ImagineRemoveEvent::class, (new ImagineEventListener(new FileInfoCacheManager($this->entityManager, new FileInfoRepository($this->registry))))->onRemove(...));
+        $dispatcher->addListener(ImagineRemoveEvent::class, (new ImagineEventListener(new FileInfoCacheManager(new FileInfoRepository($this->registry))))->onRemove(...));
         $this->cacheManager = new CacheManager(
             new FilterConfiguration(['thumbnail' => ['filters' => []], 'square' => ['filters' => []]]),
             $this->createStub(RouterInterface::class),

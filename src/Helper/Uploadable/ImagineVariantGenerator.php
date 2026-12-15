@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterOutcome;
 use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariant;
 use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariantStatus;
+use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
 final class ImagineVariantGenerator
@@ -42,6 +43,7 @@ final class ImagineVariantGenerator
         private readonly UploadableCacheControl $cacheControl,
         private readonly ImagineFilterGenerator $imagineFilterGenerator,
         private readonly int $batchSize,
+        private readonly UploadableRepository $uploadableRepository,
         private readonly ?LoggerInterface $logger = null,
     ) {
         $this->initRegistry($registry);
@@ -90,23 +92,11 @@ final class ImagineVariantGenerator
     private function generateForClass(EntityManagerInterface $entityManager, ClassMetadata $metadata, array $filters, bool $dryRun, ?\Closure $proceed): \Generator
     {
         $fields = iterator_to_array($this->uploadableAttributeReader->getConfiguredProperties($metadata->getName()));
-        $queryBuilder = $entityManager->createQueryBuilder()
-            ->select('e')
-            ->from($metadata->getName(), 'e')
-            ->orderBy('e.' . $metadata->getSingleIdentifierFieldName())
-            ->setMaxResults($this->batchSize);
-        $hasPath = $queryBuilder->expr()->orX();
-        foreach ($fields as $field) {
-            $hasPath->add($queryBuilder->expr()->isNotNull('e.' . $field->property));
-        }
-        $queryBuilder->where($hasPath);
-        if (\count($metadata->subClasses)) {
-            $queryBuilder->andWhere(\sprintf('e NOT INSTANCE OF (%s)', implode(', ', $metadata->subClasses)));
-        }
+        $properties = array_values(array_map(static fn (UploadableField $field): string => $field->property, $fields));
 
         $offset = 0;
         do {
-            $objects = $queryBuilder->setFirstResult($offset)->getQuery()->getResult();
+            $objects = $this->uploadableRepository->findWithStoredFile($metadata, $properties, $offset, $this->batchSize);
             foreach ($objects as $object) {
                 foreach ($fields as $fileProperty => $field) {
                     if (yield from $this->generateForField($metadata, $object, $fileProperty, $field, $filters, $dryRun, $proceed)) {

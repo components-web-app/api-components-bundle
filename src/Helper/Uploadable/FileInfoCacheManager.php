@@ -11,9 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Uploadable;
 
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Doctrine\ORM\EntityManagerInterface;
-use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 
@@ -22,13 +19,8 @@ use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
  */
 class FileInfoCacheManager
 {
-    private EntityManagerInterface $entityManager;
-    private FileInfoRepository $repository;
-
-    public function __construct(EntityManagerInterface $entityManager, FileInfoRepository $fileInfoRepository)
+    public function __construct(private readonly FileInfoRepository $repository)
     {
-        $this->entityManager = $entityManager;
-        $this->repository = $fileInfoRepository;
     }
 
     public function saveCache(FileInfo $fileInfo): void
@@ -37,19 +29,7 @@ class FileInfoCacheManager
             return;
         }
 
-        $classMetadata = $this->entityManager->getClassMetadata(FileInfo::class);
-        $data = [];
-        $types = [];
-        foreach ($classMetadata->getFieldNames() as $fieldName) {
-            $column = $classMetadata->getColumnName($fieldName);
-            $data[$column] = $classMetadata->isIdentifier($fieldName) ? Uuid::uuid4() : $classMetadata->getFieldValue($fileInfo, $fieldName);
-            $types[$column] = $classMetadata->getTypeOfField($fieldName);
-        }
-
-        try {
-            $this->entityManager->getConnection()->insert($classMetadata->getTableName(), $data, $types);
-        } catch (UniqueConstraintViolationException) {
-        }
+        $this->repository->insertUnlessStored($fileInfo);
     }
 
     public function deleteCaches(array $paths, ?array $filters): void

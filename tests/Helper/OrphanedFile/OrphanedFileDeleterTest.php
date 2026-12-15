@@ -24,7 +24,6 @@ use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDeleter;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileLister;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileNameMatcher;
@@ -33,6 +32,8 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
@@ -45,7 +46,7 @@ class OrphanedFileDeleterTest extends OrphanedResourceDatabaseTestCase
     private Filesystem $publicUrlLocal;
     /** @var list<string> */
     private array $failingPaths = [];
-    private OrphanedFileReportStore $store;
+    private OrphanedFileReportRepository $store;
     private AbstractLogger $logger;
 
     protected function setUp(): void
@@ -68,7 +69,7 @@ class OrphanedFileDeleterTest extends OrphanedResourceDatabaseTestCase
         };
         $this->local = new Filesystem($adapter());
         $this->publicUrlLocal = new Filesystem($adapter());
-        $this->store = new OrphanedFileReportStore($this->registry);
+        $this->store = new OrphanedFileReportRepository($this->registry);
         $this->logger = new class extends AbstractLogger {
             /** @var list<array{string, string, array<string, mixed>}> */
             public array $records = [];
@@ -287,12 +288,12 @@ class OrphanedFileDeleterTest extends OrphanedResourceDatabaseTestCase
             $reader,
             $filesystemProvider,
             $this->createStub(FlysystemDataLoader::class),
-            new FileInfoCacheManager($this->entityManager, new FileInfoRepository($this->registry)),
+            new FileInfoCacheManager(new FileInfoRepository($this->registry)),
             new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null),
             null,
             null
         );
-        $detector = new OrphanedFileDetector($this->registry, $reader, new PublishableAttributeReader($this->registry), $filesystemProvider, $this->iriConverter, new StoredFileLister(), new StoredFileNameMatcher(), new FileInfoRepository($this->registry), [], [], 3600, new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()));
+        $detector = new OrphanedFileDetector($this->registry, $reader, new PublishableAttributeReader($this->registry), $filesystemProvider, $this->iriConverter, new StoredFileLister(), new StoredFileNameMatcher(), new FileInfoRepository($this->registry), new UploadableRepository($this->registry), [], [], 3600, new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()));
 
         return new OrphanedFileDeleter($detector, $fileManager, $filesystemProvider, $this->store, $withLogger ? $this->logger : null);
     }

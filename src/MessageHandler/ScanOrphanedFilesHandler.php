@@ -13,14 +13,14 @@ namespace Silverback\ApiComponentsBundle\MessageHandler;
 
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedFilesMessage;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 
 final class ScanOrphanedFilesHandler
 {
     public function __construct(
         private readonly OrphanedFileDetector $detector,
-        private readonly OrphanedFileReportStore $store,
+        private readonly OrphanedFileReportRepository $reports,
     ) {
     }
 
@@ -32,7 +32,7 @@ final class ScanOrphanedFilesHandler
     public function scan(): OrphanedFileReport
     {
         $report = $this->detector->detect();
-        $this->store->save($report);
+        $this->reports->save($report);
 
         return $report;
     }

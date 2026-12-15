@@ -9,22 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource;
+namespace Silverback\ApiComponentsBundle\Tests\Repository\Report;
 
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
 use Silverback\ApiComponentsBundle\Entity\Report\OrphanedResourceReportRecord;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedResourceReportRepository;
+use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 
-class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase
+class OrphanedResourceReportRepositoryTest extends OrphanedResourceDatabaseTestCase
 {
     public function test_nothing_is_fetched_before_a_report_is_saved(): void
     {
-        self::assertNull($this->store()->fetch());
+        self::assertNull($this->repository()->fetch());
     }
 
     public function test_a_saved_report_is_read_back_from_the_database(): void
     {
-        $this->store()->save(new OrphanedResourceReport(
+        $this->repository()->save(new OrphanedResourceReport(
             new \DateTimeImmutable('2026-09-25T10:11:12.345678+00:00'),
             ['/_/component_groups/1'],
             ['/_/component_positions/1'],
@@ -32,7 +33,7 @@ class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase
         ));
         $this->entityManager->clear();
 
-        $report = $this->store()->fetch();
+        $report = $this->repository()->fetch();
 
         self::assertNotNull($report);
         self::assertSame('2026-09-25T10:11:12.345678+00:00', $report->generatedAt->format('Y-m-d\TH:i:s.uP'));
@@ -43,8 +44,8 @@ class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase
 
     public function test_the_report_is_one_row_in_the_prefixed_table(): void
     {
-        $this->store()->save(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:12.000001+00:00'), ['/g/1']));
-        $this->store()->save(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:13.000002+00:00'), ['/g/2']));
+        $this->repository()->save(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:12.000001+00:00'), ['/g/1']));
+        $this->repository()->save(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:13.000002+00:00'), ['/g/2']));
 
         $rows = $this->entityManager->getConnection()->fetchAllAssociative('SELECT generated_at, component_groups, component_positions, components FROM _acb_orphaned_resource_report');
 
@@ -56,47 +57,47 @@ class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase
 
     public function test_a_later_report_replaces_the_earlier_one(): void
     {
-        $store = $this->store();
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/_/component_groups/1']));
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable()));
+        $repository = $this->repository();
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/_/component_groups/1']));
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable()));
         $this->entityManager->clear();
 
-        self::assertSame([], $store->fetch()?->componentGroups);
+        self::assertSame([], $repository->fetch()?->componentGroups);
     }
 
     public function test_clearing_removes_the_report(): void
     {
-        $store = $this->store();
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable()));
-        $store->clear();
+        $repository = $this->repository();
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable()));
+        $repository->clear();
         $this->entityManager->clear();
 
-        self::assertNull($store->fetch());
+        self::assertNull($repository->fetch());
         self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM _acb_orphaned_resource_report'));
     }
 
     public function test_clearing_without_a_report_does_nothing(): void
     {
-        $this->store()->clear();
+        $this->repository()->clear();
 
-        self::assertNull($this->store()->fetch());
+        self::assertNull($this->repository()->fetch());
     }
 
     public function test_nothing_is_notified_before_a_notification_is_recorded(): void
     {
-        $this->store()->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
+        $this->repository()->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
 
-        self::assertNull($this->store()->fetchNotified());
+        self::assertNull($this->repository()->fetchNotified());
     }
 
     public function test_the_last_notified_report_is_read_back_from_the_same_row(): void
     {
-        $store = $this->store();
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
-        $store->markNotified(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:12.345678+00:00'), ['/g/1'], ['/p/1'], ['/c/1']));
+        $repository = $this->repository();
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
+        $repository->markNotified(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:12.345678+00:00'), ['/g/1'], ['/p/1'], ['/c/1']));
         $this->entityManager->clear();
 
-        $notified = $store->fetchNotified();
+        $notified = $repository->fetchNotified();
 
         self::assertNotNull($notified);
         self::assertSame('2026-09-25T10:11:12.345678+00:00', $notified->generatedAt->format('Y-m-d\TH:i:s.uP'));
@@ -108,35 +109,35 @@ class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase
 
     public function test_saving_a_report_leaves_the_last_notified_report_alone(): void
     {
-        $store = $this->store();
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
-        $store->markNotified(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/2']));
+        $repository = $this->repository();
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
+        $repository->markNotified(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/2']));
         $this->entityManager->clear();
 
-        self::assertSame(['/g/1'], $store->fetchNotified()?->componentGroups);
-        self::assertSame(['/g/2'], $store->fetch()?->componentGroups);
+        self::assertSame(['/g/1'], $repository->fetchNotified()?->componentGroups);
+        self::assertSame(['/g/2'], $repository->fetch()?->componentGroups);
     }
 
     public function test_recording_a_notification_leaves_the_stored_report_alone(): void
     {
-        $store = $this->store();
-        $store->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/2']));
-        $store->markNotified(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
+        $repository = $this->repository();
+        $repository->save(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/2']));
+        $repository->markNotified(new OrphanedResourceReport(new \DateTimeImmutable(), ['/g/1']));
         $this->entityManager->clear();
 
-        self::assertSame(['/g/2'], $store->fetch()?->componentGroups);
+        self::assertSame(['/g/2'], $repository->fetch()?->componentGroups);
     }
 
     public function test_recording_a_notification_without_a_stored_report_stores_it_as_the_report_too(): void
     {
-        $store = $this->store();
-        $store->markNotified(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:12.000001+00:00'), ['/g/1']));
+        $repository = $this->repository();
+        $repository->markNotified(new OrphanedResourceReport(new \DateTimeImmutable('2026-09-25T10:11:12.000001+00:00'), ['/g/1']));
         $this->entityManager->clear();
 
-        self::assertSame(['/g/1'], $store->fetch()?->componentGroups);
-        self::assertSame('2026-09-25T10:11:12.000001+00:00', $store->fetch()?->generatedAt->format('Y-m-d\TH:i:s.uP'));
-        self::assertSame(['/g/1'], $store->fetchNotified()?->componentGroups);
+        self::assertSame(['/g/1'], $repository->fetch()?->componentGroups);
+        self::assertSame('2026-09-25T10:11:12.000001+00:00', $repository->fetch()?->generatedAt->format('Y-m-d\TH:i:s.uP'));
+        self::assertSame(['/g/1'], $repository->fetchNotified()?->componentGroups);
     }
 
     public function test_the_record_converts_to_and_from_a_report(): void
@@ -152,8 +153,8 @@ class OrphanedResourceReportStoreTest extends OrphanedResourceDatabaseTestCase
         self::assertSame(['/c'], $report->components);
     }
 
-    private function store(): OrphanedResourceReportStore
+    private function repository(): OrphanedResourceReportRepository
     {
-        return new OrphanedResourceReportStore($this->registry);
+        return new OrphanedResourceReportRepository($this->registry);
     }
 }

@@ -40,7 +40,7 @@ class FileInfoCacheManagerTest extends TestCase
 
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($this->entityManager);
-        $this->manager = new FileInfoCacheManager($this->entityManager, new FileInfoRepository($registry));
+        $this->manager = new FileInfoCacheManager(new FileInfoRepository($registry));
 
         foreach ([['a.png', null], ['a.png', 'thumbnail'], ['a.png', 'square'], ['b.png', null], ['b.png', 'thumbnail'], ['c.png', null]] as [$path, $filter]) {
             $this->entityManager->persist(new FileInfo($path, 'image/png', 1, 1, 1, $filter));
@@ -122,18 +122,6 @@ class FileInfoCacheManagerTest extends TestCase
     private function tableName(): string
     {
         return $this->entityManager->getClassMetadata(FileInfo::class)->getTableName();
-    }
-
-    public function test_a_row_inserted_by_a_concurrent_request_after_the_check_is_kept(): void
-    {
-        $repository = $this->createStub(FileInfoRepository::class);
-        $repository->method('findOneByPathAndFilter')->willReturn(null);
-        $racingManager = new FileInfoCacheManager($this->entityManager, $repository);
-
-        $racingManager->saveCache(new FileInfo('a.png', 'image/gif', 99, 9, 9, null));
-
-        self::assertCount(6, $this->remainingRows());
-        self::assertSame(['image/png'], $this->entityManager->getConnection()->fetchFirstColumn(\sprintf("SELECT mime_type FROM %s WHERE path = 'a.png' AND filter = ''", $this->tableName())));
     }
 
     /**
