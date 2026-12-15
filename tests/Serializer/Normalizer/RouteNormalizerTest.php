@@ -127,6 +127,28 @@ class RouteNormalizerTest extends TestCase
         self::assertNull($route->getPageData());
     }
 
+    public function test_a_normalization_that_throws_leaves_the_redirecting_route_and_the_next_normalization_as_they_were(): void
+    {
+        $target = $this->route('/new')->setPage(new Page())->setPageData(new PageData());
+        $route = $this->route('/old')->setRedirect($target);
+
+        try {
+            $this->normalize($route, throw: new \RuntimeException('mid-way'));
+            self::fail('The inner normalizer should have thrown.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('mid-way', $exception->getMessage());
+        }
+
+        self::assertNull($route->getPage());
+        self::assertNull($route->getPageData());
+
+        $nextPage = new Page();
+        $target->setPage($nextPage);
+        $this->normalize($route);
+        self::assertSame($nextPage, $this->seenPage);
+        self::assertNull($route->getPage());
+    }
+
     public function test_a_route_redirecting_to_a_gated_target_is_normalized_without_the_targets_page_and_page_data_for_an_anonymous_caller(): void
     {
         $target = $this->route('/new', new \DateTimeImmutable(self::FUTURE))->setPage(new Page())->setPageData(new PageData());
@@ -311,7 +333,7 @@ class RouteNormalizerTest extends TestCase
         self::assertSame([Route::class => false], $normalizer->getSupportedTypes(null));
     }
 
-    private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x']): array
+    private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x'], ?\Throwable $throw = null): array
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $voter = new RouteVoter([['route' => '/members*', 'security' => 'member']], $accessChecker, publicationPermission: "is_granted('ROLE_ADMIN')");
@@ -321,9 +343,12 @@ class RouteNormalizerTest extends TestCase
             default => false,
         });
         $inner = $this->createStub(NormalizerInterface::class);
-        $inner->method('normalize')->willReturnCallback(function (Route $object) use ($normalized): array {
+        $inner->method('normalize')->willReturnCallback(function (Route $object) use ($normalized, $throw): array {
             $this->seenPage = $object->getPage();
             $this->seenPageData = $object->getPageData();
+            if (null !== $throw) {
+                throw $throw;
+            }
 
             return $normalized;
         });

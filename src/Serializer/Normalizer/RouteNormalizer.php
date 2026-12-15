@@ -94,11 +94,13 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
             }
         }
 
-        $normalized = $this->normalizer->normalize($object, $format, $context);
-
-        if ($propagateTarget) {
-            $reflPage->setValue($object, $originalPage);
-            $reflPageData->setValue($object, $originalPageData);
+        try {
+            $normalized = $this->normalizer->normalize($object, $format, $context);
+        } finally {
+            if ($propagateTarget) {
+                $reflPage->setValue($object, $originalPage);
+                $reflPageData->setValue($object, $originalPageData);
+            }
         }
 
         if ($isRedirect && \is_array($normalized) && !$isManifest) {
