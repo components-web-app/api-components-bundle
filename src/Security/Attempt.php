@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Login;
+namespace Silverback\ApiComponentsBundle\Security;
 
-final readonly class LoginAttempt
+final readonly class Attempt
 {
     public function __construct(
+        public AttemptPolicy $policy,
         public string $key,
-        public bool $accepted,
-        public int $retryAfter,
+        public int $remaining,
         public ?\DateTimeImmutable $windowStart,
     ) {
     }

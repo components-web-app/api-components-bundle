@@ -22,7 +22,7 @@ final class PasswordAttemptLimiterTest extends TestCase
 {
     public function test_five_wrong_passwords_per_user_are_allowed_in_fifteen_minutes_and_then_even_the_right_one_is_refused(): void
     {
-        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryLimiter());
         $user = self::user('editor');
         for ($attempt = 0; $attempt < 5; ++$attempt) {
             self::assertFalse($limiter->verify($user, static fn (): bool => false));
@@ -40,7 +40,7 @@ final class PasswordAttemptLimiterTest extends TestCase
 
     public function test_a_right_password_uses_no_attempt_and_leaves_the_wrong_ones_counted(): void
     {
-        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryLimiter());
         $user = self::user('editor');
         self::assertFalse($limiter->verify($user, static fn (): bool => false));
         for ($attempt = 0; $attempt < 10; ++$attempt) {
@@ -56,7 +56,7 @@ final class PasswordAttemptLimiterTest extends TestCase
 
     public function test_an_attempt_is_counted_before_its_password_is_checked_so_attempts_at_the_same_time_share_the_limit(): void
     {
-        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryLimiter());
         $user = self::user('editor');
         $concurrent = [];
 
@@ -80,7 +80,7 @@ final class PasswordAttemptLimiterTest extends TestCase
 
     public function test_a_user_without_an_id_is_limited_by_their_identifier(): void
     {
-        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryCounter());
+        $limiter = new PasswordAttemptLimiter(AttemptCounterDatabase::inMemoryLimiter());
         for ($attempt = 0; $attempt < 5; ++$attempt) {
             $limiter->verify((new User())->setUsername('editor'), static fn (): bool => false);
         }

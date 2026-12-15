@@ -51,6 +51,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
@@ -82,7 +83,7 @@ trait PersonalDataHarnessTrait
         $this->password = bin2hex(random_bytes(16));
         $hasher = $this->createStub(UserPasswordHasherInterface::class);
         $hasher->method('isPasswordValid')->willReturnCallback(fn (mixed $user, string $password): bool => $this->password === $password);
-        $this->requests = new AccountRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter($this->attempts, AccountRequests::PASSWORD_KEY_PREFIX), User::class, $this->ssoProof);
+        $this->requests = new AccountRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter(new AttemptLimiter($this->attempts, $this->clock), AccountRequests::PASSWORD_KEY_PREFIX), User::class, $this->ssoProof);
         $this->entityManager->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
         (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [RefreshToken::class, AuditLogEntry::class, ChangeHistoryEntry::class, SsoIdentity::class, AssistantConnection::class, AssistantCredential::class, AssistantAllowedHost::class]));
         $this->iriConverter = $this->createStub(IriConverterInterface::class);

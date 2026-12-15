@@ -76,9 +76,8 @@ return static function (ContainerConfigurator $configurator): void {
         service('clock'),
     ]);
     $services->set($id . 'rate_limiter', SsoRateLimiter::class)->args([
-        service('silverback.api_components.security.attempt_counter'),
-        service(ClientAddressResolverInterface::SERVICE_ID),
-        service('clock'),
+        '$limiter' => service('silverback.api_components.security.attempt_limiter'),
+        '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
     ]);
     $services->set($id . 'session_starter', SsoSessionStarter::class)->args([
         service('lexik_jwt_authentication.handler.authentication_success'),

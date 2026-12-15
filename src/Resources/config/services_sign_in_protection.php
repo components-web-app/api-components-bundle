@@ -13,7 +13,6 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Silverback\ApiComponentsBundle\Action\User\PasswordPolicyAction;
 use Silverback\ApiComponentsBundle\Helper\Login\EmailRequestLimiter;
-use Silverback\ApiComponentsBundle\Helper\Login\LoginAttemptCounter;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\EventListener\LoginThrottleListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\UnknownUserTimingListener;
@@ -41,11 +40,9 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('controller.service_arguments');
     $services->alias(PasswordPolicyAction::class, $id . 'password_policy_action')->public();
 
-    $services->set($id . 'login_attempt_counter', LoginAttemptCounter::class)
-        ->args([service('silverback.api_components.security.attempt_counter'), service('clock'), service('logger')->nullOnInvalid()]);
     $services->set($id . 'login_throttle_listener', LoginThrottleListener::class)
         ->args([
-            service($id . 'login_attempt_counter'),
+            service($id . 'attempt_limiter'),
             service(ClientAddressResolverInterface::SERVICE_ID),
             service('request_stack'),
             param('kernel.secret'),
@@ -61,7 +58,7 @@ return static function (ContainerConfigurator $configurator) {
         ->decorate('lexik_jwt_authentication.handler.authentication_failure')
         ->args([service('.inner')]);
     $services->set($id . 'email_request_limiter', EmailRequestLimiter::class)
-        ->args([service($id . 'login_attempt_counter'), service(ClientAddressResolverInterface::SERVICE_ID), param('kernel.secret'), EmailRequestLimiter::LIMIT]);
+        ->args([service($id . 'attempt_limiter'), service(ClientAddressResolverInterface::SERVICE_ID), param('kernel.secret'), EmailRequestLimiter::LIMIT]);
     $services->set($id . 'unknown_user_timing_listener', UnknownUserTimingListener::class)
         ->args([service('security.password_hasher_factory'), ''])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure']);

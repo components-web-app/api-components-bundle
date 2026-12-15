@@ -67,7 +67,7 @@ final readonly class CallbackAction
 
     private function handle(Request $request, SsoProviderInterface $sso): RedirectResponse
     {
-        $isLimited = null !== $this->limiter->retryAfter($request);
+        $isLimited = !$this->limiter->isAccepted($request);
         $state = $this->stateCookie->state($request);
         $pending = null === $state ? null : $this->requests->consume($state);
         if (null === $pending) {
