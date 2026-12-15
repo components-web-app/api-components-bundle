@@ -27,7 +27,7 @@ class AppKernel extends Kernel
 
     private const CONFIG_EXTS = '.{php,xml,yaml,yml}';
 
-    public function __construct(string $environment, bool $debug, private readonly string $routePrefix = '', private readonly bool $profilerCollect = true, private readonly bool $realtimeEnabled = true, private readonly array $bundleConfig = [], private readonly bool $httpCacheInvalidation = true)
+    public function __construct(string $environment, bool $debug, private readonly string $routePrefix = '', private readonly bool $profilerCollect = true, private readonly bool $realtimeEnabled = true, private readonly array $bundleConfig = [], private readonly bool $httpCacheInvalidation = true, private readonly bool $messengerEnabled = true)
     {
         parent::__construct($environment, $debug);
 
@@ -73,7 +73,7 @@ class AppKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . self::databaseSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix();
+        return $this->getVarDir() . '/cache/' . $this->environment . self::symfonyListenersSuffix() . self::databaseSuffix() . $this->getRoutePrefixSuffix() . ($this->profilerCollect ? '' : '_no_profiler_collect') . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix() . $this->getMessengerSuffix();
     }
 
     public static function useSymfonyListeners(): ?bool
@@ -119,7 +119,12 @@ class AppKernel extends Kernel
 
     protected function getContainerClass(): string
     {
-        return parent::getContainerClass() . $this->getRoutePrefixSuffix() . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix();
+        return parent::getContainerClass() . $this->getRoutePrefixSuffix() . $this->getRealtimeSuffix() . $this->getBundleConfigSuffix() . $this->getHttpCacheInvalidationSuffix() . $this->getMessengerSuffix();
+    }
+
+    private function getMessengerSuffix(): string
+    {
+        return $this->messengerEnabled ? '' : '_no_messenger';
     }
 
     private function getHttpCacheInvalidationSuffix(): string
@@ -222,6 +227,11 @@ class AppKernel extends Kernel
             $container->services()
                 ->set(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Mcp\ApplicationTool::class)
                 ->tag('mcp.tool', ['method' => 'greet']);
+        }
+
+        if (!$this->messengerEnabled) {
+            $container->extension('framework', ['messenger' => ['enabled' => false], 'mailer' => ['message_bus' => false]]);
+            $container->extension('api_platform', ['messenger' => ['enabled' => false]]);
         }
 
         if (!$this->httpCacheInvalidation) {

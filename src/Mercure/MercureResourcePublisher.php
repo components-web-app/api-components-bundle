@@ -42,8 +42,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
-class MercureResourcePublisher implements ResourceChangedPropagatorInterface
+class MercureResourcePublisher implements ResourceChangedPropagatorInterface, ResetInterface
 {
     use DispatchTrait;
     use ResourceClassInfoTrait;

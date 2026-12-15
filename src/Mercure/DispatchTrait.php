@@ -38,7 +38,6 @@ trait DispatchTrait
         try {
             return $this->messageBus->dispatch($message);
         } catch (HandlerFailedException $e) {
-            // unwrap the exception thrown in handler for Symfony Messenger >= 4.3
             while ($e instanceof HandlerFailedException) {
                 /** @var \Throwable $e */
                 $e = $e->getPrevious();
