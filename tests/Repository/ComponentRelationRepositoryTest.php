@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ComponentUsage;
+namespace Silverback\ApiComponentsBundle\Tests\Repository;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
@@ -22,7 +22,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPubli
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 
-class ComponentRelationsTest extends OrphanedResourceDatabaseTestCase
+class ComponentRelationRepositoryTest extends OrphanedResourceDatabaseTestCase
 {
     public function test_every_relation_between_components_is_found_from_the_component_declaring_it(): void
     {

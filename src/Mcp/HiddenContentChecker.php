@@ -17,16 +17,16 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Route\EntityReachabilityGraph;
 use Silverback\ApiComponentsBundle\Helper\Route\Reachability;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
 
 final readonly class HiddenContentChecker
 {
     public function __construct(
         private ManagerRegistry $registry,
         private ComponentPlacements $componentPlacements,
-        private ComponentRelations $componentRelations,
+        private ComponentRelationRepository $componentRelations,
         private PublishableComponents $publishableComponents,
     ) {
     }

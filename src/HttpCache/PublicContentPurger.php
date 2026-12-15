@@ -30,7 +30,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -58,7 +58,7 @@ final class PublicContentPurger implements ResetInterface
         private readonly PublicContentReader $reader,
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
-        private readonly ComponentRelations $componentRelations,
+        private readonly ComponentRelationRepository $componentRelations,
     ) {
     }
 

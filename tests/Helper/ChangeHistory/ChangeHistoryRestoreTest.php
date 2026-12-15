@@ -35,7 +35,6 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
@@ -50,6 +49,8 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Mcp\ToolSubRequestKernel;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
@@ -816,10 +817,10 @@ final class ChangeHistoryRestoreTest extends TestCase
     {
         $metadataProvider = $this->createStub(PageDataMetadataProvider::class);
         $metadataProvider->method('createAll')->willReturn([]);
-        $componentRelations = new ComponentRelations($this->registry, $this->publishableAttributeReader);
+        $componentRelations = new ComponentRelationRepository($this->registry, $this->publishableAttributeReader);
         $pageDataProvider = new PageDataProvider(new RequestStack(), $this->createStub(RouteRepository::class), $this->createStub(IriConverterInterface::class), $metadataProvider, $this->registry, $this->createStub(Security::class));
 
-        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, $pageDataProvider), $componentRelations, new PublishableComponents($this->statusChecker()));
+        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, new ComponentUsageRepository($this->registry, $componentRelations), $pageDataProvider), $componentRelations, new PublishableComponents($this->statusChecker()));
     }
 
     private function restore(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null, bool $isGranted = true, ?HiddenContentChecker $hiddenContentChecker = null, ?RequestStack $requestStack = null, ?ContentIriResolver $iriResolver = null, ?EventDispatcher $eventDispatcher = null): ChangeHistoryRestore

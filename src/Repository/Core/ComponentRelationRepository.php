@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ComponentUsage;
+namespace Silverback\ApiComponentsBundle\Repository\Core;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
@@ -28,7 +28,7 @@ use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
  *
  * @author Daniel West <daniel@silverback.is>
  */
-final class ComponentRelations
+final class ComponentRelationRepository
 {
     use ClassMetadataTrait;
 

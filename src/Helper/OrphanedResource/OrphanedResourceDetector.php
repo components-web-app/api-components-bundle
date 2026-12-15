@@ -22,7 +22,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
 /**
@@ -40,7 +40,7 @@ class OrphanedResourceDetector
         ManagerRegistry $registry,
         private readonly PublishableAttributeReader $publishableAttributeReader,
         private readonly IriConverterInterface $iriConverter,
-        private readonly ComponentRelations $componentRelations,
+        private readonly ComponentRelationRepository $componentRelations,
     ) {
         $this->initRegistry($registry);
     }

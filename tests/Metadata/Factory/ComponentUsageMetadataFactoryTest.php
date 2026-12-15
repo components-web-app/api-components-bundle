@@ -20,11 +20,12 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Metadata\Factory\ComponentUsageMetadataFactory;
 use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
@@ -247,14 +248,14 @@ final class ComponentUsageMetadataFactoryTest extends TestCase
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (object $resource): string => self::iri($resource));
 
-        $componentRelations = new ComponentRelations($this->registry, new PublishableAttributeReader($this->registry));
+        $componentRelations = new ComponentRelationRepository($this->registry, new PublishableAttributeReader($this->registry));
 
         return new ComponentUsageMetadataFactory(
             new ComponentPositionRepository($this->registry),
             $pageDataProvider,
             $this->publishableStatusChecker,
             $this->registry,
-            new ComponentUsageLocator($this->registry, $componentRelations, $iriConverter),
+            new ComponentUsageLocator($this->registry, $componentRelations, new ComponentUsageRepository($this->registry, $componentRelations), $iriConverter),
             $componentRelations,
         );
     }

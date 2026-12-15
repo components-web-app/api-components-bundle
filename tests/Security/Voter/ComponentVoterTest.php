@@ -26,6 +26,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
@@ -291,7 +292,7 @@ class ComponentVoterTest extends OrphanedResourceDatabaseTestCase
             $publishableStatusChecker,
             $registry ?? $this->createStub(ManagerRegistry::class),
             new RouteReachabilityResolver($this->createStub(ManagerRegistry::class), $security),
-            new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider),
+            new ComponentPlacements($this->registry, $this->componentRelations, new ComponentUsageRepository($this->registry, $this->componentRelations), $pageDataProvider),
             $accessChecker,
             $securityStr,
         );

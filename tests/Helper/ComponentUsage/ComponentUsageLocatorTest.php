@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -33,7 +34,7 @@ class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->locator = new ComponentUsageLocator($this->registry, $this->componentRelations, $this->iriConverter);
+        $this->locator = new ComponentUsageLocator($this->registry, $this->componentRelations, new ComponentUsageRepository($this->registry, $this->componentRelations), $this->iriConverter);
     }
 
     public function test_nothing_to_locate_runs_no_query(): void

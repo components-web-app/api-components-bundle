@@ -11,15 +11,13 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\ComponentUsage;
 
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
 /**
@@ -31,7 +29,8 @@ final class ComponentPlacements
 
     public function __construct(
         ManagerRegistry $registry,
-        private readonly ComponentRelations $componentRelations,
+        private readonly ComponentRelationRepository $componentRelations,
+        private readonly ComponentUsageRepository $componentUsage,
         private readonly PageDataProvider $pageDataProvider,
     ) {
         $this->initRegistry($registry);
@@ -71,7 +70,7 @@ final class ComponentPlacements
             $next = array_diff_key($this->componentRelations->findHolders($unplaced), $visited);
         }
 
-        return ['pages' => $this->findPages(array_keys($groups)), 'pageData' => $pageData];
+        return ['pages' => $this->componentUsage->findPagesPlacingGroups(array_keys($groups)), 'pageData' => $pageData];
     }
 
     /**
@@ -81,53 +80,18 @@ final class ComponentPlacements
      */
     private function findAbove(array $components): array
     {
-        $queryBuilder = $this->getEntityManager(ComponentPosition::class)->createQueryBuilder()
-            ->select('IDENTITY(cp.component) AS component', 'g.id AS grp', 'o.id AS owner', 'CASE WHEN g.pages IS EMPTY AND g.layouts IS EMPTY THEN 0 ELSE 1 END AS anchored')
-            ->from(ComponentPosition::class, 'cp')
-            ->innerJoin('cp.componentGroup', 'g')
-            ->leftJoin('g.components', 'o')
-            ->where('cp.component IN (:ids)')
-            ->setParameter('ids', array_keys($components), ArrayParameterType::STRING);
-        $classes = $this->componentRelations->selectClass($queryBuilder, 'o', AbstractComponent::class);
-        $publishedAliases = $this->componentRelations->selectPublished($queryBuilder, 'o', AbstractComponent::class);
-
         $above = ['groups' => [], 'owners' => [], 'placed' => []];
-        foreach ($queryBuilder->getQuery()->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)->getResult() as $row) {
-            if (1 === (int) $row['anchored']) {
-                $above['groups'][(string) $row['grp']] = true;
-                $above['placed'][(string) $row['component']] = true;
+        foreach ($this->componentUsage->findPlacementsAbove(array_keys($components)) as $placement) {
+            if ($placement['anchored']) {
+                $above['groups'][$placement['group']] = true;
+                $above['placed'][$placement['component']] = true;
             }
-            if (null !== $row['owner']) {
-                $above['owners'][$this->componentRelations->publishedId($row, $publishedAliases) ?? (string) $row['owner']] = $classes[$row['type']];
-                $above['placed'][(string) $row['component']] = true;
+            if (null !== $placement['owner'] && null !== $placement['ownerClass']) {
+                $above['owners'][$placement['owner']] = $placement['ownerClass'];
+                $above['placed'][$placement['component']] = true;
             }
         }
 
         return $above;
-    }
-
-    /**
-     * @param list<string> $groups
-     *
-     * @return list<Page>
-     */
-    private function findPages(array $groups): array
-    {
-        if ([] === $groups) {
-            return [];
-        }
-
-        $pages = [];
-        foreach (['p.id' => 'pages', 'IDENTITY(p.layout)' => 'layouts'] as $id => $association) {
-            array_push($pages, ...$this->getEntityManager(Page::class)->createQueryBuilder()
-                ->select('p')
-                ->from(Page::class, 'p')
-                ->where(\sprintf('%s IN (SELECT a.id FROM %s g JOIN g.%s a WHERE g.id IN (:groups))', $id, ComponentGroup::class, $association))
-                ->setParameter('groups', $groups, ArrayParameterType::STRING)
-                ->getQuery()
-                ->getResult());
-        }
-
-        return $pages;
     }
 }

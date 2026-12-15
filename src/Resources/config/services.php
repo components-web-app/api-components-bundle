@@ -181,7 +181,6 @@ use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrd
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
 use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
@@ -234,6 +233,8 @@ use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\CollaborationStateRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
@@ -2590,20 +2591,31 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference('doctrine'),
                 new Reference('silverback.api_components.helper.component_usage_locator'),
-                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference('silverback.api_components.repository.component_relation'),
             ]
         );
 
     $services
-        ->set('silverback.api_components.helper.component_relations')
-        ->class(ComponentRelations::class)
+        ->set('silverback.api_components.repository.component_relation')
+        ->class(ComponentRelationRepository::class)
         ->args(
             [
                 new Reference('doctrine'),
                 new Reference(PublishableAttributeReader::class),
             ]
         );
-    $services->alias(ComponentRelations::class, 'silverback.api_components.helper.component_relations');
+    $services->alias(ComponentRelationRepository::class, 'silverback.api_components.repository.component_relation');
+
+    $services
+        ->set('silverback.api_components.repository.component_usage')
+        ->class(ComponentUsageRepository::class)
+        ->args(
+            [
+                new Reference('doctrine'),
+                new Reference('silverback.api_components.repository.component_relation'),
+            ]
+        );
+    $services->alias(ComponentUsageRepository::class, 'silverback.api_components.repository.component_usage');
 
     $services
         ->set('silverback.api_components.helper.component_placements')
@@ -2611,7 +2623,8 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference('doctrine'),
-                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference('silverback.api_components.repository.component_relation'),
+                new Reference('silverback.api_components.repository.component_usage'),
                 new Reference(PageDataProvider::class),
             ]
         );
@@ -2623,7 +2636,8 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference('doctrine'),
-                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference('silverback.api_components.repository.component_relation'),
+                new Reference('silverback.api_components.repository.component_usage'),
                 new Reference('api_platform.iri_converter'),
             ]
         );

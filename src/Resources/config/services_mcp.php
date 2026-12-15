@@ -19,7 +19,6 @@ use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerP
 use Silverback\ApiComponentsBundle\Event\ChangeHistoryRestoreEvent;
 use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
@@ -41,6 +40,7 @@ use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
 use Silverback\ApiComponentsBundle\Mcp\ToolChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolSubRequestKernel;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 return static function (ContainerConfigurator $configurator) {
@@ -102,7 +102,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             service('doctrine'),
             service(ComponentPlacements::class),
-            service(ComponentRelations::class),
+            service(ComponentRelationRepository::class),
             service('silverback.api_components.mcp.publishable_components'),
         ]);
 

@@ -33,12 +33,12 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PropagateUpdatesListener;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
@@ -253,7 +253,7 @@ class PropagateUpdatesListenerTest extends TestCase
             new PublicContentReader($this->createStub(ResourceAccessCheckerInterface::class), new TokenStorage()),
             $this->createStub(IriConverterInterface::class),
             $this->createStub(ResourceClassResolverInterface::class),
-            new ComponentRelations($registry, new PublishableAttributeReader($registry)),
+            new ComponentRelationRepository($registry, new PublishableAttributeReader($registry)),
         );
         $listener = new PropagateUpdatesListener(
             $this->createStub(IriConverterInterface::class),

@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentUsageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -106,7 +107,7 @@ abstract class ContentToolsTestCase extends OrphanedResourceDatabaseTestCase
         $metadataProvider->method('createAll')->willReturn([$metadata]);
         $pageDataProvider = new PageDataProvider(new RequestStack(), self::createStub(RouteRepository::class), $this->iriConverter, $metadataProvider, $this->registry, self::createStub(Security::class));
 
-        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider), $this->componentRelations, $this->publishableComponents());
+        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $this->componentRelations, new ComponentUsageRepository($this->registry, $this->componentRelations), $pageDataProvider), $this->componentRelations, $this->publishableComponents());
     }
 
     protected function iriResolver(): ContentIriResolver

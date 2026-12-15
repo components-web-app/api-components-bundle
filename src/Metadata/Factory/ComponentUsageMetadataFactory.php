@@ -15,11 +15,11 @@ use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentInterface;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentRelationRepository;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
@@ -44,7 +44,7 @@ class ComponentUsageMetadataFactory
         PublishableStatusChecker $publishableStatusChecker,
         ManagerRegistry $registry,
         private readonly ComponentUsageLocator $locator,
-        private readonly ComponentRelations $componentRelations,
+        private readonly ComponentRelationRepository $componentRelations,
     ) {
         $this->componentPositionRepository = $componentPositionRepository;
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();

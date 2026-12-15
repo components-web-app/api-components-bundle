@@ -104,7 +104,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(OrphanedResourceDetector::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
+            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class, 'silverback.api_components.repository.component_relation'],
             array_map('strval', $definition->getArguments())
         );
         self::assertSame(self::DETECTOR_ID, (string) $container->getAlias(OrphanedResourceDetector::class));
