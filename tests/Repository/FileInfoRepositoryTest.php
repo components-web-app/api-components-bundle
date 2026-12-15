@@ -255,8 +255,8 @@ class FileInfoRepositoryTest extends OrphanedResourceDatabaseTestCase
 
         (new FileInfoRepository($this->registry))->deleteByIds($ids);
 
-        self::assertSame(['kept.png'], (new FileInfoRepository($this->registry))->findPaths());
         self::assertCount(2, $this->queryLogger->queries);
+        self::assertSame(['kept.png'], (new FileInfoRepository($this->registry))->findPaths());
     }
 
     public function test_deleting_no_ids_runs_no_query(): void
