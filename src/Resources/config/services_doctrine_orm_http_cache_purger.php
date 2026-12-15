@@ -13,6 +13,7 @@
  * @author Daniel West <daniel@silverback.is>
  */
 
+use Doctrine\ORM\Events as DoctrineEvents;
 use Silverback\ApiComponentsBundle\Command\MaintenanceCommand;
 use Silverback\ApiComponentsBundle\Command\PurgeHttpCacheCommand;
 use Silverback\ApiComponentsBundle\Command\PurgeRenderedHtmlCommand;
@@ -20,9 +21,11 @@ use Silverback\ApiComponentsBundle\Command\WarmHttpCacheCommand;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RenderedHtmlPurgeStateProcessor;
+use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublicContentPurgeListener;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
 use Silverback\ApiComponentsBundle\HttpCache\ManifestKeyResolver;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
@@ -55,15 +58,24 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ManifestKeyResolver::class, 'silverback.api_components.http_cache.manifest_key_resolver');
 
     $services
-        ->set('silverback.api_components.http_cache.purger')
-        ->class(HttpCachePurger::class)
+        ->set('silverback.api_components.http_cache.tags')
+        ->class(HttpCacheTags::class)
+        ->autoconfigure(false)
         ->args([
             new Reference('api_platform.iri_converter'),
             new Reference('api_platform.resource_class_resolver'),
-            new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             [],
             new Reference('silverback.api_components.http_cache.manifest_key_resolver'),
+        ]);
+    $services->alias(HttpCacheTags::class, 'silverback.api_components.http_cache.tags');
+
+    $services
+        ->set('silverback.api_components.http_cache.purger')
+        ->class(HttpCachePurger::class)
+        ->args([
+            new Reference('silverback.api_components.http_cache.tags'),
+            new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('silverback_api_components.resource_changed_propagator')
@@ -93,6 +105,17 @@ return static function (ContainerConfigurator $configurator) {
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(PublicContentPurger::class, 'silverback.api_components.http_cache.public_content_purger');
+
+    $services
+        ->set('silverback.api_components.event_listener.doctrine.public_content_purge')
+        ->class(PublicContentPurgeListener::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference('silverback.api_components.http_cache.public_content_purger'),
+            new Reference('silverback.api_components.event_listener.console.fixture_load'),
+        ])
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush, 'priority' => PublicContentPurgeListener::POST_FLUSH_PRIORITY]);
 
     $services
         ->set('silverback.api_components.command.purge_rendered_html')

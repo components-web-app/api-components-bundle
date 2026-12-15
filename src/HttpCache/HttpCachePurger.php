@@ -12,17 +12,10 @@
 namespace Silverback\ApiComponentsBundle\HttpCache;
 
 use ApiPlatform\HttpCache\PurgerInterface;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
-use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
-use ApiPlatform\Metadata\GetCollection;
-use ApiPlatform\Metadata\IriConverterInterface;
-use ApiPlatform\Metadata\ResourceClassResolverInterface;
-use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Doctrine\ORM\PersistentCollection;
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 
@@ -30,19 +23,14 @@ class HttpCachePurger implements ResourceChangedPropagatorInterface
 {
     public const string RENDERED_HTML_TAG = 'cwa-html';
 
+    /** @var array<string, string> */
     private array $tags;
     private bool $purgeRenderedHtml;
 
-    /**
-     * @param array<class-string> $purgeRenderedHtmlClasses
-     */
     public function __construct(
-        private readonly IriConverterInterface $iriConverter,
-        private readonly ResourceClassResolverInterface $resourceClassResolver,
+        private readonly HttpCacheTags $httpCacheTags,
         private readonly ?PurgerInterface $httpCachePurger,
         private readonly ?CwaCollectorData $collectorData = null,
-        private readonly array $purgeRenderedHtmlClasses = [],
-        private readonly ?ManifestKeyResolver $manifestKeyResolver = null,
         private readonly ?LoggerInterface $logger = null,
     ) {
         $this->reset();
@@ -65,65 +53,14 @@ class HttpCachePurger implements ResourceChangedPropagatorInterface
         }
     }
 
-    public function collectResource($entity): void
+    public function collectResource(?object $entity): void
     {
         if (null === $entity) {
             return;
         }
 
-        try {
-            $resourceClass = $this->resourceClassResolver->getResourceClass($entity);
-
-            $this->collectRenderedHtml($resourceClass);
-
-            $this->collectManifestKeys($entity);
-
-            $resourceIri = $this->iriConverter->getIriFromResource($resourceClass, UrlGeneratorInterface::ABS_PATH, (new GetCollection())->withClass($resourceClass));
-            $this->collectIri($resourceIri);
-
-            $this->collectItem($entity);
-        } catch (OperationNotFoundException|InvalidArgumentException) {
-        }
-    }
-
-    private function collectItem($item): void
-    {
-        try {
-            $iri = $this->iriConverter->getIriFromResource($item);
-            $this->collectIri($iri);
-        } catch (InvalidArgumentException|RuntimeException) {
-        }
-    }
-
-    private function collectIri($iri): void
-    {
-        $this->tags[$iri] = $iri;
-    }
-
-    private function collectManifestKeys(object $entity): void
-    {
-        if (null === $this->manifestKeyResolver) {
-            return;
-        }
-
-        foreach ($this->manifestKeyResolver->resolve($entity) as $iri) {
-            $this->collectIri(CwaTagCollector::MANIFEST_TAG_PREFIX . $iri);
-        }
-    }
-
-    private function collectRenderedHtml(string $resourceClass): void
-    {
-        if ($this->purgeRenderedHtml) {
-            return;
-        }
-
-        foreach ($this->purgeRenderedHtmlClasses as $purgeRenderedHtmlClass) {
-            if (is_a($resourceClass, $purgeRenderedHtmlClass, true)) {
-                $this->purgeRenderedHtml = true;
-
-                return;
-            }
-        }
+        $this->purgeRenderedHtml = $this->purgeRenderedHtml || $this->httpCacheTags->rendersHtml($entity);
+        $this->addTags($this->httpCacheTags->ofResource($entity));
     }
 
     /**
@@ -132,7 +69,7 @@ class HttpCachePurger implements ResourceChangedPropagatorInterface
     public function addTags(array $tags): void
     {
         foreach ($tags as $tag) {
-            $this->collectIri($tag);
+            $this->tags[$tag] = $tag;
         }
     }
 
@@ -182,23 +119,12 @@ class HttpCachePurger implements ResourceChangedPropagatorInterface
      */
     public function getResourceTags(object $resource): array
     {
-        $collectedTags = $this->tags;
-        $collectedRenderedHtml = $this->purgeRenderedHtml;
-        $this->tags = [];
-
-        try {
-            $this->collectResource($resource);
-
-            return array_values($this->tags);
-        } finally {
-            $this->tags = $collectedTags;
-            $this->purgeRenderedHtml = $collectedRenderedHtml;
-        }
+        return $this->httpCacheTags->ofResource($resource);
     }
 
     public function getRouteTag(string $path): string
     {
-        return $this->iriConverter->getIriFromResource((new Route())->setPath($path), UrlGeneratorInterface::ABS_PATH, null, ['uri_variables' => ['id' => 'id']]);
+        return $this->httpCacheTags->ofRoutePath($path);
     }
 
     private function send(array $iris): void

@@ -79,7 +79,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         $innerPurger = new Reference($decoratedService[1] ?? self::BUFFERED_PURGER . '.inner');
 
         if ($container->hasDefinition(self::HTTP_CACHE_PURGER)) {
-            $container->getDefinition(self::HTTP_CACHE_PURGER)->replaceArgument(2, $innerPurger);
+            $container->getDefinition(self::HTTP_CACHE_PURGER)->replaceArgument(1, $innerPurger);
         }
 
         if ($container->hasDefinition(self::HTTP_CACHE_FLUSHER)) {
