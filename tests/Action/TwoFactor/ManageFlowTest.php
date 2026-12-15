@@ -397,7 +397,7 @@ final class ManageFlowTest extends TestCase
         self::assertSame(404, $this->action()->deletePasskey(self::jsonRequest([]), 'not-an-id')->getStatusCode());
     }
 
-    public function test_a_step_up_is_skipped_without_two_factor_and_remembered_once_accepted(): void
+    public function test_a_step_up_is_skipped_without_two_factor_and_spends_the_code_it_accepts(): void
     {
         [$user, $secret] = $this->enrolledUser();
         $plain = $this->persistUser('plain');
@@ -408,12 +408,13 @@ final class ManageFlowTest extends TestCase
         self::assertNull($stepUp->refusal($plain, null));
         self::assertSame(['methods' => ['totp', 'recovery'], 'wasSent' => false], $stepUp->refusal($user, ''));
         self::assertSame(['methods' => ['totp', 'recovery'], 'wasSent' => true], $stepUp->refusal($user, '000000'));
+        self::assertNull($stepUp->missingFactor($plain, null));
+        self::assertSame(['totp', 'recovery'], $stepUp->missingFactor($user, ''));
+        self::assertNull($stepUp->missingFactor($user, '000000'));
         self::assertNull($stepUp->refusal($user, $code));
-        self::assertNull($stepUp->refusal($user, $code));
+        self::assertSame(['methods' => ['totp', 'recovery'], 'wasSent' => true], $stepUp->refusal($user, $code));
         self::assertSame('twoFactorCode', self::body($stepUp->refuse($user, null))['violations'][0]['propertyPath']);
         self::assertSame($user->getId()->toString(), $stepUp->actingUser()?->getId()->toString());
-        $stepUp->reset();
-        self::assertSame(['methods' => ['totp', 'recovery'], 'wasSent' => true], $stepUp->refusal($user, $code));
     }
 
     public function test_a_required_user_without_the_proof_is_sent_to_enrolment_or_to_sign_in_again(): void

@@ -14,10 +14,13 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Form\Type\User\NewEmailAddressType;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 
 final class NewEmailAddressTest extends FunctionalTestCase
 {
+    use TwoFactorTrait;
     use UserTrait;
 
     private const array REFERER = ['referer' => 'http://www.website.com'];
@@ -314,6 +317,37 @@ final class NewEmailAddressTest extends FunctionalTestCase
         self::assertNoNewEmailAddress('new_user');
     }
 
+    public function test_a_user_with_two_factor_changes_their_email_address_with_a_second_factor_that_is_used_once(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        $secret = self::enableTotp($user)['secret'];
+        self::addBearerToken($client, self::reloadUser($user));
+        $formIri = self::createForm(NewEmailAddressType::class);
+        $code = self::totpCode($secret);
+
+        self::submitNewEmailAddress($client, $formIri . '/submit', 'new@example.com', self::REFERER, 'password');
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('formView.children[2].vars.full_name', 'new_email_address[twoFactorCode]');
+        self::assertJsonNodeSame('formView.children[2].vars.errorCodes', [ProblemResponses::CODE_REQUIRED]);
+
+        self::submitNewEmailAddress($client, $formIri . '/submit', 'new@example.com', self::REFERER, 'password', '000000');
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('formView.children[2].vars.errors', [ProblemResponses::codeMessage(['totp', 'recovery'], true)]);
+        self::assertJsonNodeSame('formView.children[2].vars.errorCodes', [ProblemResponses::CODE_REQUIRED]);
+        self::assertNoEmailSent();
+        self::assertNoNewEmailAddress('new_user');
+
+        self::submitNewEmailAddress($client, $formIri . '/submit', 'new@example.com', self::REFERER, 'password', $code);
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonNodeSame('newEmailAddress', 'new@example.com');
+
+        self::submitNewEmailAddress($client, $formIri . '/submit', 'other@example.com', self::REFERER, 'password', $code);
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('formView.children[2].vars.errorCodes', [ProblemResponses::CODE_REQUIRED]);
+        self::assertSame('new@example.com', self::reloadUser($user)->getNewEmailAddress());
+    }
+
     public function test_a_change_request_with_a_wrong_current_password_is_refused_and_changes_nothing(): void
     {
         $client = static::createClient();
@@ -400,11 +434,14 @@ final class NewEmailAddressTest extends FunctionalTestCase
     /**
      * @param array<string, string> $headers
      */
-    private static function submitNewEmailAddress(Client $client, string $url, ?string $newEmailAddress, array $headers, ?string $oldPassword = null): void
+    private static function submitNewEmailAddress(Client $client, string $url, ?string $newEmailAddress, array $headers, ?string $oldPassword = null, ?string $twoFactorCode = null): void
     {
         $data = ['newEmailAddress' => $newEmailAddress];
         if (null !== $oldPassword) {
             $data['oldPassword'] = $oldPassword;
+        }
+        if (null !== $twoFactorCode) {
+            $data[ProblemResponses::CODE_PROPERTY] = $twoFactorCode;
         }
         self::requestJsonLd($client, 'POST', $url, ['new_email_address' => $data], $headers);
     }

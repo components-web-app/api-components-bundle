@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsSt
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\PasswordChangeListener;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\SessionCookieGuardListener;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\TwoFactorSessionListener;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
@@ -127,9 +128,11 @@ return static function (ContainerConfigurator $configurator): void {
             service($id . 'session_issuer'),
         ]);
     $services->set($id . 'step_up', StepUp::class)
-        ->args([service($id . 'second_factor'), service($id . 'requests'), service('request_stack')])
-        ->tag('kernel.reset', ['method' => 'reset']);
+        ->args([service($id . 'second_factor'), service($id . 'requests'), service('request_stack')]);
     $alias(StepUp::class, $id . 'step_up');
+    $services->set($id . 'account_change_factor', AccountChangeFactor::class)
+        ->args(['$registry' => service('doctrine'), '$stepUp' => service($id . 'step_up')]);
+    $alias(AccountChangeFactor::class, $id . 'account_change_factor');
     $services->set($id . 'reset', TwoFactorReset::class)->args([
         service($id . 'store'),
         service($id . 'session_issuer'),
