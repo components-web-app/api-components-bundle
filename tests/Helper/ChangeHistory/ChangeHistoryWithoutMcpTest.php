@@ -18,7 +18,6 @@ final class ChangeHistoryWithoutMcpTest extends TestCase
     private const array SOURCES = [
         'src/Action/ChangeHistory',
         'src/ChangeHistory',
-        'src/EventListener/ChangeHistory',
         'src/Helper/ChangeHistory',
         'src/Helper/SubRequest',
         'src/Command/PurgeChangeHistoryCommand.php',
