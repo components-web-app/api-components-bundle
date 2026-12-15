@@ -150,13 +150,10 @@ class MercureAuthorization
         $livePaths = [];
         foreach ($this->getResourceClasses() as $resourceClass) {
             $mercureOperation = $this->getMercureResourceOperation($resourceClass);
-            if (null === $mercureOperation) {
+            if (null === $mercureOperation || ($this->secureSubscriptions && !$this->isOperationAccessible($mercureOperation[0]))) {
                 continue;
             }
             [$operation, $path] = $mercureOperation;
-            if ($this->secureSubscriptions && !$this->isOperationAccessible($operation)) {
-                continue;
-            }
 
             if ($this->isPrivateUpdatesGranted($operation)) {
                 $draftPaths[] = $path;
@@ -237,15 +234,11 @@ class MercureAuthorization
     private function getRoutePathDraftTopic(): ?string
     {
         $mercureOperation = $this->getMercureResourceOperation(Route::class);
-        if (null === $mercureOperation) {
-            return null;
-        }
-        [$operation, $path] = $mercureOperation;
-        if (($this->secureSubscriptions && !$this->isOperationAccessible($operation)) || !$this->publishableStatusChecker->isGranted(Route::class)) {
+        if (null === $mercureOperation || ($this->secureSubscriptions && !$this->isOperationAccessible($mercureOperation[0])) || !$this->publishableStatusChecker->isGranted(Route::class)) {
             return null;
         }
 
-        return $this->buildAbsoluteUrl() . preg_replace('/:id$/', '/*', $path) . self::DRAFT_QUERY;
+        return $this->buildAbsoluteUrl() . preg_replace('/:id$/', '/*', $mercureOperation[1]) . self::DRAFT_QUERY;
     }
 
     private function getOperationUrlPattern(HttpOperation $operation): string
