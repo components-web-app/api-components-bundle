@@ -17,6 +17,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Fixed
 - The migration `make:rename-component` generates no longer rewrites `allowed_components` and `allowed_component_ui` during `doctrine:migrations:migrate --dry-run` or `--write-sql`: every row write is queued with `addSql()` ([#743](https://github.com/components-web-app/api-components-bundle/pull/743))
 
+### Tooling
+- `StoredVariantStorageCallsTest` sets its memory limit above the current usage instead of a fixed `1G`, and the Mercure test for a route given a future end asserts on the whole date written instead of `2999`, which a random UUID could contain ([#TBD](https://github.com/components-web-app/api-components-bundle/pull/TBD))
+
 ## [2.0.0-alpha.68](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.67...2.0.0-alpha.68) - 2026-12-14
 
 ### Added
