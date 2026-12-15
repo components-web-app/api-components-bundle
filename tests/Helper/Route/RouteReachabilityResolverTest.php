@@ -310,6 +310,40 @@ class RouteReachabilityResolverTest extends TestCase
         self::assertFalse($this->resolver()->isReachable($parent));
     }
 
+    public function test_a_page_reachable_itself_is_readable_without_looking_up_page_data_using_it(): void
+    {
+        $page = $this->createPage($this->createRoute());
+        $this->grantAllRoutes();
+        $this->expectNoChildLookup();
+
+        self::assertTrue($this->resolver()->isReadable($page));
+    }
+
+    public function test_a_template_is_readable_through_page_data_using_it(): void
+    {
+        $template = $this->createPage();
+        $using = $this->createPageData($this->createRoute());
+        $this->grantAllRoutes();
+        [$pageRepository, $pageDataRepository] = $this->mockRepositories();
+        $pageRepository->expects(self::once())->method('findBy')->with(['parentPage' => $template])->willReturn([]);
+        $pageDataRepository->expects(self::exactly(2))->method('findBy')->willReturnCallback(static fn (array $criteria): array => ['page' => $template] === $criteria ? [$using] : []);
+
+        self::assertTrue($this->resolver()->isReadable($template));
+        self::assertFalse($this->resolver()->isReachable($template));
+    }
+
+    public function test_a_template_is_not_readable_through_page_data_that_is_not_reachable(): void
+    {
+        $template = $this->createPage();
+        $using = $this->createPageData($this->createRoute());
+        $this->denyAllRoutes();
+        [$pageRepository, $pageDataRepository] = $this->mockRepositories();
+        $pageRepository->expects(self::exactly(2))->method('findBy')->willReturn([]);
+        $pageDataRepository->expects(self::exactly(3))->method('findBy')->willReturnCallback(static fn (array $criteria): array => ['page' => $template] === $criteria ? [$using] : []);
+
+        self::assertFalse($this->resolver()->isReadable($template));
+    }
+
     private function resolver(): RouteReachabilityResolver
     {
         if (null === $this->resolver) {

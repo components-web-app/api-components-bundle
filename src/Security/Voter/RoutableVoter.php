@@ -13,10 +13,8 @@ namespace Silverback\ApiComponentsBundle\Security\Voter;
 
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
-use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 
@@ -28,17 +26,11 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
  */
 final class RoutableVoter extends AbstractRoutableVoter
 {
-    private ?string $securityStr;
-    private ResourceAccessCheckerInterface $resourceAccessChecker;
-    private AbstractPageDataRepository $pageDataRepository;
-    private RouteReachabilityResolver $reachabilityResolver;
-
-    public function __construct(?string $securityStr, ResourceAccessCheckerInterface $resourceAccessChecker, AbstractPageDataRepository $pageDataRepository, RouteReachabilityResolver $reachabilityResolver)
-    {
-        $this->securityStr = $securityStr;
-        $this->resourceAccessChecker = $resourceAccessChecker;
-        $this->pageDataRepository = $pageDataRepository;
-        $this->reachabilityResolver = $reachabilityResolver;
+    public function __construct(
+        private readonly ?string $securityStr,
+        private readonly ResourceAccessCheckerInterface $resourceAccessChecker,
+        private readonly RouteReachabilityResolver $reachabilityResolver,
+    ) {
     }
 
     /**
@@ -50,19 +42,8 @@ final class RoutableVoter extends AbstractRoutableVoter
             return true;
         }
 
-        if ($routable instanceof AbstractPage && $this->reachabilityResolver->isReachable($routable)) {
+        if ($routable instanceof AbstractPage && $this->reachabilityResolver->isReadable($routable)) {
             return true;
-        }
-
-        if ($routable instanceof Page) {
-            $pageData = $this->pageDataRepository->findBy([
-                'page' => $routable,
-            ]);
-            foreach ($pageData as $pageDatum) {
-                if ($this->reachabilityResolver->isReachable($pageDatum)) {
-                    return true;
-                }
-            }
         }
 
         return $this->resourceAccessChecker->isGranted($routable::class, $this->securityStr);

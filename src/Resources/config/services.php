@@ -1855,10 +1855,9 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.security.voter.routable')
         ->class(RoutableVoter::class)
         ->args([
-            '',
-            new Reference('api_platform.security.resource_access_checker'),
-            new Reference('silverback.doctrine.repository.page_data'),
-            new Reference(RouteReachabilityResolver::class),
+            '$securityStr' => '',
+            '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
+            '$reachabilityResolver' => new Reference(RouteReachabilityResolver::class),
         ])
         ->tag('security.voter');
     $services->alias(RoutableVoter::class, 'silverback.api_components.security.voter.routable');
