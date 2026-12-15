@@ -76,7 +76,7 @@ final class CacheHeadersTest extends FunctionalTestCase
         yield 'a component position' => ['position'];
     }
 
-    public function test_an_authenticated_get_of_an_unaffected_resource_type_stays_publicly_cacheable(): void
+    public function test_an_authenticated_get_of_a_layout_is_never_stored(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -85,8 +85,9 @@ final class CacheHeadersTest extends FunctionalTestCase
         self::requestJsonLd($client, 'GET', self::iriOf($layout));
 
         self::assertResponseStatusCodeSame(200);
-        self::assertStringContainsString('public', self::cacheControlHeader());
-        self::assertStringNotContainsString('no-store', self::cacheControlHeader());
+        self::assertStringContainsString('private', self::cacheControlHeader());
+        self::assertStringContainsString('no-store', self::cacheControlHeader());
+        self::assertStringNotContainsString('s-maxage', self::cacheControlHeader());
     }
 
     public function test_an_anonymous_denial_for_a_route_which_is_not_yet_live_is_never_stored_by_a_shared_cache(): void

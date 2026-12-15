@@ -19,7 +19,6 @@ use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 #[ApiResource]
 #[Get(
     uriTemplate: '/version',
-    cacheHeaders: ['public' => false, 'no_store' => true],
     normalizationContext: [AbstractObjectNormalizer::SKIP_NULL_VALUES => false],
     security: "is_granted('ROLE_CMS_ADMIN')",
     provider: BundleVersionStateProvider::class,

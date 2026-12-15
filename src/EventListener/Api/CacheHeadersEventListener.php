@@ -11,9 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\EventListener\Api;
 
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
+use ApiPlatform\Metadata\Operation;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,35 +25,30 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final class CacheHeadersEventListener
 {
-    private readonly PublishableAttributeReader $publishableAttributeReader;
+    public const string AUTHENTICATED_SHARED_CACHE_EXTRA_PROPERTY = 'cwa_authenticated_shared_cache';
 
     /**
-     * @param array<class-string> $personalisedResourceClasses
      * @param array<class-string> $scheduledExpiryResourceClasses
      */
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
-        PublishableStatusChecker $publishableStatusChecker,
         private readonly RouteRepository $routeRepository,
         private readonly ResponseExpiry $responseExpiry,
-        private readonly array $personalisedResourceClasses = [],
         private readonly array $scheduledExpiryResourceClasses = [],
     ) {
-        $this->publishableAttributeReader = $publishableStatusChecker->getAttributeReader();
     }
 
     public function onPostRespond(ResponseEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$request->isMethodCacheable()) {
-            return;
-        }
-
         $response = $event->getResponse();
 
         if (
-            true === $request->attributes->get(UnpublishedRouteExceptionListener::REQUEST_ATTRIBUTE)
-            || true === $request->attributes->get(PageDataProvider::UNRESOLVED_PATH_ATTRIBUTE)
+            $request->isMethodCacheable()
+            && (
+                true === $request->attributes->get(UnpublishedRouteExceptionListener::REQUEST_ATTRIBUTE)
+                || true === $request->attributes->get(PageDataProvider::UNRESOLVED_PATH_ATTRIBUTE)
+            )
         ) {
             $this->markNeverStored($response);
 
@@ -67,14 +61,16 @@ final class CacheHeadersEventListener
         }
 
         if ($this->isAuthenticated()) {
-            if ($this->isPersonalisableResource($resourceClass)) {
+            if (!self::optsIntoSharedCache($request->attributes->get('_api_operation'))) {
                 $this->markNeverStored($response);
             }
 
             return;
         }
 
-        $this->capAtNextPublicationChange($response, $resourceClass);
+        if ($request->isMethodCacheable()) {
+            $this->capAtNextPublicationChange($response, $resourceClass);
+        }
     }
 
     private function markNeverStored(Response $response): void
@@ -156,15 +152,9 @@ final class CacheHeadersEventListener
         return false;
     }
 
-    private function isPersonalisableResource(string $resourceClass): bool
+    private static function optsIntoSharedCache(mixed $operation): bool
     {
-        foreach ($this->personalisedResourceClasses as $affectedClass) {
-            if (is_a($resourceClass, $affectedClass, true)) {
-                return true;
-            }
-        }
-
-        return $this->publishableAttributeReader->isConfigured($resourceClass);
+        return $operation instanceof Operation && true === ($operation->getExtraProperties()[self::AUTHENTICATED_SHARED_CACHE_EXTRA_PROPERTY] ?? null);
     }
 
     private function isAuthenticated(): bool

@@ -59,7 +59,6 @@ final readonly class ResourceVersionResponseListener
         }
 
         $response->setEtag((string) $data->getResourceVersion());
-        $this->markNeverStored($response);
     }
 
     public function onKernelException(ExceptionEvent $event): void

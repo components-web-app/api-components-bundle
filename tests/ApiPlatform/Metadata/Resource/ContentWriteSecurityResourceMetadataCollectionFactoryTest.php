@@ -98,7 +98,7 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
     }
 
     #[DataProvider('componentClasses')]
-    public function test_listing_components_requires_the_permission_like_a_write_and_is_never_stored_by_a_cache(string $resourceClass): void
+    public function test_listing_components_requires_the_permission_like_a_write(string $resourceClass): void
     {
         $collection = $this->factory(self::collection($resourceClass, self::operations()))->create($resourceClass);
 
@@ -110,14 +110,6 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
             'patch' => self::PERMISSION,
             'delete' => self::PERMISSION,
         ], self::securities($collection));
-        self::assertSame([
-            'get' => null,
-            'get_collection' => ['public' => false, 'no_store' => true],
-            'post' => null,
-            'put' => null,
-            'patch' => null,
-            'delete' => null,
-        ], array_map(static fn ($operation) => $operation->getCacheHeaders(), iterator_to_array($collection[0]->getOperations())));
     }
 
     public static function componentClasses(): iterable
@@ -127,14 +119,13 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         yield 'a publishable component using the configured permission' => [DummyPublishableComponent::class];
     }
 
-    public function test_a_component_list_that_opts_out_stays_public_and_cacheable(): void
+    public function test_a_component_list_that_opts_out_keeps_its_own_security(): void
     {
         $collection = $this->factory(self::collection(DummyComponent::class, [
             'get_collection' => new GetCollection(extraProperties: [ContentWriteSecurityResourceMetadataCollectionFactory::OPT_OUT_EXTRA_PROPERTY => false]),
         ]))->create(DummyComponent::class);
 
         self::assertSame(['get_collection' => null], self::securities($collection));
-        self::assertNull(iterator_to_array($collection[0]->getOperations())['get_collection']->getCacheHeaders());
     }
 
     #[DataProvider('otherClasses')]
