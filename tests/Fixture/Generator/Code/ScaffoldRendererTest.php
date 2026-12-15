@@ -47,7 +47,7 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_page_with_no_group_is_one_statement(): void
     {
         $page = $this->page('homePage');
-        $page->calls = ["title('Home')"];
+        $page->addCalls("title('Home')");
 
         self::assertStringContainsString("        \$cwa->page('home', 'Primary', layout: 'main')\n            ->title('Home');\n", $this->render([$page]));
     }
@@ -56,8 +56,8 @@ class ScaffoldRendererTest extends TestCase
     {
         $page = $this->page('homePage');
         $group = new GroupPlan('primary', ["'primary'"]);
-        $group->items[] = $this->inline();
-        $page->groups[] = $group;
+        $group->add($this->inline());
+        $page->addGroup($group);
 
         self::assertStringContainsString("        \$cwa->page('home', 'Primary', layout: 'main')\n            ->group('primary')\n            ->add(new DummyComponent());\n", $this->render([$page]));
     }
@@ -65,8 +65,8 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_page_with_two_groups_is_held_in_a_variable_with_a_block_per_group(): void
     {
         $page = $this->page('homePage');
-        $page->calls = ["title('Home')"];
-        $page->groups = [new GroupPlan('hero', ["'hero'"]), new GroupPlan('primary', ["'primary'", 'allow: [DummyComponent::class]'])];
+        $page->addCalls("title('Home')");
+        $page->addGroup(new GroupPlan('hero', ["'hero'"]), new GroupPlan('primary', ["'primary'", 'allow: [DummyComponent::class]']));
 
         self::assertStringContainsString(<<<'PHP'
                     $page = $cwa->page('home', 'Primary', layout: 'main')
@@ -82,11 +82,11 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_page_held_in_a_variable_counts_the_assignment_towards_the_line_length(): void
     {
         $arguments = ["'home'", "'Primary'", "layout: 'main'", "route: '/" . str_repeat('a', 54) . "'"];
-        $chained = $this->page('homePage');
-        $chained->arguments = $arguments;
-        $held = $this->page('homePage');
-        $held->arguments = $arguments;
-        $held->groups = [new GroupPlan('hero', ["'hero'"]), new GroupPlan('primary', ["'primary'"])];
+        $chained = new MethodPlan(MethodKind::Page, 'homePage');
+        $chained->addArguments(...$arguments);
+        $held = new MethodPlan(MethodKind::Page, 'homePage');
+        $held->addArguments(...$arguments);
+        $held->addGroup(new GroupPlan('hero', ["'hero'"]), new GroupPlan('primary', ["'primary'"]));
 
         self::assertStringContainsString("        \$cwa->page('home', 'Primary', layout: 'main', route: '/" . str_repeat('a', 54) . "');\n", $this->render([$chained]));
         self::assertStringContainsString("        \$page = \$cwa->page(\n            'home',\n            'Primary',\n", $this->render([$held]));
@@ -95,7 +95,7 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_single_child_is_nested_as_a_first_class_callable(): void
     {
         $page = $this->page('aboutPage');
-        $page->children[] = $this->page('teamPage');
+        $page->addChild($this->page('teamPage'));
 
         $code = $this->render([$page]);
 
@@ -107,8 +107,8 @@ class ScaffoldRendererTest extends TestCase
     public function test_each_child_is_nested_by_its_own_call(): void
     {
         $page = $this->page('aboutPage');
-        $page->groups[] = new GroupPlan('primary', ["'primary'"]);
-        $page->children = [$this->page('teamPage'), $this->page('historyPage')];
+        $page->addGroup(new GroupPlan('primary', ["'primary'"]));
+        $page->addChild($this->page('teamPage'), $this->page('historyPage'));
 
         self::assertStringContainsString(<<<'PHP'
                     $page->group('primary');
@@ -122,7 +122,7 @@ class ScaffoldRendererTest extends TestCase
     public function test_children_of_a_page_with_no_group_are_chained(): void
     {
         $page = $this->page('aboutPage');
-        $page->children = [$this->page('teamPage'), $this->page('historyPage')];
+        $page->addChild($this->page('teamPage'), $this->page('historyPage'));
 
         self::assertStringContainsString("        \$cwa->page('home', 'Primary', layout: 'main')\n            ->nested(\$this->teamPage(...))\n            ->nested(\$this->historyPage(...));\n", $this->render([$page]));
     }
@@ -130,16 +130,16 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_component_block_declares_sets_publishes_links_and_owns_groups_in_that_order(): void
     {
         $layout = new MethodPlan(MethodKind::Layout, 'mainLayout');
-        $layout->arguments = ["'main'", "'Primary'"];
+        $layout->addArguments("'main'", "'Primary'");
         $component = $this->declared('heroDummyComponent', $layout);
-        $component->assignments[] = new Assignment('uiComponent', "'Hero'");
-        $component->assignments[] = new Assignment('internalNote', "'check'", 'setInternalNote');
-        $component->publishNow = true;
-        $component->links[] = "linkRoute('route', routeName: 'home')";
+        $component->addAssignment(new Assignment('uiComponent', "'Hero'"));
+        $component->addAssignment(new Assignment('internalNote', "'check'", 'setInternalNote'));
+        $component->markPublishedNow();
+        $component->addLinks("linkRoute('route', routeName: 'home')");
         $owned = new GroupPlan('panels', ["'panels'"]);
-        $owned->items[] = $this->inline();
-        $component->groups[] = $owned;
-        $layout->components[] = $component;
+        $owned->add($this->inline());
+        $component->addGroup($owned);
+        $layout->declare($component);
 
         self::assertStringContainsString(<<<'PHP'
                     $heroDummyComponent = new DummyComponent();
@@ -158,10 +158,10 @@ class ScaffoldRendererTest extends TestCase
     public function test_several_links_are_one_chain(): void
     {
         $layout = new MethodPlan(MethodKind::Layout, 'mainLayout');
-        $layout->arguments = ["'main'", "'Primary'"];
+        $layout->addArguments("'main'", "'Primary'");
         $component = $this->declared('linkDummyComponent', $layout);
-        $component->links = ["linkRoute('route', routeName: 'home')", "linkRoute('backRoute', routeName: 'about')"];
-        $layout->components[] = $component;
+        $component->addLinks("linkRoute('route', routeName: 'home')", "linkRoute('backRoute', routeName: 'about')");
+        $layout->declare($component);
 
         self::assertStringContainsString("        \$cwa->component(\$linkDummyComponent)\n            ->linkRoute('route', routeName: 'home')\n            ->linkRoute('backRoute', routeName: 'about');\n", $this->render([$layout]));
     }
@@ -169,10 +169,10 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_scheduled_publish_gives_its_date(): void
     {
         $layout = new MethodPlan(MethodKind::Layout, 'mainLayout');
-        $layout->arguments = ["'main'", "'Primary'"];
+        $layout->addArguments("'main'", "'Primary'");
         $component = $this->declared('soonDummyComponent', $layout);
-        $component->publishAt = "new \\DateTimeImmutable('2099-01-15T09:00:00+00:00')";
-        $layout->components[] = $component;
+        $component->scheduleAt("new \\DateTimeImmutable('2099-01-15T09:00:00+00:00')");
+        $layout->declare($component);
 
         self::assertStringContainsString("        \$cwa->publish(\$soonDummyComponent, at: new \\DateTimeImmutable('2099-01-15T09:00:00+00:00'));\n", $this->render([$layout]));
     }
@@ -180,12 +180,12 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_draft_is_its_own_block_after_its_published_component(): void
     {
         $layout = new MethodPlan(MethodKind::Layout, 'mainLayout');
-        $layout->arguments = ["'main'", "'Primary'"];
+        $layout->addArguments("'main'", "'Primary'");
         $published = $this->declared('liveDummyComponent', $layout);
         $draft = $this->declared('liveDummyComponentDraft', $layout);
-        $draft->assignments[] = new Assignment('uiComponent', "'Next'");
-        $published->draft = $draft;
-        $layout->components[] = $published;
+        $draft->addAssignment(new Assignment('uiComponent', "'Next'"));
+        $published->attachDraft($draft);
+        $layout->declare($published);
 
         self::assertStringContainsString(<<<'PHP'
                     $liveDummyComponent = new DummyComponent();
@@ -201,10 +201,10 @@ class ScaffoldRendererTest extends TestCase
     public function test_a_property_is_declared_on_the_class_and_written_through_this(): void
     {
         $layout = new MethodPlan(MethodKind::Layout, 'mainLayout');
-        $layout->arguments = ["'main'", "'Primary'"];
+        $layout->addArguments("'main'", "'Primary'");
         $shared = $this->declared('sharedDummyComponent', $layout);
-        $shared->property = true;
-        $layout->components[] = $shared;
+        $shared->makeProperty();
+        $layout->declare($shared);
 
         $code = $this->render([$layout], [$shared]);
 
@@ -215,11 +215,11 @@ class ScaffoldRendererTest extends TestCase
     public function test_late_assignments_follow_every_declaration(): void
     {
         $layout = new MethodPlan(MethodKind::Layout, 'mainLayout');
-        $layout->arguments = ["'main'", "'Primary'"];
+        $layout->addArguments("'main'", "'Primary'");
         $card = $this->declared('cardDummyComponent', $layout);
         $teaser = $this->declared('teaserDummyComponent', $layout);
-        $layout->components = [$card, $teaser];
-        $layout->lateAssignments[] = new Assignment('related', $teaser, null, $card);
+        $layout->declare($card, $teaser);
+        $layout->addLateAssignment(new Assignment('related', $teaser, null, $card));
 
         self::assertStringContainsString("        \$teaserDummyComponent = new DummyComponent();\n\n        \$cardDummyComponent->related = \$teaserDummyComponent;\n\n        \$cwa->layout(", $this->render([$layout]));
     }
@@ -228,23 +228,23 @@ class ScaffoldRendererTest extends TestCase
     {
         $plan = $this->inline();
         self::assertSame('new DummyComponent()', ScaffoldRenderer::expression($plan));
-        $plan->publishNow = true;
+        $plan->markPublishedNow();
         self::assertSame('$cwa->publish(new DummyComponent())', ScaffoldRenderer::expression($plan));
 
         $declared = $this->declared('heroDummyComponent', new MethodPlan(MethodKind::Layout, 'mainLayout'));
         self::assertSame('$heroDummyComponent', ScaffoldRenderer::expression($declared));
-        $declared->property = true;
+        $declared->makeProperty();
         self::assertSame('$this->heroDummyComponent', ScaffoldRenderer::expression($declared));
     }
 
     public function test_page_data_is_built_then_registered_with_its_calls(): void
     {
         $method = new MethodPlan(MethodKind::PageData, 'eventPageData');
-        $method->entityClass = 'PageData';
-        $method->arguments = ['$pageData', "route: '/event'"];
-        $method->entityAssignments[] = new Assignment('title', "'Event'", 'setTitle');
-        $method->entityAssignments[] = new Assignment('component', $this->inline());
-        $method->calls = ["linkRoute('relatedRoute', routeName: 'about')"];
+        $method->buildEntity('PageData');
+        $method->addArguments('$pageData', "route: '/event'");
+        $method->addEntityAssignment(new Assignment('title', "'Event'", 'setTitle'));
+        $method->addEntityAssignment(new Assignment('component', $this->inline()));
+        $method->addCalls("linkRoute('relatedRoute', routeName: 'about')");
 
         self::assertStringContainsString(<<<'PHP'
                 private function eventPageData(CwaFixtureBuilder $cwa): void
@@ -262,7 +262,7 @@ class ScaffoldRendererTest extends TestCase
     public function test_redirects_are_one_statement_each(): void
     {
         $method = new MethodPlan(MethodKind::Redirects, 'redirects');
-        $method->redirects = [["'/old'", "to: 'about'"], ["'/older'", "to: 'old'", "name: 'legacy'"]];
+        $method->addRedirect(["'/old'", "to: 'about'"], ["'/older'", "to: 'old'", "name: 'legacy'"]);
 
         self::assertStringContainsString("    {\n        \$cwa->redirect('/old', to: 'about');\n        \$cwa->redirect('/older', to: 'old', name: 'legacy');\n    }\n", $this->render([$method]));
     }
@@ -279,7 +279,7 @@ class ScaffoldRendererTest extends TestCase
     private function page(string $name): MethodPlan
     {
         $page = new MethodPlan(MethodKind::Page, $name);
-        $page->arguments = ["'home'", "'Primary'", "layout: 'main'"];
+        $page->addArguments("'home'", "'Primary'", "layout: 'main'");
 
         return $page;
     }
@@ -287,15 +287,17 @@ class ScaffoldRendererTest extends TestCase
     private function declared(string $name, MethodPlan $scope): ComponentPlan
     {
         $plan = new ComponentPlan(new DummyComponent(), 'DummyComponent', $scope);
-        $plan->name = $name;
+        $plan->nameAs($name);
 
         return $plan;
     }
 
     private function inline(): ComponentPlan
     {
-        $plan = new ComponentPlan(new DummyComponent(), 'DummyComponent', new MethodPlan(MethodKind::Layout, 'unused'));
-        $plan->inline = true;
+        $scope = new MethodPlan(MethodKind::Layout, 'unused');
+        $plan = new ComponentPlan(new DummyComponent(), 'DummyComponent', $scope);
+        $plan->useIn($scope);
+        $plan->decideInline();
 
         return $plan;
     }

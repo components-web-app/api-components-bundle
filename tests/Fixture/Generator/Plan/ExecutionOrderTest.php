@@ -59,7 +59,7 @@ class ExecutionOrderTest extends TestCase
     private function method(MethodKind $kind, string $name, MethodPlan ...$children): MethodPlan
     {
         $method = new MethodPlan($kind, $name);
-        $method->children = array_values($children);
+        $method->addChild(...array_values($children));
 
         return $method;
     }

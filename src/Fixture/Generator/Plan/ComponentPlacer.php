@@ -68,7 +68,7 @@ final class ComponentPlacer
             foreach (GroupPlanner::sort($owner->getComponentGroups()) as $group) {
                 $groupPlan = $this->groupPlanner->plan($group, $owner);
                 if (null !== $groupPlan) {
-                    $method->groups[] = $groupPlan;
+                    $method->addGroup($groupPlan);
                     $this->placeGroup($groupPlan, $group, $method, [(string) $owner->reference, $groupPlan->name]);
                 }
             }
@@ -86,25 +86,25 @@ final class ComponentPlacer
                 continue;
             }
             if (PropertyValue::ROUTE === $value->kind && $value->value instanceof Route && $this->site->contains($value->value)) {
-                $method->calls[] = $this->linkRoute($value->property, $value->value);
+                $method->addCalls($this->linkRoute($value->property, $value->value));
                 continue;
             }
             if (PropertyValue::COMPONENT === $value->kind && $value->value instanceof AbstractComponent) {
                 $held = $this->publishedInsteadOfDraft($value->value, \sprintf('The page data property %s::$%s', $this->stateReader->className($owner), $value->property), $owner);
                 $component = $this->place($held, $method, [...$phrases, $value->property]);
-                $method->entityAssignments[] = new Assignment($value->property, $component, $value->setter);
+                $method->addEntityAssignment(new Assignment($value->property, $component, $value->setter));
                 continue;
             }
             if (PropertyValue::FIELD === $value->kind) {
                 [$value, $calls] = $this->iris->link($this->stateReader->className($owner), $value);
-                array_push($method->calls, ...$calls);
+                $method->addCalls(...$calls);
                 if (null === $value) {
                     continue;
                 }
             }
             $expression = $this->values->expression($owner, $value);
             if (null !== $expression) {
-                $method->entityAssignments[] = new Assignment($value->property, $expression, $value->setter);
+                $method->addEntityAssignment(new Assignment($value->property, $expression, $value->setter));
             }
         }
     }
@@ -150,12 +150,12 @@ final class ComponentPlacer
                     $this->report->add(\sprintf('The fallback component of the page data position "%s" in the component group "%s".', $position->pageDataProperty, $group->reference));
                 }
                 $class = null === $position->pageDataClass ? 'null' : $this->imports->add($position->pageDataClass) . '::class';
-                $groupPlan->items[] = 'pageDataPosition(' . $class . ', ' . $this->export($position->pageDataProperty) . ')';
+                $groupPlan->add('pageDataPosition(' . $class . ', ' . $this->export($position->pageDataProperty) . ')');
                 continue;
             }
             if (null !== $position->component) {
                 $held = $this->publishedInsteadOfDraft($position->component, 'A position', $position);
-                $groupPlan->items[] = $this->place($held, $method, $phrases);
+                $groupPlan->add($this->place($held, $method, $phrases));
             }
         }
     }
@@ -177,8 +177,7 @@ final class ComponentPlacer
     private function place(AbstractComponent $component, MethodPlan $method, array $phrases): ComponentPlan
     {
         $plan = $this->plans[spl_object_id($component)] ?? $this->newPlan($component, $method, $phrases);
-        ++$plan->uses;
-        $plan->scopes[spl_object_id($method)] = $method;
+        $plan->useIn($method);
 
         return $plan;
     }
@@ -188,9 +187,7 @@ final class ComponentPlacer
      */
     private function newPlan(AbstractComponent $component, MethodPlan $method, array $phrases, ?ComponentPlan $published = null): ComponentPlan
     {
-        $plan = new ComponentPlan($component, $this->imports->add($this->stateReader->className($component)), $method);
-        $plan->published = $published;
-        $plan->scopes[spl_object_id($method)] = $method;
+        $plan = new ComponentPlan($component, $this->imports->add($this->stateReader->className($component)), $method, $published);
         $this->plans[spl_object_id($component)] = $plan;
         $this->planList[] = $plan;
 
@@ -203,7 +200,7 @@ final class ComponentPlacer
             }
         }
         $identifying = VariableNamer::identifyingValue($fields);
-        $plan->phrases = null === $identifying ? $phrases : [$identifying];
+        $plan->describeAs(null === $identifying ? $phrases : [$identifying]);
 
         foreach (GroupPlanner::sort($component->getComponentGroups()) as $group) {
             if (null !== $published) {
@@ -215,7 +212,7 @@ final class ComponentPlacer
             }
             $groupPlan = $this->groupPlanner->plan($group, $component);
             if (null !== $groupPlan) {
-                $plan->groups[] = $groupPlan;
+                $plan->addGroup($groupPlan);
                 $this->placeGroup($groupPlan, $group, $method, [...$plan->phrases, $groupPlan->name]);
             }
         }
@@ -234,39 +231,40 @@ final class ComponentPlacer
             if (PropertyValue::COMPONENT === $value->kind && $value->value instanceof AbstractComponent) {
                 $held = $this->publishedInsteadOfDraft($value->value, \sprintf('The component field %s::$%s', $this->stateReader->className($component), $value->property), $component);
                 $related = $this->plans[spl_object_id($held)] ?? $this->newPlan($held, $plan->scope, [...$plan->phrases, $value->property]);
-                $plan->related = $related->related = true;
+                $plan->markRelated();
+                $related->markRelated();
                 $this->relations[] = [$plan, $value, $related];
                 continue;
             }
             if (PropertyValue::ROUTE === $value->kind && $value->value instanceof Route && $this->site->contains($value->value)) {
-                $plan->links[] = $this->linkRoute($value->property, $value->value);
+                $plan->addLinks($this->linkRoute($value->property, $value->value));
                 continue;
             }
             if (PropertyValue::FIELD === $value->kind) {
                 [$value, $calls] = $this->iris->link($this->stateReader->className($component), $value);
-                array_push($plan->links, ...$calls);
+                $plan->addLinks(...$calls);
                 if (null === $value) {
                     continue;
                 }
             }
             $expression = $this->values->expression($component, $value);
             if (null !== $expression) {
-                $plan->assignments[] = new Assignment($value->property, $expression, $value->setter);
+                $plan->addAssignment(new Assignment($value->property, $expression, $value->setter));
             }
         }
 
         $publishedAt = $this->stateReader->publishedAt($component);
         if (null !== $publishedAt) {
             if ($this->keepTimestamps || $publishedAt > $this->now) {
-                $plan->publishAt = $this->export(\DateTimeImmutable::createFromInterface($publishedAt));
+                $plan->scheduleAt($this->export(\DateTimeImmutable::createFromInterface($publishedAt)));
             } else {
-                $plan->publishNow = true;
+                $plan->markPublishedNow();
             }
         }
 
         $draft = null === $plan->published ? $this->stateReader->draftOf($component) : null;
         if (null !== $draft) {
-            $plan->draft = $this->newPlan($draft, $plan->scope, $plan->phrases, $plan);
+            $plan->attachDraft($this->newPlan($draft, $plan->scope, $plan->phrases, $plan));
         }
     }
 

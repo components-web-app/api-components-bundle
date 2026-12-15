@@ -71,9 +71,9 @@ final readonly class MethodPlanner
     private function layoutMethod(Layout $layout): MethodPlan
     {
         $method = new MethodPlan(MethodKind::Layout, $this->namer->method(MethodKind::Layout->value, (string) $layout->reference), $layout);
-        $method->arguments = [$this->export($layout->reference), 'uiComponent: ' . $this->export($this->stripPrefix($layout->uiComponent, 'CwaLayout'))];
+        $method->addArguments($this->export($layout->reference), 'uiComponent: ' . $this->export($this->stripPrefix($layout->uiComponent, 'CwaLayout')));
         if (null !== $layout->uiClassNames) {
-            $method->arguments[] = 'uiClassNames: ' . $this->export($layout->uiClassNames);
+            $method->addArguments('uiClassNames: ' . $this->export($layout->uiClassNames));
         }
 
         return $method;
@@ -82,30 +82,30 @@ final readonly class MethodPlanner
     private function pageMethod(Page $page): MethodPlan
     {
         $method = new MethodPlan(MethodKind::Page, $this->namer->method(MethodKind::Page->value, (string) $page->reference), $page);
-        $method->arguments = [
+        $method->addArguments(
             $this->export($page->reference),
             'uiComponent: ' . $this->export($this->stripPrefix($page->uiComponent, 'CwaPage')),
             'layout: ' . $this->export($page->layout->reference ?? ''),
-            ...$this->routeArguments($page->getRoute()),
-        ];
+            ...$this->routeArguments($page->getRoute())
+        );
         if ($page->isTemplate) {
-            $method->arguments[] = 'isTemplate: true';
+            $method->addArguments('isTemplate: true');
         }
         if (null !== $page->uiClassNames) {
-            $method->arguments[] = 'uiClassNames: ' . $this->export($page->uiClassNames);
+            $method->addArguments('uiClassNames: ' . $this->export($page->uiClassNames));
         }
 
         if (null !== $page->getTitle()) {
-            $method->calls[] = 'title(' . $this->export($page->getTitle()) . ')';
+            $method->addCalls('title(' . $this->export($page->getTitle()) . ')');
         }
         if (null !== $page->getMetaDescription()) {
-            $method->calls[] = 'metaDescription(' . $this->export($page->getMetaDescription()) . ')';
+            $method->addCalls('metaDescription(' . $this->export($page->getMetaDescription()) . ')');
         }
         if (null === $page->getRoute() && !$page->isTemplate) {
-            $method->calls[] = 'withoutRoute()';
+            $method->addCalls('withoutRoute()');
         }
         if ($page->isReachableWithoutRoute) {
-            $method->calls[] = 'reachableWithoutRoute()';
+            $method->addCalls('reachableWithoutRoute()');
         }
         $this->addLiveAt($method, $page->getRoute());
         $this->addRedirect($method, $page);
@@ -117,16 +117,16 @@ final readonly class MethodPlanner
     private function pageDataMethod(AbstractPageData $pageData): MethodPlan
     {
         $method = new MethodPlan(MethodKind::PageData, $this->namer->method(MethodKind::PageData->value, (string) $pageData->getTitle()), $pageData);
-        $method->entityClass = $this->imports->add($this->stateReader->className($pageData));
-        $method->arguments = ['$pageData'];
+        $method->buildEntity($this->imports->add($this->stateReader->className($pageData)));
+        $method->addArguments('$pageData');
         $template = $pageData->page ?? null;
         if (null !== $template) {
-            $method->arguments[] = 'template: ' . $this->export($template->reference);
+            $method->addArguments('template: ' . $this->export($template->reference));
         }
-        array_push($method->arguments, ...$this->routeArguments($pageData->getRoute()));
+        $method->addArguments(...$this->routeArguments($pageData->getRoute()));
 
         if (null === $pageData->getRoute()) {
-            $method->calls[] = 'withoutRoute()';
+            $method->addCalls('withoutRoute()');
         }
         $this->addLiveAt($method, $pageData->getRoute());
         $this->addRedirect($method, $pageData);
@@ -153,7 +153,7 @@ final readonly class MethodPlanner
                 $arguments[] = 'name: ' . $this->export($redirect->getName());
             }
             $taken[$redirect->getName()] = true;
-            $method->redirects[] = $arguments;
+            $method->addRedirect($arguments);
             $liveAt = $redirect->getLiveAt();
             if (null === $liveAt || $liveAt > $this->now) {
                 $this->report->add(\sprintf('The redirect from "%s" goes live at %s, but a fixture redirect is always live.', $redirect->getPath(), null === $liveAt ? 'no date (a draft)' : $liveAt->format(\DATE_ATOM)));
@@ -190,11 +190,11 @@ final readonly class MethodPlanner
         }
         $liveAt = $route->getLiveAt();
         if (null === $liveAt || $this->keepTimestamps || $liveAt > $this->now) {
-            $method->calls[] = 'liveAt(' . $this->export(null === $liveAt ? null : \DateTimeImmutable::createFromInterface($liveAt)) . ')';
+            $method->addCalls('liveAt(' . $this->export(null === $liveAt ? null : \DateTimeImmutable::createFromInterface($liveAt)) . ')');
         }
         $liveUntil = $route->getLiveUntil();
         if (null !== $liveUntil) {
-            $method->calls[] = 'liveUntil(' . $this->export(\DateTimeImmutable::createFromInterface($liveUntil)) . ')';
+            $method->addCalls('liveUntil(' . $this->export(\DateTimeImmutable::createFromInterface($liveUntil)) . ')');
         }
     }
 
@@ -209,16 +209,16 @@ final readonly class MethodPlanner
 
             return;
         }
-        $method->calls[] = 'redirectTo(routeName: ' . $this->export($target->getName()) . ')';
+        $method->addCalls('redirectTo(routeName: ' . $this->export($target->getName()) . ')');
     }
 
     private function addChildren(MethodPlan $method, AbstractPage $parent): void
     {
         foreach ($this->site->childrenOf($parent) as $child) {
             if ($child instanceof Page) {
-                $method->children[] = $this->pageMethod($child);
+                $method->addChild($this->pageMethod($child));
             } elseif ($child instanceof AbstractPageData) {
-                $method->children[] = $this->pageDataMethod($child);
+                $method->addChild($this->pageDataMethod($child));
             }
         }
     }

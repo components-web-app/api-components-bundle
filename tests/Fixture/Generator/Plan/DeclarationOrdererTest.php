@@ -28,11 +28,11 @@ class DeclarationOrdererTest extends TestCase
     {
         $layout = new MethodPlan(MethodKind::Layout, 'layout');
         $inline = $this->plan('inline', $layout);
-        $inline->inline = true;
+        $inline->decideInline();
         $panel = $this->plan('panel', $layout);
         $tabs = $this->plan('tabs', $layout);
-        $tabs->groups[] = $this->group($panel);
-        $layout->groups[] = $this->group($inline, "pageDataPosition(null, 'x')", $tabs);
+        $tabs->addGroup($this->group($panel));
+        $layout->addGroup($this->group($inline, "pageDataPosition(null, 'x')", $tabs));
 
         $this->declare([$layout], [$tabs, $panel, $inline]);
 
@@ -45,11 +45,9 @@ class DeclarationOrdererTest extends TestCase
         $layout = new MethodPlan(MethodKind::Layout, 'layout');
         $first = $this->plan('first', $pageData);
         $assigned = $this->plan('assigned', $pageData);
-        $pageData->entityAssignments = [new Assignment('title', "'Event'"), new Assignment('component', $assigned)];
+        $pageData->addEntityAssignment(new Assignment('title', "'Event'"), new Assignment('component', $assigned));
         $elsewhere = $this->plan('elsewhere', $layout);
-        $unplacedDraft = $this->plan('unplacedDraft', $pageData);
-        $unplacedDraft->published = $first;
-        $unplacedDraft->uses = 0;
+        $unplacedDraft = $this->plan('unplacedDraft', $pageData, $first);
 
         $this->declare([$layout, $pageData], [$first, $elsewhere, $unplacedDraft, $assigned]);
 
@@ -62,7 +60,7 @@ class DeclarationOrdererTest extends TestCase
         $layout = new MethodPlan(MethodKind::Layout, 'layout');
         $card = $this->plan('card', $layout);
         $teaser = $this->plan('teaser', $layout);
-        $layout->groups[] = $this->group($card, $teaser);
+        $layout->addGroup($this->group($card, $teaser));
         $toTeaser = $this->value('related', 'setRelated');
         $toCard = $this->value('related');
 
@@ -95,12 +93,10 @@ class DeclarationOrdererTest extends TestCase
     {
         $layout = new MethodPlan(MethodKind::Layout, 'layout');
         $published = $this->plan('published', $layout);
-        $draft = $this->plan('draft', $layout);
-        $draft->published = $published;
-        $draft->uses = 0;
-        $published->draft = $draft;
+        $draft = $this->plan('draft', $layout, $published);
+        $published->attachDraft($draft);
         $related = $this->plan('related', $layout);
-        $layout->groups[] = $this->group($published);
+        $layout->addGroup($this->group($published));
 
         $this->declare([$layout], [$published, $draft, $related], [[$draft, $this->value('related'), $related]]);
 
@@ -113,11 +109,13 @@ class DeclarationOrdererTest extends TestCase
         (new DeclarationOrderer(new ExecutionOrder($methods), $plans, $relations))->declare();
     }
 
-    private function plan(string $name, MethodPlan $scope): ComponentPlan
+    private function plan(string $name, MethodPlan $scope, ?ComponentPlan $published = null): ComponentPlan
     {
-        $plan = new ComponentPlan(new DummyComponent(), 'DummyComponent', $scope);
-        $plan->name = $name;
-        $plan->uses = 1;
+        $plan = new ComponentPlan(new DummyComponent(), 'DummyComponent', $scope, $published);
+        $plan->nameAs($name);
+        if (null === $published) {
+            $plan->useIn($scope);
+        }
 
         return $plan;
     }
@@ -125,7 +123,7 @@ class DeclarationOrdererTest extends TestCase
     private function group(ComponentPlan|string ...$items): GroupPlan
     {
         $group = new GroupPlan('top', ["'top'"]);
-        $group->items = array_values($items);
+        $group->add(...array_values($items));
 
         return $group;
     }

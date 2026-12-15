@@ -74,9 +74,11 @@ final readonly class ScaffoldPlanner
         foreach (ScaffoldPlan::inFileOrder($methods) as $method) {
             foreach ($method->components as $component) {
                 if (null === $component->draft) {
-                    $component->name = $namer->variable($component->class, ...$component->phrases);
+                    $component->nameAs($namer->variable($component->class, ...$component->phrases));
                 } else {
-                    [$component->name, $component->draft->name] = $namer->variableWithDraft($component->class, ...$component->phrases);
+                    [$name, $draftName] = $namer->variableWithDraft($component->class, ...$component->phrases);
+                    $component->nameAs($name);
+                    $component->draft->nameAs($draftName);
                 }
                 foreach ([$component, $component->draft] as $named) {
                     if (null !== $named && $named->property) {

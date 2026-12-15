@@ -49,7 +49,7 @@ class ComponentScopeDeciderTest extends TestCase
         $layout = new MethodPlan(MethodKind::Layout, 'layout');
         $page = new MethodPlan(MethodKind::Page, 'page');
         $plan = $this->placed($layout);
-        $plan->scopes[spl_object_id($page)] = $page;
+        $plan->useIn($page);
 
         (new ComponentScopeDecider([$layout, $page]))->decide([$plan], []);
 
@@ -80,7 +80,7 @@ class ComponentScopeDeciderTest extends TestCase
         $layout = new MethodPlan(MethodKind::Layout, 'layout');
         $page = new MethodPlan(MethodKind::Page, 'page');
         $shared = $this->placed($layout);
-        $shared->scopes[spl_object_id($page)] = $page;
+        $shared->useIn($page);
         $related = $this->placed($page);
 
         (new ComponentScopeDecider([$layout, $page]))->decide([$shared, $related], [[$shared, $related]]);
@@ -92,7 +92,7 @@ class ComponentScopeDeciderTest extends TestCase
     {
         [$parent, $child, $other] = $this->nestedPages();
         $moved = $this->placed($child);
-        $moved->scopes[spl_object_id($other)] = $other;
+        $moved->useIn($other);
         $partner = $this->placed($child);
 
         (new ComponentScopeDecider([$parent, $other]))->decide([$moved, $partner], [[$moved, $partner]]);
@@ -105,7 +105,7 @@ class ComponentScopeDeciderTest extends TestCase
     {
         [$parent, $child, $other] = $this->nestedPages();
         $plan = $this->placed($child, uses: 0);
-        $plan->property = true;
+        $plan->makeProperty();
 
         (new ComponentScopeDecider([$parent, $other]))->decide([$plan], []);
 
@@ -116,7 +116,7 @@ class ComponentScopeDeciderTest extends TestCase
     {
         [$parent, $child, $other] = $this->nestedPages();
         $plan = $this->placed($child);
-        $plan->scopes[spl_object_id($other)] = $other;
+        $plan->useIn($other);
         $local = $this->placed($child, uses: 2);
 
         (new ComponentScopeDecider([$parent, $other]))->decide([$plan, $local], []);
@@ -130,8 +130,8 @@ class ComponentScopeDeciderTest extends TestCase
     {
         [$parent, $child, $other] = $this->nestedPages();
         $plan = $this->placed($child);
-        $plan->scopes[spl_object_id($other)] = $other;
-        $plan->groups[] = new GroupPlan('panels', ["'panels'"]);
+        $plan->useIn($other);
+        $plan->addGroup(new GroupPlan('panels', ["'panels'"]));
 
         (new ComponentScopeDecider([$parent, $other]))->decide([$plan], []);
 
@@ -144,15 +144,15 @@ class ComponentScopeDeciderTest extends TestCase
         $page = new MethodPlan(MethodKind::Page, 'page');
         $pageData = new MethodPlan(MethodKind::PageData, 'pageData');
         $nested = new MethodPlan(MethodKind::Page, 'nested');
-        $pageData->children = [$nested];
+        $pageData->addChild($nested);
         $tabs = $this->placed($nested);
-        $tabs->scopes[spl_object_id($page)] = $page;
+        $tabs->useIn($page);
         $panel = $this->placed($nested);
         $sharedPanel = $this->placed($nested, uses: 2);
         $elsewhere = $this->placed($page);
         $group = new GroupPlan('panels', ["'panels'"]);
-        $group->items = [$panel, "pageDataPosition(null, 'x')", $sharedPanel, $elsewhere];
-        $tabs->groups[] = $group;
+        $group->add($panel, "pageDataPosition(null, 'x')", $sharedPanel, $elsewhere);
+        $tabs->addGroup($group);
 
         (new ComponentScopeDecider([$page, $pageData]))->decide([$tabs, $panel, $sharedPanel, $elsewhere], []);
 
@@ -169,14 +169,12 @@ class ComponentScopeDeciderTest extends TestCase
     {
         [$parent, $child, $other] = $this->nestedPages();
         $published = $this->placed($child);
-        $published->scopes[spl_object_id($other)] = $other;
-        $draft = new ComponentPlan(new DummyComponent(), 'DummyComponent', $child);
-        $draft->published = $published;
-        $draft->property = true;
-        $published->draft = $draft;
-        $unplaced = new ComponentPlan(new DummyComponent(), 'DummyComponent', $child);
-        $unplaced->published = $this->placed($child);
-        $unplaced->property = true;
+        $published->useIn($other);
+        $draft = new ComponentPlan(new DummyComponent(), 'DummyComponent', $child, $published);
+        $draft->makeProperty();
+        $published->attachDraft($draft);
+        $unplaced = new ComponentPlan(new DummyComponent(), 'DummyComponent', $child, $this->placed($child));
+        $unplaced->makeProperty();
 
         (new ComponentScopeDecider([$parent, $other]))->decide([$published, $draft, $unplaced], []);
 
@@ -193,7 +191,7 @@ class ComponentScopeDeciderTest extends TestCase
     {
         $parent = new MethodPlan(MethodKind::Page, 'parent');
         $child = new MethodPlan(MethodKind::Page, 'child');
-        $parent->children = [$child];
+        $parent->addChild($child);
 
         return [$parent, $child, new MethodPlan(MethodKind::Page, 'other')];
     }
@@ -201,8 +199,9 @@ class ComponentScopeDeciderTest extends TestCase
     private function placed(MethodPlan $scope, int $uses = 1): ComponentPlan
     {
         $plan = new ComponentPlan(new DummyComponent(), 'DummyComponent', $scope);
-        $plan->uses = $uses;
-        $plan->scopes[spl_object_id($scope)] = $scope;
+        for ($use = 0; $use < $uses; ++$use) {
+            $plan->useIn($scope);
+        }
 
         return $plan;
     }

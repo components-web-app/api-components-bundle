@@ -45,12 +45,15 @@ final class ComponentScopeDecider
             $changed = false;
             foreach ($pairs as [$plan, $related]) {
                 if ($plan->scope !== $related->scope && !($plan->property && $related->property)) {
-                    $plan->property = $related->property = $changed = true;
+                    $plan->makeProperty();
+                    $related->makeProperty();
+                    $changed = true;
                 }
             }
             foreach ($plans as $plan) {
                 if (!$plan->property && \count($plan->scopes) > 1) {
-                    $plan->property = $changed = true;
+                    $plan->makeProperty();
+                    $changed = true;
                 }
                 if ($this->hoist($plan)) {
                     $changed = true;
@@ -59,7 +62,7 @@ final class ComponentScopeDecider
         } while ($changed);
 
         foreach ($plans as $plan) {
-            $plan->inline = $plan->canBeInline();
+            $plan->decideInline();
         }
     }
 
@@ -93,16 +96,13 @@ final class ComponentScopeDecider
         if ($plan->scope !== $from) {
             return;
         }
-        $plan->scope = $to;
-        $plan->scopes[spl_object_id($to)] = $to;
-        if (null !== $plan->draft) {
-            $plan->draft->scope = $to;
-        }
+        $plan->moveTo($to);
+        $plan->draft?->declareIn($to);
         foreach ($plan->groups as $group) {
             foreach ($group->items as $item) {
                 if ($item instanceof ComponentPlan && $item->scope === $from) {
                     if (1 === $item->uses) {
-                        unset($item->scopes[spl_object_id($from)]);
+                        $item->leave($from);
                     }
                     $this->relocate($item, $from, $to);
                 }

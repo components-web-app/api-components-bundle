@@ -17,7 +17,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
 final class GroupPlan
 {
     /** @var list<ComponentPlan|string> */
-    public array $items = [];
+    public private(set) array $items = [];
 
     /**
      * @param list<string> $arguments
@@ -26,5 +26,10 @@ final class GroupPlan
         public readonly string $name,
         public readonly array $arguments,
     ) {
+    }
+
+    public function add(ComponentPlan|string ...$items): void
+    {
+        array_push($this->items, ...$items);
     }
 }

@@ -61,7 +61,7 @@ final readonly class DeclarationOrderer
             }
             $state[$id] = true;
             if (!$plan->inline) {
-                $method->components[] = $plan;
+                $method->declare($plan);
             }
         };
 
@@ -105,10 +105,10 @@ final readonly class DeclarationOrderer
             : $this->order->runsAfter($source->scope, $related->scope);
 
         if ($declaredBefore) {
-            $source->assignments[] = new Assignment($value->property, $related, $value->setter);
+            $source->addAssignment(new Assignment($value->property, $related, $value->setter));
 
             return;
         }
-        $related->scope->lateAssignments[] = new Assignment($value->property, $related, $value->setter, $source);
+        $related->scope->addLateAssignment(new Assignment($value->property, $related, $value->setter, $source));
     }
 }

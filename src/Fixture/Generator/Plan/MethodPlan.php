@@ -17,35 +17,83 @@ namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
 final class MethodPlan
 {
     /** @var list<string> */
-    public array $arguments = [];
+    public private(set) array $arguments = [];
 
     /** @var list<string> */
-    public array $calls = [];
+    public private(set) array $calls = [];
 
     /** @var list<GroupPlan> */
-    public array $groups = [];
+    public private(set) array $groups = [];
 
     /** @var list<MethodPlan> */
-    public array $children = [];
+    public private(set) array $children = [];
 
     /** @var list<ComponentPlan> */
-    public array $components = [];
+    public private(set) array $components = [];
 
     /** @var list<Assignment> */
-    public array $lateAssignments = [];
+    public private(set) array $lateAssignments = [];
 
-    public ?string $entityClass = null;
+    public private(set) ?string $entityClass = null;
 
     /** @var list<Assignment> */
-    public array $entityAssignments = [];
+    public private(set) array $entityAssignments = [];
 
     /** @var list<list<string>> */
-    public array $redirects = [];
+    public private(set) array $redirects = [];
 
     public function __construct(
         public readonly MethodKind $kind,
         public readonly string $name,
         public readonly ?object $entity = null,
     ) {
+    }
+
+    public function addArguments(string ...$arguments): void
+    {
+        array_push($this->arguments, ...$arguments);
+    }
+
+    public function addCalls(string ...$calls): void
+    {
+        array_push($this->calls, ...$calls);
+    }
+
+    public function addGroup(GroupPlan ...$groups): void
+    {
+        array_push($this->groups, ...$groups);
+    }
+
+    public function addChild(self ...$children): void
+    {
+        array_push($this->children, ...$children);
+    }
+
+    public function declare(ComponentPlan ...$components): void
+    {
+        array_push($this->components, ...$components);
+    }
+
+    public function addLateAssignment(Assignment ...$lateAssignments): void
+    {
+        array_push($this->lateAssignments, ...$lateAssignments);
+    }
+
+    public function buildEntity(string $class): void
+    {
+        $this->entityClass = $class;
+    }
+
+    public function addEntityAssignment(Assignment ...$entityAssignments): void
+    {
+        array_push($this->entityAssignments, ...$entityAssignments);
+    }
+
+    /**
+     * @param list<string> ...$redirects
+     */
+    public function addRedirect(array ...$redirects): void
+    {
+        array_push($this->redirects, ...$redirects);
     }
 }
