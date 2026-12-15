@@ -123,7 +123,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference(ResourceMetadataProvider::class),
             '$responseExpiry' => new Reference(ResponseExpiry::class),
-            '$collectorData' => new Reference(CwaCollectorData::class),
+            '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(ComponentPositionNormalizer::class, 'silverback.api_components.serializer.normalizer.component_position');

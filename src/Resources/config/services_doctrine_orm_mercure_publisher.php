@@ -84,7 +84,7 @@ return static function (ContainerConfigurator $configurator) {
             '$messageBus' => new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$sendersLocator' => new Reference('messenger.senders_locator', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$tokenStorage' => new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            '$collectorData' => new Reference(CwaCollectorData::class),
+            '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$lastWriteResolver' => new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
         ])
