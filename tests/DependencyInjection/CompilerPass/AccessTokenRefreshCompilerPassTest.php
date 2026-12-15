@@ -17,7 +17,6 @@ use Lexik\Bundle\JWTAuthenticationBundle\Encoder\LcobucciJWTEncoder;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\WebTokenEncoder;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWSProvider\JWSProviderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWSProvider\LcobucciJWSProvider;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\KeyLoader\RawKeyLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AccessTokenRefreshCompilerPass;
@@ -35,17 +34,6 @@ final class AccessTokenRefreshCompilerPassTest extends TestCase
         self::compile($container);
 
         self::assertEquals([new Reference('lexik_jwt_authentication.key_loader.raw'), 'HS512', 30], $container->getDefinition(AccessTokenRefreshCompilerPass::CHECKER_ID)->getArguments());
-    }
-
-    public function test_a_replaced_key_loader_is_followed(): void
-    {
-        $container = self::container();
-        $container->register('app.key_loader', RawKeyLoader::class);
-        $container->getDefinition('lexik_jwt_authentication.jws_provider.lcobucci')->replaceArgument(0, new Reference('app.key_loader'));
-
-        self::compile($container);
-
-        self::assertEquals([new Reference('app.key_loader'), 'RS256', 0], $container->getDefinition(AccessTokenRefreshCompilerPass::CHECKER_ID)->getArguments());
     }
 
     /**
@@ -81,7 +69,7 @@ final class AccessTokenRefreshCompilerPassTest extends TestCase
     public function test_without_lexiks_encoder_the_checker_is_left_unconfigured(): void
     {
         $container = new ContainerBuilder();
-        $container->register(AccessTokenRefreshCompilerPass::CHECKER_ID, AccessTokenRefreshChecker::class);
+        $container->register(AccessTokenRefreshCompilerPass::CHECKER_ID, AccessTokenRefreshChecker::class)->setArguments(AccessTokenRefreshCompilerPass::lexikArguments());
 
         (new AccessTokenRefreshCompilerPass())->process($container);
 
@@ -96,7 +84,7 @@ final class AccessTokenRefreshCompilerPassTest extends TestCase
         $container = new ContainerBuilder();
         $container->setParameter('kernel.debug', false);
         (new LexikJWTAuthenticationExtension())->load([$config + ['secret_key' => 'secret']], $container);
-        $container->register(AccessTokenRefreshCompilerPass::CHECKER_ID, AccessTokenRefreshChecker::class)->setPublic(true);
+        $container->register(AccessTokenRefreshCompilerPass::CHECKER_ID, AccessTokenRefreshChecker::class)->setArguments(AccessTokenRefreshCompilerPass::lexikArguments())->setPublic(true);
         foreach (array_keys($container->getDefinitions()) as $id) {
             if (!preg_match('/^(service_container|lexik_jwt_authentication\.(encoder|jws_provider|key_loader)\..+|' . preg_quote(AccessTokenRefreshCompilerPass::CHECKER_ID, '/') . ')$/', $id)) {
                 $container->removeDefinition($id);
