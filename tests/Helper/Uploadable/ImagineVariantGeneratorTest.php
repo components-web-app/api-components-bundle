@@ -303,7 +303,7 @@ class ImagineVariantGeneratorTest extends OrphanedResourceDatabaseTestCase
                 parent::__construct();
             }
 
-            public function read(string $path): string
+            public function readStream(string $path)
             {
                 throw $this->failure;
             }
@@ -429,13 +429,13 @@ class ImagineVariantGeneratorTest extends OrphanedResourceDatabaseTestCase
         $this->local = new Filesystem(new class extends InMemoryFilesystemAdapter {
             public ?string $unreadable = null;
 
-            public function read(string $path): string
+            public function readStream(string $path)
             {
                 if ($path === $this->unreadable) {
                     throw UnableToReadFile::fromLocation($path);
                 }
 
-                return parent::read($path);
+                return parent::readStream($path);
             }
         });
         [$first, $second] = $this->persistTwoInOrder();
@@ -450,6 +450,11 @@ class ImagineVariantGeneratorTest extends OrphanedResourceDatabaseTestCase
     {
         $this->local = new Filesystem(new class extends InMemoryFilesystemAdapter {
             public function read(string $path): string
+            {
+                throw UnableToReadFile::fromLocation($path);
+            }
+
+            public function readStream(string $path)
             {
                 throw UnableToReadFile::fromLocation($path);
             }

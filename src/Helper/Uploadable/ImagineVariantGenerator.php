@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\Imagine\ImagineFilterOutcome;
 use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariant;
 use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariantStatus;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
+use Silverback\ApiComponentsBundle\Utility\StoredImageSize;
 
 final class ImagineVariantGenerator
 {
@@ -225,9 +226,7 @@ final class ImagineVariantGenerator
      */
     private function readDimensions(Filesystem $filesystem, string $path): array
     {
-        $size = @getimagesizefromstring($filesystem->read($path));
-
-        return $size ? [$size[0], $size[1]] : [null, null];
+        return StoredImageSize::read($filesystem, $path) ?? [null, null];
     }
 
     /**

@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Silverback\ApiComponentsBundle\Utility\StoredFileDisposition;
 use Silverback\ApiComponentsBundle\Utility\StoredFileName;
+use Silverback\ApiComponentsBundle\Utility\StoredImageSize;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\FileBag;
@@ -147,7 +148,7 @@ class UploadableFileManager
                 if (!str_contains($mimeType, 'image/') || 'image/svg+xml' === $mimeType) {
                     continue;
                 }
-                $dimensions = @getimagesizefromstring($filesystem->read($filename));
+                $dimensions = StoredImageSize::read($filesystem, $filename);
                 $filters = $object->getImagineFilters($fileProperty, null);
                 $this->cacheControl->registerVariantSource($filename, $fieldConfiguration);
                 foreach ($filters as $filter) {

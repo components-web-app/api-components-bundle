@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Model\Uploadable\MediaObject;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
+use Silverback\ApiComponentsBundle\Utility\StoredImageSize;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\UrlHelper;
@@ -179,9 +180,8 @@ class MediaObjectFactory
         $mediaObject->fileSize = $filesystem->fileSize($filename);
         $mediaObject->mimeType = $filesystem->mimeType($filename);
         if (str_contains($mediaObject->mimeType, 'image/')) {
-            $fileRead = $filesystem->read($filename);
             if ($this->isMediaObjectSvg($mediaObject)) {
-                $file = str_replace("\0", '', $fileRead);
+                $file = str_replace("\0", '', $filesystem->read($filename));
                 $xmlGet = simplexml_load_string($file);
                 $xmlAttributes = $xmlGet->attributes();
                 if ($xmlAttributes) {
@@ -193,7 +193,7 @@ class MediaObjectFactory
                     }
                 }
             } else {
-                [$mediaObject->width, $mediaObject->height] = getimagesizefromstring($fileRead);
+                [$mediaObject->width, $mediaObject->height] = StoredImageSize::read($filesystem, $filename) ?? [null, null];
             }
         }
 
