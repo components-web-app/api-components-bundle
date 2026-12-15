@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Helper\Realtime;
 use ApiPlatform\Validator\Exception\ValidationException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\Validator\ConstraintViolation;
@@ -32,12 +33,15 @@ final readonly class RealtimeEventRequest
     public const string EVENT_MESSAGE = 'This value should be a lowercase event name of at most 64 characters starting with a letter, using only a-z, 0-9, "_", ".", ":" and "-".';
     public const string IRI_MESSAGE = 'This value should be of type string.';
     public const string DATA_MESSAGE = 'This value should not contain a number too large to be represented.';
+    public const string CROSS_SITE_MESSAGE = 'A real-time event cannot be sent as text/plain from another site.';
     public const string UNSUPPORTED_MEDIA_TYPE_MESSAGE = 'A real-time event must be sent as application/json; only a presence event whose data.state is "left" may be sent as text/plain.';
     private const array JSON_FORMATS = ['json', 'jsonld'];
     private const string BEACON_FORMAT = 'txt';
     private const string PRESENCE_EVENT = 'presence';
     private const string STATE = 'state';
     private const string LEFT_STATE = 'left';
+    private const string FETCH_SITE_HEADER = 'Sec-Fetch-Site';
+    private const string CROSS_SITE = 'cross-site';
     private const string UUID_PATTERN = '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i';
     private const string EVENT_PATTERN = '/\A[a-z][a-z0-9_.:-]{0,63}\z/';
 
@@ -51,6 +55,10 @@ final readonly class RealtimeEventRequest
 
     public static function fromRequest(Request $request): self
     {
+        if (self::isText($request) && self::CROSS_SITE === $request->headers->get(self::FETCH_SITE_HEADER)) {
+            throw new AccessDeniedHttpException(self::CROSS_SITE_MESSAGE);
+        }
+
         $content = $request->getContent();
         if (\strlen($content) > self::MAX_BYTES) {
             throw new HttpException(Response::HTTP_REQUEST_ENTITY_TOO_LARGE, self::TOO_LARGE_MESSAGE);

@@ -263,6 +263,48 @@ class RealtimeEventRequestTest extends TestCase
         self::assertSame($expected, RealtimeEventRequest::isText(self::request($contentType, '')));
     }
 
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function orderedRefusals(): iterable
+    {
+        $tooLarge = str_repeat('x', RealtimeEventRequest::MAX_BYTES + 1);
+
+        yield 'cross-site text over the size limit is refused as cross-site' => ['cross-site', $tooLarge, 403];
+        yield 'cross-site text that is not a leaving beacon is refused as cross-site' => ['cross-site', '{"event": "selection"}', 403];
+        yield 'same-site text over the size limit is too large' => ['same-site', $tooLarge, 413];
+        yield 'text with no fetch site over the size limit is too large' => ['', $tooLarge, 413];
+        yield 'same-site text that is not a leaving beacon is unsupported' => ['same-site', '{"event": "selection"}', 415];
+        yield 'same-site text leaving with no client id is invalid' => ['same-site', '{"event": "presence", "data": {"state": "left"}}', 422];
+    }
+
+    #[DataProvider('orderedRefusals')]
+    public function test_a_text_body_is_refused_cross_site_then_too_large_then_unsupported_then_invalid(string $fetchSite, string $content, int $status): void
+    {
+        $request = self::request('text/plain', $content);
+        if ('' !== $fetchSite) {
+            $request->headers->set('Sec-Fetch-Site', $fetchSite);
+        }
+
+        try {
+            RealtimeEventRequest::fromRequest($request);
+            self::fail('The body should have been refused');
+        } catch (HttpException $exception) {
+            self::assertSame($status, $exception->getStatusCode());
+            self::assertSame(403 === $status ? RealtimeEventRequest::CROSS_SITE_MESSAGE : $exception->getMessage(), $exception->getMessage());
+        } catch (ValidationException) {
+            self::assertSame(422, $status);
+        }
+    }
+
+    public function test_a_cross_site_json_body_is_left_to_cors(): void
+    {
+        $request = self::request('application/json', '{"clientId": "' . self::CLIENT_ID . '", "event": "selection"}');
+        $request->headers->set('Sec-Fetch-Site', 'cross-site');
+
+        self::assertSame('selection', RealtimeEventRequest::fromRequest($request)->event);
+    }
+
     public function test_a_text_presence_event_leaving_is_still_validated(): void
     {
         try {
