@@ -12,7 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -38,6 +40,7 @@ final class ManifestCacheTagsTest extends FunctionalTestCase
         self::assertResponseHasCacheTag(self::manifestCacheTag(self::iriOf($site['page'])));
         self::assertResponseLacksCacheTag(self::iriOf($site['route']));
         self::assertResponseLacksCacheTag(self::iriOf($site['layout']));
+        self::assertResponseHasCacheTag(self::manifestCacheTag(self::iriOf($site['layout'])));
         self::assertResponseLacksCacheTag(self::iriOf($site['group']));
         self::assertResponseLacksCacheTag(self::iriOf($site['component']));
     }
@@ -120,17 +123,19 @@ final class ManifestCacheTagsTest extends FunctionalTestCase
         self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($site['page'])));
     }
 
-    public function test_adding_a_position_to_a_layouts_component_group_purges_the_manifest_of_a_page_using_the_layout(): void
+    public function test_adding_a_position_to_a_layouts_component_group_purges_the_manifest_key_of_the_layout_and_no_page_using_it(): void
     {
         $client = self::adminClient();
         $site = self::createRoutedPageWithComponent('/my-route');
-        $layoutGroup = self::usePagesWithLayoutHoldingAComponent([$site['page']])['group'];
+        $layout = self::usePagesWithLayoutHoldingAComponent([$site['page']]);
+        $layoutGroup = $layout['group'];
         $component = self::createDummyComponent();
 
         self::requestJsonLd($client, 'POST', '/_/component_positions', ['componentGroup' => self::iriOf($layoutGroup), 'component' => self::iriOf($component)]);
 
         self::assertResponseStatusCodeSame(201);
-        self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($site['page'])));
+        self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($layout['layout'])));
+        self::assertCacheTagNotPurged(self::manifestCacheTag(self::iriOf($site['page'])));
     }
 
     public function test_adding_a_position_to_a_components_own_component_group_purges_the_manifest_of_the_page_the_component_is_in(): void
@@ -182,15 +187,29 @@ final class ManifestCacheTagsTest extends FunctionalTestCase
         self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($site['page'])));
     }
 
-    public function test_editing_a_layout_purges_the_manifest_of_every_page_built_from_it(): void
+    public function test_editing_a_layout_purges_the_manifest_key_every_page_built_from_it_carries(): void
     {
-        $client = self::adminClient();
+        $client = static::createClient();
         $site = self::createRoutedPageWithComponent('/my-route');
+        self::requestJsonLd($client, 'GET', '/_/resource_manifest//my-route');
+        self::assertResponseHasCacheTag(self::manifestCacheTag(self::iriOf($site['layout'])));
+        self::loginAsAdmin($client);
 
         self::requestJsonLd($client, 'PATCH', self::iriOf($site['layout']), ['uiComponent' => 'CwaLayoutUpdated']);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($site['page'])));
+        self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($site['layout'])));
+        self::assertCacheTagNotPurged(self::manifestCacheTag(self::iriOf($site['page'])));
+    }
+
+    public function test_a_write_inside_a_layout_reads_the_pages_using_it_in_as_many_queries_for_six_pages_as_for_one(): void
+    {
+        $pageTable = static::getEntityManager()->getClassMetadata(Page::class)->getTableName();
+
+        $onePage = self::pageQueriesForAWriteInsideALayoutUsedBy(1, $pageTable);
+        $sixPages = self::pageQueriesForAWriteInsideALayoutUsedBy(6, $pageTable);
+
+        self::assertSame($onePage, $sixPages);
     }
 
     public function test_editing_a_route_purges_the_manifest_of_the_page_it_publishes(): void
@@ -210,5 +229,31 @@ final class ManifestCacheTagsTest extends FunctionalTestCase
         self::loginAsAdmin($client);
 
         return $client;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function pageQueriesForAWriteInsideALayoutUsedBy(int $pages, string $pageTable): array
+    {
+        $client = self::adminClient();
+        $created = [];
+        for ($index = 0; $index < $pages; ++$index) {
+            $page = self::newPage(\sprintf('page-%d-of-%d', $index, $pages));
+            self::persistAndFlush($page, self::newRoute(\sprintf('/page-%d-of-%d', $index, $pages))->setPage($page));
+            $created[] = $page;
+        }
+        $layout = self::usePagesWithLayoutHoldingAComponent($created, \sprintf('layout-of-%d', $pages));
+        $component = self::createDummyComponent();
+        QueryCountingMiddleware::reset();
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($layout['layout']), ['uiComponent' => 'CwaLayoutUpdated']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($layout['layout'])));
+        self::requestJsonLd($client, 'POST', '/_/component_positions', ['componentGroup' => self::iriOf($layout['group']), 'component' => self::iriOf($component)]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertCacheTagPurged(self::manifestCacheTag(self::iriOf($layout['layout'])));
+
+        return QueryCountingMiddleware::queriesOnTable($pageTable);
     }
 }

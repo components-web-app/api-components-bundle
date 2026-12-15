@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
@@ -96,6 +97,15 @@ class CwaTagCollectorTest extends TestCase
         $this->collector->collect($this->manifestContext('/page_data/page_datas/abc', new PageData(), $resources));
 
         self::assertSame(['manifest:/page_data/page_datas/abc' => 'manifest:/page_data/page_datas/abc'], $resources->getArrayCopy());
+    }
+
+    public function test_a_manifest_operation_collects_a_grouping_key_for_a_layout(): void
+    {
+        $resources = new \ArrayObject();
+
+        $this->collector->collect($this->manifestContext('/_/layouts/abc', new Layout(), $resources));
+
+        self::assertSame(['manifest:/_/layouts/abc' => 'manifest:/_/layouts/abc'], $resources->getArrayCopy());
     }
 
     public function test_a_manifest_operation_collects_nothing_for_a_member_resource(): void

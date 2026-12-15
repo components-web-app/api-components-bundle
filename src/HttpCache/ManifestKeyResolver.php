@@ -62,7 +62,7 @@ final class ManifestKeyResolver
     }
 
     /**
-     * @return iterable<AbstractPage>
+     * @return iterable<AbstractPage|Layout>
      */
     private function findOwners(object $entity): iterable
     {
@@ -84,7 +84,7 @@ final class ManifestKeyResolver
         }
 
         if ($entity instanceof Layout) {
-            yield from $entity->pages;
+            yield $entity;
 
             return;
         }
@@ -105,7 +105,7 @@ final class ManifestKeyResolver
     /**
      * @param list<ComponentGroup> $queue
      *
-     * @return iterable<AbstractPage>
+     * @return iterable<AbstractPage|Layout>
      */
     private function walkComponentGroups(array $queue): iterable
     {
@@ -124,9 +124,7 @@ final class ManifestKeyResolver
 
             yield from $componentGroup->pages;
 
-            foreach ($componentGroup->layouts as $layout) {
-                yield from $layout->pages;
-            }
+            yield from $componentGroup->layouts;
 
             foreach ($componentGroup->components as $parentComponent) {
                 foreach ($parentComponent->getComponentPositions() as $position) {
