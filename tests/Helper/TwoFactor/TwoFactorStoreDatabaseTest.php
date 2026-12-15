@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
@@ -151,7 +152,7 @@ final class TwoFactorStoreDatabaseTest extends TestCase
 
     private function store(EntityManager $entityManager, ?MockClock $clock = null, bool $keepFirstSetupSkip = false): TwoFactorStore
     {
-        return new TwoFactorStore($entityManager, new SecretBox(self::SECRET), $clock ?? new MockClock(), self::SECRET, $keepFirstSetupSkip);
+        return new TwoFactorStore($entityManager, new TwoFactorRepository($entityManager), new SecretBox(self::SECRET), $clock ?? new MockClock(), self::SECRET, $keepFirstSetupSkip);
     }
 
     private function storedLastStep(User $user): int

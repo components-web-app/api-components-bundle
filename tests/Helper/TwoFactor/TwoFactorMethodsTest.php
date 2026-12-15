@@ -21,9 +21,11 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorMethods;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 #[CoversClass(TwoFactorMethods::class)]
+#[CoversClass(TwoFactorRepository::class)]
 #[CoversClass(TwoFactorMethodsStateProvider::class)]
 final class TwoFactorMethodsTest extends TestCase
 {
@@ -87,7 +89,7 @@ final class TwoFactorMethodsTest extends TestCase
     {
         [$user] = $this->enrolledUser();
         $this->addPasskey($user);
-        $methods = new TwoFactorMethods($this->entityManager, $this->store, new Passkeys(null, 'New Website', [], $this->tokens, $this->store, $this->clock));
+        $methods = new TwoFactorMethods(new TwoFactorRepository($this->entityManager), $this->store, new Passkeys(null, 'New Website', [], $this->tokens, $this->store, $this->clock));
 
         $methods->prefetch([$user]);
 
@@ -118,7 +120,7 @@ final class TwoFactorMethodsTest extends TestCase
 
     private function methods(): TwoFactorMethods
     {
-        return new TwoFactorMethods($this->entityManager, $this->store, $this->passkeys);
+        return new TwoFactorMethods(new TwoFactorRepository($this->entityManager), $this->store, $this->passkeys);
     }
 
     private function deleteRecoveryCodes(User $user): void

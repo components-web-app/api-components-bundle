@@ -67,7 +67,7 @@ final class AccessDeniedAuditListenerTest extends TestCase
         $this->auditLog = new AuditLog($this->writer(), $this->tokens, $requests, new ClientIpAddressResolver(), $iriConverter, bin2hex(random_bytes(16)));
         $entityManager = AttemptCounterDatabase::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
         AttemptCounterDatabase::recreateSchema($entityManager, true);
-        $this->counter = new AttemptCounter(AttemptCounterDatabase::registry($entityManager), $this->clock);
+        $this->counter = new AttemptCounter(AttemptCounterDatabase::store($entityManager), $this->clock);
         $this->listener = new AccessDeniedAuditListener($this->auditLog, $this->tokens, new ClientIpAddressResolver(), $this->counter);
         $this->alice = self::user('alice');
     }
@@ -216,7 +216,7 @@ final class AccessDeniedAuditListenerTest extends TestCase
     public function test_a_counter_that_cannot_count_records_every_refusal(): void
     {
         $entityManager = AttemptCounterDatabase::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
-        $listener = new AccessDeniedAuditListener($this->auditLog, $this->tokens, new ClientIpAddressResolver(), new AttemptCounter(AttemptCounterDatabase::registry($entityManager), $this->clock));
+        $listener = new AccessDeniedAuditListener($this->auditLog, $this->tokens, new ClientIpAddressResolver(), new AttemptCounter(AttemptCounterDatabase::store($entityManager), $this->clock));
         $this->signIn($this->alice);
 
         $listener->onKernelResponse($this->forbidden());
@@ -232,7 +232,7 @@ final class AccessDeniedAuditListenerTest extends TestCase
         $entityManager = AttemptCounterDatabase::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
         AttemptCounterDatabase::recreateSchema($entityManager, true);
         $entityManager->getConnection()->beginTransaction();
-        $listener = new AccessDeniedAuditListener($this->auditLog, $this->tokens, new ClientIpAddressResolver(), new AttemptCounter(AttemptCounterDatabase::registry($entityManager), $this->clock));
+        $listener = new AccessDeniedAuditListener($this->auditLog, $this->tokens, new ClientIpAddressResolver(), new AttemptCounter(AttemptCounterDatabase::store($entityManager), $this->clock));
         $this->signIn($this->alice);
 
         $listener->onKernelResponse($this->forbidden());

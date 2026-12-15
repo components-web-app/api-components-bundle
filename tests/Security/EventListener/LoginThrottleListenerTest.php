@@ -250,7 +250,7 @@ final class LoginThrottleListenerTest extends TestCase
                 $this->logged[] = [(string) $level, (string) $message, $context];
             }
         };
-        $counter = new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), new NativeClock()), new NativeClock(), $logger);
+        $counter = new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::store($this->entityManager), new NativeClock()), new NativeClock(), $logger);
 
         return new LoginThrottleListener($counter, new ClientIpAddressResolver(), $this->requests, bin2hex(random_bytes(16)), $enabled, $userLimit, $networkLimit);
     }

@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
@@ -59,7 +60,9 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'signed_tokens', SignedTokens::class)->args([param('kernel.secret'), service('clock')]);
     $alias(SignedTokens::class, $id . 'signed_tokens');
     $services->set($id . 'totp', TotpAuthenticator::class)->args([service('clock')]);
-    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service($id . 'secret_box'), service('clock'), param('kernel.secret'), false]);
+    $services->set($id . 'repository', TwoFactorRepository::class)->args([service('doctrine.orm.entity_manager')]);
+    $alias(TwoFactorRepository::class, $id . 'repository');
+    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service($id . 'repository'), service($id . 'secret_box'), service('clock'), param('kernel.secret')]);
     $alias(TwoFactorStore::class, $id . 'store');
     $services->set($id . 'setup_skip', TwoFactorSetupSkip::class)
         ->args([service('doctrine'), service('clock'), TwoFactorSetupSkip::DEFAULT_DAYS, false])
@@ -71,7 +74,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
         '$limiter' => service('silverback.api_components.security.attempt_limiter'),
         '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
-        '$registry' => service('doctrine'),
+        '$attempts' => service('silverback.api_components.security.attempt_counter_store'),
     ]);
     $services->set($id . 'second_factor', SecondFactor::class)->args([
         service($id . 'store'),
@@ -84,7 +87,7 @@ return static function (ContainerConfigurator $configurator): void {
     ]);
     $alias(SecondFactor::class, $id . 'second_factor');
     $services->set($id . 'methods', TwoFactorMethods::class)
-        ->args([service('doctrine.orm.entity_manager'), service($id . 'store'), service($id . 'passkeys')])
+        ->args([service($id . 'repository'), service($id . 'store'), service($id . 'passkeys')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $alias(TwoFactorMethods::class, $id . 'methods');
     $services->set('silverback.api_components.api_platform.state_provider.two_factor_methods', TwoFactorMethodsStateProvider::class)

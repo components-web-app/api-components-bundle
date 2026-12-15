@@ -11,11 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCounterStore;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
@@ -38,7 +36,7 @@ final readonly class FailedCodeLimiter
     public function __construct(
         private AttemptLimiter $limiter,
         private ClientAddressResolverInterface $addresses,
-        private ManagerRegistry $registry,
+        private AttemptCounterStore $attempts,
     ) {
     }
 
@@ -67,11 +65,7 @@ final readonly class FailedCodeLimiter
 
     public function clear(AbstractUser $user): void
     {
-        $entityManager = $this->registry->getManagerForClass(AttemptCount::class);
-        \assert($entityManager instanceof EntityManagerInterface);
-        $entityManager->createQuery(\sprintf('DELETE FROM %s a WHERE a.key IN (:keys)', AttemptCount::class))
-            ->setParameter('keys', array_map(static fn (string $key): string => hash('sha256', $key), self::userKeys($user)))
-            ->execute();
+        $this->attempts->delete(...self::userKeys($user));
     }
 
     /**

@@ -18,11 +18,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
+use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 
 #[CoversClass(DoctrineRefreshTokenStorage::class)]
+#[CoversClass(RefreshTokenRepository::class)]
 final class DoctrineRefreshTokenStorageTest extends TestCase
 {
     use SessionDatabaseTrait;

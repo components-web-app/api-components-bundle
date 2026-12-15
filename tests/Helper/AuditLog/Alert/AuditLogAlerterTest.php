@@ -200,7 +200,7 @@ final class AuditLogAlerterTest extends TestCase
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../../src/Entity/Security'], true);
         $configuration->enableNativeLazyObjects(true);
         $entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
-        $counter = new AttemptCounter(AttemptCounterDatabase::registry($entityManager), new NativeClock());
+        $counter = new AttemptCounter(AttemptCounterDatabase::store($entityManager), new NativeClock());
 
         $this->alerter([], $counter)->alert(self::entry(new AuditLogRecord(AuditLog::TWO_FACTOR_RESET, targetIri: self::ALICE)), []);
 

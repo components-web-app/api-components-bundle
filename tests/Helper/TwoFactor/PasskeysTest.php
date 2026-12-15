@@ -22,10 +22,12 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 
 #[CoversClass(Passkeys::class)]
+#[CoversClass(TwoFactorRepository::class)]
 final class PasskeysTest extends TestCase
 {
     use TwoFactorDatabaseTrait;
@@ -44,7 +46,7 @@ final class PasskeysTest extends TestCase
         $this->entityManager = self::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
         (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [User::class, TwoFactorRecoveryCode::class, TwoFactorPasskey::class]));
         $this->clock = new MockClock('2026-12-09 12:00:00');
-        $this->store = new TwoFactorStore($this->entityManager, new SecretBox('secret'), $this->clock, 'secret');
+        $this->store = new TwoFactorStore($this->entityManager, new TwoFactorRepository($this->entityManager), new SecretBox('secret'), $this->clock, 'secret');
         $this->user = $this->persistUser();
     }
 

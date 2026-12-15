@@ -636,7 +636,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition($id . 'setup_skip')
             ->replaceArgument(2, $twoFactor['setup_skip_days'])
             ->replaceArgument(3, $twoFactor['enforce_setup_deadline']);
-        $container->getDefinition($id . 'store')->replaceArgument(4, $twoFactor['enforce_setup_deadline']);
+        $container->getDefinition($id . 'store')->setArgument('$keepFirstSetupSkip', $twoFactor['enforce_setup_deadline']);
         $container->getDefinition($id . 'passkeys')
             ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
             ->replaceArgument(1, $config['website_name'])

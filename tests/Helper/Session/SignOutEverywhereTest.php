@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -81,7 +82,7 @@ final class SignOutEverywhereTest extends TestCase
             $this->auditLog,
         ) : null;
 
-        return new SignOutEverywhere($this->storage, new TwoFactorStore($this->entityManager, new SecretBox(bin2hex(random_bytes(16))), $this->clock, bin2hex(random_bytes(16))), $this->auditLog, $connections);
+        return new SignOutEverywhere($this->storage, new TwoFactorStore($this->entityManager, new TwoFactorRepository($this->entityManager), new SecretBox(bin2hex(random_bytes(16))), $this->clock, bin2hex(random_bytes(16))), $this->auditLog, $connections);
     }
 
     private function persistConnection(User $user): void

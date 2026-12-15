@@ -21,6 +21,7 @@ use Doctrine\Persistence\AbstractManagerRegistry;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCounterStore;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
@@ -56,12 +57,17 @@ final class AttemptCounterDatabase
         $entityManager = self::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
         self::recreateSchema($entityManager, true);
 
-        return new AttemptCounter(self::registry($entityManager), new NativeClock());
+        return new AttemptCounter(self::store($entityManager), new NativeClock());
     }
 
     public static function inMemoryLimiter(): AttemptLimiter
     {
         return new AttemptLimiter(self::inMemoryCounter(), new NativeClock());
+    }
+
+    public static function store(EntityManager $entityManager): AttemptCounterStore
+    {
+        return new AttemptCounterStore(self::registry($entityManager));
     }
 
     public static function registry(EntityManager $entityManager): ManagerRegistry
