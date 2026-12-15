@@ -11,10 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\HttpCache\Warm;
 
-use ApiPlatform\Metadata\IriConverterInterface;
-use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -31,7 +28,7 @@ final class HttpCacheWarmer
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
-        private readonly IriConverterInterface $iriConverter,
+        private readonly WarmResources $resources,
         private readonly ClockInterface $clock,
         private readonly string $brotliUncompress = 'brotli_uncompress',
     ) {
@@ -71,9 +68,8 @@ final class HttpCacheWarmer
         };
 
         foreach ($paths as $path) {
-            $routeIri = $this->iriConverter->getIriFromResource((new Route())->setPath($path), UrlGeneratorInterface::ABS_PATH, null, ['uri_variables' => ['id' => 'id']]);
-            [$apiPrefix, $requestPath] = explode('/_/routes/', $routeIri, 2);
-            $enqueue(['kind' => self::KIND_ROUTE, 'iri' => $routeIri, 'path' => $requestPath, 'apiPrefix' => $apiPrefix]);
+            $routeIri = $this->resources->routeIri($path);
+            $enqueue(['kind' => self::KIND_ROUTE, 'iri' => $routeIri, 'path' => $this->resources->routePath($routeIri) ?? $path]);
         }
 
         $requests = [];
@@ -147,11 +143,11 @@ final class HttpCacheWarmer
         }
 
         if (self::KIND_ROUTE === $item['kind'] && empty($data['redirectPath'])) {
-            $enqueue(['kind' => self::KIND_MANIFEST, 'iri' => ModuleRequestHeaders::manifestIri($item['apiPrefix'], $item['path'])] + $item);
+            $enqueue(['kind' => self::KIND_MANIFEST, 'iri' => $this->resources->manifestIri($item['path'])] + $item);
         }
 
         if (self::KIND_MANIFEST === $item['kind']) {
-            foreach ($this->manifestRequests($data['resource_iris'] ?? null, $item['apiPrefix'], $item['path']) as [$iri, $path]) {
+            foreach ($this->manifestRequests($data['resource_iris'] ?? null, $item['path']) as [$iri, $path]) {
                 $enqueue(['kind' => self::KIND_RESOURCE, 'iri' => $iri, 'path' => $path] + $item);
             }
         }
@@ -162,7 +158,7 @@ final class HttpCacheWarmer
     /**
      * @return list<array{string, string}>
      */
-    private function manifestRequests(mixed $depths, string $apiPrefix, string $routePath): array
+    private function manifestRequests(mixed $depths, string $routePath): array
     {
         if (!\is_array($depths)) {
             return [];
@@ -175,7 +171,7 @@ final class HttpCacheWarmer
             foreach ($iris as $iri) {
                 $iriDepths[$iri] = $depth;
             }
-            $depthPath = $this->depthPath($iris, $apiPrefix);
+            $depthPath = $this->depthPath($iris);
             if (null !== $depthPath) {
                 $depthPaths[$depth] = $depthPath;
             }
@@ -209,16 +205,16 @@ final class HttpCacheWarmer
     /**
      * @param list<string> $iris
      */
-    private function depthPath(array $iris, string $apiPrefix): ?string
+    private function depthPath(array $iris): ?string
     {
-        $routeIriPrefix = ModuleRequestHeaders::routeIriPrefix($apiPrefix);
         foreach ($iris as $iri) {
-            if (str_starts_with($iri, $routeIriPrefix)) {
-                return substr($iri, \strlen($routeIriPrefix));
+            $routePath = $this->resources->routePath($iri);
+            if (null !== $routePath) {
+                return $routePath;
             }
         }
         foreach ($iris as $iri) {
-            if (ModuleRequestHeaders::isPageData($iri, $apiPrefix)) {
+            if (ModuleRequestHeaders::PAGE_DATA === $this->resources->type($iri)) {
                 return $iri;
             }
         }
@@ -227,7 +223,7 @@ final class HttpCacheWarmer
     }
 
     /**
-     * @param array{iri: string, path: string, apiPrefix: string} $item
+     * @param array{iri: string, path: string} $item
      *
      * @return array<string, string>
      */
@@ -237,7 +233,7 @@ final class HttpCacheWarmer
             'accept' => ModuleRequestHeaders::ACCEPT,
             'path' => ModuleRequestHeaders::path($item['path']),
         ];
-        $preload = ModuleRequestHeaders::preload($item['iri'], $item['apiPrefix']);
+        $preload = ModuleRequestHeaders::preload($this->resources->type($item['iri']));
         if (null !== $preload) {
             $headers['preload'] = $preload;
         }

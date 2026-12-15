@@ -19,43 +19,41 @@ final class ModuleRequestHeaders
     public const string ACCEPT = 'application/ld+json,application/json';
     public const string ACCEPT_ENCODING = 'gzip';
 
+    public const string ROUTE = 'route';
+    public const string PAGE = 'page';
+    public const string LAYOUT = 'layout';
+    public const string PAGE_DATA = 'page_data';
+    public const string COMPONENT_GROUP = 'component_group';
+    public const string COMPONENT_POSITION = 'component_position';
+    public const string COMPONENT = 'component';
+
     private const string NEXT_COMPONENT = '/componentGroups/*/componentPositions/*/component';
 
-    private const array TYPE_IRI_PREFIXES = [
-        'route' => '/_/routes/',
-        'page' => '/_/pages/',
-        'layout' => '/_/layouts/',
-        'page_data' => '/page_data/',
-        'component_group' => '/_/component_groups/',
-        'component_position' => '/_/component_positions/',
-        'component' => '/component/',
-    ];
-
     private const array PRELOADS = [
-        'route' => [
+        self::ROUTE => [
             '/page/layout' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
             '/page' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
             '/pageData/page/layout' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
             '/pageData/page' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
         ],
-        'page' => [
+        self::PAGE => [
             '/layout' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
             self::NEXT_COMPONENT . self::NEXT_COMPONENT,
         ],
-        'layout' => [
+        self::LAYOUT => [
             self::NEXT_COMPONENT . self::NEXT_COMPONENT,
         ],
-        'page_data' => [
+        self::PAGE_DATA => [
             '/page/layout' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
             '/page' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
         ],
-        'component_group' => [
+        self::COMPONENT_GROUP => [
             '/componentPositions/*/component' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
         ],
-        'component_position' => [
+        self::COMPONENT_POSITION => [
             '/component' . self::NEXT_COMPONENT . self::NEXT_COMPONENT,
         ],
-        'component' => [
+        self::COMPONENT => [
             self::NEXT_COMPONENT,
         ],
     ];
@@ -65,39 +63,8 @@ final class ModuleRequestHeaders
         return (string) preg_replace_callback('/[^\x00-\x7F]+/', static fn (array $match): string => rawurlencode($match[0]), $path);
     }
 
-    public static function preload(string $iri, string $apiPrefix): ?string
+    public static function preload(?string $type): ?string
     {
-        $type = self::type($iri, $apiPrefix);
-
         return null === $type ? null : implode(',', self::PRELOADS[$type]);
-    }
-
-    public static function isPageData(string $iri, string $apiPrefix): bool
-    {
-        return 'page_data' === self::type($iri, $apiPrefix);
-    }
-
-    public static function routeIriPrefix(string $apiPrefix): string
-    {
-        return $apiPrefix . self::TYPE_IRI_PREFIXES['route'];
-    }
-
-    public static function manifestIri(string $apiPrefix, string $path): string
-    {
-        return $apiPrefix . '/_/resource_manifest/' . $path;
-    }
-
-    private static function type(string $iri, string $apiPrefix): ?string
-    {
-        if ('' !== $apiPrefix && str_starts_with($iri, $apiPrefix)) {
-            $iri = substr($iri, \strlen($apiPrefix));
-        }
-        foreach (self::TYPE_IRI_PREFIXES as $type => $prefix) {
-            if (str_starts_with($iri, $prefix) || $iri === substr($prefix, 0, -1)) {
-                return $type;
-            }
-        }
-
-        return null;
     }
 }

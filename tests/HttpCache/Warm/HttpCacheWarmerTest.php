@@ -11,9 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\HttpCache\Warm;
 
-use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmResult;
 use Symfony\Component\Clock\MockClock;
@@ -436,10 +434,10 @@ class HttpCacheWarmerTest extends TestCase
 
     public function test_it_can_decode_every_encoding_it_asks_for_unless_brotli_is_asked_for_without_the_extension(): void
     {
-        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $resources = TestWarmResources::create();
         $client = new MockHttpClient();
-        $withoutBrotli = new HttpCacheWarmer($client, $iriConverter, $this->clock, 'missing_brotli_uncompress');
-        $withBrotli = new HttpCacheWarmer($client, $iriConverter, $this->clock, 'base64_decode');
+        $withoutBrotli = new HttpCacheWarmer($client, $resources, $this->clock, 'missing_brotli_uncompress');
+        $withBrotli = new HttpCacheWarmer($client, $resources, $this->clock, 'base64_decode');
 
         foreach ([null, 'gzip', 'GZIP', 'identity', 'gzip, deflate', 'brotli'] as $acceptEncoding) {
             self::assertTrue($withoutBrotli->canDecode($acceptEncoding), (string) $acceptEncoding);
@@ -490,10 +488,9 @@ class HttpCacheWarmerTest extends TestCase
 
             return new MockResponse(json_encode(['redirectPath' => '/b']));
         });
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturn('/_/routes//a');
+        $resources = TestWarmResources::create('');
 
-        (new HttpCacheWarmer($client, $iriConverter, $this->clock))->warm(['/a'], 'http://localhost', 1, null, 7.5, null);
+        (new HttpCacheWarmer($client, $resources, $this->clock))->warm(['/a'], 'http://localhost', 1, null, 7.5, null);
 
         self::assertSame([7.5], $durations);
     }
@@ -509,10 +506,9 @@ class HttpCacheWarmerTest extends TestCase
                 default => new MockResponse('{}'),
             };
         });
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturn('/_/routes//a');
+        $resources = TestWarmResources::create('');
 
-        (new HttpCacheWarmer($client, $iriConverter, $this->clock))->warm(['/a'], 'http://localhost', 1, null, 30.0, null);
+        (new HttpCacheWarmer($client, $resources, $this->clock))->warm(['/a'], 'http://localhost', 1, null, 30.0, null);
 
         self::assertSame([
             ['url' => 'http://localhost/_/routes//a', 'headers' => ['preload' => 'preload: ' . self::ROUTE_PRELOAD, 'path' => 'path: /a']],
@@ -529,10 +525,9 @@ class HttpCacheWarmerTest extends TestCase
 
             return new MockResponse('{}');
         });
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturn('/_api/_/routes//a%2520b');
+        $resources = TestWarmResources::create();
 
-        (new HttpCacheWarmer($client, $iriConverter, $this->clock))->warm(['/a%20b'], 'http://localhost', 1, null, 30.0, null);
+        (new HttpCacheWarmer($client, $resources, $this->clock))->warm(['/a%20b'], 'http://localhost', 1, null, 30.0, null);
 
         self::assertSame([
             ['http://localhost/_api/_/routes//a%2520b', 'path: /a%2520b'],
@@ -548,10 +543,9 @@ class HttpCacheWarmerTest extends TestCase
 
             return new MockResponse('{}');
         });
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturn('/_api/_/routes//café');
+        $resources = TestWarmResources::create();
 
-        (new HttpCacheWarmer($client, $iriConverter, $this->clock))->warm(['/café'], 'http://localhost', 1, null, 30.0, null);
+        (new HttpCacheWarmer($client, $resources, $this->clock))->warm(['/café'], 'http://localhost', 1, null, 30.0, null);
 
         self::assertSame(['path: /caf%C3%A9', 'path: /caf%C3%A9'], $headers);
     }
@@ -594,11 +588,9 @@ class HttpCacheWarmerTest extends TestCase
                 return $this->started[] = $this->client->request($method, $url, $options);
             }
         };
+        $resources = TestWarmResources::create('/_api');
 
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route) => '/_api/_/routes/' . $route->getPath());
-
-        return (new HttpCacheWarmer($client, $iriConverter, $this->clock, $brotliUncompress))->warm($paths, $baseUrl, $concurrency, $maxTime, 30.0, $acceptEncoding, $requestsPerConnection);
+        return (new HttpCacheWarmer($client, $resources, $this->clock, $brotliUncompress))->warm($paths, $baseUrl, $concurrency, $maxTime, 30.0, $acceptEncoding, $requestsPerConnection);
     }
 
     private function assertNoResponseCancelled(): void
