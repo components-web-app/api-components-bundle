@@ -11,12 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
 
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
-use Doctrine\ORM\OptimisticLockException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformCompilerPass;
-use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -24,8 +21,6 @@ use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpClient\ScopingHttpClient;
-use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
-use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 
 class ApiPlatformCompilerPassTest extends TestCase
 {
@@ -119,23 +114,6 @@ class ApiPlatformCompilerPassTest extends TestCase
         self::assertFalse($container->hasDefinition('api_platform.doctrine.orm.listener.mercure.publish'));
     }
 
-    public function test_api_platform_default_exception_statuses_are_appended_after_the_configured_ones(): void
-    {
-        $container = $this->createContainer();
-        $container->setParameter('api_platform.exception_to_status', [
-            UserDisabledException::class => 401,
-            NotNormalizableValueException::class => 422,
-        ]);
-
-        (new ApiPlatformCompilerPass())->process($container);
-
-        $exceptionToStatus = $container->getParameter('api_platform.exception_to_status');
-        self::assertSame([UserDisabledException::class, NotNormalizableValueException::class], \array_slice(array_keys($exceptionToStatus), 0, 2));
-        self::assertSame(400, $exceptionToStatus[SerializerExceptionInterface::class]);
-        self::assertSame(400, $exceptionToStatus[InvalidArgumentException::class]);
-        self::assertSame(409, $exceptionToStatus[OptimisticLockException::class]);
-    }
-
     #[DataProvider('payloadFields')]
     public function test_the_two_factor_methods_are_added_to_the_violation_payload_fields_api_platform_serializes(?array $configured, ?array $expected): void
     {
@@ -156,21 +134,6 @@ class ApiPlatformCompilerPassTest extends TestCase
         yield 'some fields' => [['severity', 'other'], ['severity', 'other', 'methods']];
         yield 'methods already listed' => [['methods', 'severity'], ['methods', 'severity']];
         yield 'every field' => [null, null];
-    }
-
-    public function test_a_configured_status_for_a_default_exception_is_kept(): void
-    {
-        $container = $this->createContainer();
-        $container->setParameter('api_platform.exception_to_status', [
-            OptimisticLockException::class => 412,
-        ]);
-
-        (new ApiPlatformCompilerPass())->process($container);
-
-        $exceptionToStatus = $container->getParameter('api_platform.exception_to_status');
-        self::assertSame(412, $exceptionToStatus[OptimisticLockException::class]);
-        self::assertSame(OptimisticLockException::class, array_key_first($exceptionToStatus));
-        self::assertSame(400, $exceptionToStatus[SerializerExceptionInterface::class]);
     }
 
     public function test_the_bundle_purges_through_the_purger_api_platform_buffers_so_a_failure_reaches_it_during_the_request(): void
@@ -253,7 +216,6 @@ class ApiPlatformCompilerPassTest extends TestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter('api_platform.collection.pagination.items_per_page_parameter_name', 'perPage');
-        $container->setParameter('api_platform.exception_to_status', []);
         $container->setDefinition(CollectionPopulator::class, new Definition(CollectionPopulator::class));
         $container->setDefinition(self::FLUSHER_ID, new Definition(null, [self::purgerReference(), '$invalidationClients' => []]));
         $container->setDefinition('api_platform.doctrine.listener.http_cache.purge', new Definition());

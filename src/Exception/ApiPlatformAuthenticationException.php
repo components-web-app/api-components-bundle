@@ -11,11 +11,21 @@
 
 namespace Silverback\ApiComponentsBundle\Exception;
 
+use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class ApiPlatformAuthenticationException extends CustomUserMessageAuthenticationException
+class ApiPlatformAuthenticationException extends CustomUserMessageAuthenticationException implements HttpExceptionInterface
 {
+    public function getStatusCode(): int
+    {
+        return 401;
+    }
+
+    public function getHeaders(): array
+    {
+        return [];
+    }
 }

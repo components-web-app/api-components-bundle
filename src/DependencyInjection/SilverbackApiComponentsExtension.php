@@ -37,11 +37,6 @@ use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
 use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
@@ -799,13 +794,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                             'type' => 'header',
                         ],
                     ],
-                ],
-                'exception_to_status' => [
-                    UnparseableRequestHeaderException::class => 400,
-                    ApiPlatformAuthenticationException::class => 401,
-                    UserDisabledException::class => 401,
-                    HttpCachePurgeFailedException::class => 502,
-                    HttpCacheFlushFailedException::class => 502,
                 ],
             ]
         );

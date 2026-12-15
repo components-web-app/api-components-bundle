@@ -11,10 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
-use ApiPlatform\Symfony\Bundle\DependencyInjection\Configuration as ApiPlatformConfiguration;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
 use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Symfony\Component\Config\Definition\ArrayNode;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
@@ -31,7 +29,6 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
     private const string BUFFERED_PURGER = 'api_platform.http_cache.purger.buffered';
     private const string INVALIDATION_CLIENT_PREFIX = 'api_platform.invalidation_http_client.';
     private const string GRAPHQL_ENABLED = 'api_platform.graphql.enabled';
-    private const string EXCEPTION_TO_STATUS = 'api_platform.exception_to_status';
     private const string SERIALIZE_PAYLOAD_FIELDS = 'api_platform.validator.serialize_payload_fields';
 
     public function process(ContainerBuilder $container): void
@@ -53,8 +50,6 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
 
         $this->configureHttpCacheFlusher($container);
 
-        $this->appendApiPlatformDefaultExceptionStatuses($container);
-
         $this->serializeTwoFactorMethodsPayload($container);
 
         $apiPlatformMercurePublishListener = 'api_platform.doctrine.orm.listener.mercure.publish';
@@ -68,15 +63,6 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         if ($container->hasParameter(self::GRAPHQL_ENABLED) && $container->getParameter(self::GRAPHQL_ENABLED)) {
             throw new LogicException('The API Components Bundle does not support GraphQL: its access rules, publication, validation and write handling apply to HTTP operations only. Set "api_platform.graphql.enabled" to false (API Platform enables it by default when webonyx/graphql-php is installed).');
         }
-    }
-
-    private function appendApiPlatformDefaultExceptionStatuses(ContainerBuilder $container): void
-    {
-        /** @var ArrayNode $tree */
-        $tree = (new ApiPlatformConfiguration())->getConfigTreeBuilder()->buildTree();
-        $defaults = $tree->getChildren()['exception_to_status']->getDefaultValue();
-
-        $container->setParameter(self::EXCEPTION_TO_STATUS, $container->getParameter(self::EXCEPTION_TO_STATUS) + $defaults);
     }
 
     private function bypassBufferedPurger(ContainerBuilder $container): void
