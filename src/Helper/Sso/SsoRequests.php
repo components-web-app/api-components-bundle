@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Helper\Sso;
 
 use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
+use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
 use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +21,7 @@ final class SsoRequests
 {
     public static function refusal(Request $request): ?JsonResponse
     {
-        if ('cross-site' === strtolower((string) $request->headers->get('Sec-Fetch-Site'))) {
+        if (CrossSiteGuard::isCrossSite($request)) {
             return ProblemResponses::forbidden(ProblemResponses::CROSS_SITE, 'This request must come from the site itself.');
         }
         if (!AccountRequests::isJsonContentType($request)) {
