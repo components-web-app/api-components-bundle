@@ -24,8 +24,9 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Event\ChangeHistoryRestoreEvent;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\EntityManagers;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequests;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -102,7 +103,7 @@ final readonly class ChangeHistoryRestore
                 return $response->isSuccessful();
             });
         } catch (ResourceVersionConflictException) {
-            $this->resetManagers();
+            EntityManagers::clear($this->registry);
             $resource = $this->resource((string) $entry['resource']);
 
             return self::conflict(self::REASON_CHANGED, self::RACE, null === $resource ? null : $this->current($resource, $plan['isOrder'], $plan['isDate'], array_keys($write)));
@@ -260,17 +261,6 @@ final readonly class ChangeHistoryRestore
         return $entityManager instanceof EntityManagerInterface ? $entityManager->getClassMetadata($resource::class)->getName() : $resource::class;
     }
 
-    private function resetManagers(): void
-    {
-        foreach ($this->registry->getManagers() as $name => $manager) {
-            if (!$manager instanceof EntityManagerInterface || $manager->isOpen()) {
-                $manager->clear();
-                continue;
-            }
-            $this->registry->resetManager($name);
-        }
-    }
-
     private function rowVersion(object $resource): ?int
     {
         $entityManager = $this->registry->getManagerForClass($resource::class);
@@ -334,9 +324,7 @@ final readonly class ChangeHistoryRestore
      */
     private function send(string $uri, array $body, ?int $version): Response
     {
-        $server = AnonymousResourceReader::deploymentServer($this->requestStack->getMainRequest());
-        $server['HTTP_ACCEPT'] = 'application/ld+json';
-        $server['CONTENT_TYPE'] = 'application/merge-patch+json';
+        $server = [];
         $clientId = $this->requestStack->getMainRequest()?->headers->get(LastWriteResolver::HEADER);
         if (null !== $clientId) {
             $server['HTTP_X_CWA_CLIENT_ID'] = $clientId;
@@ -345,7 +333,7 @@ final readonly class ChangeHistoryRestore
             $server['HTTP_IF_MATCH'] = '"' . $version . '"';
         }
 
-        return $this->subRequestKernel->handle(Request::create($uri, Request::METHOD_PATCH, [], [], [], $server, json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION)));
+        return $this->subRequestKernel->handle(SubRequests::json($this->requestStack->getMainRequest(), Request::METHOD_PATCH, $uri, 'application/merge-patch+json', $body, $server));
     }
 
     /**

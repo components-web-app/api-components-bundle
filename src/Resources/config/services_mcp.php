@@ -21,8 +21,6 @@ use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Mcp\AssistantDeleteGuard;
 use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
@@ -47,26 +45,10 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.mcp.access_controlled_kernel', AccessControlledKernel::class)
-        ->autoconfigure(false)
-        ->args([
-            service('http_kernel'),
-            service('security.access_listener'),
-        ]);
-
-    $services
-        ->set('silverback.api_components.mcp.sub_request_kernel', SubRequestKernel::class)
-        ->autoconfigure(false)
-        ->args([
-            service('silverback.api_components.mcp.access_controlled_kernel'),
-            service('debug.stopwatch')->nullOnInvalid(),
-        ]);
-
-    $services
         ->set('silverback.api_components.mcp.content_api', ContentApi::class)
         ->autoconfigure(false)
         ->args([
-            service('silverback.api_components.mcp.sub_request_kernel'),
+            service('silverback.api_components.helper.access_controlled_sub_request_kernel'),
             service('request_stack'),
             service('doctrine'),
             param('api_platform.exception_to_status'),
@@ -188,8 +170,8 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.change_history_sub_request_kernel', ToolSubRequestKernel::class)
-        ->decorate('silverback.api_components.change_history.access_controlled_kernel', invalidBehavior: ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+        ->set('silverback.api_components.mcp.tool_sub_request_kernel', ToolSubRequestKernel::class)
+        ->decorate('silverback.api_components.helper.access_controlled_kernel')
         ->autoconfigure(false)
         ->args([
             '$kernel' => service('.inner'),

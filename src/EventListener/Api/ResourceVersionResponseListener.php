@@ -11,10 +11,10 @@
 
 namespace Silverback\ApiComponentsBundle\EventListener\Api;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Utility\VersionedInterface;
 use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\EntityManagers;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,13 +67,7 @@ final readonly class ResourceVersionResponseListener
             return;
         }
 
-        foreach ($this->registry->getManagers() as $name => $manager) {
-            if (!$manager instanceof EntityManagerInterface || $manager->isOpen()) {
-                $manager->clear();
-                continue;
-            }
-            $this->registry->resetManager($name);
-        }
+        EntityManagers::clear($this->registry);
 
         try {
             $response = $this->subRequestKernel->handle($this->currentResourceRequest($event->getRequest()));
