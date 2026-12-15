@@ -277,7 +277,7 @@ final class EnvironmentConfigurationTest extends TestCase
                 return 'mcp';
             }
         });
-        $container->loadFromExtension('silverback_api_components', ['website_name' => 'Test Website', 'mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test']]);
+        $container->loadFromExtension('silverback_api_components', ['website_name' => 'Test Website', 'user' => ['class_name' => 'App\\Entity\\User'], 'mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test']]);
 
         $extension->prepend($container);
 
@@ -358,7 +358,7 @@ final class EnvironmentConfigurationTest extends TestCase
     {
         $container = new ContainerBuilder();
         $container->registerExtension($extension = new SilverbackApiComponentsExtension());
-        $container->loadFromExtension('silverback_api_components', ['website_name' => 'First', 'realtime' => ['enabled' => true]]);
+        $container->loadFromExtension('silverback_api_components', ['website_name' => 'First', 'user' => ['class_name' => 'App\\Entity\\User'], 'realtime' => ['enabled' => true]]);
         $container->loadFromExtension('silverback_api_components', ['website_name' => '%env(CWA_CONFIG_TEST)%', 'realtime' => false]);
         $container->loadFromExtension('silverback_api_components', ['table_prefix' => 'app_']);
 

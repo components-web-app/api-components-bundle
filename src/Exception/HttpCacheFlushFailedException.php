@@ -11,6 +11,17 @@
 
 namespace Silverback\ApiComponentsBundle\Exception;
 
-class HttpCacheFlushFailedException extends \RuntimeException implements ExceptionInterface
+use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
+
+class HttpCacheFlushFailedException extends \RuntimeException implements ExceptionInterface, HttpExceptionInterface
 {
+    public function getStatusCode(): int
+    {
+        return 502;
+    }
+
+    public function getHeaders(): array
+    {
+        return [];
+    }
 }

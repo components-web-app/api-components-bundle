@@ -29,7 +29,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\AccountChangeListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\SignInRequestListener;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
@@ -126,9 +125,6 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service('security.token_storage'), service('security.authorization_checker'), service($id . 'challenge')])
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 5])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse', 'priority' => -10]);
-    $services->set($id . 'user_association_listener', UserAssociationListener::class)
-        ->args(['$userClass' => null])
-        ->tag('doctrine.event_listener', ['event' => Events::loadClassMetadata]);
     $services->set($id . 'account_change_listener', AccountChangeListener::class)
         ->args([service_locator(['connections' => service($id . 'connections')])])
         ->tag('doctrine.event_listener', ['event' => Events::postUpdate]);

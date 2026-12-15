@@ -145,6 +145,19 @@ class Configuration implements ConfigurationInterface
                 ->end()
             ->end();
         $this->addMcpNode($rootNode, false);
+        $rootNode
+            ->children()
+                ->arrayNode('user')
+                    ->isRequired()
+                    ->ignoreExtraKeys()
+                    ->children()
+                        ->scalarNode('class_name')
+                            ->cannotBeEmpty()
+                            ->isRequired()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
 
         return $treeBuilder;
     }
