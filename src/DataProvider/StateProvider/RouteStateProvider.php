@@ -33,7 +33,7 @@ final class RouteStateProvider implements ProviderInterface
     public function __construct(
         RouteRepository $routeRepository,
         ProviderInterface $defaultProvider,
-        private readonly RouteLiveResolver $routeLiveResolver = new RouteLiveResolver(),
+        private readonly RouteLiveResolver $routeLiveResolver,
         private readonly ?CwaCollectorData $collectorData = null,
     ) {
         $this->routeRepository = $routeRepository;

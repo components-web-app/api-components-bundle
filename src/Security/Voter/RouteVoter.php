@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Security\Voter;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Utility\RouteSecurityPattern;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -28,7 +29,7 @@ class RouteVoter extends Voter
     private ?array $config;
     private ResourceAccessCheckerInterface $resourceAccessChecker;
 
-    public function __construct(?array $config, ResourceAccessCheckerInterface $resourceAccessChecker, private readonly RouteLiveResolver $routeLiveResolver = new RouteLiveResolver(), private readonly string $publicationPermission = "is_granted('ROLE_CMS_ADMIN')")
+    public function __construct(?array $config, ResourceAccessCheckerInterface $resourceAccessChecker, private readonly RouteLiveResolver $routeLiveResolver, private readonly ResponseExpiry $responseExpiry, private readonly string $publicationPermission = "is_granted('ROLE_CMS_ADMIN')")
     {
         $this->config = $config;
         $this->resourceAccessChecker = $resourceAccessChecker;
@@ -44,7 +45,9 @@ class RouteVoter extends Voter
      */
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        if (!$this->routeLiveResolver->isLive($subject) && !$this->resourceAccessChecker->isGranted($subject::class, $this->publicationPermission)) {
+        if ($this->routeLiveResolver->isLive($subject)) {
+            $this->responseExpiry->record($this->routeLiveResolver->resolveEffectiveLiveUntil($subject));
+        } elseif (!$this->resourceAccessChecker->isGranted($subject::class, $this->publicationPermission)) {
             return false;
         }
 

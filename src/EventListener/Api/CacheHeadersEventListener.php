@@ -14,9 +14,8 @@ namespace Silverback\ApiComponentsBundle\EventListener\Api;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -27,8 +26,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final class CacheHeadersEventListener
 {
-    public const string NEXT_PUBLICATION_ATTRIBUTE = '_cwa_next_hidden_publication';
-
     private readonly PublishableAttributeReader $publishableAttributeReader;
 
     /**
@@ -39,7 +36,7 @@ final class CacheHeadersEventListener
         private readonly TokenStorageInterface $tokenStorage,
         PublishableStatusChecker $publishableStatusChecker,
         private readonly RouteRepository $routeRepository,
-        private readonly RouteLiveResolver $routeLiveResolver,
+        private readonly ResponseExpiry $responseExpiry,
         private readonly array $personalisedResourceClasses = [],
         private readonly array $scheduledExpiryResourceClasses = [],
     ) {
@@ -77,7 +74,7 @@ final class CacheHeadersEventListener
             return;
         }
 
-        $this->capAtNextPublicationChange($request, $response, $resourceClass);
+        $this->capAtNextPublicationChange($response, $resourceClass);
     }
 
     private function markNeverStored(Response $response): void
@@ -87,14 +84,13 @@ final class CacheHeadersEventListener
         $response->headers->addCacheControlDirective('no-store');
     }
 
-    private function capAtNextPublicationChange(Request $request, Response $response, string $resourceClass): void
+    private function capAtNextPublicationChange(Response $response, string $resourceClass): void
     {
         if (!$response->isSuccessful()) {
             return;
         }
 
-        $this->expireAt($response, $request->attributes->get(self::NEXT_PUBLICATION_ATTRIBUTE));
-        $this->expireAt($response, $this->routeLiveResolver->getNextLiveUntil());
+        $this->expireAt($response, $this->responseExpiry->getExpiry());
 
         $sharedMaxAge = $response->headers->getCacheControlDirective('s-maxage');
         $maxAge = $response->headers->getCacheControlDirective('max-age');
@@ -118,9 +114,9 @@ final class CacheHeadersEventListener
         }
     }
 
-    private function expireAt(Response $response, mixed $moment): void
+    private function expireAt(Response $response, ?\DateTimeInterface $moment): void
     {
-        if (!$moment instanceof \DateTimeInterface) {
+        if (null === $moment) {
             return;
         }
 

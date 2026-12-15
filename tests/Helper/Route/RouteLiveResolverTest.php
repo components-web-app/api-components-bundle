@@ -386,33 +386,7 @@ class RouteLiveResolverTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'), $this->resolver->resolveEffectiveLiveUntil($route));
     }
 
-    public function test_the_earliest_live_until_of_the_live_routes_it_was_asked_about_is_remembered(): void
-    {
-        $later = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
-        $sooner = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
-        $expired = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2001-01-01T00:00:00+00:00'));
-        $open = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'));
-        self::assertNull($this->resolver->getNextLiveUntil());
-
-        $this->resolver->isLive($later);
-        $this->resolver->isLive($expired);
-        $this->resolver->isLive($open);
-        self::assertEquals(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'), $this->resolver->getNextLiveUntil());
-
-        $this->resolver->isLive($sooner);
-        $this->resolver->isLive($later);
-        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), $this->resolver->getNextLiveUntil());
-    }
-
-    public function test_a_route_that_is_not_live_yet_leaves_no_live_until_to_remember(): void
-    {
-        $route = $this->createRoute(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
-
-        self::assertFalse($this->resolver->isLive($route));
-        self::assertNull($this->resolver->getNextLiveUntil());
-    }
-
-    public function test_reset_forgets_the_remembered_live_until_and_the_memo(): void
+    public function test_reset_forgets_the_memo(): void
     {
         $parent = $this->createPage();
         $parentRoute = $this->createRoute(new \DateTimeImmutable('2000-01-01T00:00:00+00:00'), $parent);
@@ -424,9 +398,7 @@ class RouteLiveResolverTest extends TestCase
 
         $this->resolver->reset();
 
-        self::assertNull($this->resolver->getNextLiveUntil());
         self::assertFalse($this->resolver->isLive($route));
-        self::assertNull($this->resolver->getNextLiveUntil());
     }
 
     private function createPage(): Page

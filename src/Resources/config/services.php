@@ -217,6 +217,7 @@ use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -1735,6 +1736,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(RouteLiveResolver::class, 'silverback.api_components.helper.route.live_resolver');
 
     $services
+        ->set('silverback.api_components.http_cache.response_expiry')
+        ->class(ResponseExpiry::class)
+        ->args(['$requestStack' => new Reference(RequestStack::class)])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(ResponseExpiry::class, 'silverback.api_components.http_cache.response_expiry');
+
+    $services
         ->set('silverback.api_components.helper.route.ancestor_gate_resolver')
         ->class(RouteAncestorGateResolver::class)
         ->args([
@@ -1814,7 +1822,8 @@ return static function (ContainerConfigurator $configurator) {
             '',
             new Reference('api_platform.security.resource_access_checker'),
             new Reference(RouteLiveResolver::class),
-            '',
+            '$responseExpiry' => new Reference(ResponseExpiry::class),
+            '$publicationPermission' => '',
         ])
         ->tag('security.voter');
     $services->alias(RouteVoter::class, 'silverback.api_components.security.voter.route');
@@ -2698,9 +2707,9 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(TokenStorageInterface::class),
                 new Reference(PublishableStatusChecker::class),
                 new Reference('silverback.doctrine.repository.route'),
-                new Reference(RouteLiveResolver::class),
-                [],
-                [],
+                '$responseExpiry' => new Reference(ResponseExpiry::class),
+                '$personalisedResourceClasses' => [],
+                '$scheduledExpiryResourceClasses' => [],
             ]
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND - 1, 'method' => 'onPostRespond']);

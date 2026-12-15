@@ -20,10 +20,12 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
@@ -314,7 +316,7 @@ class RouteNormalizerTest extends TestCase
     private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x']): array
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
-        $voter = new RouteVoter([['route' => '/members*', 'security' => 'member']], $accessChecker, publicationPermission: "is_granted('ROLE_ADMIN')");
+        $voter = new RouteVoter([['route' => '/members*', 'security' => 'member']], $accessChecker, new RouteLiveResolver(), new ResponseExpiry(new RequestStack()), publicationPermission: "is_granted('ROLE_ADMIN')");
         $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression, array $variables = []): bool => match ($expression) {
             "is_granted('read_route', object)" => VoterInterface::ACCESS_GRANTED === $voter->vote(new NullToken(), $variables['object'], [RouteVoter::READ_ROUTE]),
             "is_granted('ROLE_ADMIN')" => $admin,

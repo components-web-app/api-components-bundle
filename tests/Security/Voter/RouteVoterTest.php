@@ -14,10 +14,14 @@ namespace Silverback\ApiComponentsBundle\Tests\Security\Voter;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
@@ -88,6 +92,36 @@ class RouteVoterTest extends TestCase
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($config, [self::USER], $this->route('/first/page')));
     }
 
+    public function test_a_live_route_it_grants_records_its_effective_end_as_the_responses_expiry(): void
+    {
+        $expiry = new ResponseExpiry(new RequestStack());
+        $parent = new Page();
+        $this->routeOf($parent, new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'));
+        $child = new Page();
+        $child->setParentPage($parent);
+        $route = $this->routeOf($child, new \DateTimeImmutable('2000-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter(null, [], $expiry)->vote(new NullToken(), $route, [RouteVoter::READ_ROUTE]));
+        self::assertEquals(new \DateTimeImmutable('2999-01-01T00:00:00+00:00'), $expiry->getExpiry());
+    }
+
+    public function test_a_route_granted_only_by_the_publication_permission_records_no_expiry(): void
+    {
+        $expiry = new ResponseExpiry(new RequestStack());
+        $route = $this->route('/page', new \DateTimeImmutable('2999-01-01T00:00:00+00:00'))->setLiveUntil(new \DateTimeImmutable('2999-06-01T00:00:00+00:00'));
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter(null, [self::ADMIN], $expiry)->vote(new NullToken(), $route, [RouteVoter::READ_ROUTE]));
+        self::assertNull($expiry->getExpiry());
+    }
+
+    public function test_a_live_route_with_no_end_records_no_expiry(): void
+    {
+        $expiry = new ResponseExpiry(new RequestStack());
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter(null, [], $expiry)->vote(new NullToken(), $this->route('/page'), [RouteVoter::READ_ROUTE]));
+        self::assertNull($expiry->getExpiry());
+    }
+
     /**
      * @param list<string> $grantedExpressions
      */
@@ -99,16 +133,21 @@ class RouteVoterTest extends TestCase
     /**
      * @param list<string> $grantedExpressions
      */
-    private function voter(?array $config, array $grantedExpressions): RouteVoter
+    private function voter(?array $config, array $grantedExpressions, ?ResponseExpiry $expiry = null): RouteVoter
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression): bool => \in_array($expression, $grantedExpressions, true));
 
-        return new RouteVoter($config, $accessChecker);
+        return new RouteVoter($config, $accessChecker, new RouteLiveResolver(), $expiry ?? new ResponseExpiry(new RequestStack()));
     }
 
     private function route(string $path, ?\DateTimeImmutable $liveAt = new \DateTimeImmutable('2000-01-01T00:00:00+00:00')): Route
     {
         return (new Route())->setPath($path)->setName($path)->setLiveAt($liveAt);
+    }
+
+    private function routeOf(Page $page, \DateTimeImmutable $liveAt): Route
+    {
+        return $this->route('/' . spl_object_id($page), $liveAt)->setPage($page);
     }
 }

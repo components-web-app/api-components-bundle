@@ -21,9 +21,10 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\UnpublishedRouteExceptionListener;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -38,13 +39,13 @@ class CacheHeadersEventListenerTest extends TestCase
 {
     private TokenStorageInterface $tokenStorage;
     private ?\DateTimeImmutable $nextLiveAt = null;
-    private RouteLiveResolver $routeLiveResolver;
+    private ResponseExpiry $responseExpiry;
 
     protected function setUp(): void
     {
         $this->tokenStorage = $this->createStub(TokenStorageInterface::class);
         $this->nextLiveAt = null;
-        $this->routeLiveResolver = new RouteLiveResolver();
+        $this->responseExpiry = new ResponseExpiry(new RequestStack());
     }
 
     public function test_authenticated_request_for_configured_resource_is_marked_private_no_store(): void
@@ -442,20 +443,6 @@ class CacheHeadersEventListenerTest extends TestCase
         self::assertDirectiveCappedAtAMinute($response, 's-maxage');
     }
 
-    public function test_a_hidden_publication_attribute_which_is_not_a_date_is_ignored(): void
-    {
-        $response = $this->dispatch(
-            resourceClass: CacheHeadersUnaffectedResource::class,
-            method: 'GET',
-            personalisedResourceClasses: [],
-            initialSharedMaxAge: 3600,
-            nextHiddenPublication: '+60 seconds',
-        );
-
-        self::assertNull($response->getExpires());
-        self::assertSame(3600, (int) $response->headers->getCacheControlDirective('s-maxage'));
-    }
-
     public function test_a_hidden_publication_does_not_set_expires_on_an_authenticated_response(): void
     {
         $this->authenticateAsUser();
@@ -559,8 +546,7 @@ class CacheHeadersEventListenerTest extends TestCase
     private function readRouteLiveUntil(string $modifier): \DateTimeImmutable
     {
         $liveUntil = (new \DateTimeImmutable('@' . time()))->modify($modifier);
-        $route = (new Route())->setLiveAt(new \DateTimeImmutable('-1 day'))->setLiveUntil($liveUntil);
-        self::assertTrue($this->routeLiveResolver->isLive($route));
+        $this->responseExpiry->record($liveUntil);
 
         return $liveUntil;
     }
@@ -586,7 +572,7 @@ class CacheHeadersEventListenerTest extends TestCase
         array $scheduledExpiryResourceClasses = [Route::class],
         ?\DateTimeInterface $expires = null,
         ?int $initialMaxAge = null,
-        mixed $nextHiddenPublication = null,
+        ?\DateTimeInterface $nextHiddenPublication = null,
         bool $unresolvedPath = false,
         int $status = 200,
     ): Response {
@@ -601,7 +587,7 @@ class CacheHeadersEventListenerTest extends TestCase
             $this->tokenStorage,
             $statusChecker,
             $routeRepository,
-            $this->routeLiveResolver,
+            $this->responseExpiry,
             $personalisedResourceClasses,
             $scheduledExpiryResourceClasses,
         );
@@ -617,9 +603,7 @@ class CacheHeadersEventListenerTest extends TestCase
         if ($unresolvedPath) {
             $request->attributes->set(PageDataProvider::UNRESOLVED_PATH_ATTRIBUTE, true);
         }
-        if (null !== $nextHiddenPublication) {
-            $request->attributes->set(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE, $nextHiddenPublication);
-        }
+        $this->responseExpiry->record($nextHiddenPublication);
 
         $response = new Response('', $status);
         $response->setPublic();
