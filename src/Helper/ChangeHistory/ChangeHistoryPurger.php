@@ -53,6 +53,7 @@ final readonly class ChangeHistoryPurger
                 ->select($columns['id'])
                 ->from($table)
                 ->orderBy($columns['sequence'], 'ASC')
+                ->addOrderBy($columns['id'], 'ASC')
                 ->setMaxResults($over + \count($kept))
                 ->executeQuery()
                 ->fetchFirstColumn();
@@ -74,6 +75,7 @@ final readonly class ChangeHistoryPurger
             ->where($columns['kind'] . ' = :kind')
             ->setParameter('kind', ChangeHistoryRecorder::PUBLISH)
             ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
             ->executeQuery()
             ->fetchAllNumeric();
         $kept = [];

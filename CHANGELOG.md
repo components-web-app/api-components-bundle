@@ -20,6 +20,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Fixed
 - The migration `make:rename-component` generates no longer rewrites `allowed_components` and `allowed_component_ui` during `doctrine:migrations:migrate --dry-run` or `--write-sql`: every row write is queued with `addSql()` ([#743](https://github.com/components-web-app/api-components-bundle/pull/743))
 - The account change step-up no longer spends a two-factor code during validation: validation only asks for a missing code, and the code is verified and spent by the user write after validation passes, so the result no longer depends on constraint order and a code is accepted once ([#744](https://github.com/components-web-app/api-components-bundle/pull/744))
+- Change history entries written in the same microsecond (two pods) are listed, merged, restored and purged in one order, `sequence` then `id`, instead of whatever order the database returned ([#747](https://github.com/components-web-app/api-components-bundle/pull/747))
 
 ## [2.0.0-alpha.68](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.67...2.0.0-alpha.68) - 2026-12-14
 

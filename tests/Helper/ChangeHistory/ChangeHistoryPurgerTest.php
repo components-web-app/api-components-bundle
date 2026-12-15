@@ -57,6 +57,17 @@ final class ChangeHistoryPurgerTest extends TestCase
         self::assertSame(['expired' => 0, 'overCap' => 0], $this->purger(60, 100)->purge());
     }
 
+    public function test_entries_written_in_the_same_microsecond_are_purged_lowest_id_first_keeping_the_publish_with_the_highest_id(): void
+    {
+        $this->write(array_map(static fn (int $i): string => '/entry/' . $i, range(1, 99)), ChangeHistoryRecorder::UPDATE);
+        $this->write('/published', ChangeHistoryRecorder::PUBLISH);
+        $this->write('/published', ChangeHistoryRecorder::PUBLISH);
+        $ids = $this->writeInOneMicrosecondWithIdsInReverse();
+
+        self::assertSame(['expired' => 0, 'overCap' => 1], $this->purger(60, 100)->purge());
+        self::assertSame(\array_slice($ids, 0, 100), array_reverse(array_column($this->rows(), 'id')));
+    }
+
     public function test_limits_out_of_bounds_from_the_environment_fail_the_purge_before_anything_is_deleted(): void
     {
         $this->write('/a', ChangeHistoryRecorder::UPDATE);

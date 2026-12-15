@@ -229,7 +229,7 @@ final readonly class PersonalDataExport
         if (!$this->changeHistoryEnabled) {
             return [];
         }
-        $rows = $this->entityManager->createQuery(\sprintf('SELECT e.resourceIri, e.resourceClass, e.kind, e.label, e.username, e.agentId, e.agentName, e.changeCount, e.createdAt, e.modifiedAt FROM %s e WHERE e.user = :user ORDER BY e.sequence DESC', ChangeHistoryEntry::class))
+        $rows = $this->entityManager->createQuery(\sprintf('SELECT e.resourceIri, e.resourceClass, e.kind, e.label, e.username, e.agentId, e.agentName, e.changeCount, e.createdAt, e.modifiedAt FROM %s e WHERE e.user = :user ORDER BY e.sequence DESC, e.id DESC', ChangeHistoryEntry::class))
             ->setParameter('user', $user)
             ->setMaxResults($this->limit + 1)
             ->getArrayResult();
