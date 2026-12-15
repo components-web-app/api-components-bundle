@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotif
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportChange;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceScanner;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
@@ -50,6 +51,7 @@ class OrphanedResourceServicesTest extends TestCase
     private const string BUS_ID = 'messenger.default_bus';
     private const string DETECTOR_ID = 'silverback.api_components.orphaned_resource.detector';
     private const string HANDLER_ID = 'silverback.api_components.message_handler.scan_orphaned_resources';
+    private const string SCANNER_ID = 'silverback.api_components.orphaned_resource.scanner';
     private const string STORE_ID = 'silverback.api_components.orphaned_resource.report_store';
     private const string NOTIFIER_ID = 'silverback.api_components.orphaned_resource.notifier';
     private const string EMAIL_FACTORY_ID = 'silverback.api_components.factory.orphaned_resource.changed_email';
@@ -116,6 +118,21 @@ class OrphanedResourceServicesTest extends TestCase
 
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([['handles' => ScanOrphanedResourcesMessage::class]], $definition->getTag('messenger.message_handler'));
+        self::assertEquals(['$scanner' => new Reference(self::SCANNER_ID)], $definition->getArguments());
+    }
+
+    public function test_the_scanner_is_wired_explicitly_by_argument_name(): void
+    {
+        $container = $this->loadContainer();
+        $definition = $container->getDefinition(self::SCANNER_ID);
+
+        self::assertSame(OrphanedResourceScanner::class, $definition->getClass());
+        self::assertFalse($definition->isAutoconfigured());
+        self::assertEquals(
+            ['$detector' => new Reference(self::DETECTOR_ID), '$store' => new Reference('silverback.api_components.orphaned_resource.report_store')],
+            $definition->getArguments()
+        );
+        self::assertSame(self::SCANNER_ID, (string) $container->getAlias(OrphanedResourceScanner::class));
     }
 
     public function test_the_processor_and_provider_keep_their_class_names_as_service_ids(): void
@@ -124,6 +141,7 @@ class OrphanedResourceServicesTest extends TestCase
 
         self::assertTrue($container->getDefinition(OrphanedResourceScanStateProcessor::class)->hasTag('api_platform.state_processor'));
         self::assertTrue($container->getDefinition(OrphanedResourceReportStateProvider::class)->hasTag('api_platform.state_provider'));
+        self::assertSame(['$messageBus' => self::BUS_ID, '$scanner' => self::SCANNER_ID], array_map('strval', $container->getDefinition(OrphanedResourceScanStateProcessor::class)->getArguments()));
         self::assertSame(OrphanedResourceScanStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.orphaned_resource_scan'));
         self::assertSame(OrphanedResourceReportStateProvider::class, (string) $container->getAlias('silverback.api_components.api_platform.state_provider.orphaned_resource_report'));
     }
@@ -193,7 +211,7 @@ class OrphanedResourceServicesTest extends TestCase
             [['command' => 'silverback:api-components:scan-orphaned'], ['command' => 'silverback:api-components:clean-orphaned']],
             $definition->getTag('console.command')
         );
-        self::assertSame([self::HANDLER_ID, self::NOTIFIER_ID], array_map('strval', $definition->getArguments()));
+        self::assertSame(['$scanner' => self::SCANNER_ID, '$notifier' => self::NOTIFIER_ID], array_map('strval', $definition->getArguments()));
     }
 
     public function test_the_scan_command_stores_the_report_and_prints_the_counts_per_kind(): void
@@ -356,7 +374,7 @@ class OrphanedResourceServicesTest extends TestCase
 
         self::assertTrue($definition->hasTag('api_platform.state_processor'));
         self::assertFalse($definition->isAutoconfigured());
-        self::assertSame(['silverback.api_components.orphaned_resource.deleter', self::HANDLER_ID], array_map('strval', $definition->getArguments()));
+        self::assertSame(['$deleter' => 'silverback.api_components.orphaned_resource.deleter', '$scanner' => self::SCANNER_ID], array_map('strval', $definition->getArguments()));
         self::assertSame(OrphanedResourceDeletionStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.orphaned_resource_deletion'));
     }
 

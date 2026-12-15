@@ -13,8 +13,8 @@ namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceScanner;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -24,19 +24,18 @@ final class OrphanedResourceScanStateProcessor implements ProcessorInterface
 {
     public function __construct(
         private readonly ?MessageBusInterface $messageBus,
-        private readonly ScanOrphanedResourcesHandler $handler,
+        private readonly OrphanedResourceScanner $scanner,
     ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): null
     {
-        $message = new ScanOrphanedResourcesMessage();
         if ($this->messageBus) {
-            $this->messageBus->dispatch($message);
+            $this->messageBus->dispatch(new ScanOrphanedResourcesMessage());
 
             return null;
         }
-        ($this->handler)($message);
+        $this->scanner->scan();
 
         return null;
     }

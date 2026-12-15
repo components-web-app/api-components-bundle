@@ -11,43 +11,17 @@
 
 namespace Silverback\ApiComponentsBundle\MessageHandler;
 
-use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotificationResult;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportChange;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceScanner;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 
 final class ScanOrphanedResourcesHandler
 {
-    public function __construct(
-        private readonly OrphanedResourceDetector $detector,
-        private readonly OrphanedResourceReportStore $store,
-    ) {
+    public function __construct(private readonly OrphanedResourceScanner $scanner)
+    {
     }
 
     public function __invoke(ScanOrphanedResourcesMessage $message): void
     {
-        $this->scan();
-    }
-
-    public function scan(): OrphanedResourceReport
-    {
-        return $this->scanAndCompare()->report;
-    }
-
-    public function scanAndCompare(): OrphanedResourceReportChange
-    {
-        $report = $this->detector->detect();
-        $this->store->save($report);
-
-        return new OrphanedResourceReportChange($report, $this->store->fetchNotified());
-    }
-
-    public function recordNotification(OrphanedResourceReportChange $change, OrphanedResourceNotificationResult $result): void
-    {
-        if ($result->advancesBaseline()) {
-            $this->store->markNotified($change->report);
-        }
+        $this->scanner->scan();
     }
 }

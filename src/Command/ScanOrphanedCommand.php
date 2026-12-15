@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Command;
 
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotificationResult;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
-use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceScanner;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -27,7 +27,7 @@ final class ScanOrphanedCommand extends Command
     public const string LEGACY_NAME = 'silverback:api-components:clean-orphaned';
 
     public function __construct(
-        private readonly ScanOrphanedResourcesHandler $scanner,
+        private readonly OrphanedResourceScanner $scanner,
         private readonly OrphanedResourceNotifier $notifier,
     ) {
         parent::__construct();

@@ -15,13 +15,13 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceDeletion;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDeleter;
-use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceScanner;
 
 final class OrphanedResourceDeletionStateProcessor implements ProcessorInterface
 {
     public function __construct(
         private readonly OrphanedResourceDeleter $deleter,
-        private readonly ScanOrphanedResourcesHandler $scanner,
+        private readonly OrphanedResourceScanner $scanner,
     ) {
     }
 

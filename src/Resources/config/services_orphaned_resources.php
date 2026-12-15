@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDelet
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetector;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceScanner;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
@@ -53,12 +54,21 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(OrphanedResourceDetector::class, 'silverback.api_components.orphaned_resource.detector');
 
     $services
+        ->set('silverback.api_components.orphaned_resource.scanner')
+        ->class(OrphanedResourceScanner::class)
+        ->autoconfigure(false)
+        ->args([
+            '$detector' => new Reference('silverback.api_components.orphaned_resource.detector'),
+            '$store' => new Reference('silverback.api_components.orphaned_resource.report_store'),
+        ]);
+    $services->alias(OrphanedResourceScanner::class, 'silverback.api_components.orphaned_resource.scanner');
+
+    $services
         ->set('silverback.api_components.message_handler.scan_orphaned_resources')
         ->class(ScanOrphanedResourcesHandler::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.orphaned_resource.detector'),
-            new Reference('silverback.api_components.orphaned_resource.report_store'),
+            '$scanner' => new Reference('silverback.api_components.orphaned_resource.scanner'),
         ])
         ->tag('messenger.message_handler', ['handles' => ScanOrphanedResourcesMessage::class]);
     $services->alias(ScanOrphanedResourcesHandler::class, 'silverback.api_components.message_handler.scan_orphaned_resources');
@@ -66,8 +76,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(OrphanedResourceScanStateProcessor::class)
         ->args([
-            new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference('silverback.api_components.message_handler.scan_orphaned_resources'),
+            '$messageBus' => new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$scanner' => new Reference('silverback.api_components.orphaned_resource.scanner'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
@@ -98,8 +108,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(OrphanedResourceDeletionStateProcessor::class)
         ->args([
-            new Reference('silverback.api_components.orphaned_resource.deleter'),
-            new Reference('silverback.api_components.message_handler.scan_orphaned_resources'),
+            '$deleter' => new Reference('silverback.api_components.orphaned_resource.deleter'),
+            '$scanner' => new Reference('silverback.api_components.orphaned_resource.scanner'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
@@ -135,8 +145,8 @@ return static function (ContainerConfigurator $configurator) {
         ->class(ScanOrphanedCommand::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.message_handler.scan_orphaned_resources'),
-            new Reference('silverback.api_components.orphaned_resource.notifier'),
+            '$scanner' => new Reference('silverback.api_components.orphaned_resource.scanner'),
+            '$notifier' => new Reference('silverback.api_components.orphaned_resource.notifier'),
         ])
         ->tag('console.command', ['command' => ScanOrphanedCommand::NAME])
         ->tag('console.command', ['command' => ScanOrphanedCommand::LEGACY_NAME]);
