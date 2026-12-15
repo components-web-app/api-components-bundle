@@ -35,7 +35,7 @@ final class UploadableLoader implements LoaderInterface
             return false;
         }
 
-        $groups = $this->getPublishedValidationGroups($className);
+        $groups = $this->publishableAttributeReader->getPublishedValidationGroups($className);
 
         $added = false;
         foreach ($this->annotationReader->getConfiguredProperties($className, true) as $fileProperty => $fieldConfiguration) {
@@ -55,20 +55,5 @@ final class UploadableLoader implements LoaderInterface
         }
 
         return $added;
-    }
-
-    /**
-     * @return string[]
-     */
-    private function getPublishedValidationGroups(string $className): array
-    {
-        if ($this->publishableAttributeReader->isConfigured($className)) {
-            $validationGroups = $this->publishableAttributeReader->getConfiguration($className)->validationGroups;
-            if (!empty($validationGroups)) {
-                return $validationGroups;
-            }
-        }
-
-        return [\sprintf('%s:published', (new \ReflectionClass($className))->getShortName())];
     }
 }
