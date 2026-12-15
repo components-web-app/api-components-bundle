@@ -137,9 +137,7 @@ final readonly class AssistantRestoreGuard
     private function takesComponentOutOfPlace(object $target, array $write): bool
     {
         $entityManager = $this->registry->getManagerForClass($target::class);
-        if (!$entityManager instanceof EntityManagerInterface) {
-            return false;
-        }
+        \assert($entityManager instanceof EntityManagerInterface);
         $metadata = $entityManager->getClassMetadata($target::class);
         foreach (array_keys($write) as $field) {
             if ($metadata->hasAssociation($field) && $metadata->isSingleValuedAssociation($field) && is_a($metadata->getAssociationTargetClass($field), AbstractComponent::class, true) && \is_object($metadata->getFieldValue($target, $field))) {
@@ -205,9 +203,7 @@ final readonly class AssistantRestoreGuard
             return null;
         }
         $entityManager = $this->registry->getManagerForClass($reference::class);
-        if (!$entityManager instanceof EntityManagerInterface) {
-            return null;
-        }
+        \assert($entityManager instanceof EntityManagerInterface);
         $metadata = $entityManager->getClassMetadata($reference::class);
 
         try {
