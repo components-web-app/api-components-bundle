@@ -117,8 +117,7 @@ final readonly class AssistantRestoreGuard
         if (!$target instanceof Page || !\array_key_exists('layout', $write) || !$target->layout instanceof Layout || $write['layout'] === $this->iriConverter->getIriFromResource($target->layout)) {
             return false;
         }
-        $entityManager = $this->registry->getManagerForClass(Page::class);
-        \assert($entityManager instanceof EntityManagerInterface);
+        $entityManager = $this->entityManager(Page::class);
 
         return 0 === (int) $entityManager->createQueryBuilder()
             ->select('COUNT(page.id)')
@@ -136,8 +135,7 @@ final readonly class AssistantRestoreGuard
      */
     private function takesComponentOutOfPlace(object $target, array $write): bool
     {
-        $entityManager = $this->registry->getManagerForClass($target::class);
-        \assert($entityManager instanceof EntityManagerInterface);
+        $entityManager = $this->entityManager($target::class);
         $metadata = $entityManager->getClassMetadata($target::class);
         foreach (array_keys($write) as $field) {
             if ($metadata->hasAssociation($field) && $metadata->isSingleValuedAssociation($field) && is_a($metadata->getAssociationTargetClass($field), AbstractComponent::class, true) && \is_object($metadata->getFieldValue($target, $field))) {
@@ -202,8 +200,7 @@ final readonly class AssistantRestoreGuard
         } catch (ExceptionInterface) {
             return null;
         }
-        $entityManager = $this->registry->getManagerForClass($reference::class);
-        \assert($entityManager instanceof EntityManagerInterface);
+        $entityManager = $this->entityManager($reference::class);
         $metadata = $entityManager->getClassMetadata($reference::class);
 
         try {
@@ -216,5 +213,15 @@ final readonly class AssistantRestoreGuard
         }
 
         return $entity;
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function entityManager(string $class): EntityManagerInterface
+    {
+        $entityManager = $this->registry->getManagerForClass($class);
+
+        return $entityManager instanceof EntityManagerInterface ? $entityManager : throw new \LogicException(\sprintf('No Doctrine ORM entity manager manages %s.', $class));
     }
 }
