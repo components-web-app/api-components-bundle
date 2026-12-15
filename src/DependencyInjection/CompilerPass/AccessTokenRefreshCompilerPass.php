@@ -25,32 +25,36 @@ final class AccessTokenRefreshCompilerPass implements CompilerPassInterface
 {
     public const string CHECKER_ID = 'silverback.api_components.security.access_token_refresh_checker';
     private const string ENCODER_ID = 'lexik_jwt_authentication.encoder';
+    private const string PROVIDER_ID = 'lexik_jwt_authentication.jws_provider.lcobucci';
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function lexikArguments(): array
+    {
+        return [
+            '$keyLoader' => new Reference('lexik_jwt_authentication.key_loader.raw'),
+            '$algorithm' => '%lexik_jwt_authentication.encoder.signature_algorithm%',
+            '$clockSkew' => '%lexik_jwt_authentication.clock_skew%',
+        ];
+    }
 
     public function process(ContainerBuilder $container): void
     {
-        if (!$container->hasDefinition(self::CHECKER_ID) || !$container->has(self::ENCODER_ID)) {
+        if (!$container->hasDefinition(self::CHECKER_ID)) {
             return;
         }
-
-        $encoder = $container->findDefinition(self::ENCODER_ID);
-        if (!self::isInstanceOfExactly($encoder, LcobucciJWTEncoder::class)) {
-            return;
+        if (!self::usesLexiksLcobucciEncoder($container)) {
+            $container->getDefinition(self::CHECKER_ID)->setArguments([]);
         }
+    }
 
-        $provider = $encoder->getArguments()[0] ?? null;
-        if ($provider instanceof Reference) {
-            $provider = $container->findDefinition((string) $provider);
-        }
-        if (!$provider instanceof Definition || !self::isInstanceOfExactly($provider, LcobucciJWSProvider::class)) {
-            return;
-        }
-
-        $arguments = $provider->getArguments();
-        if (!isset($arguments[0], $arguments[1])) {
-            return;
-        }
-
-        $container->getDefinition(self::CHECKER_ID)->setArguments([$arguments[0], $arguments[1], $arguments[3] ?? 0]);
+    private static function usesLexiksLcobucciEncoder(ContainerBuilder $container): bool
+    {
+        return $container->has(self::ENCODER_ID)
+            && $container->hasDefinition(self::PROVIDER_ID)
+            && self::isInstanceOfExactly($container->findDefinition(self::ENCODER_ID), LcobucciJWTEncoder::class)
+            && self::isInstanceOfExactly($container->getDefinition(self::PROVIDER_ID), LcobucciJWSProvider::class);
     }
 
     private static function isInstanceOfExactly(Definition $definition, string $class): bool

@@ -1460,6 +1460,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(AccessTokenRefreshCompilerPass::CHECKER_ID)
         ->class(AccessTokenRefreshChecker::class)
+        ->args(AccessTokenRefreshCompilerPass::lexikArguments())
         ->autowire(false)
         ->autoconfigure(false);
     $services->alias(AccessTokenRefreshChecker::class, AccessTokenRefreshCompilerPass::CHECKER_ID);
