@@ -195,7 +195,6 @@ use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableDraftMerger;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteCascadePlanner;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteGenerator;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteGeneratorInterface;
@@ -234,8 +233,11 @@ use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\CollaborationStateRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentTreeRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\LinkHolderRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
@@ -798,19 +800,19 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.helper.page.ui_component_prefixer')
         ->class(PageUiComponentPrefixer::class)
-        ->args([new Reference(EntityManagerInterface::class)]);
+        ->args([new Reference(PageRepository::class)]);
     $services->alias(PageUiComponentPrefixer::class, 'silverback.api_components.helper.page.ui_component_prefixer');
 
     $services
         ->set('silverback.api_components.helper.page.manifest_tree_loader')
         ->class(ManifestTreeLoader::class)
-        ->args([new Reference(ManagerRegistry::class), new Reference(PublishableAttributeReader::class)]);
+        ->args([new Reference(ManagerRegistry::class), new Reference(PublishableAttributeReader::class), new Reference(ComponentTreeRepository::class)]);
     $services->alias(ManifestTreeLoader::class, 'silverback.api_components.helper.page.manifest_tree_loader');
 
     $services
         ->set('silverback.api_components.helper.page.template_page_data_counter')
         ->class(TemplatePageDataCounter::class)
-        ->args([new Reference(EntityManagerInterface::class)])
+        ->args([new Reference('silverback.doctrine.repository.page_data')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(TemplatePageDataCounter::class, 'silverback.api_components.helper.page.template_page_data_counter');
 
@@ -1110,7 +1112,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.doctrine.repository.route'),
             new Reference('api_platform.iri_converter'),
             new Reference('silverback.metadata_provider.page_data'),
-            new Reference(ManagerRegistry::class),
+            new Reference('silverback.doctrine.repository.page_data'),
             new Reference('security.helper'),
         ]);
     $services->alias(PageDataProvider::class, 'silverback.api_components.data_provider.page_data');
@@ -1721,7 +1723,7 @@ return static function (ContainerConfigurator $configurator) {
             [
                 '',
                 new Reference('api_platform.security.resource_access_checker'),
-                new Reference(RouteAncestorGateResolver::class),
+                new Reference(RouteRepository::class),
                 '',
             ]
         )
@@ -1740,14 +1742,6 @@ return static function (ContainerConfigurator $configurator) {
         ->args(['$requestStack' => new Reference(RequestStack::class)])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(ResponseExpiry::class, 'silverback.api_components.http_cache.response_expiry');
-
-    $services
-        ->set('silverback.api_components.helper.route.ancestor_gate_resolver')
-        ->class(RouteAncestorGateResolver::class)
-        ->args([
-            new Reference(ManagerRegistry::class),
-        ]);
-    $services->alias(RouteAncestorGateResolver::class, 'silverback.api_components.helper.route.ancestor_gate_resolver');
 
     $services
         ->set('silverback.api_components.helper.route.reachability_resolver')
@@ -1792,6 +1786,19 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('doctrine.repository_service');
     $services->alias('silverback.doctrine.repository.route', RouteRepository::class);
+
+    $services
+        ->set(PageRepository::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+            ]
+        );
+    $services->alias('silverback.doctrine.repository.page', PageRepository::class);
+
+    $services->set(ComponentTreeRepository::class);
+    $services->set(LinkHolderRepository::class);
+    $services->alias('silverback.doctrine.repository.component_tree', ComponentTreeRepository::class);
 
     $services
         ->set(CollaborationStateRepository::class)
@@ -1853,7 +1860,8 @@ return static function (ContainerConfigurator $configurator) {
             [
                 '',
                 new Reference('api_platform.security.resource_access_checker'),
-                new Reference(RouteAncestorGateResolver::class),
+                new Reference(RouteRepository::class),
+                new Reference(PageRepository::class),
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
@@ -2849,7 +2857,8 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('silverback.api_components.helper.link_holders')
-        ->class(LinkHolders::class);
+        ->class(LinkHolders::class)
+        ->args([new Reference(LinkHolderRepository::class)]);
     $services->alias(LinkHolders::class, 'silverback.api_components.helper.link_holders');
 
     $services

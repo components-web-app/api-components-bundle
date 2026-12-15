@@ -11,18 +11,15 @@
 
 namespace Silverback\ApiComponentsBundle\HttpCache\Warm;
 
-use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
 final readonly class PublicRoutePaths
 {
-    public function __construct(private ManagerRegistry $registry, private RouteExtension $routeExtension)
+    public function __construct(private RouteRepository $routeRepository, private RouteExtension $routeExtension)
     {
     }
 
@@ -31,20 +28,6 @@ final readonly class PublicRoutePaths
      */
     public function find(?int $limit): array
     {
-        $manager = $this->registry->getManagerForClass(Route::class);
-        if (!$manager instanceof EntityManagerInterface) {
-            return [];
-        }
-
-        $queryBuilder = $manager->createQueryBuilder()
-            ->select('route.path')
-            ->addSelect('LENGTH(route.path) AS HIDDEN path_length')
-            ->from(Route::class, 'route')
-            ->orderBy('path_length')
-            ->addOrderBy('route.path')
-            ->setMaxResults($limit);
-        $this->routeExtension->applyToCollection($queryBuilder, new QueryNameGenerator(), Route::class);
-
-        return $queryBuilder->getQuery()->getSingleColumnResult();
+        return $this->routeRepository->findPathsShortestFirst($this->routeExtension, $limit);
     }
 }

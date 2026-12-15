@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
@@ -198,7 +199,7 @@ class ComponentPlacementsTest extends OrphanedResourceDatabaseTestCase
             $this->createStub(RouteRepository::class),
             $this->createStub(IriConverterInterface::class),
             $metadataProvider,
-            $this->registry,
+            new AbstractPageDataRepository($this->registry),
             $this->createStub(Security::class),
         ));
     }

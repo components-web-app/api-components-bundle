@@ -17,6 +17,7 @@ use Doctrine\ORM\Mapping\ClassMetadataFactory;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
 use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
+use Silverback\ApiComponentsBundle\Repository\Core\LinkHolderRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
@@ -25,7 +26,7 @@ final class LinkHoldersTest extends OrphanedResourceDatabaseTestCase
 {
     public function test_the_classes_declaring_a_link_are_the_entities_whose_own_route_association_comes_from_the_link_interface(): void
     {
-        self::assertSame([DummyNavigationLink::class], (new LinkHolders())->linkClasses($this->entityManager));
+        self::assertSame([DummyNavigationLink::class], (new LinkHolders(new LinkHolderRepository()))->linkClasses($this->entityManager));
     }
 
     public function test_every_link_to_the_routes_is_found_in_one_query_per_link_class_and_nothing_else(): void
@@ -42,7 +43,7 @@ final class LinkHoldersTest extends OrphanedResourceDatabaseTestCase
         $this->entityManager->clear();
         $this->queryLogger->queries = [];
 
-        $found = (new LinkHolders())->findLinkingTo($this->entityManager, $ids);
+        $found = (new LinkHolders(new LinkHolderRepository()))->findLinkingTo($this->entityManager, $ids);
 
         self::assertCount(1, $this->queryLogger->queries);
         self::assertEqualsCanonicalizing(
@@ -56,7 +57,7 @@ final class LinkHoldersTest extends OrphanedResourceDatabaseTestCase
     {
         $this->queryLogger->queries = [];
 
-        self::assertSame([], (new LinkHolders())->findLinkingTo($this->entityManager, []));
+        self::assertSame([], (new LinkHolders(new LinkHolderRepository()))->findLinkingTo($this->entityManager, []));
         self::assertSame([], $this->queryLogger->queries);
     }
 
@@ -69,7 +70,7 @@ final class LinkHoldersTest extends OrphanedResourceDatabaseTestCase
         $this->entityManager->flush();
         $this->queryLogger->queries = [];
 
-        $found = (new LinkHolders(2))->findLinkingTo($this->entityManager, array_map(static fn (Route $route): string => (string) $route->getId(), $routes));
+        $found = (new LinkHolders(new LinkHolderRepository(), 2))->findLinkingTo($this->entityManager, array_map(static fn (Route $route): string => (string) $route->getId(), $routes));
 
         self::assertCount(3, $found);
         self::assertCount(2, $this->queryLogger->queries);
@@ -84,7 +85,7 @@ final class LinkHoldersTest extends OrphanedResourceDatabaseTestCase
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getMetadataFactory')->willReturn($metadataFactory);
 
-        self::assertSame([], (new LinkHolders())->linkClasses($entityManager));
+        self::assertSame([], (new LinkHolders(new LinkHolderRepository()))->linkClasses($entityManager));
     }
 
     private function route(string $path): Route

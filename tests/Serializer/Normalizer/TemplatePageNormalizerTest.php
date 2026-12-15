@@ -17,6 +17,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\TemplatePageNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
@@ -98,7 +99,7 @@ class TemplatePageNormalizerTest extends OrphanedResourceDatabaseTestCase
         $authorizationChecker->method('isGranted')->willReturn($granted);
         $this->metadataProvider = new ResourceMetadataProvider();
         $normalizer = new TemplatePageNormalizer(
-            new TemplatePageDataCounter($this->entityManager),
+            new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry)),
             new PublishableStatusChecker($this->registry, new PublishableAttributeReader($this->registry), $authorizationChecker, 'is_granted("ROLE_ADMIN")'),
             $this->metadataProvider,
         );

@@ -11,9 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Session;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class IdleTimeoutSiteSetting implements ResetInterface
@@ -23,7 +21,7 @@ final class IdleTimeoutSiteSetting implements ResetInterface
     /** @var list<string>|null */
     private ?array $roles = null;
 
-    public function __construct(private readonly ManagerRegistry $registry)
+    public function __construct(private readonly SiteConfigParameterRepository $repository)
     {
     }
 
@@ -82,10 +80,7 @@ final class IdleTimeoutSiteSetting implements ResetInterface
         if ($this->isRead) {
             return;
         }
-        $manager = $this->registry->getManagerForClass(SiteConfigParameter::class);
-        $values = $manager instanceof EntityManagerInterface ? array_column($manager->createQuery(\sprintf('SELECT p.key, p.value FROM %s p WHERE p.key IN (:keys)', SiteConfigParameter::class))
-            ->setParameter('keys', [IdleTimeout::SITE_CONFIG_KEY, IdleTimeout::SITE_CONFIG_ROLES_KEY])
-            ->getArrayResult(), 'value', 'key') : [];
+        $values = $this->repository->findValuesByKey([IdleTimeout::SITE_CONFIG_KEY, IdleTimeout::SITE_CONFIG_ROLES_KEY]);
         $this->setting = self::parse($values[IdleTimeout::SITE_CONFIG_KEY] ?? null);
         $this->roles = self::parseRoles($values[IdleTimeout::SITE_CONFIG_ROLES_KEY] ?? null);
         $this->isRead = true;

@@ -13,14 +13,12 @@ namespace Silverback\ApiComponentsBundle\DataProvider;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\ORM\EntityManager;
-use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
@@ -40,7 +38,7 @@ class PageDataProvider
         private readonly RouteRepository $routeRepository,
         private readonly IriConverterInterface $iriConverter,
         private readonly PageDataMetadataProvider $pageDataMetadataProvider,
-        private readonly ManagerRegistry $managerRegistry,
+        private readonly AbstractPageDataRepository $pageDataRepository,
         private readonly Security $security,
     ) {
     }
@@ -107,9 +105,7 @@ class PageDataProvider
     {
         $pageDataLocations = $this->getPageDataLocations($component::class);
         foreach ($pageDataLocations as $pageDataClassName => $properties) {
-            if ($metadata = $this->findPageDataResourcesByPropertiesAndComponent($pageDataClassName, $properties, $component)) {
-                yield $metadata;
-            }
+            yield $this->findPageDataResourcesByPropertiesAndComponent($pageDataClassName, $properties, $component);
         }
     }
 
@@ -129,20 +125,7 @@ class PageDataProvider
 
         $holding = [];
         foreach ($locations as $pageDataClass => $properties) {
-            $em = $this->managerRegistry->getManagerForClass($pageDataClass);
-            if (!$em instanceof EntityManager) {
-                continue;
-            }
-            $qb = $em->createQueryBuilder()
-                ->select('pd AS pageData')
-                ->from($pageDataClass, 'pd')
-                ->setParameter('components', array_keys($components), ArrayParameterType::STRING);
-            foreach ($properties as $property) {
-                $qb->addSelect(\sprintf('IDENTITY(pd.%1$s) AS held_%1$s', $property))->orWhere(\sprintf('pd.%s IN (:components)', $property));
-            }
-            foreach ($qb->getQuery()->getResult() as $row) {
-                $holding[] = ['pageData' => $row['pageData'], 'components' => array_values(array_filter(\array_slice($row, 1)))];
-            }
+            array_push($holding, ...$this->pageDataRepository->findHoldingAnyOfComponents($pageDataClass, array_values($properties), array_keys($components)));
         }
 
         return $holding;
@@ -150,41 +133,12 @@ class PageDataProvider
 
     public function findPageDataResourcesByPages(iterable $pages): array
     {
-        $em = $this->managerRegistry->getManagerForClass(AbstractPageData::class);
-        if (!$em instanceof EntityManager) {
-            return [];
-        }
-        $qb = $em->createQueryBuilder();
-        $expr = $qb->expr();
-        $qb
-            ->select('pd')
-            ->from(AbstractPageData::class, 'pd');
-        foreach ($pages as $x => $page) {
-            $paramName = 'page_' . $x;
-            $qb->setParameter($paramName, $page);
-            $qb->orWhere($expr->eq('pd.page', ":$paramName"));
-        }
-
-        return $qb->getQuery()->getResult() ?: [];
+        return $this->pageDataRepository->findByTemplates($pages);
     }
 
-    private function findPageDataResourcesByPropertiesAndComponent(string $pageDataClassName, ArrayCollection $properties, object $component): ?PageDataComponentMetadata
+    private function findPageDataResourcesByPropertiesAndComponent(string $pageDataClassName, ArrayCollection $properties, object $component): PageDataComponentMetadata
     {
-        $em = $this->managerRegistry->getManagerForClass($pageDataClassName);
-        if (!$em instanceof EntityManager) {
-            return null;
-        }
-        $qb = $em->createQueryBuilder();
-        $expr = $qb->expr();
-        $qb
-            ->select('pd')
-            ->from($pageDataClassName, 'pd')
-            ->setParameter('component', $component);
-        foreach ($properties as $property) {
-            $qb->orWhere($expr->eq('pd.' . $property, ':component'));
-        }
-
-        return new PageDataComponentMetadata($qb->getQuery()->getResult() ?: [], $properties);
+        return new PageDataComponentMetadata($this->pageDataRepository->findHoldingComponentInAnyOf($pageDataClassName, $properties, $component), $properties);
     }
 
     private function getPageDataLocations(string $componentClass): array

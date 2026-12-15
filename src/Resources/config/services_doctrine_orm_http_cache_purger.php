@@ -31,6 +31,7 @@ use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
+use Silverback\ApiComponentsBundle\Repository\Core\PublicContentRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -70,6 +71,8 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(HttpCachePurger::class, 'silverback.api_components.http_cache.purger');
 
+    $services->set(PublicContentRepository::class);
+
     $services
         ->set('silverback.api_components.http_cache.public_content_reader')
         ->class(PublicContentReader::class)
@@ -77,6 +80,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('api_platform.security.resource_access_checker'),
             new Reference('security.token_storage'),
+            new Reference(PublicContentRepository::class),
         ]);
     $services->alias(PublicContentReader::class, 'silverback.api_components.http_cache.public_content_reader');
 
@@ -90,6 +94,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference('api_platform.resource_class_resolver'),
             new Reference('silverback.api_components.helper.component_relations'),
+            new Reference(PublicContentRepository::class),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(PublicContentPurger::class, 'silverback.api_components.http_cache.public_content_purger');
@@ -159,7 +164,7 @@ return static function (ContainerConfigurator $configurator) {
         ->class(PublicRoutePaths::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('doctrine'),
+            new Reference('silverback.doctrine.repository.route'),
             new Reference('silverback.api_components.doctrine.orm.extension.route'),
         ]);
     $services->alias(PublicRoutePaths::class, 'silverback.api_components.http_cache.public_route_paths');

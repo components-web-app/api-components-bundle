@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentTreeRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
@@ -48,7 +49,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $route = $this->entityManager->find(Route::class, $routeId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($route);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($route);
 
         self::assertCount(8, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
         $this->queryLogger->queries = [];
@@ -76,7 +77,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
         $redirectId = $this->flushAndClear($redirect);
 
         $redirect = $this->entityManager->find(Route::class, $redirectId);
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($redirect);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($redirect);
 
         $this->queryLogger->queries = [];
         $pageData = $redirect->getRedirect()->getPageData();
@@ -100,7 +101,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $route = $this->entityManager->find(Route::class, $routeId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($route);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($route);
 
         self::assertCount(5, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
         self::assertCount(1, array_filter($this->queryLogger->queries, static fn (string $sql): bool => str_contains($sql, 'LEFT JOIN') && str_contains($sql, 'FROM _acb_page ') && !str_contains($sql, ' CASE ')));
@@ -122,7 +123,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $page = $this->entityManager->find(Page::class, $pageId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($page);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($page);
 
         self::assertCount(4, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
     }
@@ -157,7 +158,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $page = $this->entityManager->find(Page::class, $pageId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($page);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($page);
 
         self::assertCount(8, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
         $this->queryLogger->queries = [];
@@ -189,7 +190,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $page = $this->entityManager->find(Page::class, $pageId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($page);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($page);
 
         self::assertCount(5, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
         $this->queryLogger->queries = [];
@@ -211,7 +212,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $page = $this->entityManager->find(Page::class, $pageId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader))->load($page);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($page);
 
         self::assertCount(2, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
     }
@@ -231,7 +232,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
 
         $page = $this->entityManager->find(Page::class, $pageId);
         $this->queryLogger->queries = [];
-        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, 2))->load($page);
+        (new ManifestTreeLoader($this->registry, $this->publishableAttributeReader, new ComponentTreeRepository(), 2))->load($page);
 
         self::assertCount(12, $this->queryLogger->queries, implode("\n", $this->queryLogger->queries));
         self::assertSame(500, ManifestTreeLoader::CHUNK_SIZE);
@@ -244,7 +245,7 @@ class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
         $registry = $this->createMock(ManagerRegistry::class);
         $registry->expects(self::once())->method('getManagerForClass')->with(Page::class)->willReturn($this->createStub(ObjectManager::class));
 
-        (new ManifestTreeLoader($registry, $this->publishableAttributeReader))->load($page);
+        (new ManifestTreeLoader($registry, $this->publishableAttributeReader, new ComponentTreeRepository()))->load($page);
     }
 
     private function flushAndClear(object $entity): string

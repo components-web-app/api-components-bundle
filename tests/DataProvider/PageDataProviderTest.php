@@ -13,13 +13,13 @@ namespace Silverback\ApiComponentsBundle\Tests\DataProvider;
 
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -125,6 +125,6 @@ class PageDataProviderTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(static fn (string $attribute): bool => \in_array($attribute, $granted, true));
 
-        return new PageDataProvider($requestStack, $routeRepository, $iriConverter, $this->createStub(PageDataMetadataProvider::class), $this->createStub(ManagerRegistry::class), $security);
+        return new PageDataProvider($requestStack, $routeRepository, $iriConverter, $this->createStub(PageDataMetadataProvider::class), $this->createStub(AbstractPageDataRepository::class), $security);
     }
 }

@@ -18,9 +18,9 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Command\WarmHttpCacheCommand;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
@@ -72,7 +72,7 @@ class WarmHttpCacheCommandTest extends TestCase
 
         $paths = $container->getDefinition('silverback.api_components.http_cache.public_route_paths');
         self::assertSame(PublicRoutePaths::class, $paths->getClass());
-        self::assertSame(['doctrine', 'silverback.api_components.doctrine.orm.extension.route'], array_map('strval', $paths->getArguments()));
+        self::assertSame(['silverback.doctrine.repository.route', 'silverback.api_components.doctrine.orm.extension.route'], array_map('strval', $paths->getArguments()));
         self::assertSame('silverback.api_components.http_cache.public_route_paths', (string) $container->getAlias(PublicRoutePaths::class));
     }
 
@@ -288,7 +288,7 @@ class WarmHttpCacheCommandTest extends TestCase
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturn(false);
-        $paths = new PublicRoutePaths($this->registry, new RouteExtension([], $accessChecker, new RouteAncestorGateResolver($this->registry)));
+        $paths = new PublicRoutePaths(new RouteRepository($this->registry), new RouteExtension([], $accessChecker, new RouteRepository($this->registry)));
 
         $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->requests[] = ['url' => $url, 'headers' => $options['normalized_headers']];

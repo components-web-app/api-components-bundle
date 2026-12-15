@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -68,6 +67,7 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
@@ -576,7 +576,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertEquals([new Reference(PageUiComponentPrefixer::class)], $command->getArguments());
         $prefixer = $container->findDefinition(PageUiComponentPrefixer::class);
         self::assertSame(PageUiComponentPrefixer::class, $prefixer->getClass());
-        self::assertEquals([new Reference(EntityManagerInterface::class)], $prefixer->getArguments());
+        self::assertEquals([new Reference(PageRepository::class)], $prefixer->getArguments());
     }
 
     public function test_the_page_ui_component_normalizer_runs_before_the_item_denormalizers(): void

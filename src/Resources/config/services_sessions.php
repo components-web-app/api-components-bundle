@@ -39,7 +39,7 @@ return static function (ContainerConfigurator $configurator): void {
     $id = 'silverback.api_components.session.';
 
     $services->set($id . 'idle_timeout_site_setting', IdleTimeoutSiteSetting::class)
-        ->args([service('doctrine')])
+        ->args([service('silverback.doctrine.repository.site_config_parameter')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(IdleTimeoutSiteSetting::class, $id . 'idle_timeout_site_setting');
 
