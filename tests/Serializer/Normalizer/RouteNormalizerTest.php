@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 class RouteNormalizerTest extends TestCase
@@ -38,6 +39,11 @@ class RouteNormalizerTest extends TestCase
     private ?Page $seenPage = null;
 
     private ?PageData $seenPageData = null;
+
+    /**
+     * @var list<array{Route, ?Page, ?PageData}>
+     */
+    private array $pagesSeenOn = [];
 
     public function test_a_redirecting_route_carries_its_final_path(): void
     {
@@ -118,15 +124,78 @@ class RouteNormalizerTest extends TestCase
         self::assertSame($pageData, $this->seenPageData);
     }
 
-    public function test_the_target_page_and_page_data_are_taken_off_the_redirecting_route_after_normalization(): void
+    public function test_the_redirecting_route_is_never_given_the_targets_page_and_page_data(): void
     {
         $target = $this->route('/new')->setPage(new Page())->setPageData(new PageData());
         $route = $this->route('/old')->setRedirect($target);
 
         $this->normalize($route);
 
+        self::assertSame([[$route, null, null], [$target, $target->getPage(), $target->getPageData()]], $this->pagesSeenOn);
         self::assertNull($route->getPage());
         self::assertNull($route->getPageData());
+    }
+
+    public function test_the_target_route_adds_what_its_page_tags_but_not_its_own_iri_to_the_response_tags(): void
+    {
+        $resources = new \ArrayObject();
+        $target = $this->route('/new')->setPage(new Page());
+
+        $this->normalize($this->route('/old')->setRedirect($target), context: ['resources' => $resources], tagResources: true);
+
+        self::assertSame(['/iri/old' => '/iri/old', '/iri/a-page' => '/iri/a-page'], $resources->getArrayCopy());
+    }
+
+    public function test_only_the_page_or_page_data_a_redirecting_route_lacks_is_normalized_from_the_target(): void
+    {
+        $ownPage = new Page();
+        $targetPageData = new PageData();
+        $target = $this->route('/new')->setPage(new Page())->setPageData($targetPageData);
+        $route = $this->route('/old')->setPage($ownPage)->setRedirect($target);
+
+        $this->normalize($route);
+
+        self::assertSame($ownPage, $this->seenPage);
+        self::assertSame($targetPageData, $this->seenPageData);
+        self::assertSame($ownPage, $route->getPage());
+        self::assertNull($route->getPageData());
+    }
+
+    public function test_the_associated_resources_of_a_redirecting_route_name_the_targets_page_and_page_data(): void
+    {
+        $page = new Page();
+        $page->reference = 'target-page';
+        $pageData = new PageData();
+        $pageData->setTitle('Target title');
+        $target = $this->route('/new')->setPage($page)->setPageData($pageData);
+        $route = $this->route('/old')->setRedirect($target);
+
+        $normalized = $this->normalize($route, normalized: ['associatedResources' => $route->getAssociatedResources()]);
+
+        self::assertSame(['redirect' => '/new', 'page' => 'target-page', 'pageData' => 'Target title', 'pageDataType' => PageData::class], $normalized['associatedResources']);
+        self::assertSame(['redirect' => '/new', 'page' => null, 'pageData' => null, 'pageDataType' => null], $route->getAssociatedResources());
+    }
+
+    public function test_a_normalization_that_throws_leaves_the_redirecting_route_and_the_next_normalization_as_they_were(): void
+    {
+        $target = $this->route('/new')->setPage(new Page())->setPageData(new PageData());
+        $route = $this->route('/old')->setRedirect($target);
+
+        try {
+            $this->normalize($route, throw: new \RuntimeException('mid-way'));
+            self::fail('The inner normalizer should have thrown.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('mid-way', $exception->getMessage());
+        }
+
+        self::assertNull($route->getPage());
+        self::assertNull($route->getPageData());
+
+        $nextPage = new Page();
+        $target->setPage($nextPage);
+        $this->normalize($route);
+        self::assertSame($nextPage, $this->seenPage);
+        self::assertNull($route->getPage());
     }
 
     public function test_a_route_redirecting_to_a_gated_target_is_normalized_without_the_targets_page_and_page_data_for_an_anonymous_caller(): void
@@ -313,7 +382,7 @@ class RouteNormalizerTest extends TestCase
         self::assertSame([Route::class => false], $normalizer->getSupportedTypes(null));
     }
 
-    private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x']): array
+    private function normalize(Route $route, bool $admin = false, array $context = [], ?ResourceMetadataProvider $metadataProvider = null, array $normalized = ['@id' => '/_/routes/x'], ?\Throwable $throw = null, bool $tagResources = false): array
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $voter = new RouteVoter([['route' => '/members*', 'security' => 'member']], $accessChecker, new RouteLiveResolver(), new ResponseExpiry(new RequestStack()), publicationPermission: "is_granted('ROLE_ADMIN')");
@@ -323,9 +392,24 @@ class RouteNormalizerTest extends TestCase
             default => false,
         });
         $inner = $this->createStub(NormalizerInterface::class);
-        $inner->method('normalize')->willReturnCallback(function (Route $object) use ($normalized): array {
-            $this->seenPage = $object->getPage();
-            $this->seenPageData = $object->getPageData();
+        $inner->method('normalize')->willReturnCallback(function (Route $object, ?string $format, array $context) use ($normalized, $throw, $tagResources): array {
+            $this->pagesSeenOn[] = [$object, $object->getPage(), $object->getPageData()];
+            if (null !== $throw) {
+                throw $throw;
+            }
+            if ($tagResources && isset($context['resources'])) {
+                $context['resources']['/iri' . $object->getPath()] = '/iri' . $object->getPath();
+            }
+            $attributes = $context[AbstractNormalizer::ATTRIBUTES] ?? ['page', 'pageData'];
+            if (\in_array('page', $attributes, true) && null !== $object->getPage()) {
+                $normalized['page'] = $object->getPage();
+                if ($tagResources && isset($context['resources'])) {
+                    $context['resources']['/iri/a-page'] = '/iri/a-page';
+                }
+            }
+            if (\in_array('pageData', $attributes, true) && null !== $object->getPageData()) {
+                $normalized['pageData'] = $object->getPageData();
+            }
 
             return $normalized;
         });
@@ -335,7 +419,11 @@ class RouteNormalizerTest extends TestCase
         $normalizer = new RouteNormalizer(new RouteLiveResolver(), $accessChecker, "is_granted('ROLE_ADMIN')", $metadataProvider ?? new ResourceMetadataProvider(), $iriConverter);
         $normalizer->setNormalizer($inner);
 
-        return $normalizer->normalize($route, 'jsonld', $context);
+        $result = $normalizer->normalize($route, 'jsonld', $context);
+        $this->seenPage = $result['page'] ?? null;
+        $this->seenPageData = $result['pageData'] ?? null;
+
+        return $result;
     }
 
     private function route(string $path, ?\DateTimeImmutable $liveAt = new \DateTimeImmutable('2000-01-01T00:00:00+00:00')): Route

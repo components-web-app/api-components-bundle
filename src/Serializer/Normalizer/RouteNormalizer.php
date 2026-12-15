@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ManifestDepthGroupTrait;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -81,24 +82,10 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
             $context['resources'][$targetIri] = $targetIri;
         }
 
-        if ($propagateTarget) {
-            $reflPage = new \ReflectionProperty($object, 'page');
-            $reflPageData = new \ReflectionProperty($object, 'pageData');
-            $originalPage = $reflPage->getValue($object);
-            $originalPageData = $reflPageData->getValue($object);
-            if (null === $originalPage) {
-                $reflPage->setValue($object, $finalRoute->getPage());
-            }
-            if (null === $originalPageData) {
-                $reflPageData->setValue($object, $finalRoute->getPageData());
-            }
-        }
-
         $normalized = $this->normalizer->normalize($object, $format, $context);
 
-        if ($propagateTarget) {
-            $reflPage->setValue($object, $originalPage);
-            $reflPageData->setValue($object, $originalPageData);
+        if ($propagateTarget && \is_array($normalized)) {
+            $normalized = $this->withTargetRoutables($normalized, $object, $finalRoute, $format, $context);
         }
 
         if ($isRedirect && \is_array($normalized) && !$isManifest) {
@@ -113,6 +100,60 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         }
 
         return $normalized;
+    }
+
+    private function withTargetRoutables(array $normalized, Route $route, Route $target, ?string $format, array $context): array
+    {
+        $attributes = [];
+        if (null === $route->getPage()) {
+            $attributes[] = 'page';
+        }
+        if (null === $route->getPageData()) {
+            $attributes[] = 'pageData';
+        }
+        if ([] === $attributes) {
+            return $normalized;
+        }
+
+        [$normalizedTarget, $targetResources] = $this->normalizeTarget($target, $format, $context, $attributes);
+
+        if (isset($context['resources'])) {
+            $targetIri = $this->iriConverter?->getIriFromResource($target);
+            foreach ($targetResources as $iri) {
+                if ($iri !== $targetIri) {
+                    $context['resources'][$iri] = $iri;
+                }
+            }
+        }
+
+        if (\is_array($normalized['associatedResources'] ?? null)) {
+            $normalized['associatedResources'] = $route->associatedResourcesFor($route->getPage() ?? $target->getPage(), $route->getPageData() ?? $target->getPageData());
+        }
+
+        if (\is_array($normalizedTarget)) {
+            foreach ($attributes as $attribute) {
+                if (\array_key_exists($attribute, $normalizedTarget)) {
+                    $normalized[$attribute] = $normalizedTarget[$attribute];
+                }
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param list<string> $attributes
+     *
+     * @return array{0: mixed, 1: array<string, string>}
+     */
+    private function normalizeTarget(Route $target, ?string $format, array $context, array $attributes): array
+    {
+        $resources = new \ArrayObject();
+        unset($context['resources']);
+        $context['resources'] = $resources;
+        $context[AbstractNormalizer::ATTRIBUTES] = $attributes;
+
+        return [$this->normalizer->normalize($target, $format, $context), $resources->getArrayCopy()];
     }
 
     public function supportsNormalization($data, $format = null, $context = []): bool
