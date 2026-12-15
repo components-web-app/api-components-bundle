@@ -88,6 +88,10 @@ services:
         tags:
             - { name: kernel.event_subscriber }
 
+    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\HubStubRequestSubscriber:
+        tags:
+            - { name: kernel.event_subscriber }
+
     Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer:
         decorates: mailer.mailer
         arguments: ['@.inner']

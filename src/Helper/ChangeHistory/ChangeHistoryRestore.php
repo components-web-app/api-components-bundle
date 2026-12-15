@@ -502,7 +502,7 @@ final readonly class ChangeHistoryRestore
      */
     private function send(string $uri, array $body, ?int $version): Response
     {
-        $server = array_intersect_key($this->requestStack->getMainRequest()?->server->all() ?? [], array_flip(AnonymousResourceReader::DEPLOYMENT_SERVER_KEYS));
+        $server = AnonymousResourceReader::deploymentServer($this->requestStack->getMainRequest());
         $server['HTTP_ACCEPT'] = 'application/ld+json';
         $server['CONTENT_TYPE'] = 'application/merge-patch+json';
         $clientId = $this->requestStack->getMainRequest()?->headers->get(LastWriteResolver::HEADER);

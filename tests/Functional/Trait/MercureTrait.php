@@ -12,7 +12,6 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
 
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
-use Symfony\Bundle\MercureBundle\DataCollector\MercureDataCollector;
 use Symfony\Component\Mercure\Update;
 
 trait MercureTrait
@@ -30,12 +29,7 @@ trait MercureTrait
      */
     protected static function mercureUpdatesInLastRequest(): array
     {
-        $profile = self::getClient()->getProfile();
-        self::assertNotFalse($profile, 'The request was not profiled.');
-        $collector = $profile->getCollector('mercure');
-        \assert($collector instanceof MercureDataCollector);
-
-        return array_values(array_map(static fn (array $message): Update => $message['object'], $collector->getHubs()['default']['messages'] ?? []));
+        return HubStub::getPublishedSinceRequestStart();
     }
 
     /**

@@ -51,7 +51,7 @@ class PersistedNormalizer implements NormalizerInterface, NormalizerAwareInterfa
 
         $resourceMetadata = $this->resourceMetadataProvider->findResourceMetadata($object);
         $resourceMetadata->setPersisted($this->entityManager->contains($object));
-        $resourceMetadata->setLastWrite($this->lastWriteResolver?->resolve());
+        $resourceMetadata->setLastWrite(\array_key_exists(LastWriteResolver::CONTEXT_KEY, $context) ? $context[LastWriteResolver::CONTEXT_KEY] : $this->lastWriteResolver?->resolve());
         if ($object instanceof VersionedInterface) {
             $resourceMetadata->setVersion($object->getResourceVersion());
         }

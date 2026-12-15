@@ -76,7 +76,7 @@ final class MercurePublicUpdatesTest extends FunctionalTestCase
     }
 
     #[DataProvider('routeStates')]
-    public function test_the_public_update_of_a_dynamic_position_holds_nothing_of_the_page_the_writer_is_on(?string $liveAt): void
+    public function test_neither_update_of_a_dynamic_position_holds_anything_of_the_page_the_writer_is_on(?string $liveAt): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -98,8 +98,8 @@ final class MercurePublicUpdatesTest extends FunctionalTestCase
         self::assertArrayNotHasKey('component', $public);
         self::assertArrayNotHasKey('pageDataPath', $public['_metadata']);
         $private = self::mercureUpdateData(self::mercureUpdateFor($position, true));
-        self::assertSame($replacementIri, $private['component'] ?? null);
-        self::assertSame('/writer-page', $private['_metadata']['pageDataPath'] ?? null);
+        self::assertArrayNotHasKey('component', $private);
+        self::assertArrayNotHasKey('pageDataPath', $private['_metadata']);
         self::assertPublicUpdateEqualsAnAnonymousGet($client, $position);
     }
 

@@ -55,6 +55,17 @@ final class MercureTraitTest extends FunctionalTestCase
         self::assertSame([], self::mercureUpdates());
     }
 
+    public function test_the_updates_of_the_last_request_leave_out_what_was_published_before_it(): void
+    {
+        $client = static::createClient();
+        $route = self::createRouteWithPage('/before');
+
+        $client->request('GET', '/_/routes');
+
+        self::assertMercureUpdatePublishedFor(self::iriOf($route));
+        self::assertSame([], self::mercureUpdatesInLastRequest());
+    }
+
     public function test_asserting_one_update_fails_when_there_is_none(): void
     {
         static::createClient();
