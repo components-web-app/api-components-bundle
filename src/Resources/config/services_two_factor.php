@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsSt
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\PasswordChangeListener;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\SessionCookieGuardListener;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\TwoFactorSessionListener;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
@@ -68,10 +69,9 @@ return static function (ContainerConfigurator $configurator): void {
     $alias(TwoFactorPolicy::class, $id . 'policy');
     $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock'), null]);
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
-        service('silverback.api_components.security.attempt_counter'),
-        service(ClientAddressResolverInterface::SERVICE_ID),
-        service('clock'),
-        service('doctrine'),
+        '$limiter' => service('silverback.api_components.security.attempt_limiter'),
+        '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
+        '$registry' => service('doctrine'),
     ]);
     $services->set($id . 'second_factor', SecondFactor::class)->args([
         service($id . 'store'),
@@ -93,8 +93,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([service('silverback.api_components.api_platform.state_provider.two_factor_methods.inner'), service($id . 'methods')]);
     $alias(TwoFactorMethodsStateProvider::class, 'silverback.api_components.api_platform.state_provider.two_factor_methods');
     $services->set($id . 'password_limiter', PasswordAttemptLimiter::class)->args([
-        service('silverback.api_components.security.attempt_counter'),
-        AccountRequests::PASSWORD_KEY_PREFIX,
+        '$limiter' => service('silverback.api_components.security.attempt_limiter'),
+        '$keyPrefix' => AccountRequests::PASSWORD_KEY_PREFIX,
     ]);
     $services->set($id . 'requests', AccountRequests::class)->args([
         service('security.token_storage'),
@@ -127,9 +127,11 @@ return static function (ContainerConfigurator $configurator): void {
             service($id . 'session_issuer'),
         ]);
     $services->set($id . 'step_up', StepUp::class)
-        ->args([service($id . 'second_factor'), service($id . 'requests'), service('request_stack')])
-        ->tag('kernel.reset', ['method' => 'reset']);
+        ->args([service($id . 'second_factor'), service($id . 'requests'), service('request_stack')]);
     $alias(StepUp::class, $id . 'step_up');
+    $services->set($id . 'account_change_factor', AccountChangeFactor::class)
+        ->args(['$registry' => service('doctrine'), '$stepUp' => service($id . 'step_up')]);
+    $alias(AccountChangeFactor::class, $id . 'account_change_factor');
     $services->set($id . 'reset', TwoFactorReset::class)->args([
         service($id . 'store'),
         service($id . 'session_issuer'),

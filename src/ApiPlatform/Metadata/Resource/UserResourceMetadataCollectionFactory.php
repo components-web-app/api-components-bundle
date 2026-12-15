@@ -50,11 +50,6 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
         }
 
         foreach ($resourceMetadataCollection as $i => $resource) {
-            $resource = $resource->withCacheHeaders([
-                'public' => false,
-                'shared_max_age' => 0,
-                'max_age' => 0,
-            ]);
             $operations = $resource->getOperations();
             foreach ($operations as $key => $operation) {
                 if ($operation instanceof Get) {
@@ -70,14 +65,7 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
                 if (!self::isMeOperation($operation)) {
                     $operation = $this->withUserAdminSecurity($operation);
                 }
-                $operations->add(
-                    $key,
-                    $operation->withCacheHeaders([
-                        'public' => false,
-                        'shared_max_age' => 0,
-                        'max_age' => 0,
-                    ])
-                );
+                $operations->add($key, $operation);
             }
             $resourceMetadataCollection[$i] = $resource->withOperations($operations);
         }
@@ -123,11 +111,6 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
             outputFormats: $operation->getOutputFormats(),
             uriVariables: [],
             routePrefix: $operation->getRoutePrefix(),
-            cacheHeaders: [
-                'public' => false,
-                'shared_max_age' => 0,
-                'max_age' => 0,
-            ],
             shortName: $operation->getShortName(),
             class: $operation->getClass(),
             security: 'is_granted("IS_AUTHENTICATED_FULLY")',

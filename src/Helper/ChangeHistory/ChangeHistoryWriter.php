@@ -117,6 +117,7 @@ final readonly class ChangeHistoryWriter
             ->where($columns['resourceIri'] . ' = :iri')
             ->setParameter('iri', $change['resourceIri'])
             ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchAssociative();

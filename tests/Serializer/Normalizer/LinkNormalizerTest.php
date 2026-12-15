@@ -16,8 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
-use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\LinkNormalizer;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
@@ -31,6 +31,8 @@ final class LinkNormalizerTest extends TestCase
 {
     private RequestStack $requestStack;
 
+    private ResponseExpiry $responseExpiry;
+
     /**
      * @var list<array{string, string, array<string, mixed>}>
      */
@@ -39,6 +41,7 @@ final class LinkNormalizerTest extends TestCase
     protected function setUp(): void
     {
         $this->requestStack = new RequestStack();
+        $this->responseExpiry = new ResponseExpiry($this->requestStack);
     }
 
     public function test_only_a_link_not_already_being_normalized_is_supported(): void
@@ -136,24 +139,24 @@ final class LinkNormalizerTest extends TestCase
 
     public function test_a_visitors_response_expires_when_the_hidden_route_goes_live(): void
     {
-        $this->requestStack->push($main = new Request());
+        $this->requestStack->push(new Request());
         $soon = new \DateTimeImmutable('+1 hour');
 
         $this->normalize(self::link(self::route('/later', new \DateTimeImmutable('+2 hours')), null), []);
         $this->normalize(self::link(self::route('/soon', $soon), null), []);
         $this->normalize(self::link(self::route('/latest', new \DateTimeImmutable('+3 hours')), null), []);
 
-        self::assertEquals($soon, $main->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertEquals($soon, $this->responseExpiry->getExpiry());
     }
 
     #[DataProvider('provideRoutesThatRecordNoGoLive')]
     public function test_nothing_is_recorded_for_a_route_that_will_not_go_live_by_itself(?\DateTimeImmutable $liveAt, array $readable): void
     {
-        $this->requestStack->push($main = new Request());
+        $this->requestStack->push(new Request());
 
         $this->normalize(self::link(self::route('/route', $liveAt), null), $readable);
 
-        self::assertFalse($main->attributes->has(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertNull($this->responseExpiry->getExpiry());
     }
 
     public static function provideRoutesThatRecordNoGoLive(): iterable
@@ -165,12 +168,12 @@ final class LinkNormalizerTest extends TestCase
 
     public function test_the_anonymous_read_for_a_mercure_update_records_nothing_on_the_writers_request(): void
     {
-        $this->requestStack->push($main = new Request());
+        $this->requestStack->push(new Request());
         $this->requestStack->push(new Request(attributes: [AnonymousResourceReader::REQUEST_ATTRIBUTE => true]));
 
         $this->normalize(self::link(self::route('/soon', new \DateTimeImmutable('+1 hour')), null), []);
 
-        self::assertFalse($main->attributes->has(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertNull($this->responseExpiry->getExpiry());
     }
 
     public function test_a_hidden_route_outside_a_request_is_still_left_out(): void
@@ -210,7 +213,7 @@ final class LinkNormalizerTest extends TestCase
             return isset($readable[$extra['object']->getPath()]);
         });
 
-        return new LinkNormalizer($accessChecker, new RouteLiveResolver(), $this->requestStack);
+        return new LinkNormalizer($accessChecker, new RouteLiveResolver(), $this->responseExpiry);
     }
 
     private static function route(string $path, ?\DateTimeImmutable $liveAt = null): Route

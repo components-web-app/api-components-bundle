@@ -73,6 +73,39 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::assertSame('changed@example.com', self::reloadUser($user)->getNewEmailAddress());
     }
 
+    public function test_a_wrong_second_factor_changes_nothing_and_sends_nothing(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        self::enableTotp($user);
+        self::addBearerToken($client, self::reloadUser($user));
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => '000000']);
+
+        self::assertResponseStatusCodeSame(422);
+        $violations = $client->getResponse()->toArray(false)['violations'];
+        self::assertSame([[ProblemResponses::CODE_PROPERTY, ProblemResponses::CODE_REQUIRED, 'totp,recovery', ['methods' => ['totp', 'recovery']]]], array_map(static fn (array $violation): array => [$violation['propertyPath'], $violation['code'], $violation['hint'], $violation['payload']], $violations));
+        self::assertNull(self::reloadUser($user)->getNewEmailAddress());
+        self::assertNoEmailSent();
+    }
+
+    public function test_a_second_factor_is_used_once_so_a_second_write_with_it_is_refused_and_changes_nothing(): void
+    {
+        $client = static::createClient();
+        $user = self::createUser(['ROLE_USER']);
+        $secret = self::enableTotp($user)['secret'];
+        self::addBearerToken($client, self::reloadUser($user));
+        $code = self::totpCode($secret);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'first@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => $code]);
+        self::assertResponseIsSuccessful();
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'second@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => $code]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([ProblemResponses::CODE_PROPERTY], array_column($client->getResponse()->toArray(false)['violations'], 'propertyPath'));
+        self::assertSame('first@example.com', self::reloadUser($user)->getNewEmailAddress());
+    }
+
     public function test_changing_the_email_address_of_a_user_without_two_factor_needs_only_the_password(): void
     {
         $client = static::createClient();

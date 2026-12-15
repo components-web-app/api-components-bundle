@@ -13,9 +13,9 @@ namespace Silverback\ApiComponentsBundle\Action\ChangeHistory;
 
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
+use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReaderInterface;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRestore;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +31,7 @@ final readonly class ChangeHistoryAction
     private const array JSON_TYPES = ['json', 'jsonld'];
 
     public function __construct(
-        private ChangeHistoryReader $reader,
+        private ChangeHistoryReaderInterface $reader,
         private ChangeHistoryRestore $restore,
         private PublishableStatusChecker $publishableStatusChecker,
         private TokenStorageInterface $tokenStorage,
@@ -51,9 +51,8 @@ final readonly class ChangeHistoryAction
         if (null !== $kind && !\in_array($kind, ChangeHistoryReader::KINDS, true)) {
             throw new BadRequestHttpException(\sprintf('kind must be one of %s.', implode(', ', ChangeHistoryReader::KINDS)));
         }
-        $isReadByTool = ToolRequest::isReadByTool($request);
         [$after, $before] = self::dates($query->all()['createdAt'] ?? null);
-        $result = $this->reader->list(self::filter($query->get('resource')), $isReadByTool ? null : self::filter($query->get('user')), $kind, (int) $page, $isReadByTool, $isReadByTool && 'true' === self::filter($query->get('mine')), self::filter($query->all()['q'] ?? null), $after, $before);
+        $result = $this->reader->list(self::filter($query->get('resource')), self::filter($query->get('user')), $kind, (int) $page, self::filter($query->all()['q'] ?? null), $after, $before);
 
         return self::private(new JsonResponse([
             '@id' => $this->urlGenerator->generate(ChangeHistoryRouteLoader::LIST),
@@ -69,7 +68,7 @@ final readonly class ChangeHistoryAction
     {
         $this->assertGranted();
 
-        return self::private(new JsonResponse($this->reader->find($id, false, ToolRequest::isReadByTool($request)) ?? throw new NotFoundHttpException('There is no such change.')));
+        return self::private(new JsonResponse($this->reader->find($id) ?? throw new NotFoundHttpException('There is no such change.')));
     }
 
     public function preview(Request $request, string $id): Response

@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
@@ -57,8 +58,35 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         self::assertSame([['oldPassword', 'You have not entered your current password correctly. Please try again.', null]], $this->violations($user, $this->code($secret)));
         $user->setOldPassword('password');
         self::assertSame([[ProblemResponses::CODE_PROPERTY, ProblemResponses::codeMessage(['totp', 'recovery'], false), ProblemResponses::CODE_REQUIRED]], $this->violations($user, null));
-        self::assertSame([[ProblemResponses::CODE_PROPERTY, ProblemResponses::codeMessage(['totp', 'recovery'], true), ProblemResponses::CODE_REQUIRED]], $this->violations($user, '000000'));
+        self::assertSame([], $this->violations($user, '000000'));
         self::assertSame([], $this->violations($user, $this->code($secret)));
+    }
+
+    public function test_validation_checks_a_factor_is_given_and_never_spends_it(): void
+    {
+        [$user, $secret] = $this->enrolledUser();
+        $this->signInWithSession($user);
+        $user->setPlainPassword('a new password')->setOldPassword('password');
+        $code = $this->code($secret);
+
+        self::assertSame([], $this->violations($user, $code));
+        self::assertSame([], $this->violations($user, $code));
+        self::assertSame(1, $user->getTwoFactorLastTotpStep());
+        self::assertNull((new AccountChangeFactor(AttemptCounterDatabase::registry($this->entityManager), $this->stepUp))->spend($user));
+        self::assertGreaterThan(1, $user->getTwoFactorLastTotpStep());
+    }
+
+    public function test_the_code_is_asked_for_beside_violations_of_other_properties(): void
+    {
+        [$user] = $this->enrolledUser();
+        $this->signInWithSession($user);
+        $user->setPlainPassword('a new password')->setOldPassword('password')->setTwoFactorCode(null);
+
+        $validator = $this->validator()->startContext($user);
+        $validator->validate('', new NotBlank());
+        $validator->validateProperty($user, 'twoFactorCode');
+
+        self::assertSame(['', ProblemResponses::CODE_PROPERTY], array_map(static fn ($violation): string => $violation->getPropertyPath(), iterator_to_array($validator->getViolations())));
     }
 
     public function test_the_code_violation_names_the_methods_as_its_payload_and_hint(): void
@@ -172,7 +200,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        (new AccountChangeStepUpValidator(AttemptCounterDatabase::registry($this->entityManager), $this->stepUp))->validate(null, new NotBlank());
+        (new AccountChangeStepUpValidator(new AccountChangeFactor(AttemptCounterDatabase::registry($this->entityManager), $this->stepUp)))->validate(null, new NotBlank());
     }
 
     public function test_an_object_that_is_not_a_user_is_left_alone(): void
@@ -209,7 +237,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         $hashers = $this->createStub(PasswordHasherFactoryInterface::class);
         $hashers->method('getPasswordHasher')->willReturn($hasher);
         $validators = new ServiceLocator([
-            AccountChangeStepUpValidator::class => fn () => new AccountChangeStepUpValidator(AttemptCounterDatabase::registry($this->entityManager), $this->stepUp),
+            AccountChangeStepUpValidator::class => fn () => new AccountChangeStepUpValidator(new AccountChangeFactor(AttemptCounterDatabase::registry($this->entityManager), $this->stepUp)),
             'security.validator.user_password' => fn () => $userPasswordValidator ?? new UserPasswordValidator($this->tokenStorage, $hashers),
         ]);
 

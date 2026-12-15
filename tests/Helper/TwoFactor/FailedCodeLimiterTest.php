@@ -18,6 +18,7 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -276,7 +277,7 @@ final class FailedCodeLimiterTest extends TestCase
 
     private function limiter(): FailedCodeLimiter
     {
-        return new FailedCodeLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock), new ClientIpAddressResolver(), $this->clock, AttemptCounterDatabase::registry($this->entityManager));
+        return new FailedCodeLimiter(new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock), $this->clock), new ClientIpAddressResolver(), AttemptCounterDatabase::registry($this->entityManager));
     }
 
     /**

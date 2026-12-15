@@ -14,12 +14,10 @@ namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
-use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
@@ -37,7 +35,7 @@ final class LinkNormalizer implements NormalizerInterface, NormalizerAwareInterf
     public function __construct(
         private readonly ResourceAccessCheckerInterface $resourceAccessChecker,
         private readonly RouteLiveResolver $routeLiveResolver,
-        private readonly RequestStack $requestStack,
+        private readonly ResponseExpiry $responseExpiry,
     ) {
     }
 
@@ -102,19 +100,9 @@ final class LinkNormalizer implements NormalizerInterface, NormalizerAwareInterf
 
     private function recordGoLive(Route $route): void
     {
-        if ($this->requestStack->getCurrentRequest()?->attributes->getBoolean(AnonymousResourceReader::REQUEST_ATTRIBUTE)) {
-            return;
-        }
-
-        $request = $this->requestStack->getMainRequest();
         $liveAt = $this->routeLiveResolver->resolveEffectiveLiveAt($route);
-        if (null === $request || null === $liveAt || $liveAt <= new \DateTimeImmutable()) {
-            return;
-        }
-
-        $recorded = $request->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE);
-        if (!$recorded instanceof \DateTimeInterface || $liveAt < $recorded) {
-            $request->attributes->set(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE, $liveAt);
+        if (null !== $liveAt && $liveAt > new \DateTimeImmutable()) {
+            $this->responseExpiry->record($liveAt);
         }
     }
 }

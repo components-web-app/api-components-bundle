@@ -180,7 +180,7 @@ trait ChangeHistoryDatabaseTrait
     {
         [$connection, $table, $columns] = $this->writer()->table();
 
-        $rows = $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s', $table, $columns['sequence']));
+        $rows = $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s, %s', $table, $columns['sequence'], $columns['id']));
 
         return array_map(static function (array $row) use ($columns): array {
             foreach ([$columns['before'], $columns['after']] as $column) {
@@ -189,5 +189,21 @@ trait ChangeHistoryDatabaseTrait
 
             return $row;
         }, $rows);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function writeInOneMicrosecondWithIdsInReverse(): array
+    {
+        [$connection, $table, $columns] = $this->writer()->table();
+        $written = array_map(strval(...), $connection->fetchFirstColumn(\sprintf('SELECT %s FROM %s ORDER BY %s', $columns['id'], $table, $columns['sequence'])));
+        $ids = [];
+        foreach ($written as $index => $id) {
+            $ids[] = $tied = \sprintf('00000000-0000-4000-8000-%012d', \count($written) - $index);
+            $connection->update($table, [$columns['id'] => $tied, $columns['sequence'] => 1], [$columns['id'] => $id]);
+        }
+
+        return $ids;
     }
 }

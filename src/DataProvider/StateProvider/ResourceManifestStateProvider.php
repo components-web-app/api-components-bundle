@@ -31,7 +31,7 @@ final class ResourceManifestStateProvider implements ProviderInterface
     public function __construct(
         private readonly RouteRepository $routeRepository,
         private readonly EntityManagerInterface $entityManager,
-        private readonly RouteLiveResolver $routeLiveResolver = new RouteLiveResolver(),
+        private readonly RouteLiveResolver $routeLiveResolver,
     ) {
     }
 

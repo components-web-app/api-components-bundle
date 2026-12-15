@@ -58,6 +58,7 @@ use Silverback\ApiComponentsBundle\Command\RefreshTokensExpireCommand;
 use Silverback\ApiComponentsBundle\Command\UserCreateCommand;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\DataCollector\CwaDataCollector;
+use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\AccountChangeStepUpStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentGroupOrderStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
@@ -204,7 +205,7 @@ use Silverback\ApiComponentsBundle\Helper\Route\RoutePrefixResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
@@ -217,6 +218,7 @@ use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -240,6 +242,7 @@ use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
@@ -763,6 +766,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UserWriteNotifier::class),
                 new Reference(NormalizerInterface::class),
                 new Reference(UserDataProcessor::class),
+                new Reference(AccountChangeFactor::class),
             ]
         );
 
@@ -1069,12 +1073,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.validator.account_change_step_up')
         ->class(AccountChangeStepUpValidator::class)
-        ->args(
-            [
-                new Reference(ManagerRegistry::class),
-                new Reference(StepUp::class),
-            ]
-        )
+        ->args(['$factor' => new Reference(AccountChangeFactor::class)])
         ->tag('validator.constraint_validator');
     $services->alias(AccountChangeStepUpValidator::class, 'silverback.api_components.validator.account_change_step_up');
 
@@ -1419,7 +1418,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference(IriConverterInterface::class),
                 new Reference(ApiResourceRouteFinder::class),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->tag('mercure.hub');
@@ -1433,7 +1432,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference('request_stack'),
                 new Reference('doctrine'),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.item', ['priority' => 100])
@@ -1493,7 +1492,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('security.role_hierarchy'),
                 '',
                 new Reference(MercureAuthorization::class),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 new Reference(TwoFactorProof::class),
             ]
         )
@@ -1515,7 +1514,7 @@ return static function (ContainerConfigurator $configurator) {
             '',
             new Reference(MercureAuthorization::class),
             new Reference('api_platform.metadata.resource.metadata_collection_factory'),
-            new Reference(CwaCollectorData::class),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_INVALID, 'method' => 'onJwtInvalid'])
         ->tag('kernel.event_listener', ['event' => Events::JWT_EXPIRED, 'method' => 'onJwtExpired'])
@@ -1613,7 +1612,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.doctrine.repository.route'),
                 new Reference('api_platform.state_provider'),
                 new Reference(RouteLiveResolver::class),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->autoconfigure(false)
@@ -1736,6 +1735,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(RouteLiveResolver::class, 'silverback.api_components.helper.route.live_resolver');
 
     $services
+        ->set('silverback.api_components.http_cache.response_expiry')
+        ->class(ResponseExpiry::class)
+        ->args(['$requestStack' => new Reference(RequestStack::class)])
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(ResponseExpiry::class, 'silverback.api_components.http_cache.response_expiry');
+
+    $services
         ->set('silverback.api_components.helper.route.ancestor_gate_resolver')
         ->class(RouteAncestorGateResolver::class)
         ->args([
@@ -1815,7 +1821,8 @@ return static function (ContainerConfigurator $configurator) {
             '',
             new Reference('api_platform.security.resource_access_checker'),
             new Reference(RouteLiveResolver::class),
-            '',
+            '$responseExpiry' => new Reference(ResponseExpiry::class),
+            '$publicationPermission' => '',
         ])
         ->tag('security.voter');
     $services->alias(RouteVoter::class, 'silverback.api_components.security.voter.route');
@@ -1856,10 +1863,9 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.security.voter.routable')
         ->class(RoutableVoter::class)
         ->args([
-            '',
-            new Reference('api_platform.security.resource_access_checker'),
-            new Reference('silverback.doctrine.repository.page_data'),
-            new Reference(RouteReachabilityResolver::class),
+            '$securityStr' => '',
+            '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
+            '$reachabilityResolver' => new Reference(RouteReachabilityResolver::class),
         ])
         ->tag('security.voter');
     $services->alias(RoutableVoter::class, 'silverback.api_components.security.voter.routable');
@@ -2296,6 +2302,18 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(UserPasswordStateProcessor::class, 'silverback.api_components.api_platform.state_processor.user_password');
 
     $services
+        ->set('silverback.api_components.api_platform.state_processor.account_change_step_up')
+        ->class(AccountChangeStepUpStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 14)
+        ->args(
+            [
+                '$decorated' => new Reference('silverback.api_components.api_platform.state_processor.account_change_step_up.inner'),
+                '$factor' => new Reference(AccountChangeFactor::class),
+            ]
+        );
+    $services->alias(AccountChangeStepUpStateProcessor::class, 'silverback.api_components.api_platform.state_processor.account_change_step_up');
+
+    $services
         ->set('silverback.api_components.helper.user.active_super_admins')
         ->class(ActiveSuperAdmins::class)
         ->args(
@@ -2308,6 +2326,13 @@ return static function (ContainerConfigurator $configurator) {
 
     $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('doctrine'), new Reference('clock')]);
     $services->alias(AttemptCounter::class, 'silverback.api_components.security.attempt_counter');
+    $services->set('silverback.api_components.security.attempt_limiter', AttemptLimiter::class)
+        ->args([
+            '$counter' => new Reference('silverback.api_components.security.attempt_counter'),
+            '$clock' => new Reference('clock'),
+            '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]);
+    $services->alias(AttemptLimiter::class, 'silverback.api_components.security.attempt_limiter');
 
     $services
         ->set('silverback.api_components.api_platform.state_processor.last_super_admin')
@@ -2696,12 +2721,10 @@ return static function (ContainerConfigurator $configurator) {
         ->class(CacheHeadersEventListener::class)
         ->args(
             [
-                new Reference(TokenStorageInterface::class),
-                new Reference(PublishableStatusChecker::class),
-                new Reference('silverback.doctrine.repository.route'),
-                new Reference(RouteLiveResolver::class),
-                [],
-                [],
+                '$tokenStorage' => new Reference(TokenStorageInterface::class),
+                '$routeRepository' => new Reference('silverback.doctrine.repository.route'),
+                '$responseExpiry' => new Reference(ResponseExpiry::class),
+                '$scheduledExpiryResourceClasses' => [],
             ]
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND - 1, 'method' => 'onPostRespond']);
@@ -2813,7 +2836,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.resource_class_resolver'),
             new Reference(PageDataProvider::class),
             new Reference('silverback.doctrine.repository.component_position'),
-            new Reference(CwaCollectorData::class),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('silverback.api_components.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
             new Reference('silverback.api_components.http_cache.public_content_purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -2936,7 +2959,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.data_collector')
         ->class(CwaDataCollector::class)
-        ->args([new Reference(CwaCollectorData::class)])
+        ->args([new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE)])
         ->tag('data_collector', [
             'template' => '@SilverbackApiComponents/Collector/cwa.html.twig',
             'id' => 'cwa',

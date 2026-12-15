@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\TwoFactorAuthenticationSuccessHandler;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
@@ -85,7 +86,7 @@ trait SsoHarnessTrait
         $this->stateCookie = new StateCookie($this->urls, new JWTCookieProvider('api_components', 3600, 'none', '/', 'example.com'), $this->clock);
         $this->authorizationRequests = new AuthorizationRequests($registry, $this->clock, self::KERNEL_SECRET);
         $this->accounts = new SsoAccounts($registry, new UserRepository($registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY), $this->clock);
-        $this->limiter = new SsoRateLimiter($this->attempts, new ClientIpAddressResolver(), $this->clock);
+        $this->limiter = new SsoRateLimiter(new AttemptLimiter($this->attempts, $this->clock), new ClientIpAddressResolver());
         $jwt = $this->createStub(JWTTokenManagerInterface::class);
         $jwt->method('create')->willReturn('eyJhbGciOiJIUzI1NiJ9.' . rtrim(base64_encode('{"exp":4102444800}'), '=') . '.signature');
         $this->sessionStarter = new SsoSessionStarter(

@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
@@ -95,7 +96,7 @@ trait TwoFactorHarnessTrait
         (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [User::class, TwoFactorRecoveryCode::class, TwoFactorPasskey::class, AttemptCount::class]));
         $this->clock = new MockClock();
         $this->attempts = new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock);
-        $this->codeLimiter = new FailedCodeLimiter($this->attempts, new ClientIpAddressResolver(), $this->clock, AttemptCounterDatabase::registry($this->entityManager));
+        $this->codeLimiter = new FailedCodeLimiter(new AttemptLimiter($this->attempts, $this->clock), new ClientIpAddressResolver(), AttemptCounterDatabase::registry($this->entityManager));
         $this->tokenStorage = new TokenStorage();
         $this->store = new TwoFactorStore($this->entityManager, new SecretBox(self::KERNEL_SECRET), $this->clock, self::KERNEL_SECRET);
         $this->proof = new TwoFactorProof();
@@ -116,7 +117,7 @@ trait TwoFactorHarnessTrait
         $hasher->method('isPasswordValid')->willReturnCallback(static fn (mixed $user, string $password): bool => 'password' === $password);
         $this->requestStack = new RequestStack();
         $this->ssoProof = new SsoProof($this->tokens, new UrlGenerator($routes, new RequestContext()), new JWTCookieProvider('api_components', 3600, 'none', '/', 'example.com'), $this->clock, $this->requestStack);
-        $this->requests = new AccountRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter($this->attempts, AccountRequests::PASSWORD_KEY_PREFIX), User::class, $this->ssoProof);
+        $this->requests = new AccountRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter(new AttemptLimiter($this->attempts, $this->clock), AccountRequests::PASSWORD_KEY_PREFIX), User::class, $this->ssoProof);
         $jwt = $this->createStub(JWTTokenManagerInterface::class);
         $jwt->method('create')->willReturnCallback(function (AbstractUser $user): string {
             $this->issuedTokens[] = $user->getUsername() . ($this->proof->isProven($user) ? '+tfa' : '');

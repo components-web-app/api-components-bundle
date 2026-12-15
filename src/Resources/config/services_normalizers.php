@@ -32,6 +32,7 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorMethods;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\AbstractResourceNormalizer;
@@ -121,7 +122,8 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(ManagerRegistry::class),
             new Reference('api_platform.iri_converter'),
             new Reference(ResourceMetadataProvider::class),
-            new Reference(CwaCollectorData::class),
+            '$responseExpiry' => new Reference(ResponseExpiry::class),
+            '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(ComponentPositionNormalizer::class, 'silverback.api_components.serializer.normalizer.component_position');
@@ -146,7 +148,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('api_platform.security.resource_access_checker'),
             new Reference(RouteLiveResolver::class),
-            new Reference(RequestStack::class),
+            '$responseExpiry' => new Reference(ResponseExpiry::class),
         ])
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(LinkNormalizer::class, 'silverback.api_components.serializer.normalizer.link');

@@ -21,10 +21,9 @@ use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -56,6 +55,7 @@ final class ComponentPositionNormalizer implements DenormalizerInterface, Denorm
         private readonly ManagerRegistry $registry,
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceMetadataProvider $resourceMetadataProvider,
+        private readonly ResponseExpiry $responseExpiry,
         private readonly ?CwaCollectorData $collectorData = null,
     ) {
     }
@@ -144,27 +144,9 @@ final class ComponentPositionNormalizer implements DenormalizerInterface, Denorm
             return $component;
         }
 
-        $this->recordHiddenPublication($component);
+        $this->responseExpiry->record($this->publishableStatusChecker->getPublicationDate($component));
 
         return null;
-    }
-
-    private function recordHiddenPublication(AbstractComponent $component): void
-    {
-        if ($this->requestStack->getCurrentRequest()?->attributes->getBoolean(AnonymousResourceReader::REQUEST_ATTRIBUTE)) {
-            return;
-        }
-
-        $publishedAt = $this->publishableStatusChecker->getPublicationDate($component);
-        $request = $this->requestStack->getMainRequest();
-        if (null === $publishedAt || null === $request) {
-            return;
-        }
-
-        $recorded = $request->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE);
-        if (!$recorded instanceof \DateTimeInterface || $publishedAt < $recorded) {
-            $request->attributes->set(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE, $publishedAt);
-        }
     }
 
     private function normalizePublishableComponent(AbstractComponent $component)
@@ -235,7 +217,7 @@ final class ComponentPositionNormalizer implements DenormalizerInterface, Denorm
             && !$this->publishableStatusChecker->isGranted($component)
         ) {
             $this->collectorData?->recordPageDataResolution($property, $component::class, 'not_published');
-            $this->recordHiddenPublication($component);
+            $this->responseExpiry->record($this->publishableStatusChecker->getPublicationDate($component));
 
             return $object;
         }

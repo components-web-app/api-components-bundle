@@ -18,10 +18,14 @@ use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
+use Silverback\ApiComponentsBundle\Model\Form\FormView;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -38,6 +42,7 @@ abstract class EntityPersistFormListener implements FormSuccessEventListenerInte
     private ?NormalizerInterface $normalizer;
     private DenormalizerInterface $denormalizer;
     private ?UserDataProcessor $userDataProcessor;
+    private ?AccountChangeFactor $accountChangeFactor = null;
     private string $formType;
     private string $dataClass;
     private bool $returnFormDataOnSuccess;
@@ -56,6 +61,7 @@ abstract class EntityPersistFormListener implements FormSuccessEventListenerInte
         UserWriteNotifier $userWriteNotifier,
         NormalizerInterface $normalizer,
         UserDataProcessor $userDataProcessor,
+        ?AccountChangeFactor $accountChangeFactor = null,
     ): void {
         if (!$normalizer instanceof DenormalizerInterface) {
             throw new InvalidArgumentException(\sprintf('$normalizer must also implement %s', DenormalizerInterface::class));
@@ -67,6 +73,7 @@ abstract class EntityPersistFormListener implements FormSuccessEventListenerInte
         $this->normalizer = $normalizer;
         $this->denormalizer = $normalizer;
         $this->userDataProcessor = $userDataProcessor;
+        $this->accountChangeFactor = $accountChangeFactor;
     }
 
     public function __invoke(FormSuccessEvent $event): void
@@ -75,6 +82,15 @@ abstract class EntityPersistFormListener implements FormSuccessEventListenerInte
             $this->formType !== $event->getForm()->formType
             || !is_a($data = $event->getFormData(), $this->dataClass, true)
         ) {
+            return;
+        }
+
+        if ($data instanceof AbstractUser && null !== ($violation = $this->accountChangeFactor?->spend($data))) {
+            $symfonyForm = $event->getForm()->formView->getForm();
+            $field = $symfonyForm->has(ProblemResponses::CODE_PROPERTY) ? $symfonyForm->get(ProblemResponses::CODE_PROPERTY) : $symfonyForm;
+            $field->addError(new FormError((string) $violation->getMessage(), $violation->getMessageTemplate(), $violation->getParameters(), null, $violation));
+            $event->getForm()->formView = new FormView($symfonyForm);
+
             return;
         }
 

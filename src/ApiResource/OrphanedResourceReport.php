@@ -23,7 +23,6 @@ use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 #[ApiResource]
 #[Get(
     uriTemplate: '/orphaned_resources',
-    cacheHeaders: ['public' => false, 'no_store' => true],
     security: "is_granted('ROLE_CMS_ADMIN')",
     provider: OrphanedResourceReportStateProvider::class,
 )]

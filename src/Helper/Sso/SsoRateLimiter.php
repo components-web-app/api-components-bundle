@@ -11,8 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Sso;
 
-use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
+use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
+use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,16 +25,27 @@ final readonly class SsoRateLimiter
     public const int WINDOW_SECONDS = 300;
 
     public function __construct(
-        private AttemptCounter $counter,
+        private AttemptLimiter $limiter,
         private ClientAddressResolverInterface $addresses,
-        private ClockInterface $clock,
     ) {
     }
 
-    public function retryAfter(Request $request): ?int
+    /**
+     * @throws AttemptLimitException
+     */
+    public function attempt(Request $request): void
     {
-        $limit = $this->counter->consume(self::KEY_PREFIX . RequestLimiter::network($this->addresses->resolve($request)), self::LIMIT, self::WINDOW_SECONDS);
+        $this->limiter->attempt(new AttemptPolicy(self::KEY_PREFIX, self::LIMIT, self::WINDOW_SECONDS, AttemptLimitException::TOO_MANY_REQUESTS, 'Too many requests. Try again shortly.'), RequestLimiter::network($this->addresses->resolve($request)));
+    }
 
-        return $limit->isAccepted() ? null : max(1, $limit->getRetryAfter()->getTimestamp() - $this->clock->now()->getTimestamp());
+    public function isAccepted(Request $request): bool
+    {
+        try {
+            $this->attempt($request);
+        } catch (AttemptLimitException) {
+            return false;
+        }
+
+        return true;
     }
 }

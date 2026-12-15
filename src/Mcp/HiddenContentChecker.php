@@ -14,11 +14,12 @@ namespace Silverback\ApiComponentsBundle\Mcp;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
+use Silverback\ApiComponentsBundle\Helper\Route\EntityReachabilityGraph;
+use Silverback\ApiComponentsBundle\Helper\Route\Reachability;
 
 final readonly class HiddenContentChecker
 {
@@ -66,37 +67,8 @@ final readonly class HiddenContentChecker
      */
     private function arePagesHidden(array $pages): bool
     {
-        $visited = [];
-        while ($pages) {
-            $page = array_shift($pages);
-            $id = (string) $page->getId();
-            if (isset($visited[$id])) {
-                continue;
-            }
-            $visited[$id] = true;
+        $graph = new EntityReachabilityGraph($this->registry, static fn (Route $route): bool => null !== $route->getLiveAt());
 
-            if ($page->isReachableWithoutRoute || null !== $page->getRoute()?->getLiveAt()) {
-                return false;
-            }
-
-            array_push($pages, ...$this->pagesReaching($page));
-        }
-
-        return true;
-    }
-
-    /**
-     * @return list<AbstractPage>
-     */
-    private function pagesReaching(AbstractPage $page): array
-    {
-        $parent = $page instanceof Page ? 'parentPage' : 'parentPageData';
-        $pageData = $this->registry->getRepository(AbstractPageData::class);
-        $pages = [
-            ...$this->registry->getRepository(Page::class)->findBy([$parent => $page]),
-            ...$pageData->findBy([$parent => $page]),
-        ];
-
-        return $page instanceof Page ? [...$pages, ...$pageData->findBy(['page' => $page])] : $pages;
+        return !array_any($pages, static fn (AbstractPage $page): bool => Reachability::isReadable($graph, $page, conservative: true));
     }
 }

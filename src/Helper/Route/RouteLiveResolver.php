@@ -26,8 +26,6 @@ final class RouteLiveResolver implements ResetInterface
      */
     private \WeakMap $resolved;
 
-    private ?\DateTimeImmutable $nextLiveUntil = null;
-
     public function __construct()
     {
         $this->resolved = new \WeakMap();
@@ -46,26 +44,13 @@ final class RouteLiveResolver implements ResetInterface
     public function isLive(Route $route): bool
     {
         [$liveAt, $liveUntil] = $this->resolve($route, null);
-        if (!PublicationDate::isWithin($liveAt, $liveUntil)) {
-            return false;
-        }
 
-        if (null !== $liveUntil && (null === $this->nextLiveUntil || $liveUntil < $this->nextLiveUntil)) {
-            $this->nextLiveUntil = $liveUntil;
-        }
-
-        return true;
-    }
-
-    public function getNextLiveUntil(): ?\DateTimeImmutable
-    {
-        return $this->nextLiveUntil;
+        return PublicationDate::isWithin($liveAt, $liveUntil);
     }
 
     public function reset(): void
     {
         $this->resolved = new \WeakMap();
-        $this->nextLiveUntil = null;
     }
 
     /**
@@ -95,8 +80,7 @@ final class RouteLiveResolver implements ResetInterface
      */
     private function walk(Route $route, ?AbstractPage $page): array
     {
-        $latest = $route->getLiveAt();
-        $earliestUntil = $route->getLiveUntil();
+        $routeDates = [[$route->getLiveAt(), $route->getLiveUntil()]];
 
         $page ??= $route->getPage() ?? $route->getPageData();
         $visitedIds = [];
@@ -111,25 +95,14 @@ final class RouteLiveResolver implements ResetInterface
             }
 
             $parent = $page->getParentPage() ?? $page->getParentPageData();
-            if (null === $parent) {
-                break;
-            }
-
-            $parentRoute = $parent->getRoute();
+            $parentRoute = $parent?->getRoute();
             if (null !== $parentRoute) {
-                $parentLiveAt = $parentRoute->getLiveAt();
-                if (null === $parentLiveAt || (null !== $latest && $parentLiveAt > $latest)) {
-                    $latest = $parentLiveAt;
-                }
-                $parentLiveUntil = $parentRoute->getLiveUntil();
-                if (null !== $parentLiveUntil && (null === $earliestUntil || $parentLiveUntil < $earliestUntil)) {
-                    $earliestUntil = $parentLiveUntil;
-                }
+                $routeDates[] = [$parentRoute->getLiveAt(), $parentRoute->getLiveUntil()];
             }
 
             $page = $parent;
         }
 
-        return [$latest, $earliestUntil];
+        return Reachability::effectiveWindow($routeDates);
     }
 }

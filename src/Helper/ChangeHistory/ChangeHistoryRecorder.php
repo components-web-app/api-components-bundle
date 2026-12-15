@@ -22,7 +22,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Silverback\ApiComponentsBundle\Security\AssistantAttributes;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -197,9 +197,9 @@ final class ChangeHistoryRecorder implements ResetInterface
         } elseif (null !== $user) {
             $author['username'] = $user->getUserIdentifier();
         }
-        if ($token instanceof AssistantToken) {
-            $connection = $token->hasAttribute(AssistantToken::CONNECTION) ? $token->getAttribute(AssistantToken::CONNECTION) : null;
-            $clientName = $token->hasAttribute(AssistantToken::CLIENT_NAME) ? $token->getAttribute(AssistantToken::CLIENT_NAME) : null;
+        if (null !== $token) {
+            $connection = $token->hasAttribute(AssistantAttributes::CONNECTION) ? $token->getAttribute(AssistantAttributes::CONNECTION) : null;
+            $clientName = $token->hasAttribute(AssistantAttributes::CLIENT_NAME) ? $token->getAttribute(AssistantAttributes::CLIENT_NAME) : null;
             $author['agentId'] = \is_string($connection) ? $connection : null;
             $author['agentName'] = \is_string($clientName) ? $clientName : null;
         }

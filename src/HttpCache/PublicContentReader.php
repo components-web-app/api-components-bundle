@@ -22,7 +22,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Silverback\ApiComponentsBundle\Utility\RouteSecurityPattern;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -185,7 +184,8 @@ final class PublicContentReader
             'template' => $row['template'] ?? null,
             'layout' => $row['layout'] ?? null,
             'routePath' => $path,
-            'routeIsLive' => PublicationDate::isWithin($row['liveAt'], $row['liveUntil']),
+            'liveAt' => $row['liveAt'],
+            'liveUntil' => $row['liveUntil'],
             'routeIsRestricted' => null !== $path && array_any($restrictedPatterns, static fn (string $pattern): bool => RouteSecurityPattern::matches($pattern, $path)),
             'isReachableWithoutRoute' => $row['isReachableWithoutRoute'],
         ];

@@ -23,8 +23,8 @@ use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\ComponentPositionNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadata;
@@ -69,6 +69,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $this->createStub(ManagerRegistry::class),
             $this->createStub(IriConverterInterface::class),
             $this->createStub(ResourceMetadataProvider::class),
+            new ResponseExpiry(new RequestStack()),
         );
         $normalizer->setDenormalizer($denormalizer);
 
@@ -111,6 +112,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $registry,
             $iriConverter,
             $metadataProvider = new ResourceMetadataProvider(),
+            new ResponseExpiry(new RequestStack()),
         );
         $normalizer->setNormalizer($inner);
 
@@ -139,7 +141,7 @@ class ComponentPositionNormalizerTest extends TestCase
         self::assertSame('/component', $result['data']['component']);
         self::assertSame($component, $result['normalized']->component);
         self::assertSame('/component', $result['metadata']->getStaticComponent());
-        self::assertNull($result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertNull($result['expiry']->getExpiry());
     }
 
     public function test_an_unpublished_component_is_exposed_to_a_granted_caller(): void
@@ -171,16 +173,16 @@ class ComponentPositionNormalizerTest extends TestCase
         self::assertSame('/_/component_positions/1', $result['data']['@id']);
         self::assertSame($component, $result['position']->component);
         self::assertNull($result['metadata']->getStaticComponent());
-        self::assertNull($result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertNull($result['expiry']->getExpiry());
     }
 
-    public function test_a_scheduled_component_hidden_from_the_caller_records_its_publication_on_the_main_request(): void
+    public function test_a_scheduled_component_hidden_from_the_caller_records_its_publication(): void
     {
         $publishedAt = new \DateTimeImmutable('+1 hour');
         $result = $this->normalizeStatic(new DummyPublishableComponent(), granted: false, active: false, publishedAt: $publishedAt);
 
         self::assertArrayNotHasKey('component', $result['data']);
-        self::assertSame($publishedAt, $result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertSame($publishedAt, $result['expiry']->getExpiry());
     }
 
     public function test_the_earliest_hidden_publication_is_kept(): void
@@ -188,7 +190,7 @@ class ComponentPositionNormalizerTest extends TestCase
         $earlier = new \DateTimeImmutable('+1 hour');
         $result = $this->normalizeStatic(new DummyPublishableComponent(), granted: false, active: false, publishedAt: new \DateTimeImmutable('+2 hours'), recorded: $earlier);
 
-        self::assertSame($earlier, $result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertSame($earlier, $result['expiry']->getExpiry());
     }
 
     public function test_an_earlier_hidden_publication_replaces_a_later_one(): void
@@ -196,31 +198,23 @@ class ComponentPositionNormalizerTest extends TestCase
         $earlier = new \DateTimeImmutable('+1 hour');
         $result = $this->normalizeStatic(new DummyPublishableComponent(), granted: false, active: false, publishedAt: $earlier, recorded: new \DateTimeImmutable('+2 hours'));
 
-        self::assertSame($earlier, $result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertSame($earlier, $result['expiry']->getExpiry());
     }
 
-    public function test_a_recorded_value_which_is_not_a_date_is_replaced(): void
-    {
-        $publishedAt = new \DateTimeImmutable('+1 hour');
-        $result = $this->normalizeStatic(new DummyPublishableComponent(), granted: false, active: false, publishedAt: $publishedAt, recorded: 'tomorrow');
-
-        self::assertSame($publishedAt, $result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
-    }
-
-    public function test_a_hidden_component_is_recorded_on_the_main_request_not_a_sub_request(): void
+    public function test_a_hidden_component_found_in_a_sub_request_is_recorded(): void
     {
         $publishedAt = new \DateTimeImmutable('+1 hour');
         $result = $this->normalizeStatic(new DummyPublishableComponent(), granted: false, active: false, publishedAt: $publishedAt, subRequest: true);
 
-        self::assertSame($publishedAt, $result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertSame($publishedAt, $result['expiry']->getExpiry());
     }
 
-    public function test_a_hidden_component_in_an_anonymous_read_for_mercure_is_not_recorded_on_the_writers_request(): void
+    public function test_a_hidden_component_in_an_anonymous_read_for_mercure_is_not_recorded(): void
     {
         $result = $this->normalizeStatic(new DummyPublishableComponent(), granted: false, active: false, publishedAt: new \DateTimeImmutable('+1 hour'), subRequest: true, anonymousRead: true);
 
         self::assertArrayNotHasKey('component', $result['data']);
-        self::assertNull($result['request']->attributes->get(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE));
+        self::assertNull($result['expiry']->getExpiry());
     }
 
     public function test_a_hidden_component_with_no_request_is_still_hidden(): void
@@ -398,6 +392,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $registry,
             $iriConverter,
             $metadataProvider,
+            new ResponseExpiry($requestStack),
             $collectorData,
         );
 
@@ -421,9 +416,9 @@ class ComponentPositionNormalizerTest extends TestCase
     }
 
     /**
-     * @return array{data: array<string, mixed>, normalized: ComponentPosition, position: ComponentPosition, metadata: ResourceMetadata, request: Request}
+     * @return array{data: array<string, mixed>, normalized: ComponentPosition, position: ComponentPosition, metadata: ResourceMetadata, expiry: ResponseExpiry}
      */
-    private function normalizeStatic(AbstractComponent $component, bool $granted, bool $active, ?\DateTimeInterface $publishedAt, ?AbstractComponent $draft = null, mixed $recorded = null, bool $withRequest = true, bool $subRequest = false, bool $anonymousRead = false): array
+    private function normalizeStatic(AbstractComponent $component, bool $granted, bool $active, ?\DateTimeInterface $publishedAt, ?AbstractComponent $draft = null, ?\DateTimeInterface $recorded = null, bool $withRequest = true, bool $subRequest = false, bool $anonymousRead = false): array
     {
         $position = new ComponentPosition();
         $position->component = $component;
@@ -444,14 +439,12 @@ class ComponentPositionNormalizerTest extends TestCase
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (object $resource): string => $resource === $draft ? '/draft' : '/component');
 
-        $request = new Request();
-        if (null !== $recorded) {
-            $request->attributes->set(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE, $recorded);
-        }
         $requestStack = new RequestStack();
         if ($withRequest) {
-            $requestStack->push($request);
+            $requestStack->push(new Request());
         }
+        $expiry = new ResponseExpiry($requestStack);
+        $expiry->record($recorded);
         if ($subRequest) {
             $requestStack->push(new Request(attributes: $anonymousRead ? [AnonymousResourceReader::REQUEST_ATTRIBUTE => true] : []));
         }
@@ -464,6 +457,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $registry,
             $iriConverter,
             $metadataProvider,
+            $expiry,
         );
 
         $normalized = null;
@@ -484,7 +478,7 @@ class ComponentPositionNormalizerTest extends TestCase
             'normalized' => $normalized,
             'position' => $position,
             'metadata' => $metadataProvider->findResourceMetadata($position),
-            'request' => $request,
+            'expiry' => $expiry,
         ];
     }
 }

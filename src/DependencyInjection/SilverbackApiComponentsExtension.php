@@ -249,7 +249,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$publishPermission', $publishPermission);
 
         $definition = $container->getDefinition('silverback.api_components.event_listener.api.cache_headers');
-        $definition->setArgument('$personalisedResourceClasses', $config['http_cache']['personalised_resource_classes']);
         $definition->setArgument('$scheduledExpiryResourceClasses', $config['http_cache']['scheduled_expiry_resource_classes']);
 
         $definition = $container->getDefinition('silverback.api_components.http_cache.purger');

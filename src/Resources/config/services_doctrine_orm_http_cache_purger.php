@@ -61,7 +61,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference('api_platform.resource_class_resolver'),
             new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference(CwaCollectorData::class),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             [],
             new Reference('silverback.api_components.http_cache.manifest_key_resolver'),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),

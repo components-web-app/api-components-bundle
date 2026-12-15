@@ -11,11 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -24,7 +21,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 final class AccountChangeStepUpValidator extends ConstraintValidator
 {
-    public function __construct(private readonly ManagerRegistry $registry, private readonly StepUp $stepUp)
+    public function __construct(private readonly AccountChangeFactor $factor)
     {
     }
 
@@ -37,44 +34,23 @@ final class AccountChangeStepUpValidator extends ConstraintValidator
         if (!$user instanceof AbstractUser) {
             return;
         }
-        $actingUser = $this->stepUp->actingUser();
-        if (null === $actingUser) {
+        $requirement = $this->factor->requirement($user);
+        if (null === $requirement) {
             return;
         }
-        $original = $this->originalData($user);
-        $newEmailAddress = $user->getNewEmailAddress();
-        $isNewEmailAddress = null !== $newEmailAddress && '' !== $newEmailAddress && $newEmailAddress !== ($original['newEmailAddress'] ?? null);
-        $isOwnAccountChange = (string) $actingUser->getId() === (string) $user->getId()
-            && ((null !== $user->getPlainPassword() && '' !== $user->getPlainPassword()) || ($actingUser->isTwoFactorEnabled() && \array_key_exists('emailAddress', $original) && $original['emailAddress'] !== $user->getEmailAddress()));
-        if (!$isNewEmailAddress && !$isOwnAccountChange) {
-            return;
-        }
-        if (!$isNewEmailAddress) {
+        if ($requirement['needsPassword']) {
             $path = substr($this->context->getPropertyPath(), 0, -\strlen((string) $this->context->getPropertyName())) . 'oldPassword';
-            foreach ($this->context->getValidator()->validate($user->getOldPassword(), new UserPassword(message: $constraint->passwordMessage)) as $violation) {
+            $violations = $this->context->getValidator()->validate($user->getOldPassword(), new UserPassword(message: $constraint->passwordMessage));
+            foreach ($violations as $violation) {
                 $this->context->getViolations()->add(new ConstraintViolation($violation->getMessage(), $violation->getMessageTemplate(), $violation->getParameters(), $this->context->getRoot(), $path, $user->getOldPassword(), null, $violation->getCode(), $violation->getConstraint()));
             }
+            if (0 !== \count($violations)) {
+                return;
+            }
         }
-        if (0 !== $this->context->getViolations()->count()) {
-            return;
+        $missing = $this->factor->missing($requirement['actingUser'], $value, $this->context->getRoot(), $this->context->getPropertyPath());
+        if (null !== $missing) {
+            $this->context->getViolations()->add($missing);
         }
-        $refusal = $this->stepUp->refusal($actingUser, $value);
-        if (null === $refusal) {
-            return;
-        }
-        $message = ProblemResponses::codeMessage($refusal['methods'], $refusal['wasSent']);
-        $withMethods = clone $constraint;
-        $withMethods->payload = [ProblemResponses::METHODS_PAYLOAD => $refusal['methods']];
-        $this->context->getViolations()->add(new ConstraintViolation($message, $message, ['hint' => implode(',', $refusal['methods'])], $this->context->getRoot(), $this->context->getPropertyPath(), $value, null, ProblemResponses::CODE_REQUIRED, $withMethods));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function originalData(AbstractUser $user): array
-    {
-        $manager = $this->registry->getManagerForClass($user::class);
-
-        return $manager instanceof EntityManagerInterface ? $manager->getUnitOfWork()->getOriginalEntityData($user) : [];
     }
 }

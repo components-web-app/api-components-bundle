@@ -11,19 +11,19 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\EventListener\Api;
 
-use Doctrine\Persistence\ManagerRegistry;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\HttpOperation;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Annotation\Publishable;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\EventListener\Api\UnpublishedRouteExceptionListener;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
+use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -38,22 +38,33 @@ class CacheHeadersEventListenerTest extends TestCase
 {
     private TokenStorageInterface $tokenStorage;
     private ?\DateTimeImmutable $nextLiveAt = null;
-    private RouteLiveResolver $routeLiveResolver;
+    private ResponseExpiry $responseExpiry;
 
     protected function setUp(): void
     {
         $this->tokenStorage = $this->createStub(TokenStorageInterface::class);
         $this->nextLiveAt = null;
-        $this->routeLiveResolver = new RouteLiveResolver();
+        $this->responseExpiry = new ResponseExpiry(new RequestStack());
     }
 
-    public function test_authenticated_request_for_configured_resource_is_marked_private_no_store(): void
+    /**
+     * @return iterable<string, array{class-string, string}>
+     */
+    public static function provideAuthenticatedRequests(): iterable
+    {
+        yield 'a read of a resource that is not CWA content' => [CacheHeadersUnaffectedResource::class, Request::METHOD_GET];
+        yield 'a read of a publishable resource' => [CacheHeadersPublishableResource::class, Request::METHOD_GET];
+        yield 'a read of a route' => [Route::class, Request::METHOD_GET];
+        yield 'a write' => [CacheHeadersUnaffectedResource::class, Request::METHOD_PATCH];
+    }
+
+    #[DataProvider('provideAuthenticatedRequests')]
+    public function test_an_authenticated_response_is_never_stored(string $resourceClass, string $method): void
     {
         $this->authenticateAsUser();
         $response = $this->dispatch(
-            resourceClass: CacheHeadersConfiguredResource::class,
-            method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
+            resourceClass: $resourceClass,
+            method: $method,
             initialSharedMaxAge: 3600,
         );
 
@@ -63,59 +74,45 @@ class CacheHeadersEventListenerTest extends TestCase
         self::assertFalse($response->headers->hasCacheControlDirective('s-maxage'));
     }
 
-    public function test_authenticated_request_for_subclass_of_configured_resource_is_marked_private(): void
-    {
-        $this->authenticateAsUser();
-        $response = $this->dispatch(
-            resourceClass: CacheHeadersConfiguredChildResource::class,
-            method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
-        );
-
-        self::assertTrue($response->headers->hasCacheControlDirective('private'));
-        self::assertTrue($response->headers->getCacheControlDirective('no-store'));
-    }
-
-    public function test_authenticated_request_for_publishable_resource_is_marked_private(): void
-    {
-        $this->authenticateAsUser();
-        $response = $this->dispatch(
-            resourceClass: CacheHeadersPublishableResource::class,
-            method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
-        );
-
-        self::assertTrue($response->headers->hasCacheControlDirective('private'));
-        self::assertTrue($response->headers->getCacheControlDirective('no-store'));
-    }
-
-    public function test_authenticated_request_for_unaffected_resource_keeps_public_cache(): void
+    public function test_an_authenticated_response_of_an_operation_that_opts_in_keeps_its_shared_cache(): void
     {
         $this->authenticateAsUser();
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
             initialSharedMaxAge: 3600,
+            operation: new Get(extraProperties: [CacheHeadersEventListener::AUTHENTICATED_SHARED_CACHE_EXTRA_PROPERTY => true]),
         );
 
         self::assertFalse($response->headers->hasCacheControlDirective('private'));
         self::assertFalse($response->headers->hasCacheControlDirective('no-store'));
-        self::assertTrue($response->headers->hasCacheControlDirective('s-maxage'));
+        self::assertSame('3600', $response->headers->getCacheControlDirective('s-maxage'));
     }
 
-    public function test_non_cacheable_method_is_left_untouched_even_for_configured_resource(): void
+    public function test_an_operation_whose_opt_in_is_not_true_is_never_stored(): void
     {
         $this->authenticateAsUser();
         $response = $this->dispatch(
-            resourceClass: CacheHeadersConfiguredResource::class,
+            resourceClass: CacheHeadersUnaffectedResource::class,
+            method: Request::METHOD_GET,
+            initialSharedMaxAge: 3600,
+            operation: new Get(extraProperties: [CacheHeadersEventListener::AUTHENTICATED_SHARED_CACHE_EXTRA_PROPERTY => 'yes']),
+        );
+
+        self::assertTrue($response->headers->hasCacheControlDirective('private'));
+        self::assertTrue($response->headers->getCacheControlDirective('no-store'));
+    }
+
+    public function test_an_anonymous_write_is_left_untouched(): void
+    {
+        $this->tokenStorage->method('getToken')->willReturn(null);
+        $response = $this->dispatch(
+            resourceClass: CacheHeadersUnaffectedResource::class,
             method: Request::METHOD_POST,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
             initialSharedMaxAge: 3600,
         );
 
         self::assertFalse($response->headers->hasCacheControlDirective('private'));
-        self::assertFalse($response->headers->hasCacheControlDirective('no-store'));
         self::assertTrue($response->headers->hasCacheControlDirective('s-maxage'));
     }
 
@@ -127,7 +124,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: null,
             method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
             initialSharedMaxAge: 3600,
         );
 
@@ -140,7 +136,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: ['not', 'a', 'string'],
             method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
             initialSharedMaxAge: 3600,
         );
 
@@ -148,13 +143,12 @@ class CacheHeadersEventListenerTest extends TestCase
         self::assertTrue($response->headers->hasCacheControlDirective('s-maxage'));
     }
 
-    public function test_anonymous_request_for_configured_resource_keeps_public_cache(): void
+    public function test_an_anonymous_read_keeps_its_shared_cache(): void
     {
         $this->tokenStorage->method('getToken')->willReturn(null);
         $response = $this->dispatch(
-            resourceClass: CacheHeadersConfiguredResource::class,
+            resourceClass: CacheHeadersUnaffectedResource::class,
             method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
             initialSharedMaxAge: 3600,
         );
 
@@ -163,16 +157,15 @@ class CacheHeadersEventListenerTest extends TestCase
         self::assertTrue($response->headers->hasCacheControlDirective('s-maxage'));
     }
 
-    public function test_token_without_user_interface_keeps_public_cache(): void
+    public function test_a_token_without_a_user_keeps_its_shared_cache(): void
     {
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn(null);
         $this->tokenStorage->method('getToken')->willReturn($token);
 
         $response = $this->dispatch(
-            resourceClass: CacheHeadersConfiguredResource::class,
+            resourceClass: CacheHeadersUnaffectedResource::class,
             method: Request::METHOD_GET,
-            personalisedResourceClasses: [CacheHeadersConfiguredResource::class],
             initialSharedMaxAge: 3600,
         );
 
@@ -190,7 +183,7 @@ class CacheHeadersEventListenerTest extends TestCase
 
     public function test_a_response_for_a_route_which_is_not_live_is_never_stored(): void
     {
-        $response = $this->dispatch(Route::class, 'GET', [], 3600, true);
+        $response = $this->dispatch(Route::class, 'GET', 3600, true);
 
         self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
         self::assertTrue($response->headers->hasCacheControlDirective('private'));
@@ -199,7 +192,7 @@ class CacheHeadersEventListenerTest extends TestCase
 
     public function test_a_response_for_a_path_header_which_resolved_to_nothing_is_never_stored(): void
     {
-        $response = $this->dispatch(ComponentPosition::class, 'GET', [], 3600, unresolvedPath: true);
+        $response = $this->dispatch(CacheHeadersUnaffectedResource::class, 'GET', 3600, unresolvedPath: true);
 
         self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
         self::assertTrue($response->headers->hasCacheControlDirective('private'));
@@ -210,7 +203,7 @@ class CacheHeadersEventListenerTest extends TestCase
     {
         $this->nextLiveAt = (new \DateTimeImmutable())->modify('+60 seconds');
 
-        $response = $this->dispatch(Route::class, 'GET', [], 3600);
+        $response = $this->dispatch(Route::class, 'GET', 3600);
 
         self::assertDirectiveCappedAtAMinute($response, 's-maxage');
     }
@@ -219,7 +212,7 @@ class CacheHeadersEventListenerTest extends TestCase
     {
         $this->nextLiveAt = (new \DateTimeImmutable())->modify('+7200 seconds');
 
-        $response = $this->dispatch(Route::class, 'GET', [], 3600);
+        $response = $this->dispatch(Route::class, 'GET', 3600);
 
         self::assertSame(3600, (int) $response->headers->getCacheControlDirective('s-maxage'));
     }
@@ -228,7 +221,7 @@ class CacheHeadersEventListenerTest extends TestCase
     {
         $this->nextLiveAt = null;
 
-        $response = $this->dispatch(Route::class, 'GET', [], 3600);
+        $response = $this->dispatch(Route::class, 'GET', 3600);
 
         self::assertSame(3600, (int) $response->headers->getCacheControlDirective('s-maxage'));
     }
@@ -237,7 +230,7 @@ class CacheHeadersEventListenerTest extends TestCase
     {
         $this->nextLiveAt = (new \DateTimeImmutable())->modify('+60 seconds');
 
-        $response = $this->dispatch(CacheHeadersUnaffectedResource::class, 'GET', [], 3600);
+        $response = $this->dispatch(CacheHeadersUnaffectedResource::class, 'GET', 3600);
 
         self::assertSame(3600, (int) $response->headers->getCacheControlDirective('s-maxage'));
     }
@@ -249,7 +242,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersConfiguredChildResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             scheduledExpiryResourceClasses: [CacheHeadersConfiguredResource::class],
         );
@@ -262,7 +254,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: (new \DateTimeImmutable())->modify('+60 seconds'),
         );
@@ -275,7 +266,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: (new \DateTimeImmutable())->modify('-60 seconds'),
         );
@@ -290,7 +280,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: Route::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: (new \DateTimeImmutable())->modify('+60 seconds'),
         );
@@ -305,7 +294,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: Route::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: (new \DateTimeImmutable())->modify('+1800 seconds'),
         );
@@ -318,7 +306,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: (new \DateTimeImmutable())->modify('+60 seconds'),
             initialMaxAge: 3600,
@@ -335,7 +322,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: Route::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialMaxAge: 3600,
         );
 
@@ -350,7 +336,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: Route::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             initialMaxAge: 30,
         );
@@ -363,7 +348,7 @@ class CacheHeadersEventListenerTest extends TestCase
     {
         $this->nextLiveAt = (new \DateTimeImmutable())->modify('-1 seconds');
 
-        $response = $this->dispatch(Route::class, 'GET', [], 3600);
+        $response = $this->dispatch(Route::class, 'GET', 3600);
 
         self::assertSame('0', $response->headers->getCacheControlDirective('s-maxage'));
     }
@@ -373,7 +358,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: Route::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             expires: (new \DateTimeImmutable())->modify('+60 seconds'),
         );
 
@@ -387,7 +371,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             nextHiddenPublication: $publishedAt,
         );
@@ -402,7 +385,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: $expires,
             nextHiddenPublication: $expires->modify('+1800 seconds'),
@@ -417,7 +399,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: $expires,
             nextHiddenPublication: $expires,
@@ -432,7 +413,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: $publishedAt->modify('+1800 seconds'),
             nextHiddenPublication: $publishedAt,
@@ -442,27 +422,12 @@ class CacheHeadersEventListenerTest extends TestCase
         self::assertDirectiveCappedAtAMinute($response, 's-maxage');
     }
 
-    public function test_a_hidden_publication_attribute_which_is_not_a_date_is_ignored(): void
-    {
-        $response = $this->dispatch(
-            resourceClass: CacheHeadersUnaffectedResource::class,
-            method: 'GET',
-            personalisedResourceClasses: [],
-            initialSharedMaxAge: 3600,
-            nextHiddenPublication: '+60 seconds',
-        );
-
-        self::assertNull($response->getExpires());
-        self::assertSame(3600, (int) $response->headers->getCacheControlDirective('s-maxage'));
-    }
-
     public function test_a_hidden_publication_does_not_set_expires_on_an_authenticated_response(): void
     {
         $this->authenticateAsUser();
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             nextHiddenPublication: (new \DateTimeImmutable())->modify('+60 seconds'),
         );
@@ -476,7 +441,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
         );
 
@@ -491,7 +455,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             nextHiddenPublication: $publishedAt,
         );
@@ -505,7 +468,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             nextHiddenPublication: $liveUntil->modify('+1800 seconds'),
         );
@@ -520,7 +482,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             expires: $expires,
         );
@@ -535,7 +496,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
         );
 
@@ -548,7 +508,6 @@ class CacheHeadersEventListenerTest extends TestCase
         $response = $this->dispatch(
             resourceClass: CacheHeadersUnaffectedResource::class,
             method: 'GET',
-            personalisedResourceClasses: [],
             initialSharedMaxAge: 3600,
             status: 404,
         );
@@ -559,8 +518,7 @@ class CacheHeadersEventListenerTest extends TestCase
     private function readRouteLiveUntil(string $modifier): \DateTimeImmutable
     {
         $liveUntil = (new \DateTimeImmutable('@' . time()))->modify($modifier);
-        $route = (new Route())->setLiveAt(new \DateTimeImmutable('-1 day'))->setLiveUntil($liveUntil);
-        self::assertTrue($this->routeLiveResolver->isLive($route));
+        $this->responseExpiry->record($liveUntil);
 
         return $liveUntil;
     }
@@ -574,35 +532,28 @@ class CacheHeadersEventListenerTest extends TestCase
     }
 
     /**
-     * @param array<class-string> $personalisedResourceClasses
      * @param array<class-string> $scheduledExpiryResourceClasses
      */
     private function dispatch(
         mixed $resourceClass,
         string $method,
-        array $personalisedResourceClasses,
         ?int $initialSharedMaxAge = null,
         bool $unpublishedRoute = false,
         array $scheduledExpiryResourceClasses = [Route::class],
         ?\DateTimeInterface $expires = null,
         ?int $initialMaxAge = null,
-        mixed $nextHiddenPublication = null,
+        ?\DateTimeInterface $nextHiddenPublication = null,
         bool $unresolvedPath = false,
         int $status = 200,
+        ?HttpOperation $operation = null,
     ): Response {
-        $publishableReader = new PublishableAttributeReader($this->createStub(ManagerRegistry::class));
-        $statusChecker = $this->createStub(PublishableStatusChecker::class);
-        $statusChecker->method('getAttributeReader')->willReturn($publishableReader);
-
         $routeRepository = $this->createStub(RouteRepository::class);
         $routeRepository->method('findNextScheduledChange')->willReturn($this->nextLiveAt);
 
         $listener = new CacheHeadersEventListener(
             $this->tokenStorage,
-            $statusChecker,
             $routeRepository,
-            $this->routeLiveResolver,
-            $personalisedResourceClasses,
+            $this->responseExpiry,
             $scheduledExpiryResourceClasses,
         );
 
@@ -611,15 +562,16 @@ class CacheHeadersEventListenerTest extends TestCase
         if (null !== $resourceClass) {
             $request->attributes->set('_api_resource_class', $resourceClass);
         }
+        if (null !== $operation) {
+            $request->attributes->set('_api_operation', $operation);
+        }
         if ($unpublishedRoute) {
             $request->attributes->set(UnpublishedRouteExceptionListener::REQUEST_ATTRIBUTE, true);
         }
         if ($unresolvedPath) {
             $request->attributes->set(PageDataProvider::UNRESOLVED_PATH_ATTRIBUTE, true);
         }
-        if (null !== $nextHiddenPublication) {
-            $request->attributes->set(CacheHeadersEventListener::NEXT_PUBLICATION_ATTRIBUTE, $nextHiddenPublication);
-        }
+        $this->responseExpiry->record($nextHiddenPublication);
 
         $response = new Response('', $status);
         $response->setPublic();

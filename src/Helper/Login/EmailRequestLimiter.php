@@ -11,7 +11,11 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Login;
 
+use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Exception\RequestLimitReachedException;
+use Silverback\ApiComponentsBundle\Security\Attempt;
+use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
+use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 use Silverback\ApiComponentsBundle\Security\RequestLimiter;
@@ -24,28 +28,30 @@ final class EmailRequestLimiter
     public const string KEY_PREFIX = 'email_request_network:';
 
     private readonly string $key;
+    private readonly AttemptPolicy $policy;
 
-    /** @var \WeakMap<Request, LoginAttempt> */
+    /** @var \WeakMap<Request, Attempt> */
     private \WeakMap $attempts;
 
     public function __construct(
-        private readonly LoginAttemptCounter $counter,
+        private readonly AttemptLimiter $limiter,
         private readonly ClientAddressResolverInterface $addresses,
         #[\SensitiveParameter]
         string $secret,
-        private readonly int $limit = self::LIMIT,
+        int $limit = self::LIMIT,
     ) {
         $this->key = DerivedKey::from($secret, 'cwa email request limit');
+        $this->policy = new AttemptPolicy(self::KEY_PREFIX, $limit, self::WINDOW_SECONDS, AttemptLimitException::TOO_MANY_REQUESTS, 'Too many requests. Try again shortly.', failOpen: true);
         $this->attempts = new \WeakMap();
     }
 
     public function consume(Request $request): ?RequestLimitReachedException
     {
-        $attempt = $this->counter->consume(self::KEY_PREFIX . hash_hmac('sha256', RequestLimiter::network($this->addresses->resolve($request)), $this->key), $this->limit, self::WINDOW_SECONDS);
-        if (!$attempt->accepted) {
-            return new RequestLimitReachedException($attempt->retryAfter);
+        try {
+            $this->attempts[$request] = $this->limiter->attempt($this->policy, hash_hmac('sha256', RequestLimiter::network($this->addresses->resolve($request)), $this->key));
+        } catch (AttemptLimitException $exception) {
+            return new RequestLimitReachedException($exception->retryAfterSeconds);
         }
-        $this->attempts[$request] = $attempt;
 
         return null;
     }
@@ -53,7 +59,7 @@ final class EmailRequestLimiter
     public function refund(Request $request): void
     {
         if (isset($this->attempts[$request])) {
-            $this->counter->refund($this->attempts[$request]);
+            $this->limiter->refund($this->attempts[$request]);
             unset($this->attempts[$request]);
         }
     }

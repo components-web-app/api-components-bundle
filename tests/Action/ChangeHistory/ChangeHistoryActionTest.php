@@ -21,10 +21,12 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRestore;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\ToolChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory\ChangeHistoryDatabaseTrait;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -46,11 +48,13 @@ final class ChangeHistoryActionTest extends TestCase
     private const array CONSOLE = ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null];
 
     private TokenStorage $tokenStorage;
+    private RequestStack $requestStack;
 
     protected function setUp(): void
     {
         $this->setUpChangeHistoryDatabase();
         $this->tokenStorage = new TokenStorage();
+        $this->requestStack = new RequestStack();
         $this->tokenStorage->setToken(new UsernamePasswordToken(new InMemoryUser('admin', null, ['ROLE_CMS_ADMIN']), 'main', ['ROLE_CMS_ADMIN']));
     }
 
@@ -83,9 +87,10 @@ final class ChangeHistoryActionTest extends TestCase
     public function test_a_tool_reads_who_made_a_change_only_as_whether_it_was_the_caller(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['username' => 'someone@example.com'] + self::CONSOLE, false);
-        $toolRequest = static function (): Request {
+        $toolRequest = function (): Request {
             $request = Request::create('/');
             ToolRequest::mark(null, $request);
+            $this->requestStack->push($request);
 
             return $request;
         };
@@ -94,17 +99,19 @@ final class ChangeHistoryActionTest extends TestCase
         $read = json_decode((string) $this->action()->read($toolRequest(), $listed['id'])->getContent(), true);
 
         self::assertSame([['self' => false], ['self' => false]], [$listed['user'], $read['user']]);
-        self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->action()->read(Request::create('/'), $listed['id'])->getContent(), true)['user']);
+        $this->requestStack->push($request = Request::create('/'));
+        self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->action()->read($request, $listed['id'])->getContent(), true)['user']);
     }
 
     public function test_a_tool_filters_by_its_caller_with_mine_and_never_by_a_user(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['username' => 'someone@example.com'] + self::CONSOLE, false);
-        $request = static function (array $query, bool $isTool): Request {
+        $request = function (array $query, bool $isTool): Request {
             $request = Request::create('/_/change_history_entries', 'GET', $query);
             if ($isTool) {
                 ToolRequest::mark(null, $request);
             }
+            $this->requestStack->push($request);
 
             return $request;
         };
@@ -202,7 +209,7 @@ final class ChangeHistoryActionTest extends TestCase
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')->willReturn($isGranted);
-        $reader = new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker(), $this->tokenStorage);
+        $reader = new ToolChangeHistoryReader(new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker()), $this->requestStack, $this->tokenStorage, $this->iriConverter());
         $snapshots = $this->snapshots();
         $restore = new ChangeHistoryRestore(
             $reader,
@@ -214,8 +221,8 @@ final class ChangeHistoryActionTest extends TestCase
             $this->publishableAttributeReader,
             new UploadableAttributeReader($this->registry, true),
             new SubRequestKernel($this->createStub(HttpKernelInterface::class)),
-            new RequestStack(),
-            $this->tokenStorage,
+            $this->requestStack,
+            new EventDispatcher(),
         );
 
         return new ChangeHistoryAction($reader, $restore, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator);

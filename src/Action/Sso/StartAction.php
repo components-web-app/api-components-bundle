@@ -13,7 +13,6 @@ namespace Silverback\ApiComponentsBundle\Action\Sso;
 
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Exception\ProviderException;
 use Silverback\ApiComponentsBundle\Helper\Sso\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Helper\Sso\Provider\SsoProviderInterface;
@@ -49,7 +48,7 @@ final readonly class StartAction
     public function __invoke(Request $request, string $provider): Response
     {
         $sso = $this->providers->get($provider) ?? throw new NotFoundHttpException('This sign-in provider is not available.');
-        if (null !== $this->limiter->retryAfter($request)) {
+        if (!$this->limiter->isAccepted($request)) {
             return SsoLandings::redirect($this->urls->login(['sso_error' => SsoLandings::TOO_MANY_REQUESTS]));
         }
         try {
@@ -116,10 +115,7 @@ final readonly class StartAction
         if (null === $user) {
             return [null, null, ProblemResponses::unauthorized($signIn)];
         }
-        $retryAfter = $this->limiter->retryAfter($request);
-        if (null !== $retryAfter) {
-            throw new AttemptLimitException(AttemptLimitException::TOO_MANY_REQUESTS, $retryAfter, 'Too many requests. Try again shortly.');
-        }
+        $this->limiter->attempt($request);
 
         return [$sso, $user, null];
     }

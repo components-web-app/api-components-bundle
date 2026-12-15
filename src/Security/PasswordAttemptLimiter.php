@@ -20,8 +20,11 @@ final readonly class PasswordAttemptLimiter
     public const int LIMIT = 5;
     public const int WINDOW_SECONDS = 900;
 
-    public function __construct(private AttemptCounter $counter, private string $keyPrefix = self::KEY_PREFIX)
+    private AttemptPolicy $policy;
+
+    public function __construct(private AttemptLimiter $limiter, string $keyPrefix = self::KEY_PREFIX)
     {
+        $this->policy = new AttemptPolicy($keyPrefix, self::LIMIT, self::WINDOW_SECONDS, AttemptLimitException::TOO_MANY_ATTEMPTS, 'Too many password attempts. Try again later.');
     }
 
     /**
@@ -29,15 +32,11 @@ final readonly class PasswordAttemptLimiter
      */
     public function verify(AbstractUser $user, \Closure $isPasswordValid): bool
     {
-        $key = $this->keyPrefix . ($user->getId() ?? $user->getUserIdentifier());
-        $attempt = $this->counter->consume($key, self::LIMIT, self::WINDOW_SECONDS);
-        if (!$attempt->isAccepted()) {
-            throw new AttemptLimitException(AttemptLimitException::TOO_MANY_ATTEMPTS, max(1, $attempt->getRetryAfter()->getTimestamp() - time()), 'Too many password attempts. Try again later.');
-        }
+        $attempt = $this->limiter->attempt($this->policy, (string) ($user->getId() ?? $user->getUserIdentifier()));
         if (!$isPasswordValid()) {
             return false;
         }
-        $this->counter->refund($key, $attempt->getWindowStart());
+        $this->limiter->refund($attempt);
 
         return true;
     }
