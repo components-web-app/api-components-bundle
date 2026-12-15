@@ -13,10 +13,10 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class SessionCookieGuardTest extends FunctionalTestCase

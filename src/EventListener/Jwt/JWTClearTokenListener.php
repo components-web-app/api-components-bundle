@@ -18,9 +18,9 @@ use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTInvalidEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
+use Silverback\ApiComponentsBundle\Exception\SessionEndedException;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Security\Session\SessionEndedException;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,7 +42,7 @@ class JWTClearTokenListener
     public function onJwtInvalid(JWTInvalidEvent $event): void
     {
         if (null !== $ended = SessionEndedException::find($event->getException())) {
-            $event->setResponse(TwoFactorResponses::private(new JsonResponse(
+            $event->setResponse(ProblemResponses::private(new JsonResponse(
                 ['title' => 'An error occurred', 'status' => Response::HTTP_UNAUTHORIZED, 'detail' => $ended->getMessage(), 'reason' => $ended->reason],
                 Response::HTTP_UNAUTHORIZED,
                 ['Content-Type' => 'application/problem+json'],

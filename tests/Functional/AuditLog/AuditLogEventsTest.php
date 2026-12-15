@@ -13,9 +13,11 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
 
 use ApiPlatform\Test\Client;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\AuditLog\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
+use Silverback\ApiComponentsBundle\Security\EventListener\SignInAuditListener;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
@@ -23,8 +25,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
 
 final class AuditLogEventsTest extends FunctionalTestCase
 {

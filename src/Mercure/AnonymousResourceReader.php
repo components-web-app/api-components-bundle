@@ -12,7 +12,6 @@
 namespace Silverback\ApiComponentsBundle\Mercure;
 
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Utility\CallerScopedStateInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;

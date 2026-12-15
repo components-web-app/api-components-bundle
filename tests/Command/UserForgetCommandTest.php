@@ -13,12 +13,12 @@ namespace Silverback\ApiComponentsBundle\Tests\Command;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\Command\UserForgetCommand;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Privacy\PersonalDataHarnessTrait;
+use Silverback\ApiComponentsBundle\Tests\Helper\Privacy\PersonalDataHarnessTrait;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;

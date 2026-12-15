@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
 
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\Privacy\UserErasure;
+use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;

@@ -12,12 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
 
 final class TwoFactorEnrolmentTest extends FunctionalTestCase
 {
@@ -29,7 +29,7 @@ final class TwoFactorEnrolmentTest extends FunctionalTestCase
     {
         $client = static::createClient();
         $user = self::createUser(['ROLE_USER']);
-        self::spendAttempts(TwoFactorRequests::PASSWORD_KEY_PREFIX . $user->getId(), PasswordAttemptLimiter::LIMIT, PasswordAttemptLimiter::WINDOW_SECONDS);
+        self::spendAttempts(AccountRequests::PASSWORD_KEY_PREFIX . $user->getId(), PasswordAttemptLimiter::LIMIT, PasswordAttemptLimiter::WINDOW_SECONDS);
         self::addBearerToken($client, self::reloadUser($user));
 
         self::postJson($client, '/2fa/totp', ['password' => 'password']);

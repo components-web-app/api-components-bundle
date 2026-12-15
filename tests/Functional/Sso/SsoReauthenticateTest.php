@@ -13,8 +13,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
@@ -22,7 +22,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\Tests\TwoFactor\SoftwareAuthenticator;
+use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
 
 final class SsoReauthenticateTest extends FunctionalTestCase
 {

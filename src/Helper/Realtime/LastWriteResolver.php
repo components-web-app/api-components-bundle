@@ -13,7 +13,6 @@ namespace Silverback\ApiComponentsBundle\Helper\Realtime;
 
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
-use Silverback\ApiComponentsBundle\Realtime\RealtimeEventRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class LastWriteResolver

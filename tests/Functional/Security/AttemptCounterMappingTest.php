@@ -12,9 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
 
 use Doctrine\Persistence\ManagerRegistry;
+use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Security\Entity\AttemptCount;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Symfony\Component\Clock\NativeClock;
 

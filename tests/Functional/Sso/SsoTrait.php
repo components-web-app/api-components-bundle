@@ -12,9 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
-use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
-use Silverback\ApiComponentsBundle\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
+use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Symfony\Component\BrowserKit\Cookie;

@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
 use ApiPlatform\Symfony\Bundle\DependencyInjection\Configuration as ApiPlatformConfiguration;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\Config\Definition\ArrayNode;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -124,9 +124,9 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
             return;
         }
         $fields = $container->getParameter(self::SERIALIZE_PAYLOAD_FIELDS);
-        if (!\is_array($fields) || \in_array(TwoFactorResponses::METHODS_PAYLOAD, $fields, true)) {
+        if (!\is_array($fields) || \in_array(ProblemResponses::METHODS_PAYLOAD, $fields, true)) {
             return;
         }
-        $container->setParameter(self::SERIALIZE_PAYLOAD_FIELDS, [...array_values($fields), TwoFactorResponses::METHODS_PAYLOAD]);
+        $container->setParameter(self::SERIALIZE_PAYLOAD_FIELDS, [...array_values($fields), ProblemResponses::METHODS_PAYLOAD]);
     }
 }

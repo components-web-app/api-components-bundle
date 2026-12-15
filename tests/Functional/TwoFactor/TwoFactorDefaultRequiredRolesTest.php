@@ -12,12 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class TwoFactorDefaultRequiredRolesTest extends FunctionalTestCase
@@ -50,7 +50,7 @@ final class TwoFactorDefaultRequiredRolesTest extends FunctionalTestCase
         self::signIn($client);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
         self::assertResponseHasNoCookie('api_components');
     }
 
@@ -97,10 +97,10 @@ final class TwoFactorDefaultRequiredRolesTest extends FunctionalTestCase
 
         $client->request('GET', self::BASE . '/_/pages');
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
         $client->request('GET', self::BASE . '/me');
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
 
         self::assertNull(self::browserCookie($client, TwoFactorCookies::ENROLMENT));
         $client->request('GET', self::BASE . '/2fa');

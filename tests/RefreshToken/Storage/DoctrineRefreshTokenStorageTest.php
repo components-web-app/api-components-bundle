@@ -20,7 +20,7 @@ use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStor
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 
 #[CoversClass(DoctrineRefreshTokenStorage::class)]
 final class DoctrineRefreshTokenStorageTest extends TestCase

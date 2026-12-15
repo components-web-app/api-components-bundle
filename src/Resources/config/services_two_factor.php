@@ -12,37 +12,37 @@
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\ResetAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\SignInAction;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
+use Silverback\ApiComponentsBundle\EventListener\TwoFactor\PasswordChangeListener;
+use Silverback\ApiComponentsBundle\EventListener\TwoFactor\SessionCookieGuardListener;
+use Silverback\ApiComponentsBundle\EventListener\TwoFactor\TwoFactorSessionListener;
+use Silverback\ApiComponentsBundle\EventListener\TwoFactor\UserAssociationListener;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\SessionIssuer;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorMethods;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\EventListener\AttemptLimitExceptionListener;
+use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
+use Silverback\ApiComponentsBundle\Security\Http\AttemptLimitExceptionListener;
+use Silverback\ApiComponentsBundle\Security\Http\CrossSiteRequestListener;
 use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\Action\ManageAction;
-use Silverback\ApiComponentsBundle\TwoFactor\Action\ResetAction;
-use Silverback\ApiComponentsBundle\TwoFactor\Action\SignInAction;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\CrossSiteRequestListener;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\PasswordChangeListener;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\SessionCookieGuardListener;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\TwoFactorSessionListener;
-use Silverback\ApiComponentsBundle\TwoFactor\EventListener\UserAssociationListener;
-use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\Passkeys;
-use Silverback\ApiComponentsBundle\TwoFactor\SecondFactor;
-use Silverback\ApiComponentsBundle\TwoFactor\SecretBox;
-use Silverback\ApiComponentsBundle\TwoFactor\SessionIssuer;
-use Silverback\ApiComponentsBundle\TwoFactor\SignedTokens;
-use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\TwoFactor\TotpAuthenticator;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorAuthenticationSuccessHandler;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorMethods;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorRequests;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorReset;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Security\TwoFactorAuthenticationSuccessHandler;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 return static function (ContainerConfigurator $configurator): void {
@@ -95,9 +95,9 @@ return static function (ContainerConfigurator $configurator): void {
     $alias(TwoFactorMethodsStateProvider::class, 'silverback.api_components.api_platform.state_provider.two_factor_methods');
     $services->set($id . 'password_limiter', PasswordAttemptLimiter::class)->args([
         service('silverback.api_components.security.attempt_counter'),
-        TwoFactorRequests::PASSWORD_KEY_PREFIX,
+        AccountRequests::PASSWORD_KEY_PREFIX,
     ]);
-    $services->set($id . 'requests', TwoFactorRequests::class)->args([
+    $services->set($id . 'requests', AccountRequests::class)->args([
         service('security.token_storage'),
         service('doctrine.orm.entity_manager'),
         service('security.user_password_hasher'),

@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\UserSessionExpiryListener;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\Session\SessionDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class UserSessionExpiryListenerTest extends TestCase

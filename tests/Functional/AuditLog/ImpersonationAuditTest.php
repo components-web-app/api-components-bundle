@@ -11,9 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
 
-use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;

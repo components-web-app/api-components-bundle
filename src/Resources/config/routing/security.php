@@ -11,15 +11,15 @@
 
 namespace Symfony\Component\Routing\Loader\Configurator;
 
+use Silverback\ApiComponentsBundle\Action\Privacy\PersonalDataExportAction;
+use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
+use Silverback\ApiComponentsBundle\Action\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\Action\User\EmailAddressConfirmAction;
+use Silverback\ApiComponentsBundle\Action\User\PasswordPolicyAction;
 use Silverback\ApiComponentsBundle\Action\User\PasswordRequestAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyNewEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\VerifyEmailAddressAction;
-use Silverback\ApiComponentsBundle\Privacy\PersonalDataExportAction;
-use Silverback\ApiComponentsBundle\Privacy\UserDeletionAction;
-use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicyAction;
-use Silverback\ApiComponentsBundle\Security\Session\SignOutEverywhereAction;
 
 return static function (RoutingConfigurator $routes): void {
     $routes

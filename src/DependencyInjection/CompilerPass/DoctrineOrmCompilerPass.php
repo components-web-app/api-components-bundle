@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
-use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryRouteLoader;
+use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -25,31 +25,10 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
     public function process(ContainerBuilder $container): void
     {
         $bundleRoot = $container->getParameter('kernel.bundles_metadata')['SilverbackApiComponentsBundle']['path'];
-        $mappingPass = DoctrineOrmMappingsPass::createAttributeMappingDriver(
-            ['Silverback\ApiComponentsBundle\Entity'],
-            [$bundleRoot . '/Entity'],
-            ['api_components.orm.manager_name.default']
-        );
-        $mappingPass->process($container);
+        $areas = ['Core', 'Component', 'User', 'Utility', 'Report', 'Security', 'TwoFactor', 'Sso', 'AuditLog'];
         DoctrineOrmMappingsPass::createAttributeMappingDriver(
-            ['Silverback\ApiComponentsBundle\Security\Entity'],
-            [$bundleRoot . '/Security/Entity'],
-            ['api_components.orm.manager_name.default']
-        )->process($container);
-
-        DoctrineOrmMappingsPass::createAttributeMappingDriver(
-            ['Silverback\ApiComponentsBundle\TwoFactor\Entity'],
-            [$bundleRoot . '/TwoFactor/Entity'],
-            ['api_components.orm.manager_name.default']
-        )->process($container);
-        DoctrineOrmMappingsPass::createAttributeMappingDriver(
-            ['Silverback\ApiComponentsBundle\Sso\Entity'],
-            [$bundleRoot . '/Sso/Entity'],
-            ['api_components.orm.manager_name.default']
-        )->process($container);
-        DoctrineOrmMappingsPass::createAttributeMappingDriver(
-            ['Silverback\ApiComponentsBundle\AuditLog\Entity'],
-            [$bundleRoot . '/AuditLog/Entity'],
+            array_map(static fn (string $area): string => 'Silverback\\ApiComponentsBundle\\Entity\\' . $area, $areas),
+            array_map(static fn (string $area): string => $bundleRoot . '/Entity/' . $area, $areas),
             ['api_components.orm.manager_name.default']
         )->process($container);
 

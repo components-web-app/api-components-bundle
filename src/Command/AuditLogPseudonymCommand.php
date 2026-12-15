@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Command;
 
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Privacy\UserErasure;
+use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;

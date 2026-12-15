@@ -12,9 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Security;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorPolicy;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;

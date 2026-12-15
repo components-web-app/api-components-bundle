@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Command;
 
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
-use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicy;
+use Silverback\ApiComponentsBundle\Validator\Constraints\PasswordPolicy;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;

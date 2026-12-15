@@ -13,9 +13,9 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Session;
 
 use ApiPlatform\Test\Client;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Sso\SsoTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;

@@ -56,7 +56,11 @@ trait PublishableDatabaseTrait
         }
         $registry = $this->createStub(ManagerRegistry::class);
         $configuration = ORMSetup::createAttributeMetadataConfig([
-            __DIR__ . '/../../../src/Entity',
+            __DIR__ . '/../../../src/Entity/Core',
+            __DIR__ . '/../../../src/Entity/Component',
+            __DIR__ . '/../../../src/Entity/User',
+            __DIR__ . '/../../../src/Entity/Utility',
+            __DIR__ . '/../../../src/Entity/Report',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
         $configuration->enableNativeLazyObjects(true);

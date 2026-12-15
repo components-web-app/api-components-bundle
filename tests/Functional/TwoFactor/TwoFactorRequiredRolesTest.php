@@ -11,12 +11,12 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\SignedTokens;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class TwoFactorRequiredRolesTest extends FunctionalTestCase
@@ -36,7 +36,7 @@ final class TwoFactorRequiredRolesTest extends FunctionalTestCase
         self::signIn($client);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
         self::assertResponseHasNoCookie('api_components');
         self::assertResponseCookieAttributes(TwoFactorCookies::ENROLMENT, '/2fa', 'lax');
         self::assertSame(0, self::refreshSessions($user));
@@ -100,7 +100,7 @@ final class TwoFactorRequiredRolesTest extends FunctionalTestCase
 
         $client->request('GET', self::BASE . '/me');
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
         $client->request('GET', self::BASE . '/_/pages');
         self::assertResponseStatusCodeSame(403);
 
@@ -134,6 +134,6 @@ final class TwoFactorRequiredRolesTest extends FunctionalTestCase
         self::postJson($client, '/2fa/disable', ['password' => 'password', 'code' => self::totpCode($secret, 1)]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::REQUIRED, $client->getResponse()->toArray(false)['reason']);
     }
 }

@@ -17,10 +17,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceDeletion;
-use Silverback\ApiComponentsBundle\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResourceHelper;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 

@@ -13,9 +13,13 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
@@ -23,10 +27,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class SetupSkipTest extends FunctionalTestCase
@@ -101,7 +101,7 @@ final class SetupSkipTest extends FunctionalTestCase
         $client->request('POST', self::BASE . '/2fa/skip', ['headers' => ['Content-Type' => 'text/plain', 'Sec-Fetch-Site' => 'cross-site']]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::CROSS_SITE, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::CROSS_SITE, $client->getResponse()->toArray(false)['reason']);
     }
 
     public function test_no_skip_is_allowed_when_the_site_setting_is_zero(): void
@@ -174,7 +174,7 @@ final class SetupSkipTest extends FunctionalTestCase
         $client->request('GET', self::BASE . '/me');
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
         self::signIn($client);
         self::assertResponseStatusCodeSame(403);
         self::skip($client);
@@ -193,7 +193,7 @@ final class SetupSkipTest extends FunctionalTestCase
         $client->request('GET', self::BASE . '/me');
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::ENROLMENT_REQUIRED, $client->getResponse()->toArray(false)['reason']);
         self::assertSame([], self::auditRows(AuditLog::ACCESS_DENIED));
     }
 
@@ -273,7 +273,7 @@ final class SetupSkipTest extends FunctionalTestCase
         self::skip($client);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::SETUP_SKIP_NOT_ALLOWED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::SETUP_SKIP_NOT_ALLOWED, $client->getResponse()->toArray(false)['reason']);
         self::assertResponseHasNoCookie('api_components');
         self::assertEquals($first, self::reloadUser($user)->getTwoFactorSetupSkippedAt());
         self::assertSame([], self::auditRows(AuditLog::TWO_FACTOR_SETUP_SKIPPED));
@@ -392,7 +392,7 @@ final class SetupSkipTest extends FunctionalTestCase
     private static function assertSkipRefused(Client $client, User $user): void
     {
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(TwoFactorResponses::SETUP_SKIP_NOT_ALLOWED, $client->getResponse()->toArray(false)['reason']);
+        self::assertSame(ProblemResponses::SETUP_SKIP_NOT_ALLOWED, $client->getResponse()->toArray(false)['reason']);
         self::assertResponseHasNoCookie('api_components');
         self::assertNull(self::reloadUser($user)->getTwoFactorSetupSkippedAt());
         self::assertSame([], self::auditRows(AuditLog::TWO_FACTOR_SETUP_SKIPPED));

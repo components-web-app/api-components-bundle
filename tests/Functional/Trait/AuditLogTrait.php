@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
 
-use Silverback\ApiComponentsBundle\AuditLog\AuditLogWriter;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
 
 trait AuditLogTrait
 {

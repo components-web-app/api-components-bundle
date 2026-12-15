@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Security\Session\IdleTimeout;
+use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutSiteSettingValue;
 use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutSiteSettingValueValidator;
 use Symfony\Component\Validator\Constraints\NotBlank;

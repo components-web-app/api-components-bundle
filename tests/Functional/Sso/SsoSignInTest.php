@@ -12,7 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Sso\Entity\SsoIdentity;
+use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -20,8 +22,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorDefaultRequiredRolesTest;
 use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorProof;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class SsoSignInTest extends FunctionalTestCase

@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
-use Silverback\ApiComponentsBundle\Realtime\RealtimePublishClient;
+use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimePublishClient;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;

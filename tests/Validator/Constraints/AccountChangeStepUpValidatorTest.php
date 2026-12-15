@@ -13,12 +13,12 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
+use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
-use Silverback\ApiComponentsBundle\Tests\TwoFactor\TwoFactorHarnessTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUp;
 use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUpValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UserPasswordValidator as BundleUserPasswordValidator;
@@ -56,8 +56,8 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         $user->setOldPassword('wrong');
         self::assertSame([['oldPassword', 'You have not entered your current password correctly. Please try again.', null]], $this->violations($user, $this->code($secret)));
         $user->setOldPassword('password');
-        self::assertSame([[TwoFactorResponses::CODE_PROPERTY, TwoFactorResponses::codeMessage(['totp', 'recovery'], false), TwoFactorResponses::CODE_REQUIRED]], $this->violations($user, null));
-        self::assertSame([[TwoFactorResponses::CODE_PROPERTY, TwoFactorResponses::codeMessage(['totp', 'recovery'], true), TwoFactorResponses::CODE_REQUIRED]], $this->violations($user, '000000'));
+        self::assertSame([[ProblemResponses::CODE_PROPERTY, ProblemResponses::codeMessage(['totp', 'recovery'], false), ProblemResponses::CODE_REQUIRED]], $this->violations($user, null));
+        self::assertSame([[ProblemResponses::CODE_PROPERTY, ProblemResponses::codeMessage(['totp', 'recovery'], true), ProblemResponses::CODE_REQUIRED]], $this->violations($user, '000000'));
         self::assertSame([], $this->violations($user, $this->code($secret)));
     }
 
@@ -70,7 +70,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         $violation = $this->validator()->validateProperty($user, 'twoFactorCode')->get(0);
 
         self::assertSame(['hint' => 'totp,recovery'], $violation->getParameters());
-        self::assertSame([TwoFactorResponses::METHODS_PAYLOAD => ['totp', 'recovery']], $violation->getConstraint()?->payload);
+        self::assertSame([ProblemResponses::METHODS_PAYLOAD => ['totp', 'recovery']], $violation->getConstraint()?->payload);
         self::assertNull($violation->getInvalidValue());
         self::assertSame($user, $violation->getRoot());
     }
@@ -138,7 +138,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         self::assertSame([], $this->violations($user, null));
 
         $user->setNewEmailAddress('new@example.com');
-        self::assertSame([TwoFactorResponses::CODE_PROPERTY], array_column($this->violations($user, null), 0));
+        self::assertSame([ProblemResponses::CODE_PROPERTY], array_column($this->violations($user, null), 0));
         self::assertSame([], $this->violations($user, $this->code($secret)));
 
         $this->entityManager->flush();
@@ -164,7 +164,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
         $user->setTwoFactorCode($this->code($secret));
 
         self::assertSame(['oldPassword', SsoProof::MESSAGE, SsoProof::REQUIRED_CODE], [$refused->getPropertyPath(), $refused->getMessage(), $refused->getCode()]);
-        self::assertSame([TwoFactorResponses::CODE_PROPERTY], array_map(static fn ($violation): string => $violation->getPropertyPath(), iterator_to_array($noCode)));
+        self::assertSame([ProblemResponses::CODE_PROPERTY], array_map(static fn ($violation): string => $violation->getPropertyPath(), iterator_to_array($noCode)));
         self::assertCount(0, $validator->validateProperty($user, 'twoFactorCode'));
     }
 
@@ -199,7 +199,7 @@ final class AccountChangeStepUpValidatorTest extends TestCase
             $result[] = [$violation->getPropertyPath(), (string) $violation->getMessage(), $violation->getCode()];
         }
 
-        return array_map(static fn (array $violation): array => [$violation[0], $violation[1], TwoFactorResponses::CODE_REQUIRED === $violation[2] ? $violation[2] : null], $result);
+        return array_map(static fn (array $violation): array => [$violation[0], $violation[1], ProblemResponses::CODE_REQUIRED === $violation[2] ? $violation[2] : null], $result);
     }
 
     private function validator(?ConstraintValidatorInterface $userPasswordValidator = null): ValidatorInterface

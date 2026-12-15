@@ -11,14 +11,14 @@
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use Silverback\ApiComponentsBundle\Action\User\PasswordPolicyAction;
+use Silverback\ApiComponentsBundle\Helper\Login\EmailRequestLimiter;
+use Silverback\ApiComponentsBundle\Helper\Login\LoginAttemptCounter;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\Login\EmailRequestLimiter;
-use Silverback\ApiComponentsBundle\Security\Login\LoginAttemptCounter;
-use Silverback\ApiComponentsBundle\Security\Login\LoginFailureHandler;
-use Silverback\ApiComponentsBundle\Security\Login\LoginThrottleListener;
-use Silverback\ApiComponentsBundle\Security\Login\UnknownUserTimingListener;
-use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicyAction;
-use Silverback\ApiComponentsBundle\Security\Password\PasswordPolicyValidator;
+use Silverback\ApiComponentsBundle\Security\EventListener\LoginThrottleListener;
+use Silverback\ApiComponentsBundle\Security\EventListener\UnknownUserTimingListener;
+use Silverback\ApiComponentsBundle\Security\LoginFailureHandler;
+use Silverback\ApiComponentsBundle\Validator\Constraints\PasswordPolicyValidator;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;

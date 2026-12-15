@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Security;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Security\Exception\AttemptLimitException;
+use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 
 final readonly class PasswordAttemptLimiter
 {

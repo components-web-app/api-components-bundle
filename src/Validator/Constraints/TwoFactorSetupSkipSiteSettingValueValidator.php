@@ -12,7 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorSetupSkip;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;

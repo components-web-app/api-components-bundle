@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Command;
 
-use Silverback\ApiComponentsBundle\ChangeHistory\ChangeHistoryPurger;
+use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;

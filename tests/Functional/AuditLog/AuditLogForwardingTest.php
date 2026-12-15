@@ -13,8 +13,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
 
 use Monolog\Level;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLogDispatcher;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogDispatcher;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;

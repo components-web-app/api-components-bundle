@@ -12,8 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Sso\Provider\MicrosoftProvider;
-use Silverback\ApiComponentsBundle\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;

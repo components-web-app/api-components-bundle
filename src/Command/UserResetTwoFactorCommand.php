@@ -12,8 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Command;
 
 use Doctrine\ORM\NonUniqueResultException;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorReset;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;

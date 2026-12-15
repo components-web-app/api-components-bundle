@@ -15,7 +15,7 @@ use ApiPlatform\Test\Client;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\AuditLog\Entity\AuditLogEntry;
+use Silverback\ApiComponentsBundle\Entity\AuditLog\AuditLogEntry;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;

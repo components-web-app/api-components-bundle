@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Factory\AuditLog;
 
-use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlert;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlert;
 use Silverback\ApiComponentsBundle\Security\TokenGenerator;
 use Silverback\ApiComponentsBundle\Utility\EmailSubject;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;

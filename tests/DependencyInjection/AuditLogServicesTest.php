@@ -12,12 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\AuditLog\Alert\AuditLogAlertMailer;
-use Silverback\ApiComponentsBundle\AuditLog\AuditLogDispatcher;
-use Silverback\ApiComponentsBundle\AuditLog\EventListener\ImpersonationAuditListener;
-use Silverback\ApiComponentsBundle\AuditLog\Forwarding\AuditLogForwarder;
 use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogDispatcher;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
+use Silverback\ApiComponentsBundle\Security\EventListener\ImpersonationAuditListener;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

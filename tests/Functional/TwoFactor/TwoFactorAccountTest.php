@@ -15,6 +15,9 @@ use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
+use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -24,9 +27,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\TwoFactor\Entity\TwoFactorRecoveryCode;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
 
 final class TwoFactorAccountTest extends FunctionalTestCase
 {
@@ -48,12 +48,12 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password']);
         self::assertResponseStatusCodeSame(422);
         $violation = $client->getResponse()->toArray(false)['violations'][0];
-        self::assertSame(TwoFactorResponses::CODE_PROPERTY, $violation['propertyPath']);
-        self::assertSame(TwoFactorResponses::CODE_REQUIRED, $violation['code']);
+        self::assertSame(ProblemResponses::CODE_PROPERTY, $violation['propertyPath']);
+        self::assertSame(ProblemResponses::CODE_REQUIRED, $violation['code']);
         self::assertSame('totp,recovery', $violation['hint']);
         self::assertSame(['methods' => ['totp', 'recovery']], $violation['payload']);
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => self::totpCode($secret)]);
         self::assertResponseIsSuccessful();
         self::assertSame('changed@example.com', $client->getResponse()->toArray()['newEmailAddress']);
     }
@@ -65,9 +65,9 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         $secret = self::enableTotp($user)['secret'];
         self::addBearerToken($client, self::reloadUser($user));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => 'WRONGCODE0']);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => 'WRONGCODE0']);
         self::assertResponseStatusCodeSame(422);
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => self::totpCode($secret)]);
 
         self::assertResponseIsSuccessful();
         self::assertSame('changed@example.com', self::reloadUser($user)->getNewEmailAddress());
@@ -94,9 +94,9 @@ final class TwoFactorAccountTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(TwoFactorResponses::CODE_PROPERTY, $client->getResponse()->toArray(false)['violations'][0]['propertyPath']);
+        self::assertSame(ProblemResponses::CODE_PROPERTY, $client->getResponse()->toArray(false)['violations'][0]['propertyPath']);
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => self::totpCode($secret)]);
         self::assertResponseIsSuccessful();
     }
 
@@ -236,11 +236,11 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::postJson($client, '/2fa/reset/' . $user->getId(), ['password' => 'password']);
         self::assertResponseStatusCodeSame(422);
         $violation = $client->getResponse()->toArray(false)['violations'][0];
-        self::assertSame(TwoFactorResponses::CODE_PROPERTY, $violation['propertyPath']);
+        self::assertSame(ProblemResponses::CODE_PROPERTY, $violation['propertyPath']);
         self::assertSame(['methods' => ['totp', 'recovery']], $violation['payload']);
         self::assertTrue(self::reloadUser($user)->isTwoFactorEnabled());
 
-        self::postJson($client, '/2fa/reset/' . $user->getId(), ['password' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
+        self::postJson($client, '/2fa/reset/' . $user->getId(), ['password' => 'password', ProblemResponses::CODE_PROPERTY => self::totpCode($secret)]);
         self::assertResponseStatusCodeSame(204);
         self::assertFalse(self::reloadUser($user)->isTwoFactorEnabled());
     }
@@ -262,9 +262,9 @@ final class TwoFactorAccountTest extends FunctionalTestCase
 
         self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write + ['oldPassword' => 'password']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame([TwoFactorResponses::CODE_PROPERTY], array_column($client->getResponse()->toArray(false)['violations'], 'propertyPath'));
+        self::assertSame([ProblemResponses::CODE_PROPERTY], array_column($client->getResponse()->toArray(false)['violations'], 'propertyPath'));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write + ['oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => self::totpCode($secret)]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $write + ['oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => self::totpCode($secret)]);
         self::assertResponseIsSuccessful();
     }
 
@@ -327,11 +327,11 @@ final class TwoFactorAccountTest extends FunctionalTestCase
         self::addBearerToken($client, self::reloadUser($user));
         $code = self::totpCode($secret);
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $invalid + ['oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => $code]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $invalid + ['oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => $code]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(array_keys($invalid), array_column($client->getResponse()->toArray(false)['violations'], 'propertyPath'));
 
-        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $valid + ['oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => $code]);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($user), $valid + ['oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => $code]);
         self::assertResponseIsSuccessful();
     }
 

@@ -12,14 +12,14 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\Tests\TwoFactor\SoftwareAuthenticator;
-use Silverback\ApiComponentsBundle\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\TwoFactor\TwoFactorResponses;
+use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
 
 final class PasskeyTest extends FunctionalTestCase
 {
@@ -103,7 +103,7 @@ final class PasskeyTest extends FunctionalTestCase
         self::postJson($client, '/2fa/passkey_options');
         $assertion = $authenticator->assert($client->getResponse()->toArray(), self::FRONT_END, (string) $user->getId());
 
-        self::requestJsonLd($client, 'PATCH', self::BASE . self::iriOf(self::reloadUser($user)), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => $assertion]);
+        self::requestJsonLd($client, 'PATCH', self::BASE . self::iriOf(self::reloadUser($user)), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => $assertion]);
 
         self::assertResponseIsSuccessful();
     }
@@ -120,7 +120,7 @@ final class PasskeyTest extends FunctionalTestCase
 
         self::postJson($client, '/2fa/passkey_options');
         $assertion = $authenticator->assert($client->getResponse()->toArray(), self::FRONT_END, (string) $user->getId());
-        self::requestJsonLd($client, 'PATCH', self::BASE . self::iriOf(self::reloadUser($user)), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', TwoFactorResponses::CODE_PROPERTY => $assertion]);
+        self::requestJsonLd($client, 'PATCH', self::BASE . self::iriOf(self::reloadUser($user)), ['newEmailAddress' => 'changed@example.com', 'oldPassword' => 'password', ProblemResponses::CODE_PROPERTY => $assertion]);
         self::assertTwoFactorLimit($client, 'two_factor_locked', 86400);
         self::assertNull(self::reloadUser($user)->getNewEmailAddress());
 
