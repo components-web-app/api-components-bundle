@@ -76,6 +76,17 @@ final class HiddenContentCheckerTest extends ContentToolsTestCase
         self::assertFalse($this->isPageHidden($parent));
     }
 
+    public function test_a_page_is_public_when_a_page_below_it_is_the_template_of_live_page_data(): void
+    {
+        [$top, $child] = [$this->page(), $this->page()];
+        $child->setParentPage($top);
+        $using = $this->pageData($child);
+        self::assertTrue($this->isPageHidden($top));
+
+        $this->routeTo($using, new \DateTimeImmutable());
+        self::assertFalse($this->isPageHidden($top));
+    }
+
     public function test_page_data_is_public_through_a_page_below_it(): void
     {
         $pageData = $this->pageData($this->page());

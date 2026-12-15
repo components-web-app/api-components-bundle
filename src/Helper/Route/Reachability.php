@@ -92,6 +92,11 @@ final class Reachability
             foreach ($graph->childrenOf($current) as $child) {
                 $queue[] = $child;
             }
+            if ($conservative) {
+                foreach ($graph->templateUsersOf($current) as $user) {
+                    $queue[] = $user;
+                }
+            }
         }
 
         return false;

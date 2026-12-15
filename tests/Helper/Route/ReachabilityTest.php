@@ -104,6 +104,16 @@ final class ReachabilityTest extends TestCase
         self::assertTrue(Reachability::isSource($graph, 'flagged', conservative: true));
     }
 
+    public function test_the_conservative_mode_follows_page_data_using_a_template_at_every_level(): void
+    {
+        $graph = new ArrayReachabilityGraph(['top' => [], 'child' => ['parent' => 'top'], 'data' => ['template' => 'child', 'open' => true]]);
+
+        self::assertTrue(Reachability::isReadable($graph, 'top', conservative: true));
+        self::assertTrue(Reachability::isReachable($graph, 'top', conservative: true));
+        self::assertFalse(Reachability::isReadable($graph, 'top'));
+        self::assertFalse(Reachability::isReachable($graph, 'child'));
+    }
+
     public function test_the_reachable_answer_can_be_supplied_by_the_caller(): void
     {
         $graph = new ArrayReachabilityGraph(['template' => [], 'data' => ['template' => 'template']]);
