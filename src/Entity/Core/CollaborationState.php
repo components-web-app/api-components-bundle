@@ -44,7 +44,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiResource(
     security: "is_granted('ROLE_CMS_ADMIN')",
     extraProperties: [ContentWriteSecurityResourceMetadataCollectionFactory::DRAFT_PERMISSION_EXTRA_PROPERTY => true],
-    cacheHeaders: ['public' => false, 'no_store' => true],
 )]
 #[GetCollection(
     parameters: [

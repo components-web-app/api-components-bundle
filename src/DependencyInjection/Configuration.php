@@ -14,12 +14,10 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
+use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
 use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
@@ -65,7 +63,6 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  */
 class Configuration implements ConfigurationInterface
 {
-    public const array PERSONALISED_RESOURCE_CLASSES = [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class];
     public const array SCHEDULED_EXPIRY_RESOURCE_CLASSES = [Route::class, RoutableInterface::class, ResourceManifest::class];
     public const array PURGE_RENDERED_HTML_CLASSES = [SiteConfigParameter::class];
 
@@ -230,14 +227,8 @@ class Configuration implements ConfigurationInterface
             ->children()
                 ->arrayNode('http_cache')
                     ->addDefaultsIfNotSet()
-                    ->info('Cache-safety headers for responses that vary by the authenticated session, and the resource classes whose writes invalidate the front end\'s rendered HTML.')
+                    ->info('Cache lifetimes for anonymous responses, and the resource classes whose writes invalidate the front end\'s rendered HTML. A response to a signed-in caller is always `private, no-store`, unless its operation sets the extra property `' . CacheHeadersEventListener::AUTHENTICATED_SHARED_CACHE_EXTRA_PROPERTY . '` to true.')
                     ->children()
-                        ->arrayNode('personalised_resource_classes')
-                            ->info('Resource classes whose GET responses are marked `private, no-store` for authenticated users. Publishable resources are always treated as personalised in addition to this list. ' . self::additiveListInfo(self::PERSONALISED_RESOURCE_CLASSES))
-                            ->scalarPrototype()->end()
-                            ->defaultValue(self::PERSONALISED_RESOURCE_CLASSES)
-                            ->validate()->always(static fn (array $classes): array => self::withDefaults(self::PERSONALISED_RESOURCE_CLASSES, $classes))->end()
-                        ->end()
                         ->arrayNode('scheduled_expiry_resource_classes')
                             ->info('Resource classes whose anonymous GET responses have `s-maxage` and `max-age` capped to the soonest future route go-live date, so a shared cache cannot serve them past a scheduled publication. ' . self::additiveListInfo(self::SCHEDULED_EXPIRY_RESOURCE_CLASSES))
                             ->scalarPrototype()->end()

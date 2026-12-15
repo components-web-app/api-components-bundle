@@ -110,7 +110,6 @@ class ComponentResourceMetadataFactory implements ResourceMetadataCollectionFact
             schemes: $itemOperation->getSchemes(),
             condition: $itemOperation->getCondition(),
             controller: $itemOperation->getController(),
-            cacheHeaders: ['public' => false, 'no_store' => true],
             openapi: self::openapi($itemOperation),
             exceptionToStatus: $itemOperation->getExceptionToStatus(),
             shortName: $itemOperation->getShortName(),

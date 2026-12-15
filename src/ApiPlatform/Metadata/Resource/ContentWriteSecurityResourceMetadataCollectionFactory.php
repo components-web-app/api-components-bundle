@@ -96,7 +96,7 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
                         $secured = $secured->withSecurityMessage(DraftWriteGuard::PUBLISH_REQUIRED);
                     }
                 }
-                $operations->add($key, $listsComponents ? $secured->withCacheHeaders(['public' => false, 'no_store' => true]) : $secured);
+                $operations->add($key, $secured);
             }
             $resourceMetadataCollection[$i] = $resource->withOperations($operations);
         }

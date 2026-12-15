@@ -30,7 +30,7 @@ final class MeTest extends FunctionalTestCase
         self::assertJsonMatchesSchemaFile('user.schema.json');
         self::assertJsonNodeSame('@id', $userIri);
         self::assertSubscribeTopicsGrantOnlyTheLiveTopicNamedForUsers();
-        self::assertResponseHeaderSame('cache-control', 'max-age=0, private');
+        self::assertResponseHeaderSame('cache-control', 'no-store, private');
     }
 
     public function test_i_can_retrieve_the_current_logged_in_user_object_from_me(): void
@@ -46,7 +46,7 @@ final class MeTest extends FunctionalTestCase
         self::assertJsonNodeSame('@type', 'User');
         self::assertJsonNodeSame('@context', '/contexts/User');
         self::assertSubscribeTopicsGrantOnlyTheLiveTopicNamedForUsers();
-        self::assertResponseHeaderSame('cache-control', 'max-age=0, private');
+        self::assertResponseHeaderSame('cache-control', 'no-store, private');
     }
 
     public function test_me_lists_every_role_the_user_reaches(): void

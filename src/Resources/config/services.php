@@ -2695,12 +2695,10 @@ return static function (ContainerConfigurator $configurator) {
         ->class(CacheHeadersEventListener::class)
         ->args(
             [
-                new Reference(TokenStorageInterface::class),
-                new Reference(PublishableStatusChecker::class),
-                new Reference('silverback.doctrine.repository.route'),
-                new Reference(RouteLiveResolver::class),
-                [],
-                [],
+                '$tokenStorage' => new Reference(TokenStorageInterface::class),
+                '$routeRepository' => new Reference('silverback.doctrine.repository.route'),
+                '$routeLiveResolver' => new Reference(RouteLiveResolver::class),
+                '$scheduledExpiryResourceClasses' => [],
             ]
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND - 1, 'method' => 'onPostRespond']);

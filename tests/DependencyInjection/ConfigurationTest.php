@@ -16,9 +16,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
@@ -510,12 +507,9 @@ class ConfigurationTest extends TestCase
         self::assertSame(['accept_any_identifier' => []], $this->process(self::minimalConfig())['uuid_uri_variables']);
     }
 
-    public function test_routes_manifests_positions_and_pages_are_personalised_for_an_authenticated_caller_by_default(): void
+    public function test_there_is_no_list_of_resource_classes_kept_out_of_a_shared_cache_for_a_signed_in_caller(): void
     {
-        self::assertSame(
-            [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class],
-            $this->process(self::minimalConfig())['http_cache']['personalised_resource_classes']
-        );
+        self::assertArrayNotHasKey('personalised_resource_classes', $this->process(self::minimalConfig())['http_cache']);
     }
 
     /**
@@ -523,7 +517,6 @@ class ConfigurationTest extends TestCase
      */
     public static function additiveHttpCacheLists(): iterable
     {
-        yield 'personalised resource classes' => ['personalised_resource_classes', [Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class]];
         yield 'scheduled expiry resource classes' => ['scheduled_expiry_resource_classes', [Route::class, RoutableInterface::class, ResourceManifest::class]];
         yield 'purge rendered html classes' => ['purge_rendered_html_classes', [SiteConfigParameter::class]];
     }
