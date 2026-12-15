@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\TestCase;
@@ -209,6 +210,24 @@ final class ChangeHistoryReaderTest extends TestCase
         $toolRead(['mine' => ['true']]);
         $this->expectException(BadRequestHttpException::class);
         $reader->list(null, null, null, 1);
+    }
+
+    public function test_a_tool_whose_caller_has_no_iri_sees_no_change_as_its_own(): void
+    {
+        $user = $this->user();
+        $this->writer()->write([self::change('/mine', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], [])], ['userId' => (string) $user->getId(), 'username' => 'editor'] + self::CONSOLE, false);
+        $tokenStorage = new TokenStorage();
+        $tokenStorage->setToken(new AssistantToken($user, 'mcp', ['ROLE_CMS_ADMIN']));
+        $requestStack = new RequestStack();
+        $requestStack->push($main = new Request());
+        ToolRequest::mark($main, $read = new Request(['mine' => 'true']));
+        $requestStack->push($read);
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willThrowException(new InvalidArgumentException());
+        $reader = new ToolChangeHistoryReader($this->reader(), $requestStack, $tokenStorage, $iriConverter);
+
+        self::assertSame(['totalItems' => 0, 'entries' => []], $reader->list(null, null, null, 1));
+        self::assertSame(['self' => false], $reader->latest('/mine')['user'] ?? null);
     }
 
     public function test_an_entry_of_a_class_the_reader_may_not_publish_is_never_listed_read_or_found(): void

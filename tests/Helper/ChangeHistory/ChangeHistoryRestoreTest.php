@@ -478,6 +478,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         yield 'a live route' => ['page', ['route' => 'live-route'], false];
         yield 'a scheduled route' => ['page', ['route' => 'scheduled-route'], false];
         yield 'a route that is gone' => ['page', ['route' => '/route/00000000-0000-4000-8000-000000000000'], false];
+        yield 'a route address that names no resource' => ['page', ['route' => '/unknown/00000000-0000-4000-8000-000000000000'], false];
         yield 'another group visitors cannot see' => ['position', ['componentGroup' => 'other-hidden-group'], true];
         yield 'a group placed nowhere' => ['position', ['componentGroup' => 'unowned-group'], false];
         yield 'no group' => ['position', ['componentGroup' => null], true];
