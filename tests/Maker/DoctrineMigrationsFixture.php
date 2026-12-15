@@ -13,18 +13,20 @@ namespace Silverback\ApiComponentsBundle\Tests\Maker;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Doctrine\Migrations\AbstractMigration;
 use Doctrine\Migrations\Configuration\Configuration;
 use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
 use Doctrine\Migrations\Configuration\Migration\ExistingConfiguration;
 use Doctrine\Migrations\DependencyFactory;
-use Psr\Log\NullLogger;
+use Doctrine\Migrations\MigratorConfiguration;
+use Doctrine\Migrations\Version\Version;
 
 final class DoctrineMigrationsFixture
 {
     public readonly string $namespace;
     public readonly string $directory;
     public readonly DependencyFactory $dependencyFactory;
+    private readonly Configuration $configuration;
+    private readonly Connection $connection;
 
     /**
      * @param array<string, string> $extraDirectories
@@ -36,16 +38,14 @@ final class DoctrineMigrationsFixture
         $this->directory = sys_get_temp_dir() . '/cwa-rename-migrations-' . $id;
         mkdir($this->directory);
 
-        $configuration = new Configuration();
+        $this->configuration = $configuration = new Configuration();
         $configuration->addMigrationsDirectory($this->namespace, $this->directory);
         foreach ($extraDirectories as $namespace => $directory) {
             $configuration->addMigrationsDirectory($namespace, $directory);
         }
 
-        $this->dependencyFactory = DependencyFactory::fromConnection(
-            new ExistingConfiguration($configuration),
-            new ExistingConnection($connection ?? DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true])),
-        );
+        $this->connection = $connection ?? DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->dependencyFactory = $this->newDependencyFactory();
     }
 
     public function __destruct()
@@ -86,23 +86,18 @@ final class DoctrineMigrationsFixture
         return (string) file_get_contents($this->generatedPath());
     }
 
-    public function createMigration(Connection $connection): AbstractMigration
+    public function migrate(string $direction, bool $dryRun = false): void
     {
         $path = $this->generatedPath();
-        $fqcn = $this->namespace . '\\' . basename($path, '.php');
-        if (!class_exists($fqcn, false)) {
-            require $path;
-        }
-
-        return new $fqcn($connection, new NullLogger());
+        $version = new Version($this->namespace . '\\' . basename($path, '.php'));
+        $dependencyFactory = $this->newDependencyFactory();
+        $dependencyFactory->getMetadataStorage()->ensureInitialized();
+        $plan = $dependencyFactory->getMigrationPlanCalculator()->getPlanForVersions([$version], $direction);
+        $dependencyFactory->getMigrator()->migrate($plan, (new MigratorConfiguration())->setDryRun($dryRun));
     }
 
-    public function migrate(Connection $connection, string $direction): void
+    private function newDependencyFactory(): DependencyFactory
     {
-        $migration = $this->createMigration($connection);
-        $migration->{$direction}($connection->createSchemaManager()->introspectSchema());
-        foreach ($migration->getSql() as $query) {
-            $connection->executeStatement($query->getStatement(), $query->getParameters());
-        }
+        return DependencyFactory::fromConnection(new ExistingConfiguration($this->configuration), new ExistingConnection($this->connection));
     }
 }

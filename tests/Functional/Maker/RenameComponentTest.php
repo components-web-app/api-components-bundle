@@ -95,12 +95,12 @@ final class RenameComponentTest extends FunctionalTestCase
         self::assertNull($failure, (string) $failure?->getMessage());
         $this->assertGeneratedMigrationRenames('/component/dummy_components', '/component/renamed_components');
 
-        $this->generatedMigration()->migrate(self::connection(), 'up');
+        $this->generatedMigration()->migrate('up');
 
         self::assertEveryComponentGroupAllowsExactly('/component/renamed_components');
         self::assertEveryComponentHasTheDiscriminator('renamedcomponent');
 
-        $this->generatedMigration()->migrate(self::connection(), 'down');
+        $this->generatedMigration()->migrate('down');
 
         self::assertEveryComponentGroupAllowsExactly('/component/dummy_components');
         self::assertEveryComponentHasTheDiscriminator('dummycomponent');
@@ -125,10 +125,10 @@ final class RenameComponentTest extends FunctionalTestCase
         ]);
         self::assertNull($failure, (string) $failure?->getMessage());
 
-        $this->generatedMigration()->migrate(self::connection(), 'up');
+        $this->generatedMigration()->migrate('up');
         self::assertAllowedComponentUi(['/component/renamed_components' => ['ui' => [null, 'CwaHero'], 'styles' => ['style:large']]]);
 
-        $this->generatedMigration()->migrate(self::connection(), 'down');
+        $this->generatedMigration()->migrate('down');
         self::assertAllowedComponentUi(['/component/dummy_components' => ['ui' => [null, 'CwaHero'], 'styles' => ['style:large']]]);
     }
 
