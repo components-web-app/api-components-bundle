@@ -27,6 +27,10 @@ api_platform:
     exception_to_status:
         Symfony\Component\Serializer\Exception\NotNormalizableValueException: 422
         TypeError: 422
+        Symfony\Component\Serializer\Exception\ExceptionInterface: 400
+        ApiPlatform\Metadata\Exception\InvalidArgumentException: 400
+        Doctrine\ORM\OptimisticLockException: 409
+        Doctrine\DBAL\Exception\UniqueConstraintViolationException: 422
     defaults:
         standard_put: true
         extra_properties:

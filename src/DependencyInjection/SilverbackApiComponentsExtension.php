@@ -33,15 +33,11 @@ use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Component\Form;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
 use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
@@ -538,7 +534,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
     {
         $config = (new Processor())->process((new Configuration())->getPrependTreeBuilder()->buildTree(), $container->getExtensionConfig($this->getAlias()));
         $this->prependApiPlatformConfig($container, $config);
-        $this->prependDoctrineConfiguration($container);
+        $this->prependDoctrineConfiguration($container, $config['user']['class_name']);
         $this->prependFrameworkConfiguration($container);
         $this->prependSecurityConfiguration($container);
         $this->prependMercureConfiguration($container);
@@ -568,7 +564,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->replaceArgument(2, $sso['front_end_origin'] ?? $config['user']['email_links']['default_origin'])
             ->replaceArgument(3, $sso['login_path'])
             ->replaceArgument(4, $sso['default_redirect_path']);
-        $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
         $container->getDefinition($id . 'state_cookie')->replaceArgument(1, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'proof')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'sso_only_listener')->replaceArgument(0, new Reference($config['refresh_token']['handler_id']));
@@ -645,7 +640,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->replaceArgument(2, array_values(array_unique($twoFactor['passkeys']['allowed_origins'])))
             ->replaceArgument(6, $config['user']['email_links']['default_origin']);
         $container->getDefinition($id . 'requests')->replaceArgument(4, $config['user']['class_name']);
-        $container->getDefinition($id . 'user_association_listener')->replaceArgument(0, $config['user']['class_name']);
         $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_cookie_guard')->replaceArgument(0, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_issuer')->replaceArgument(2, new Reference($config['refresh_token']['handler_id']));
@@ -664,7 +658,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         }
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_change_history.php');
         $container->getDefinition('silverback.api_components.change_history.reader')->setArgument(4, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.change_history.user_association_listener')->setArgument(0, $config['user']['class_name']);
         $container->getDefinition('silverback.api_components.change_history.purger')
             ->setArgument(2, $history['max_age_days'])
             ->setArgument(3, $history['max_entries']);
@@ -689,9 +682,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument('$frontEndOrigin', self::frontEndOrigin($config))
             ->setArgument('$connectPath', $signIn['connect_path']);
         $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
-        foreach (['admin', 'user_association_listener'] as $name) {
-            $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name)->setArgument('$userClass', $config['user']['class_name']);
-        }
+        $container->getDefinition('silverback.api_components.mcp.sign_in.admin')->setArgument('$userClass', $config['user']['class_name']);
     }
 
     private function prependMcpConfiguration(ContainerBuilder $container, bool $isSignInEnabled): void
@@ -737,7 +728,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         ]);
     }
 
-    private function prependDoctrineConfiguration(ContainerBuilder $container): void
+    private function prependDoctrineConfiguration(ContainerBuilder $container, string $userClass): void
     {
         $container->prependExtensionConfig(
             'doctrine',
@@ -745,6 +736,11 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 'dbal' => [
                     'types' => [
                         'uuid' => UuidType::class,
+                    ],
+                ],
+                'orm' => [
+                    'resolve_target_entities' => [
+                        AbstractUser::class => $userClass,
                     ],
                 ],
             ]
@@ -799,13 +795,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                             'type' => 'header',
                         ],
                     ],
-                ],
-                'exception_to_status' => [
-                    UnparseableRequestHeaderException::class => 400,
-                    ApiPlatformAuthenticationException::class => 401,
-                    UserDisabledException::class => 401,
-                    HttpCachePurgeFailedException::class => 502,
-                    HttpCacheFlushFailedException::class => 502,
                 ],
             ]
         );
