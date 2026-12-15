@@ -178,6 +178,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveRequestReso
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentCycleDetector;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIriResolver;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
@@ -571,11 +572,18 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias('silverback.api_components.api_platform.state_processor.component_group_order', ComponentGroupOrderStateProcessor::class);
 
     $services
+        ->set('silverback.api_components.helper.component_position_anchors')
+        ->class(ComponentPositionAnchors::class)
+        ->tag('kernel.reset', ['method' => 'reset']);
+    $services->alias(ComponentPositionAnchors::class, 'silverback.api_components.helper.component_position_anchors');
+
+    $services
         ->set('silverback.api_components.helper.component_position_placer')
         ->class(ComponentPositionPlacer::class)
         ->args([
             new Reference('silverback.api_components.helper.component_position_orderer'),
             new Reference('silverback.api_components.helper.component_position_iri_resolver'),
+            '$anchors' => new Reference('silverback.api_components.helper.component_position_anchors'),
         ]);
     $services->alias(ComponentPositionPlacer::class, 'silverback.api_components.helper.component_position_placer');
 
@@ -605,6 +613,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.helper.component_move_access_checker'),
             new Reference(ValidatorInterface::class),
             new Reference('silverback.helper.timestamped_data_persister'),
+            '$anchors' => new Reference('silverback.api_components.helper.component_position_anchors'),
         ]);
     $services->alias(ComponentMover::class, 'silverback.api_components.helper.component_mover');
 
@@ -630,6 +639,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.helper.component_position_iri_resolver'),
             new Reference('silverback.api_components.helper.component_cycle_detector'),
             new Reference(ManagerRegistry::class),
+            '$anchors' => new Reference('silverback.api_components.helper.component_position_anchors'),
         ])
         ->tag('validator.constraint_validator');
     $services->alias(ComponentPositionValidator::class, 'silverback.api_components.validator.component_position');

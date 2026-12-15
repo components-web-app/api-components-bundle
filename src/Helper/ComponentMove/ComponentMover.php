@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\ComponentMove;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Validator\Exception\ValidationException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -49,6 +50,7 @@ final class ComponentMover
         private readonly ComponentMoveAccessChecker $accessChecker,
         private readonly ValidatorInterface $validator,
         private readonly TimestampedDataPersister $timestampedDataPersister,
+        private readonly ComponentPositionAnchors $anchors,
     ) {
         $this->initRegistry($registry);
     }
@@ -209,8 +211,7 @@ final class ComponentMover
 
         $position = $from->componentPosition ?? (new ComponentPosition())->setComponent($held);
         $position->componentGroup = $group;
-        $position->after = $to->after;
-        $position->before = $to->before;
+        $this->anchors->setAnchors($position, $to->after, $to->before);
 
         return $position;
     }

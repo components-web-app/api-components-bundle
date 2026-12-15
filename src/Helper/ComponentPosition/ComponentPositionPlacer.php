@@ -22,13 +22,14 @@ final class ComponentPositionPlacer
     public function __construct(
         private readonly ComponentPositionOrderer $orderer,
         private readonly ComponentPositionIriResolver $positionIriResolver,
+        private readonly ComponentPositionAnchors $anchors,
     ) {
     }
 
     public function place(ComponentPosition $position): void
     {
         $group = $position->componentGroup;
-        if (!$group || ($group->componentPositions->contains($position) && null === $position->after && null === $position->before)) {
+        if (!$group || ($group->componentPositions->contains($position) && !$this->anchors->hasAnchor($position))) {
             return;
         }
 
@@ -45,7 +46,7 @@ final class ComponentPositionPlacer
      */
     private function anchor(ComponentPosition $position, string $property, array $current): ?ComponentPosition
     {
-        $iri = $position->{$property};
+        $iri = 'after' === $property ? $this->anchors->after($position) : $this->anchors->before($position);
         if (null === $iri) {
             return null;
         }

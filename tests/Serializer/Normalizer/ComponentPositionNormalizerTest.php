@@ -11,6 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -41,28 +43,101 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class ComponentPositionNormalizerTest extends TestCase
 {
     /**
-     * @return iterable<string, array{mixed, bool}>
+     * @return iterable<string, array{mixed, mixed, bool, ?string, ?string}>
      */
     public static function requests(): iterable
     {
-        yield 'a sortValue' => [['sortValue' => 3, 'after' => '/a'], true];
-        yield 'a null sortValue' => [['sortValue' => null], true];
-        yield 'no sortValue' => [['after' => '/a'], false];
-        yield 'an IRI' => ['/_/component_positions/1', false];
+        yield 'a sortValue beside an anchor' => [['sortValue' => 3, 'after' => '/a'], ['sortValue' => 3], true, '/a', null];
+        yield 'a null sortValue' => [['sortValue' => null], ['sortValue' => null], true, null, null];
+        yield 'an anchor after' => [['after' => '/a', 'component' => '/c'], ['component' => '/c'], false, '/a', null];
+        yield 'an anchor before' => [['before' => '/b'], [], false, null, '/b'];
+        yield 'both anchors' => [['after' => '/a', 'before' => '/b'], [], false, '/a', '/b'];
+        yield 'a null anchor' => [['after' => null], [], false, null, null];
+        yield 'an IRI' => ['/_/component_positions/1', '/_/component_positions/1', false, null, null];
     }
 
     #[DataProvider('requests')]
-    public function test_a_sort_value_in_the_request_is_recorded_on_the_position(mixed $data, bool $sent): void
+    public function test_the_anchors_and_a_sort_value_in_the_request_are_recorded_for_the_position_and_not_written_to_it(mixed $data, mixed $inner, bool $sent, ?string $after, ?string $before): void
     {
         $position = new ComponentPosition();
         $denormalizer = $this->createMock(DenormalizerInterface::class);
-        $denormalizer->expects(self::once())->method('denormalize')->willReturnCallback(static function (mixed $given, string $type, ?string $format, array $context) use ($data, $position): ComponentPosition {
-            self::assertSame($data, $given);
+        $denormalizer->expects(self::once())->method('denormalize')->willReturnCallback(static function (mixed $given, string $type, ?string $format, array $context) use ($inner, $position): ComponentPosition {
+            self::assertSame($inner, $given);
             self::assertTrue($context['COMPONENT_POSITION_NORMALIZER_ALREADY_CALLED']);
 
             return $position;
         });
-        $normalizer = new ComponentPositionNormalizer(
+        $anchors = new ComponentPositionAnchors();
+        $normalizer = $this->denormalizer($anchors);
+        $normalizer->setDenormalizer($denormalizer);
+
+        self::assertTrue($normalizer->supportsDenormalization($data, ComponentPosition::class));
+        self::assertSame($position, $normalizer->denormalize($data, ComponentPosition::class, 'jsonld'));
+        self::assertSame([$sent, $after, $before], [$anchors->wasSortValueSent($position), $anchors->after($position), $anchors->before($position)]);
+    }
+
+    public function test_an_anchor_given_with_no_value_replaces_the_anchors_recorded_before(): void
+    {
+        $position = new ComponentPosition();
+        $anchors = new ComponentPositionAnchors();
+        $anchors->setAnchors($position, '/a', '/b');
+        $anchors->markSortValueSent($position);
+        $denormalizer = $this->createStub(DenormalizerInterface::class);
+        $denormalizer->method('denormalize')->willReturn($position);
+        $normalizer = $this->denormalizer($anchors);
+        $normalizer->setDenormalizer($denormalizer);
+
+        $normalizer->denormalize(['after' => null], ComponentPosition::class, 'jsonld');
+
+        self::assertSame([true, null, null], [$anchors->wasSortValueSent($position), $anchors->after($position), $anchors->before($position)]);
+    }
+
+    public function test_a_request_without_anchors_leaves_the_recorded_anchors_alone(): void
+    {
+        $position = new ComponentPosition();
+        $anchors = new ComponentPositionAnchors();
+        $anchors->setAnchors($position, '/a', null);
+        $denormalizer = $this->createStub(DenormalizerInterface::class);
+        $denormalizer->method('denormalize')->willReturn($position);
+        $normalizer = $this->denormalizer($anchors);
+        $normalizer->setDenormalizer($denormalizer);
+
+        $normalizer->denormalize(['component' => '/c'], ComponentPosition::class, 'jsonld');
+
+        self::assertSame([false, '/a', null], [$anchors->wasSortValueSent($position), $anchors->after($position), $anchors->before($position)]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, string, mixed, string, string}>
+     */
+    public static function invalidAnchors(): iterable
+    {
+        yield 'an integer after, at the root' => [[], 'after', 3, 'int', 'after'];
+        yield 'an array before, inside a component write' => [['deserialization_path' => 'componentPositions[0]'], 'before', ['/a'], 'array', 'componentPositions[0].before'];
+    }
+
+    #[DataProvider('invalidAnchors')]
+    public function test_an_anchor_that_is_not_a_string_is_not_normalizable_at_its_path(array $context, string $attribute, mixed $value, string $given, string $path): void
+    {
+        $denormalizer = $this->createMock(DenormalizerInterface::class);
+        $denormalizer->expects(self::never())->method('denormalize');
+        $normalizer = $this->denormalizer(new ComponentPositionAnchors());
+        $normalizer->setDenormalizer($denormalizer);
+
+        try {
+            $normalizer->denormalize([$attribute => $value], ComponentPosition::class, 'jsonld', $context);
+            self::fail('No exception');
+        } catch (NotNormalizableValueException $exception) {
+            self::assertSame(\sprintf('The type of the "%s" attribute for class "%s" must be one of "string", "null" ("%s" given).', $attribute, ComponentPosition::class, $given), $exception->getMessage());
+            self::assertSame($path, $exception->getPath());
+            self::assertSame(['string', 'null'], $exception->getExpectedTypes());
+            self::assertTrue($exception->canUseMessageForUser());
+        }
+    }
+
+    private function denormalizer(ComponentPositionAnchors $anchors): ComponentPositionNormalizer
+    {
+        return new ComponentPositionNormalizer(
             $this->createStub(PageDataProvider::class),
             new RequestStack(),
             $this->createStub(PublishableStatusChecker::class),
@@ -70,12 +145,8 @@ class ComponentPositionNormalizerTest extends TestCase
             $this->createStub(IriConverterInterface::class),
             $this->createStub(ResourceMetadataProvider::class),
             new ResponseExpiry(new RequestStack()),
+            $anchors,
         );
-        $normalizer->setDenormalizer($denormalizer);
-
-        self::assertTrue($normalizer->supportsDenormalization($data, ComponentPosition::class));
-        self::assertSame($position, $normalizer->denormalize($data, ComponentPosition::class, 'jsonld'));
-        self::assertSame($sent, $position->wasSortValueSent());
     }
 
     public function test_normalizing_for_an_admin_names_the_draft_without_changing_the_position(): void
@@ -113,6 +184,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $iriConverter,
             $metadataProvider = new ResourceMetadataProvider(),
             new ResponseExpiry(new RequestStack()),
+            new ComponentPositionAnchors(),
         );
         $normalizer->setNormalizer($inner);
 
@@ -393,6 +465,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $iriConverter,
             $metadataProvider,
             new ResponseExpiry($requestStack),
+            new ComponentPositionAnchors(),
             $collectorData,
         );
 
@@ -458,6 +531,7 @@ class ComponentPositionNormalizerTest extends TestCase
             $iriConverter,
             $metadataProvider,
             $expiry,
+            new ComponentPositionAnchors(),
         );
 
         $normalized = null;

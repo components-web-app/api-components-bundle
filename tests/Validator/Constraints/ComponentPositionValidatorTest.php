@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
@@ -41,6 +42,8 @@ use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
  */
 class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
 {
+    private ?ComponentPositionAnchors $positionAnchors = null;
+
     private const IRIS = [
         DummyComponent::class => '/component/dummy_components',
         RestrictedComponent::class => '/component/restricted_components',
@@ -71,6 +74,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
             new ComponentPositionIriResolver($iriConverter),
             new ComponentCycleDetector($this->createStub(ManagerRegistry::class), new PublishableAttributeReader($this->createStub(ManagerRegistry::class))),
             $this->registry(),
+            $this->positionAnchors(),
         );
     }
 
@@ -191,7 +195,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $group = $this->groupHolding(1);
         $this->resources['/a'] = $group->componentPositions->first();
         $position = $this->newPosition($group);
-        $position->after = '/a';
+        $this->positionAnchors()->setAnchors($position, '/a', null);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -203,7 +207,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $group = $this->groupHolding(1);
         $this->resources['/a'] = $group->componentPositions->first();
         $position = $this->newPosition($group);
-        $position->before = '/a';
+        $this->positionAnchors()->setAnchors($position, null, '/a');
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -255,7 +259,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
     {
         $position = $this->newPosition($this->groupHolding(1));
         $this->resources['/component'] = new DummyComponent();
-        $position->after = '/component';
+        $this->positionAnchors()->setAnchors($position, '/component', null);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -270,7 +274,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $this->resources['/a'] = $group->componentPositions->first();
         $position = $this->newPosition($group);
         $position->{$anchor} = '/a';
-        $position->markSortValueSent();
+        $this->positionAnchors()->markSortValueSent($position);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -282,7 +286,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
     public function test_a_sort_value_with_no_anchor_is_ignored(): void
     {
         $position = $this->newPosition($this->groupHolding(1));
-        $position->markSortValueSent();
+        $this->positionAnchors()->markSortValueSent($position);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -295,8 +299,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $this->resources['/a'] = $group->componentPositions->first();
         $this->resources['/b'] = $group->componentPositions->last();
         $position = $this->newPosition($group);
-        $position->after = '/a';
-        $position->before = '/b';
+        $this->positionAnchors()->setAnchors($position, '/a', '/b');
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -310,7 +313,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $group = $this->groupHolding(1);
         $position = $group->componentPositions->first();
         $this->resources['/a'] = $position;
-        $position->after = '/a';
+        $this->positionAnchors()->setAnchors($position, '/a', null);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -325,7 +328,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $group->maxComponents = 1;
         $this->resources['/a'] = $group->componentPositions->first();
         $position = $this->newPosition($group);
-        $position->after = '/a';
+        $this->positionAnchors()->setAnchors($position, '/a', null);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -505,5 +508,10 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $position->component = new DummyComponent();
 
         return $position;
+    }
+
+    private function positionAnchors(): ComponentPositionAnchors
+    {
+        return $this->positionAnchors ??= new ComponentPositionAnchors();
     }
 }

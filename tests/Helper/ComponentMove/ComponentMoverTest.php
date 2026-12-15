@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Helper\ComponentMove;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Operations;
@@ -435,10 +436,11 @@ class ComponentMoverTest extends TestCase
             $this->registry,
             $pageDataMetadataFactory,
             new ComponentCycleDetector($this->registry, new PublishableAttributeReader($this->registry)),
-            new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()),
+            new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver(), $anchors = new ComponentPositionAnchors()),
             new ComponentMoveAccessChecker($resourceMetadataFactory, $resourceAccessChecker),
             $validator,
             new TimestampedDataPersister($this->registry, new TimestampedAttributeReader($this->registry)),
+            $anchors,
         );
     }
 

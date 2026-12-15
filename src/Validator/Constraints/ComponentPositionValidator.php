@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -42,6 +43,7 @@ final class ComponentPositionValidator extends ConstraintValidator
         private readonly ComponentPositionIriResolver $positionIriResolver,
         private readonly ComponentCycleDetector $cycleDetector,
         private readonly ManagerRegistry $registry,
+        private readonly ComponentPositionAnchors $anchors,
     ) {
     }
 
@@ -152,7 +154,9 @@ final class ComponentPositionValidator extends ConstraintValidator
 
     private function validateAnchors(ComponentPosition $componentPosition, ComponentPositionConstraint $constraint, ComponentGroup $collection): void
     {
-        if (null !== $componentPosition->after && null !== $componentPosition->before) {
+        $after = $this->anchors->after($componentPosition);
+        $before = $this->anchors->before($componentPosition);
+        if (null !== $after && null !== $before) {
             $this->context->buildViolation($constraint->bothAnchorsMessage)
                 ->atPath('before')
                 ->addViolation();
@@ -160,12 +164,12 @@ final class ComponentPositionValidator extends ConstraintValidator
             return;
         }
 
-        foreach (['after' => $componentPosition->after, 'before' => $componentPosition->before] as $path => $iri) {
+        foreach (['after' => $after, 'before' => $before] as $path => $iri) {
             if (null === $iri) {
                 continue;
             }
 
-            if ($componentPosition->wasSortValueSent()) {
+            if ($this->anchors->wasSortValueSent($componentPosition)) {
                 $this->context->buildViolation($constraint->anchorWithSortValueMessage)
                     ->atPath($path)
                     ->addViolation();

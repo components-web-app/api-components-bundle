@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Operations;
@@ -125,10 +126,11 @@ class ComponentMoveStateProcessorTest extends TestCase
             $this->registry,
             $pageDataMetadataFactory,
             new ComponentCycleDetector($this->registry, new PublishableAttributeReader($this->registry)),
-            new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()),
+            new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver(), $anchors = new ComponentPositionAnchors()),
             new ComponentMoveAccessChecker($resourceMetadataFactory, $this->createStub(ResourceAccessCheckerInterface::class)),
             $validator,
             new TimestampedDataPersister($this->registry, new TimestampedAttributeReader($this->registry)),
+            $anchors,
         );
 
         return new ComponentMoveStateProcessor(new ComponentMoveRequestResolver($this->iriConverter()), $mover, $this->iriConverter());

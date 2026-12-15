@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Patch;
@@ -26,6 +27,8 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyCompo
 
 class ComponentPositionPlacementStateProcessorTest extends TestCase
 {
+    private ?ComponentPositionAnchors $positionAnchors = null;
+
     use ComponentPositionDatabaseTrait;
 
     private bool $persisted = false;
@@ -52,7 +55,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
     {
         $group = $this->group('main', ['A' => 0, 'B' => 1]);
         $position = $this->newPosition($group);
-        $position->after = '/position/A';
+        $this->positionAnchors()->setAnchors($position, '/position/A', null);
 
         $this->processor()->process($position, new Post());
 
@@ -63,7 +66,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
     {
         $group = $this->group('main', ['A' => 0, 'B' => 1]);
         $position = $this->newPosition($group);
-        $position->before = '/position/A';
+        $this->positionAnchors()->setAnchors($position, null, '/position/A');
 
         $this->processor()->process($position, new Post());
 
@@ -76,9 +79,9 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
         $other = $this->group('other', ['X' => 0]);
         $component = new DummyComponent();
         $first = $this->newPosition($group);
-        $first->after = '/position/A';
+        $this->positionAnchors()->setAnchors($first, '/position/A', null);
         $second = $this->newPosition($group);
-        $second->after = '/position/A';
+        $this->positionAnchors()->setAnchors($second, '/position/A', null);
         $elsewhere = $this->newPosition($other);
         $component->setComponentPositions([$first, $second, $elsewhere]);
         $this->entityManager->persist($component);
@@ -108,7 +111,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
         $group = $this->group('main', ['A' => 0, 'B' => 1, 'C' => 2]);
         $moved = $this->iris['/position/C'];
         self::assertInstanceOf(ComponentPosition::class, $moved);
-        $moved->before = '/position/A';
+        $this->positionAnchors()->setAnchors($moved, null, '/position/A');
 
         $this->processor()->process($moved, new Patch());
 
@@ -131,7 +134,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
         $group = $this->group('main', ['A' => 0]);
         $this->group('other', ['X' => 0]);
         $position = $this->newPosition($group);
-        $position->after = '/position/X';
+        $this->positionAnchors()->setAnchors($position, '/position/X', null);
 
         try {
             $this->processor(true)->process($position, new Post());
@@ -163,7 +166,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
     {
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects(self::once())->method('process')->with($data, $operation)->willReturn('done');
-        $processor = new ComponentPositionPlacementStateProcessor($decorated, new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()));
+        $processor = new ComponentPositionPlacementStateProcessor($decorated, new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver(), $this->positionAnchors()));
 
         self::assertSame('done', $processor->process($data, $operation));
         if ($data instanceof ComponentPosition) {
@@ -193,7 +196,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
             return 'done';
         });
 
-        return new ComponentPositionPlacementStateProcessor($decorated, new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()));
+        return new ComponentPositionPlacementStateProcessor($decorated, new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver(), $this->positionAnchors()));
     }
 
     private function newPosition(\Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup $group): ComponentPosition
@@ -205,5 +208,10 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
         $this->entityManager->persist($position->component);
 
         return $position;
+    }
+
+    private function positionAnchors(): ComponentPositionAnchors
+    {
+        return $this->positionAnchors ??= new ComponentPositionAnchors();
     }
 }

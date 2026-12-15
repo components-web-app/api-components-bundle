@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
 
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -31,6 +32,7 @@ use Symfony\Component\PropertyAccess\Exception\NoSuchIndexException;
 use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -56,6 +58,7 @@ final class ComponentPositionNormalizer implements DenormalizerInterface, Denorm
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceMetadataProvider $resourceMetadataProvider,
         private readonly ResponseExpiry $responseExpiry,
+        private readonly ComponentPositionAnchors $anchors,
         private readonly ?CwaCollectorData $collectorData = null,
     ) {
     }
@@ -68,15 +71,42 @@ final class ComponentPositionNormalizer implements DenormalizerInterface, Denorm
     public function denormalize($data, $type, $format = null, array $context = []): ComponentPosition
     {
         $context[self::ALREADY_CALLED] = true;
+        if (!\is_array($data)) {
+            return $this->denormalizer->denormalize($data, $type, $format, $context);
+        }
+
+        $anchors = ['after' => null, 'before' => null];
+        $anchorSent = false;
+        foreach (array_keys($anchors) as $anchor) {
+            if (\array_key_exists($anchor, $data)) {
+                $anchors[$anchor] = self::anchor($data[$anchor], $anchor, $context);
+                $anchorSent = true;
+                unset($data[$anchor]);
+            }
+        }
 
         /** @var ComponentPosition $object */
         $object = $this->denormalizer->denormalize($data, $type, $format, $context);
 
-        if (\is_array($data) && \array_key_exists('sortValue', $data)) {
-            $object->markSortValueSent();
+        if ($anchorSent) {
+            $this->anchors->setAnchors($object, $anchors['after'], $anchors['before']);
+        }
+        if (\array_key_exists('sortValue', $data)) {
+            $this->anchors->markSortValueSent($object);
         }
 
         return $object;
+    }
+
+    private static function anchor(mixed $value, string $attribute, array $context): ?string
+    {
+        if (null === $value || \is_string($value)) {
+            return $value;
+        }
+
+        $path = isset($context['deserialization_path']) ? $context['deserialization_path'] . '.' . $attribute : $attribute;
+
+        throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" attribute for class "%s" must be one of "string", "null" ("%s" given).', $attribute, ComponentPosition::class, get_debug_type($value)), $value, ['string', 'null'], $path, true);
     }
 
     public function supportsNormalization($data, $format = null, array $context = []): bool

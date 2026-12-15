@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Entity\Core;
 
-use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Annotation as Silverback;
@@ -66,26 +65,6 @@ class ComponentPosition
     #[ORM\Column(name: 'sort_value', type: 'integer')]
     #[Groups(['ComponentPosition:read'])]
     public ?int $sortValue = null;
-
-    #[ApiProperty(readable: false)]
-    #[Groups(['ComponentPosition:write', 'AbstractComponent:cwa_resource:write'])]
-    public ?string $after = null;
-
-    #[ApiProperty(readable: false)]
-    #[Groups(['ComponentPosition:write', 'AbstractComponent:cwa_resource:write'])]
-    public ?string $before = null;
-
-    private bool $sortValueSent = false;
-
-    public function markSortValueSent(): void
-    {
-        $this->sortValueSent = true;
-    }
-
-    public function wasSortValueSent(): bool
-    {
-        return $this->sortValueSent;
-    }
 
     public function setComponentGroup(ComponentGroup $componentGroup): self
     {
