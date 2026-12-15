@@ -75,7 +75,7 @@ services:
         autoconfigure: false
         arguments:
             - '@Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient'
-            - '@api_platform.iri_converter'
+            - '@silverback.api_components.http_cache.warm_resources'
             - '@clock'
 
 #    ->set('messenger.transport.in_memory.factory', InMemoryTransportFactory::class)
