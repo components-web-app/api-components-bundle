@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class StoredFileStandIn extends UploadedFile
 {
-    private const int PNG_HEADER_MINIMUM_SIZE = 25;
+    private const int MEASURABLE_PNG_SIZE = 25;
 
     /**
      * @param resource $handle
@@ -42,9 +42,9 @@ final class StoredFileStandIn extends UploadedFile
         $handle = self::handle();
         $size = $file->getSize();
         $dimensions = $file->isSvg() ? null : $file->getCachedDimensions();
-        if (\is_array($dimensions) && $size >= self::PNG_HEADER_MINIMUM_SIZE) {
+        if (\is_array($dimensions)) {
             fwrite($handle, "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('NN', ...$dimensions));
-            ftruncate($handle, $size);
+            ftruncate($handle, max($size, self::MEASURABLE_PNG_SIZE));
         } elseif (false === $dimensions) {
             ftruncate($handle, $size);
         } else {

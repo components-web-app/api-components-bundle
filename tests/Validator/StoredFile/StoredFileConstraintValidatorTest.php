@@ -293,13 +293,14 @@ class StoredFileConstraintValidatorTest extends TestCase
         self::assertSame([[File::INVALID_MIME_TYPE_ERROR, 'The mime type of the file is invalid ("image/jpeg"). Allowed mime types are "image/png".']], $this->summarise($this->validator()->validate($file, new Image(mimeTypes: ['image/png'], maxPixels: 1))));
     }
 
-    public function test_a_row_too_small_to_hold_an_image_header_is_measured_from_the_object(): void
+    public function test_a_row_smaller_than_an_image_header_is_still_measured_from_the_row_and_its_size_is_checked_as_stored(): void
     {
-        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
-        $filesystem->write('image.png', (string) file_get_contents(self::ASSETS . 'image.png'));
-        $file = new StoredFile($filesystem, 'image.png', ['mimeType' => 'image/png', 'fileSize' => 24, 'width' => 1, 'height' => 1]);
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->expects(self::never())->method(self::anything());
+        $file = new StoredFile($filesystem, 'image.png', ['mimeType' => 'image/png', 'fileSize' => 1, 'width' => 100, 'height' => 100]);
 
-        self::assertSame([[Image::TOO_MANY_PIXEL_ERROR, 'The image has too many pixels (357500 pixels). Maximum amount expected is 1 pixels.']], $this->summarise($this->validator()->validate($file, new Image(maxPixels: 1))));
+        self::assertSame([], $this->summarise($this->validator()->validate($file, new Image(maxSize: 1, maxPixels: 10000))));
+        self::assertSame([[Image::TOO_MANY_PIXEL_ERROR, 'The image has too many pixels (10000 pixels). Maximum amount expected is 9999 pixels.']], $this->summarise($this->validator()->validate($file, new Image(maxSize: 1, maxPixels: 9999))));
     }
 
     public function test_an_image_is_never_decoded_to_detect_corruption(): void

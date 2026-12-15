@@ -65,6 +65,7 @@ final class StoredFileConstraintValidator extends ConstraintValidator
 
         $constraint = clone $constraint;
         $constraint->detectCorrupted = false;
+        (new \ReflectionProperty(File::class, 'maxSize'))->setValue($constraint, null);
         $imageValidator = new ImageValidator();
         $imageValidator->initialize($this->context);
         $imageValidator->validate(StoredFileStandIn::measurable($value), $constraint);

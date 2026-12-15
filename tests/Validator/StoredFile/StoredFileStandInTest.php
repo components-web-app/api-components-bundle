@@ -50,7 +50,7 @@ class StoredFileStandInTest extends TestCase
         self::assertFalse(@getimagesize($standIn->getPathname()));
     }
 
-    public function test_an_svg_a_file_with_no_row_and_a_row_too_small_for_a_header_are_copied_from_the_object_and_the_stream_is_closed(): void
+    public function test_an_svg_and_a_file_with_no_row_are_copied_from_the_object_and_the_stream_is_closed(): void
     {
         $inner = new Filesystem(new InMemoryFilesystemAdapter());
         $inner->write('photo.svg', (string) file_get_contents(self::ASSETS . 'image.svg'));
@@ -66,22 +66,24 @@ class StoredFileStandInTest extends TestCase
         foreach ([
             new StoredFile($filesystem, 'photo.svg', ['mimeType' => StoredFile::SVG_MIME_TYPE, 'fileSize' => 5000, 'width' => 1, 'height' => 1]),
             new StoredFile($filesystem, 'photo.png'),
-            new StoredFile($filesystem, 'photo.png', ['mimeType' => 'image/png', 'fileSize' => 24, 'width' => 1, 'height' => 1]),
         ] as $file) {
             $standIn = StoredFileStandIn::measurable($file);
             self::assertSame($inner->read($file->getPath()), file_get_contents($standIn->getPathname()));
         }
-        self::assertCount(3, $streams);
+        self::assertCount(2, $streams);
         foreach ($streams as $stream) {
             self::assertFalse(\is_resource($stream));
         }
     }
 
-    public function test_a_row_of_exactly_a_headers_size_is_measured_from_the_row(): void
+    public function test_a_row_smaller_than_a_measurable_header_gets_a_header_just_long_enough_to_measure(): void
     {
-        $standIn = StoredFileStandIn::measurable($this->cached('image/png', 25, 3, 4));
+        foreach ([1, 24, 25] as $size) {
+            $standIn = StoredFileStandIn::measurable($this->cached('image/png', $size, 3, 4));
 
-        self::assertSame([3, 4], \array_slice((array) getimagesize($standIn->getPathname()), 0, 2));
+            self::assertSame(25, filesize($standIn->getPathname()), (string) $size);
+            self::assertSame([3, 4], \array_slice((array) getimagesize($standIn->getPathname()), 0, 2), (string) $size);
+        }
     }
 
     public function test_the_local_file_is_removed_with_the_stand_in(): void
