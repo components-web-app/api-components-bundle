@@ -1419,7 +1419,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference(IriConverterInterface::class),
                 new Reference(ApiResourceRouteFinder::class),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->tag('mercure.hub');
@@ -1433,7 +1433,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableStatusChecker::class),
                 new Reference('request_stack'),
                 new Reference('doctrine'),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.item', ['priority' => 100])
@@ -1492,7 +1492,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('security.role_hierarchy'),
                 '',
                 new Reference(MercureAuthorization::class),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 new Reference(TwoFactorProof::class),
             ]
         )
@@ -1514,7 +1514,7 @@ return static function (ContainerConfigurator $configurator) {
             '',
             new Reference(MercureAuthorization::class),
             new Reference('api_platform.metadata.resource.metadata_collection_factory'),
-            new Reference(CwaCollectorData::class),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_INVALID, 'method' => 'onJwtInvalid'])
         ->tag('kernel.event_listener', ['event' => Events::JWT_EXPIRED, 'method' => 'onJwtExpired'])
@@ -1612,7 +1612,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.doctrine.repository.route'),
                 new Reference('api_platform.state_provider'),
                 new Reference(RouteLiveResolver::class),
-                new Reference(CwaCollectorData::class),
+                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         )
         ->autoconfigure(false)
@@ -2812,7 +2812,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.resource_class_resolver'),
             new Reference(PageDataProvider::class),
             new Reference('silverback.doctrine.repository.component_position'),
-            new Reference(CwaCollectorData::class),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('silverback.api_components.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
             new Reference('silverback.api_components.http_cache.public_content_purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -2935,7 +2935,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.data_collector')
         ->class(CwaDataCollector::class)
-        ->args([new Reference(CwaCollectorData::class)])
+        ->args([new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE)])
         ->tag('data_collector', [
             'template' => '@SilverbackApiComponents/Collector/cwa.html.twig',
             'id' => 'cwa',

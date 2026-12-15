@@ -67,7 +67,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.graphql.subscription.subscription_manager', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             new Reference('api_platform.graphql.subscription.mercure_iri_generator', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             null,
-            new Reference(CwaCollectorData::class),
+            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
         ])
