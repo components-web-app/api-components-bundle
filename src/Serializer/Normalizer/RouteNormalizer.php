@@ -115,12 +115,7 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
             return $normalized;
         }
 
-        $targetResources = new \ArrayObject();
-        $targetContext = $context;
-        unset($targetContext['resources']);
-        $targetContext['resources'] = $targetResources;
-        $targetContext[AbstractNormalizer::ATTRIBUTES] = $attributes;
-        $normalizedTarget = $this->normalizer->normalize($target, $format, $targetContext);
+        [$normalizedTarget, $targetResources] = $this->normalizeTarget($target, $format, $context, $attributes);
 
         if (isset($context['resources'])) {
             $targetIri = $this->iriConverter?->getIriFromResource($target);
@@ -144,6 +139,21 @@ class RouteNormalizer implements NormalizerInterface, NormalizerAwareInterface
         }
 
         return $normalized;
+    }
+
+    /**
+     * @param list<string> $attributes
+     *
+     * @return array{0: mixed, 1: array<string, string>}
+     */
+    private function normalizeTarget(Route $target, ?string $format, array $context, array $attributes): array
+    {
+        $resources = new \ArrayObject();
+        unset($context['resources']);
+        $context['resources'] = $resources;
+        $context[AbstractNormalizer::ATTRIBUTES] = $attributes;
+
+        return [$this->normalizer->normalize($target, $format, $context), $resources->getArrayCopy()];
     }
 
     public function supportsNormalization($data, $format = null, $context = []): bool
