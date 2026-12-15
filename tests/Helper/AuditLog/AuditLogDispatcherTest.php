@@ -106,14 +106,17 @@ final class AuditLogDispatcherTest extends TestCase
         self::assertSame([AuditLog::USER_CREATED], $this->events());
     }
 
-    public function test_a_reset_dispatches_what_is_held(): void
+    public function test_a_reset_drops_what_is_held_without_forwarding_or_alerting(): void
     {
-        $dispatcher = $this->dispatcher();
-        $dispatcher->queue($this->written(AuditLog::USER_CREATED));
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+        $dispatcher = $this->dispatcher($mailer);
+        $dispatcher->queue($this->written(AuditLog::TWO_FACTOR_RESET, '/users/' . self::ALICE));
 
         $dispatcher->reset();
+        $dispatcher->dispatch();
 
-        self::assertSame([AuditLog::USER_CREATED], $this->events());
+        self::assertSame([], $this->events());
     }
 
     public function test_an_entry_written_in_a_transaction_is_forwarded_only_if_it_was_committed(): void

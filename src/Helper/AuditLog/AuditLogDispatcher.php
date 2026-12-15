@@ -61,6 +61,6 @@ final class AuditLogDispatcher implements ResetInterface
 
     public function reset(): void
     {
-        $this->dispatch();
+        $this->queue = [];
     }
 }
