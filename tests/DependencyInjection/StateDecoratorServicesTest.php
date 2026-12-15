@@ -233,7 +233,7 @@ class StateDecoratorServicesTest extends TestCase
         self::assertSame($class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([$decorated, null, $priority], $definition->getDecoratedService());
-        $inner = $definition->getArgument(0);
+        $inner = $definition->getArguments()['$decorated'] ?? $definition->getArgument(0);
         self::assertInstanceOf(Reference::class, $inner);
         self::assertSame($id . '.inner', (string) $inner);
         self::assertSame($id, (string) $container->getAlias($class));
