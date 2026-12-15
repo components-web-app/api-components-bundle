@@ -796,6 +796,7 @@ The bundle does not set `use_symfony_listeners`. API Platform's default (`false`
 
 ### Dependency injection conventions
 
+- **A bundle entity that holds a user maps its association to `AbstractUser`**, and the bundle prepends `doctrine.orm.resolve_target_entities: {AbstractUser: user.class_name}`, so Doctrine points it at the application's user class (`User\UserAssociationsTest`). Never retarget it with a `loadClassMetadata` listener. A unit test's entity manager adds `Tests\Helper\User\UserTargetEntity::listener()`.
 - **`phpdocumentor/reflection-docblock` is a runtime requirement although nothing in `src/` names it**: without it a `--no-dev` install loses property descriptions and the item types of `@var list<string>` properties from the API documentation.
 - Services use `silverback.api_components.*` ids with FQCN aliases, **except** AP state providers/processors referenced by class on an operation and `controller.service_arguments` actions. Those keep the **FQCN as primary id**, or AP throws `ProviderNotFoundException` and argument injection fails.
 - **Never rely on autoconfiguration, registration order or decoration inference in a bundle.** Tag and order explicitly; several definitions use `->autoconfigure(false)`.

@@ -19,9 +19,7 @@ use Doctrine\ORM\ORMSetup;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\EventListener\Sso\UserAssociationListener;
-use Silverback\ApiComponentsBundle\EventListener\TwoFactor\UserAssociationListener as TwoFactorUserAssociationListener;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 
 trait SsoDatabaseTrait
 {
@@ -49,8 +47,7 @@ trait SsoDatabaseTrait
         $events = $entityManager->getEventManager();
         $events->addEventListener(Events::loadClassMetadata, new TablePrefixExtension($tablePrefix));
         $events->addEventListener(Events::loadClassMetadata, new MappedSuperclassDiscriminatorMapListener());
-        $events->addEventListener(Events::loadClassMetadata, new TwoFactorUserAssociationListener(User::class));
-        $events->addEventListener(Events::loadClassMetadata, new UserAssociationListener(User::class));
+        $events->addEventSubscriber(UserTargetEntity::listener());
 
         return $entityManager;
     }

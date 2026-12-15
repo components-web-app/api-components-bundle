@@ -19,7 +19,6 @@ use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\Action\Sso\StartAction;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\SsoProvidersStateProvider;
 use Silverback\ApiComponentsBundle\EventListener\Sso\SsoOnlyListener;
-use Silverback\ApiComponentsBundle\EventListener\Sso\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Helper\Sso\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
@@ -85,9 +84,6 @@ return static function (ContainerConfigurator $configurator): void {
         service('security.token_storage'),
         service('silverback.api_components.security.user_checker'),
     ]);
-    $services->set($id . 'user_association_listener', UserAssociationListener::class)
-        ->args([''])
-        ->tag('doctrine.event_listener', ['event' => Events::loadClassMetadata]);
     $services->set($id . 'sso_only_listener', SsoOnlyListener::class)
         ->args([service('silverback.api_components.refresh_token.storage.doctrine'), service(UserPasswordHasherInterface::class)])
         ->tag('doctrine.event_listener', ['event' => Events::onFlush])

@@ -20,7 +20,6 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsSt
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\PasswordChangeListener;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\SessionCookieGuardListener;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\TwoFactorSessionListener;
-use Silverback\ApiComponentsBundle\EventListener\TwoFactor\UserAssociationListener;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
@@ -150,10 +149,6 @@ return static function (ContainerConfigurator $configurator): void {
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 7]);
     $services->set($id . 'password_change_listener', PasswordChangeListener::class)
         ->tag('doctrine.event_listener', ['event' => Events::onFlush, 'priority' => 200]);
-    $services->set($id . 'user_association_listener', UserAssociationListener::class)
-        ->args([''])
-        ->tag('doctrine.event_listener', ['event' => Events::loadClassMetadata]);
-
     $services->set(SignInAction::class)->args([
         service($id . 'cookies'),
         service($id . 'requests'),
