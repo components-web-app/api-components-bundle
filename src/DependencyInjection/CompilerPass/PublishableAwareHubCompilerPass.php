@@ -13,12 +13,12 @@ namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
 
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\Mercure\HubInterface;
 
 final class PublishableAwareHubCompilerPass implements CompilerPassInterface
 {
-    use MercureHubTrait;
-
     public const string HUB_ID = 'silverback.api_components.mercure.publishable_aware_hub';
+    public const string HUB_NAME_PARAMETER = 'silverback.api_components.mercure.hub_name';
     public const string DEFAULT_HUB_ID = self::HUB_ID . '.default';
     private const int DECORATION_PRIORITY = -1;
 
@@ -33,5 +33,17 @@ final class PublishableAwareHubCompilerPass implements CompilerPassInterface
         }
 
         $hub->setDecoratedService($configuredHubId, null, self::DECORATION_PRIORITY);
+    }
+
+    private static function configuredHubId(ContainerBuilder $container): string
+    {
+        $hubName = $container->getParameter(self::HUB_NAME_PARAMETER);
+
+        return \is_string($hubName) ? \sprintf('mercure.hub.%s', $hubName) : self::defaultHubId($container);
+    }
+
+    private static function defaultHubId(ContainerBuilder $container): string
+    {
+        return (string) $container->getAlias(HubInterface::class);
     }
 }

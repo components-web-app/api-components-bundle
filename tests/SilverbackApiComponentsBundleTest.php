@@ -13,14 +13,15 @@ namespace Silverback\ApiComponentsBundle\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCopyCompilerPass;
 use Silverback\ApiComponentsBundle\SilverbackApiComponentsBundle;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\Messenger\DependencyInjection\MessengerPass;
 
 class SilverbackApiComponentsBundleTest extends TestCase
 {
-    public function test_the_realtime_hub_is_chosen_before_the_container_is_optimised_so_the_hub_is_not_yet_decorated(): void
+    public function test_the_hubs_are_decorated_before_the_container_is_optimised(): void
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.bundles', []);
@@ -28,7 +29,18 @@ class SilverbackApiComponentsBundleTest extends TestCase
         (new SilverbackApiComponentsBundle())->build($container);
 
         $passes = array_map(static fn (CompilerPassInterface $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
-        self::assertContains(RealtimeHubCompilerPass::class, $passes);
         self::assertContains(PublishableAwareHubCompilerPass::class, $passes);
+    }
+
+    public function test_the_realtime_hub_copy_loses_its_handlers_before_messenger_collects_them(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.bundles', []);
+
+        (new SilverbackApiComponentsBundle())->build($container);
+
+        $container->addCompilerPass(new MessengerPass());
+        $passes = array_map(static fn (CompilerPassInterface $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
+        self::assertLessThan(array_search(MessengerPass::class, $passes, true), array_search(RealtimeHubCopyCompilerPass::class, $passes, true));
     }
 }

@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
@@ -25,7 +26,7 @@ use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
@@ -93,6 +94,8 @@ use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mercure\Authorization;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\HubRegistry;
 
 /**
@@ -177,6 +180,83 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(class_exists(ClearSubscriberCookieOnLogoutListener::class) ? [['clear_cookie_on_logout' => false]] : [], $container->getExtensionConfig('mercure'));
     }
 
+    private const array APPLICATION_HUB = ['url' => '%env(MERCURE_URL)%', 'public_url' => '%env(MERCURE_PUBLIC_URL)%', 'protocol_version' => '1.0', 'cookie_name' => '__Secure-mercure_access_token', 'jwt' => ['secret' => '%env(MERCURE_JWT_SECRET)%', 'publish' => '*', 'claims' => ['iss' => 'cwa', 'sub' => 'cwa-api', 'client_id' => 'cwa-api']]];
+
+    /**
+     * @param array<string, mixed> $bundleConfig
+     */
+    private static function mercureContainer(array $bundleConfig = []): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', false);
+        $container->setParameter('kernel.bundles', []);
+        $container->registerExtension(new MercureExtension());
+        $container->loadFromExtension('mercure', ['hubs' => ['default' => self::APPLICATION_HUB, 'other' => ['url' => 'https://other.example.com/.well-known/mercure', 'jwt' => ['value' => 'other']]]]);
+        $container->prependExtensionConfig('silverback_api_components', $bundleConfig + self::minimalConfig());
+
+        (new SilverbackApiComponentsExtension())->prepend($container);
+
+        return $container;
+    }
+
+    public function test_the_realtime_channel_publishes_through_a_copy_of_the_default_hub_with_a_bounded_client(): void
+    {
+        $container = self::mercureContainer();
+
+        self::assertSame(['realtime' => ['hub' => 'cwa_realtime']], $container->getExtensionConfig('silverback_api_components')[0]);
+        self::assertSame(['base_uri' => '%env(MERCURE_URL)%', 'timeout' => 1, 'max_duration' => 1, 'retry_failed' => false], $container->getExtensionConfig('framework')[0]['http_client']['scoped_clients']['cwa_realtime.mercure_client']);
+
+        (new MercureExtension())->load($container->getExtensionConfig('mercure'), $container);
+
+        $default = $container->getDefinition('mercure.hub.default')->getArguments();
+        $realtime = $container->getDefinition('mercure.hub.cwa_realtime')->getArguments();
+        self::assertSame([$default[0], $default[3], $default[5], $default[6]], [$realtime[0], $realtime[3], $realtime[5], $realtime[6]]);
+        self::assertEquals(new Reference('cwa_realtime.mercure_client'), $realtime[4]);
+        self::assertEquals($container->getDefinition('mercure.hub.default.jwt.factory')->getArguments(), $container->getDefinition('mercure.hub.cwa_realtime.jwt.factory')->getArguments());
+    }
+
+    public function test_the_application_default_hub_stays_the_default_hub_beside_the_realtime_copy(): void
+    {
+        $container = self::mercureContainer();
+
+        (new MercureExtension())->load($container->getExtensionConfig('mercure'), $container);
+
+        self::assertSame('mercure.hub.default', (string) $container->getAlias(HubInterface::class));
+        self::assertEquals(new Reference('mercure.hub.default'), $container->getDefinition(HubRegistry::class)->getArgument(0));
+        self::assertEquals(new Reference(HubRegistry::class), $container->getDefinition(Authorization::class)->getArgument(0));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function realtimeConfigsWithoutACopy(): iterable
+    {
+        yield 'a realtime hub named' => [['realtime' => ['hub' => 'other']]];
+        yield 'the realtime channel switched off' => [['realtime' => ['enabled' => false]]];
+    }
+
+    /**
+     * @param array<string, mixed> $bundleConfig
+     */
+    #[DataProvider('realtimeConfigsWithoutACopy')]
+    public function test_no_realtime_hub_is_copied_when_one_is_named_or_the_channel_is_off(array $bundleConfig): void
+    {
+        $container = self::mercureContainer($bundleConfig);
+
+        self::assertSame([], array_values(array_filter(array_column($container->getExtensionConfig('mercure'), 'hubs'), static fn (array $hubs): bool => isset($hubs['cwa_realtime']))));
+        self::assertSame([], array_column($container->getExtensionConfig('framework'), 'http_client'));
+    }
+
+    public function test_the_realtime_copy_follows_the_hub_the_bundle_is_configured_with(): void
+    {
+        $container = self::mercureContainer(['mercure' => ['hub_name' => 'other']]);
+
+        (new MercureExtension())->load($container->getExtensionConfig('mercure'), $container);
+
+        self::assertSame('https://other.example.com/.well-known/mercure', $container->getDefinition('mercure.hub.cwa_realtime')->getArgument(0));
+        self::assertSame('mercure.hub.default', (string) $container->getAlias(HubInterface::class));
+    }
+
     public function test_the_bundle_leaves_use_symfony_listeners_to_api_platform_and_the_application(): void
     {
         $container = new ContainerBuilder();
@@ -229,6 +309,27 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         $this->expectExceptionMessage('realtime.enabled is fixed when the container is compiled');
 
         self::apiPlatformMappingPaths($config);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    #[DataProvider('realtimeHubs')]
+    public function test_the_realtime_channel_publishes_through_the_hub_it_names_else_the_configured_hub_else_the_default_hub(array $config, string $hubId): void
+    {
+        [$container] = $this->load($config + self::minimalConfig());
+
+        self::assertSame($hubId, (string) $container->getAlias(RealtimeEventStateProcessor::HUB_ID));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function realtimeHubs(): iterable
+    {
+        yield 'nothing configured' => [[], HubInterface::class];
+        yield 'the configured hub' => [['mercure' => ['hub_name' => 'main']], 'mercure.hub.main'];
+        yield 'a realtime hub' => [['mercure' => ['hub_name' => 'main'], 'realtime' => ['hub' => 'realtime']], 'mercure.hub.realtime'];
     }
 
     public function test_the_realtime_rate_limiter_pool_is_a_framework_pool_over_cache_app_by_default(): void
@@ -615,7 +716,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('logger', new \ReflectionMethod(MercureAuthorization::class, '__construct')->getParameters()[14]->getName());
         self::assertSame(Cookie::SAMESITE_STRICT, $this->argument($container, MercureAuthorization::class, '$cookieSameSite'));
         self::assertNull($this->argument($container, MercureAuthorization::class, '$hubName'));
-        self::assertNull($container->getParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER));
+        self::assertNull($container->getParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($container->hasDefinition(RealtimeEventStateProcessor::class));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
@@ -674,7 +775,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame(Cookie::SAMESITE_LAX, $this->argument($container, MercureAuthorization::class, '$cookieSameSite'));
         self::assertSame('default', $this->argument($container, MercureAuthorization::class, '$hubName'));
-        self::assertSame('default', $container->getParameter(RealtimeHubCompilerPass::HUB_NAME_PARAMETER));
+        self::assertSame('default', $container->getParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
         self::assertSame([Route::class, ResourceManifest::class, ComponentPosition::class, Page::class, AbstractPageData::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$personalisedResourceClasses'));

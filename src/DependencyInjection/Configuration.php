@@ -134,6 +134,16 @@ class Configuration implements ConfigurationInterface
         $rootNode->ignoreExtraKeys();
         $this->addWebsiteNameNode($rootNode);
         $this->addRealtimeNode($rootNode);
+        $rootNode
+            ->children()
+                ->arrayNode('mercure')
+                    ->addDefaultsIfNotSet()
+                    ->ignoreExtraKeys()
+                    ->children()
+                        ->append(self::mercureHubNameNode())
+                    ->end()
+                ->end()
+            ->end();
         $this->addMcpNode($rootNode, false);
         $rootNode
             ->children()
@@ -163,6 +173,11 @@ class Configuration implements ConfigurationInterface
     private static function refuseEnvironmentVariable(string $path): \Closure
     {
         return static fn (): never => throw new InvalidConfigurationException(\sprintf('%s is fixed when the container is compiled, so it cannot be an environment variable.', $path));
+    }
+
+    private static function mercureHubNameNode(): NodeDefinition
+    {
+        return (new EnvAwareScalarNodeDefinition('hub_name'))->defaultNull()->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('mercure.hub_name'))->end();
     }
 
     private static function positiveIntegerOrNullNode(string $name, string $info, ?int $default = null): NodeDefinition
@@ -499,7 +514,7 @@ class Configuration implements ConfigurationInterface
                 ->arrayNode('mercure')
                     ->addDefaultsIfNotSet()
                     ->children()
-                        ->scalarNode('hub_name')->defaultNull()->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('mercure.hub_name'))->end()->end()
+                        ->append(self::mercureHubNameNode())
                         ->booleanNode('secure_subscriptions')
                             ->defaultFalse()
                             ->info('When true, subscriber JWT tokens only include topics for resources the current user can access. Requires class-level security expressions (i.e. no "object" variable) on API operations to be evaluated at subscription time.')
@@ -526,6 +541,13 @@ class Configuration implements ConfigurationInterface
                     ->beforeNormalization()
                         ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
                         ->then(static fn (): never => throw new InvalidConfigurationException('realtime.enabled is fixed when the container is compiled, so it must be a literal boolean, not an environment variable.'))
+                    ->end()
+                    ->children()
+                        ->scalarNode('hub')
+                            ->info('The mercure-bundle hub the channel publishes through. Unset, the bundle adds a `cwa_realtime` hub copying `mercure.hub_name`, else the default hub, whose HTTP client gives up after 1 second with no retries. Fixed when the container is compiled.')
+                            ->defaultNull()
+                            ->beforeNormalization()->ifTrue(EnvPlaceholder::isIn(...))->then(self::refuseEnvironmentVariable('realtime.hub'))->end()
+                        ->end()
                     ->end()
                 ->end()
             ->end();

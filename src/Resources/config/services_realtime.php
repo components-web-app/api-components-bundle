@@ -11,7 +11,6 @@
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCompilerPass;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
@@ -76,7 +75,7 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             '$mercureAuthorization' => new Reference(MercureAuthorization::class),
-            '$hub' => new Reference(RealtimeHubCompilerPass::HUB_ID),
+            '$hub' => new Reference(RealtimeEventStateProcessor::HUB_ID),
             '$clientRateLimiterFactory' => new Reference('silverback.api_components.realtime.client_rate_limiter'),
             '$userRateLimiterFactory' => new Reference('silverback.api_components.realtime.user_rate_limiter'),
             '$userResolver' => new Reference('silverback.api_components.helper.realtime.user_resolver'),

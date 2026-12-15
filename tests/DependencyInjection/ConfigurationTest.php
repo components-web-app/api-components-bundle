@@ -782,7 +782,7 @@ class ConfigurationTest extends TestCase
 
     public function test_the_realtime_channel_is_enabled_by_default(): void
     {
-        self::assertSame(['enabled' => true], $this->process(self::minimalConfig())['realtime']);
+        self::assertSame(['enabled' => true, 'hub' => null], $this->process(self::minimalConfig())['realtime']);
     }
 
     /**
@@ -800,12 +800,20 @@ class ConfigurationTest extends TestCase
         $config = self::minimalConfig();
         $config['realtime'] = $realtime;
 
-        self::assertSame(['enabled' => false], $this->process($config)['realtime']);
+        self::assertSame(['enabled' => false, 'hub' => null], $this->process($config)['realtime']);
     }
 
     /**
      * @return iterable<string, array{mixed}>
      */
+    public function test_the_realtime_channel_names_the_hub_it_publishes_through(): void
+    {
+        $config = self::minimalConfig();
+        $config['realtime'] = ['hub' => 'realtime'];
+
+        self::assertSame(['hub' => 'realtime', 'enabled' => true], $this->process($config)['realtime']);
+    }
+
     public static function realtimeConfigsFromTheEnvironment(): iterable
     {
         yield 'enabled from an env var' => [['enabled' => '%env(bool:CWA_REALTIME_ENABLED)%']];

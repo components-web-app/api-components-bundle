@@ -59,6 +59,11 @@ services:
         class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub
         arguments:
             $factory: '@mercure.hub.default.jwt.factory.default_claims'
+
+    mercure.hub.cwa_realtime:
+        class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub
+        arguments:
+            $factory: '@mercure.hub.cwa_realtime.jwt.factory.default_claims'
             
     Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient:
         arguments:
