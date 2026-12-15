@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -131,6 +132,40 @@ final class RouteTest extends FunctionalTestCase
         self::assertJsonMatchesSchemaFile('route.schema.json');
         self::assertJsonNodeSame('redirectPath', '/contact-new');
         self::assertJsonNodeSame('page', self::iriOf($site['page']));
+    }
+
+    public function test_a_redirecting_route_and_its_manifest_take_the_targets_page_at_a_fixed_number_of_queries_and_tags(): void
+    {
+        $client = static::createClient();
+        $site = self::createRouteRedirectingThroughAMiddleRouteTo('/contact', '/contact-new');
+        $page = self::iriOf($site['page']);
+
+        QueryCountingMiddleware::reset();
+        self::requestJsonLd($client, 'GET', '/_/routes//contact');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(8, QueryCountingMiddleware::count());
+        self::assertJsonNodeSame('page', $page);
+        self::assertEqualsCanonicalizing([$page, self::iriOf($site['middle']), '/_/routes//contact'], self::responseCacheTags());
+
+        QueryCountingMiddleware::reset();
+        self::requestJsonLd($client, 'GET', '/_/resource_manifest//contact');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(9, QueryCountingMiddleware::count());
+        self::assertSame(['manifest:' . $page], self::responseCacheTags());
+        self::assertSame([['iri' => '/_/routes//contact', 'children' => [['iri' => $page, 'children' => [['iri' => '/_/routes//contact-new', 'children' => []]]]]]], $client->getResponse()->toArray()['resource_iris']);
+    }
+
+    public function test_an_admin_sees_the_targets_page_among_a_redirecting_routes_associated_resources(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $site = self::createRouteRedirectingThroughAMiddleRouteTo('/contact', '/contact-new');
+
+        self::requestJsonLd($client, 'GET', '/_/routes//contact');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('associatedResources.page', 'route-page');
+        self::assertJsonNodeSame('associatedResources.redirect', $site['middle']->getPath());
     }
 
     public function test_a_route_with_its_own_page_and_a_redirect_still_returns_the_page_iri(): void

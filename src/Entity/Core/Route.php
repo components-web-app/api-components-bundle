@@ -276,11 +276,16 @@ class Route
     #[Groups(['Route:cwa_resource:read:role_cms_admin'])]
     public function getAssociatedResources()
     {
+        return $this->associatedResourcesFor($this->page, $this->pageData);
+    }
+
+    public function associatedResourcesFor(?Page $page, ?AbstractPageData $pageData): array
+    {
         return [
             'redirect' => $this->redirect?->path,
-            'page' => $this->page?->reference,
-            'pageData' => $this->pageData?->getTitle(),
-            'pageDataType' => $this->pageData ? \get_class($this->pageData) : null,
+            'page' => $page?->reference,
+            'pageData' => $pageData?->getTitle(),
+            'pageDataType' => $pageData ? $pageData::class : null,
         ];
     }
 }
