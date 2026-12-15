@@ -29,41 +29,61 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
 
     private const array JSON_LD = ['accept' => 'application/ld+json', 'content-type' => 'application/ld+json'];
 
-    public function test_a_purger_that_cannot_flush_is_refused_rather_than_reporting_success(): void
+    public function test_a_flush_with_a_purger_that_cannot_flush_is_refused_rather_than_reporting_success(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
 
-        self::purge($client);
+        self::flush($client);
 
         self::assertResponseStatusCodeSame(501);
         self::assertNoCachePurgeRequestSent();
     }
 
-    public function test_the_operation_cannot_be_reached_with_get(): void
+    public function test_a_purge_with_no_body_is_refused_and_never_flushes(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
 
-        $client->request('GET', '/_/http_cache/purge', ['headers' => self::JSON_LD]);
+        self::purge($client);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertNoCachePurgeRequestSent();
+    }
+
+    public static function operations(): iterable
+    {
+        yield 'flush' => ['/_/http_cache/flush'];
+        yield 'purge' => ['/_/http_cache/purge'];
+    }
+
+    #[DataProvider('operations')]
+    public function test_the_operation_cannot_be_reached_with_get(string $uri): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+
+        $client->request('GET', $uri, ['headers' => self::JSON_LD]);
 
         self::assertResponseStatusCodeSame(405);
     }
 
-    public function test_a_user_without_the_administrator_role_is_refused_by_the_operations_own_security(): void
+    #[DataProvider('operations')]
+    public function test_a_user_without_the_administrator_role_is_refused_by_the_operations_own_security(string $uri): void
     {
         $client = static::createClient();
         self::loginAsUser($client);
 
-        self::purge($client);
+        $client->request('POST', $uri, ['headers' => self::JSON_LD, 'body' => '{"tags": ["cwa-html"]}']);
 
         self::assertResponseStatusCodeSame(403);
         self::assertNoCachePurgeRequestSent();
     }
 
-    public function test_an_anonymous_request_is_refused_by_the_test_applications_firewall_before_the_operation_is_reached(): void
+    #[DataProvider('operations')]
+    public function test_an_anonymous_request_is_refused_by_the_test_applications_firewall_before_the_operation_is_reached(string $uri): void
     {
-        self::purge(static::createClient());
+        static::createClient()->request('POST', $uri, ['headers' => self::JSON_LD, 'body' => '{"tags": ["cwa-html"]}']);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -151,16 +171,11 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
     {
         yield 'an empty object' => ['{}', ''];
         yield 'an empty array' => ['[]', ''];
-        yield 'null' => ['null', ''];
-        yield 'a string' => ['"/_/layouts"', ''];
-        yield 'invalid JSON' => ['{"tags": ["cwa-html"]', ''];
-        yield 'an unknown key' => ['{"tag": ["cwa-html"]}', 'tag'];
-        yield 'all beside tags' => ['{"tags": ["cwa-html"], "all": true}', 'all'];
+        yield 'paths as null' => ['{"paths": null}', ''];
         yield 'no tags' => ['{"tags": []}', 'tags'];
         yield 'no paths' => ['{"paths": []}', 'paths'];
         yield 'tags as a string' => ['{"tags": "cwa-html"}', 'tags'];
         yield 'tags as an object' => ['{"tags": {"a": "cwa-html"}}', 'tags'];
-        yield 'paths as null' => ['{"paths": null}', 'paths'];
         yield 'a tag with a comma' => ['{"tags": ["cwa-html", "/one,/two"]}', 'tags[1]'];
         yield 'a tag with a space' => ['{"tags": ["/one /two"]}', 'tags[0]'];
         yield 'an empty tag' => ['{"tags": [""]}', 'tags[0]'];
@@ -168,6 +183,30 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
         yield 'a relative path' => ['{"paths": ["about-us"]}', 'paths[0]'];
         yield 'a path that is not a string' => ['{"paths": ["/about-us", 5]}', 'paths[1]'];
         yield 'a valid path beside an empty tag' => ['{"paths": ["/about-us"], "tags": [""]}', 'tags[0]'];
+    }
+
+    #[DataProvider('bodiesThatAreNotJsonObjects')]
+    public function test_a_body_that_is_not_a_json_object_of_paths_and_tags_is_a_bad_request(string $body): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+
+        self::purge($client, $body);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertNoCachePurgeRequestSent();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function bodiesThatAreNotJsonObjects(): iterable
+    {
+        yield 'null' => ['null'];
+        yield 'a string' => ['"/_/layouts"'];
+        yield 'invalid JSON' => ['{"tags": ["cwa-html"]'];
+        yield 'an unknown key' => ['{"tag": ["cwa-html"]}'];
+        yield 'all beside tags' => ['{"tags": ["cwa-html"], "all": true}'];
     }
 
     public function test_a_path_whose_route_tag_the_purge_header_would_split_is_refused_before_anything_is_purged(): void
@@ -182,17 +221,6 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
         self::assertNoCachePurgeRequestSent();
     }
 
-    public function test_a_user_without_the_administrator_role_cannot_purge_tags(): void
-    {
-        $client = static::createClient();
-        self::loginAsUser($client);
-
-        self::purge($client, '{"tags": ["cwa-html"]}');
-
-        self::assertResponseStatusCodeSame(403);
-        self::assertNoCachePurgeRequestSent();
-    }
-
     public function test_a_scoped_purge_sent_as_plain_json_is_accepted(): void
     {
         $client = static::createClient();
@@ -202,6 +230,11 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(204);
         self::assertOnlyCacheTagsPurged(['cwa-html']);
+    }
+
+    private static function flush(Client $client): ResponseInterface
+    {
+        return $client->request('POST', '/_/http_cache/flush', ['headers' => self::JSON_LD]);
     }
 
     private static function purge(Client $client, ?string $body = null): ResponseInterface
