@@ -11,6 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
 
+use Silverback\ApiComponentsBundle\Fixture\Load\NestedClosureOrder;
+
 /**
  * @internal
  */
@@ -36,22 +38,28 @@ final readonly class ExecutionOrder
         }
 
         $evaluated = [];
-        do {
-            $ran = false;
-            foreach ([MethodKind::PageData->value, MethodKind::Page->value] as $kind) {
-                foreach ($registered[$kind] as $method) {
-                    if ([] === $method->children || isset($evaluated[spl_object_id($method)])) {
-                        continue;
-                    }
-                    $evaluated[spl_object_id($method)] = true;
-                    $ran = true;
-                    foreach ($method->children as $child) {
-                        $order[] = $child;
-                        $registered[$child->kind->value][] = $child;
-                    }
-                }
+        $run = static function (MethodPlan $method) use (&$order, &$registered, &$evaluated): bool {
+            if ([] === $method->children || isset($evaluated[spl_object_id($method)])) {
+                return false;
             }
-        } while ($ran);
+            $evaluated[spl_object_id($method)] = true;
+            foreach ($method->children as $child) {
+                $order[] = $child;
+                $registered[$child->kind->value][] = $child;
+            }
+
+            return true;
+        };
+        while (NestedClosureOrder::pass(
+            static function () use (&$registered): array {
+                return $registered[MethodKind::PageData->value];
+            },
+            static function () use (&$registered): array {
+                return $registered[MethodKind::Page->value];
+            },
+            $run,
+        )) {
+        }
 
         $index = [];
         foreach ($order as $position => $method) {

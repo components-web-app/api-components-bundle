@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Builder;
 
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 
-class LayoutBuilder
+final class LayoutBuilder
 {
     /** @var array<string, GroupBuilder> */
     private array $groupBuilders = [];
@@ -46,7 +46,11 @@ class LayoutBuilder
         return $this->layout;
     }
 
-    /** @return array<string, GroupBuilder> */
+    /**
+     * @internal
+     *
+     * @return array<string, GroupBuilder>
+     */
     public function getGroupBuilders(): array
     {
         return $this->groupBuilders;
