@@ -29,6 +29,7 @@ use Symfony\Component\Mercure\Authorization;
 use Symfony\Component\Mercure\Exception\RuntimeException as MercureRuntimeException;
 use Symfony\Component\Mercure\HubRegistry;
 use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
@@ -46,6 +47,19 @@ class MercureAuthorization
     private const int BROWSER_COOKIE_LIMIT = 4096;
 
     private readonly SecurityWithoutObject $securityWithoutObject;
+
+    /** @var list<string>|null */
+    private ?array $resourceClasses = null;
+
+    /** @var array<string, array{HttpOperation, string}|null> */
+    private array $mercureOperations = [];
+
+    private ?RouteCollection $routeCollection = null;
+
+    private ?string $realtimePath = null;
+
+    /** @var array<string, list<string>> */
+    private array $mergedPatterns = [];
 
     public function __construct(
         private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory,
@@ -134,13 +148,16 @@ class MercureAuthorization
     {
         $draftPaths = [];
         $livePaths = [];
-        foreach ($this->resourceNameCollectionFactory->create() as $resourceClass) {
-            $operation = $this->getMercureResourceOperation($resourceClass);
-            if (!$operation || ($this->secureSubscriptions && !$this->isOperationAccessible($operation))) {
+        foreach ($this->getResourceClasses() as $resourceClass) {
+            $mercureOperation = $this->getMercureResourceOperation($resourceClass);
+            if (null === $mercureOperation) {
+                continue;
+            }
+            [$operation, $path] = $mercureOperation;
+            if ($this->secureSubscriptions && !$this->isOperationAccessible($operation)) {
                 continue;
             }
 
-            $path = $this->getOperationUrlPattern($operation);
             if ($this->isPrivateUpdatesGranted($operation)) {
                 $draftPaths[] = $path;
             } elseif ($this->isExtraPropertySecurityGranted($operation, self::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY)) {
@@ -150,8 +167,8 @@ class MercureAuthorization
 
         $origin = $this->buildAbsoluteUrl();
         $topics = [
-            ...SubscribeUrlPatterns::create($origin, $draftPaths, self::OPTIONAL_DRAFT_QUERY),
-            ...SubscribeUrlPatterns::create($origin, $livePaths, self::EMPTY_QUERY),
+            ...$this->createUrlPatterns($origin, $draftPaths, self::OPTIONAL_DRAFT_QUERY),
+            ...$this->createUrlPatterns($origin, $livePaths, self::EMPTY_QUERY),
         ];
 
         if (null !== $routePathTopic = $this->getRoutePathDraftTopic()) {
@@ -167,13 +184,45 @@ class MercureAuthorization
 
     public function getRealtimeTopic(): string
     {
-        $operation = $this->resourceMetadataCollectionFactory->create(RealtimeEvent::class)->getOperation(RealtimeEvent::OPERATION_NAME);
+        if (null === $this->realtimePath) {
+            $operation = $this->resourceMetadataCollectionFactory->create(RealtimeEvent::class)->getOperation(RealtimeEvent::OPERATION_NAME);
 
-        if (!$operation instanceof HttpOperation) {
-            throw new \LogicException(\sprintf('The real-time event resource "%s" has no HTTP operation.', RealtimeEvent::class));
+            if (!$operation instanceof HttpOperation) {
+                throw new \LogicException(\sprintf('The real-time event resource "%s" has no HTTP operation.', RealtimeEvent::class));
+            }
+
+            $this->realtimePath = $this->getOperationUrlPattern($operation);
         }
 
-        return $this->buildAbsoluteUrl() . $this->getOperationUrlPattern($operation);
+        return $this->buildAbsoluteUrl() . $this->realtimePath;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getResourceClasses(): array
+    {
+        if (null === $this->resourceClasses) {
+            $this->resourceClasses = [];
+            foreach ($this->resourceNameCollectionFactory->create() as $resourceClass) {
+                $this->resourceClasses[] = $resourceClass;
+            }
+        }
+
+        return $this->resourceClasses;
+    }
+
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<string>
+     */
+    private function createUrlPatterns(string $origin, array $paths, string $query): array
+    {
+        $key = $query . "\n" . implode("\n", $paths);
+        $patterns = $this->mergedPatterns[$key] ??= SubscribeUrlPatterns::create('', $paths, $query);
+
+        return array_map(static fn (string $pattern): string => $origin . $pattern, $patterns);
     }
 
     private function isRealtimeGranted(): bool
@@ -187,17 +236,22 @@ class MercureAuthorization
 
     private function getRoutePathDraftTopic(): ?string
     {
-        $operation = $this->getMercureResourceOperation(Route::class);
-        if (!$operation || ($this->secureSubscriptions && !$this->isOperationAccessible($operation)) || !$this->publishableStatusChecker->isGranted(Route::class)) {
+        $mercureOperation = $this->getMercureResourceOperation(Route::class);
+        if (null === $mercureOperation) {
+            return null;
+        }
+        [$operation, $path] = $mercureOperation;
+        if (($this->secureSubscriptions && !$this->isOperationAccessible($operation)) || !$this->publishableStatusChecker->isGranted(Route::class)) {
             return null;
         }
 
-        return $this->buildAbsoluteUrl() . preg_replace('/:id$/', '/*', $this->getOperationUrlPattern($operation)) . self::DRAFT_QUERY;
+        return $this->buildAbsoluteUrl() . preg_replace('/:id$/', '/*', $path) . self::DRAFT_QUERY;
     }
 
     private function getOperationUrlPattern(HttpOperation $operation): string
     {
-        $path = $this->router->getRouteCollection()->get((string) $operation->getName())?->getPath() ?? $operation->getRoutePrefix() . $operation->getUriTemplate();
+        $this->routeCollection ??= $this->router->getRouteCollection();
+        $path = $this->routeCollection->get((string) $operation->getName())?->getPath() ?? $operation->getRoutePrefix() . $operation->getUriTemplate();
 
         foreach ([self::SYMFONY_FORMAT_SUFFIX, self::URI_TEMPLATE_FORMAT_SUFFIX] as $formatSuffix) {
             if (str_ends_with($path, $formatSuffix)) {
@@ -239,7 +293,21 @@ class MercureAuthorization
         return null === $security || false !== $this->securityWithoutObject->decide($security);
     }
 
-    private function getMercureResourceOperation(string $resourceClass): ?HttpOperation
+    /**
+     * @return array{HttpOperation, string}|null
+     */
+    private function getMercureResourceOperation(string $resourceClass): ?array
+    {
+        if (\array_key_exists($resourceClass, $this->mercureOperations)) {
+            return $this->mercureOperations[$resourceClass];
+        }
+
+        $operation = $this->findMercureResourceOperation($resourceClass);
+
+        return $this->mercureOperations[$resourceClass] = null === $operation ? null : [$operation, $this->getOperationUrlPattern($operation)];
+    }
+
+    private function findMercureResourceOperation(string $resourceClass): ?HttpOperation
     {
         $resourceMetadataCollection = $this->resourceMetadataCollectionFactory->create($resourceClass);
 

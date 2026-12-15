@@ -429,6 +429,63 @@ class MercureAuthorizationTest extends TestCase
         self::assertSame(4097, \strlen($cookie->getName() . $cookie->getValue()));
     }
 
+    public function test_the_url_patterns_are_built_once_per_process_and_each_caller_is_still_granted_only_their_own_topics(): void
+    {
+        $resourceNames = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $resourceNames->expects(self::once())->method('create')->willReturn(new ResourceNameCollection([Layout::class, Page::class, CwaRoute::class, RealtimeEvent::class]));
+        $routes = new RouteCollection();
+        foreach (['layout_get' => '/_api/_/layouts/{id}.{_format}', 'page_get' => '/_api/_/pages/{id}.{_format}', 'route_get' => '/_api/_/routes/{id}.{_format}', RealtimeEvent::OPERATION_NAME => '/_api/_/realtime.{_format}'] as $name => $path) {
+            $routes->add($name, new Route($path));
+        }
+        $router = $this->createMock(RouterInterface::class);
+        $router->expects(self::once())->method('getRouteCollection')->willReturn($routes);
+        $draftClasses = [];
+        $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
+        $publishableStatusChecker->method('isGranted')->willReturnCallback(static function (string $class) use (&$draftClasses): bool {
+            return \in_array($class, $draftClasses, true);
+        });
+        $publishableStatusChecker->method('getAttributeReader')->willReturn(new PublishableAttributeReader($this->createStub(ManagerRegistry::class)));
+        $admin = false;
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturnCallback(static function () use (&$admin): bool {
+            return $admin;
+        });
+        $authorization = $this->createAuthorization(
+            [
+                Layout::class => [new Get(uriTemplate: '/layouts/{id}{._format}', class: Layout::class, name: 'layout_get', routePrefix: '/_', mercure: true)],
+                Page::class => [new Get(uriTemplate: '/pages/{id}{._format}', class: Page::class, name: 'page_get', routePrefix: '/_', mercure: true)],
+                CwaRoute::class => [self::routeOperation()],
+                RealtimeEvent::class => [self::realtimeOperation()],
+            ],
+            [],
+            resourceNames: $resourceNames,
+            publishableStatusChecker: $publishableStatusChecker,
+            authorizationChecker: $checker,
+            router: $router,
+        );
+
+        $draftClasses = [Layout::class, Page::class, CwaRoute::class];
+        $admin = true;
+        self::assertSame([
+            'http://example.com/_api/_/(layouts|pages|routes)/:id\\?{draft=1}?',
+            'http://example.com/_api/_/routes//*\\?draft=1',
+            'http://example.com/_api/_/realtime\\?',
+        ], $authorization->getSubscribeTopics());
+
+        $draftClasses = [Page::class];
+        $admin = false;
+        self::assertSame(['http://example.com/_api/_/pages/:id\\?{draft=1}?'], $authorization->getSubscribeTopics());
+
+        $draftClasses = [Layout::class, Page::class, CwaRoute::class];
+        $admin = true;
+        self::assertSame([
+            'http://example.com/_api/_/(layouts|pages|routes)/:id\\?{draft=1}?',
+            'http://example.com/_api/_/routes//*\\?draft=1',
+            'http://example.com/_api/_/realtime\\?',
+        ], $authorization->getSubscribeTopics());
+        self::assertSame('http://example.com/_api/_/realtime', $authorization->getRealtimeTopic());
+    }
+
     public function test_the_realtime_topic_is_the_absolute_url_of_the_realtime_operations_route(): void
     {
         $authorization = $this->createAuthorization(
@@ -893,6 +950,7 @@ class MercureAuthorizationTest extends TestCase
         ?RequestContext $requestContext = null,
         bool $secureSubscriptions = false,
         string $realtimeSecurity = RealtimeEvent::SECURITY,
+        ?RouterInterface $router = null,
     ): MercureAuthorization {
         if (null === $resourceNames) {
             $resourceNames = $this->createStub(ResourceNameCollectionFactoryInterface::class);
@@ -909,8 +967,10 @@ class MercureAuthorizationTest extends TestCase
         foreach ($routes as $name => $path) {
             $routeCollection->add($name, new Route($path));
         }
-        $router = $this->createStub(RouterInterface::class);
-        $router->method('getRouteCollection')->willReturn($routeCollection);
+        if (null === $router) {
+            $router = $this->createStub(RouterInterface::class);
+            $router->method('getRouteCollection')->willReturn($routeCollection);
+        }
 
         if (null === $publishableStatusChecker) {
             $publishableStatusChecker = $this->createStub(PublishableStatusChecker::class);
