@@ -14,6 +14,9 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The user associations of two-factor recovery codes and passkeys, provider identities, change history entries and assistant connections and allowed hosts are pointed at `user.class_name` by `doctrine.orm.resolve_target_entities`, which the bundle prepends for `AbstractUser`, replacing four `loadClassMetadata` listeners; the schema is unchanged ([#739](https://github.com/components-web-app/api-components-bundle/pull/739))
 - The access token refresh checker takes lexik's key loader, signature algorithm and clock skew by argument name from lexik's service and parameters, instead of reading lexik's provider definition by position ([#740](https://github.com/components-web-app/api-components-bundle/pull/740))
 
+### Fixed
+- The migration `make:rename-component` generates no longer rewrites `allowed_components` and `allowed_component_ui` during `doctrine:migrations:migrate --dry-run` or `--write-sql`: every row write is queued with `addSql()` ([#743](https://github.com/components-web-app/api-components-bundle/pull/743))
+
 ## [2.0.0-alpha.68](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.67...2.0.0-alpha.68) - 2026-12-14
 
 ### Added

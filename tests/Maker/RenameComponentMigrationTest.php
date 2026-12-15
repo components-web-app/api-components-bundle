@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -117,6 +118,36 @@ class RenameComponentMigrationTest extends TestCase
         $this->assertSame($before, $this->connection->fetchAllAssociative(\sprintf('SELECT id, allowed_component_ui FROM %s ORDER BY id', self::GROUP_TABLE)));
     }
 
+    #[DataProvider('directions')]
+    public function test_a_dry_run_through_the_migrator_writes_nothing(string $direction, string $dtype, string $iri): void
+    {
+        $this->connection->insert(self::COMPONENT_TABLE, ['id' => 'c1', 'dtype' => $dtype]);
+        $this->insertGroup('g1', [$iri]);
+        $this->insertGroupUi('g2', [$iri => ['ui' => ['CwaLead']]]);
+        $before = $this->snapshot();
+
+        $this->generate()->migrate($direction, dryRun: true);
+
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public static function directions(): iterable
+    {
+        yield 'up' => ['up', 'htmlcontent', self::OLD_IRI];
+        yield 'down' => ['down', 'richtext', self::NEW_IRI];
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function snapshot(): array
+    {
+        return [
+            'components' => $this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', self::COMPONENT_TABLE)),
+            'groups' => $this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', self::GROUP_TABLE)),
+        ];
+    }
+
     /**
      * @param array<string, mixed>|null $allowedComponentUi
      */
@@ -154,7 +185,7 @@ class RenameComponentMigrationTest extends TestCase
         $this->insertGroup('g1', [self::OLD_IRI]);
 
         $fixture = $this->generate(['--new-iri' => self::NEW_IRI], newIri: self::BLANK_NODE);
-        $fixture->migrate($this->connection, 'up');
+        $fixture->migrate('up');
 
         $this->assertSame([self::NEW_IRI], $this->allowedComponents('g1'));
         $this->assertStringNotContainsString('/.well-known/genid/', $fixture->generatedSource());
@@ -222,7 +253,7 @@ class RenameComponentMigrationTest extends TestCase
 
     private function runMigration(string $direction): void
     {
-        $this->generate()->migrate($this->connection, $direction);
+        $this->generate()->migrate($direction);
     }
 
     private function generate(array $options = [], ?DoctrineMigrationsFixture $fixture = null, bool $withMigrations = true, string $oldIri = self::OLD_IRI, string $newIri = self::NEW_IRI): DoctrineMigrationsFixture
