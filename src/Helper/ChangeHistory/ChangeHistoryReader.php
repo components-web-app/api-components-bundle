@@ -92,6 +92,7 @@ final readonly class ChangeHistoryReader
         $total = (int) (clone $query)->select('COUNT(*)')->executeQuery()->fetchOne();
         $rows = $query->select('*')
             ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
             ->setFirstResult(($page - 1) * self::PER_PAGE)
             ->setMaxResults(self::PER_PAGE)
             ->executeQuery()
@@ -123,7 +124,7 @@ final readonly class ChangeHistoryReader
     public function latest(string $iri, bool $isReadByTool = false): ?array
     {
         [$connection, $table, $columns] = $this->writer->table();
-        $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
+        $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['resourceIri'] . ' = :iri')->setParameter('iri', $iri)->orderBy($columns['sequence'], 'DESC')->addOrderBy($columns['id'], 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
 
         return false === $row ? null : $this->entry($row, $columns, $connection, false, $isReadByTool, $this->missing([$row], $columns));
     }
@@ -133,11 +134,11 @@ final readonly class ChangeHistoryReader
      *
      * @return array<string, mixed>
      */
-    public function versionAt(string $iri, ?string $resourceId, int $sequence, array $fields): array
+    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields): array
     {
         $state = [];
-        $this->fold($state, $iri, $resourceId, $sequence, true, $fields);
-        $this->fold($state, $iri, $resourceId, $sequence, false, $fields);
+        $this->fold($state, $iri, $resourceId, $sequence, $id, true, $fields);
+        $this->fold($state, $iri, $resourceId, $sequence, $id, false, $fields);
 
         return $state;
     }
@@ -146,21 +147,24 @@ final readonly class ChangeHistoryReader
      * @param array<string, mixed> $state
      * @param list<string>         $fields
      */
-    private function fold(array &$state, string $iri, ?string $resourceId, int $sequence, bool $isEarlier, array $fields): void
+    private function fold(array &$state, string $iri, ?string $resourceId, int $sequence, string $id, bool $isEarlier, array $fields): void
     {
         [$connection, $table, $columns] = $this->writer->table();
         $column = $columns[$isEarlier ? 'after' : 'before'];
-        $bound = $isEarlier ? $sequence + 1 : $sequence;
+        $direction = $isEarlier ? 'DESC' : 'ASC';
+        $tie = $isEarlier ? '<=' : '>';
         $read = 0;
         while ($read < self::MAX_VERSIONS_READ && [] !== array_diff($fields, array_keys($state))) {
             $query = $connection->createQueryBuilder()
-                ->select($columns['sequence'], $column)
+                ->select($columns['sequence'], $columns['id'], $column)
                 ->from($table)
                 ->where($columns['resourceIri'] . ' = :iri')
-                ->andWhere($columns['sequence'] . ($isEarlier ? ' < ' : ' > ') . ':bound')
+                ->andWhere(\sprintf('(%1$s %3$s :sequence OR (%1$s = :sequence AND %2$s %4$s :id))', $columns['sequence'], $columns['id'], $isEarlier ? '<' : '>', $tie))
                 ->setParameter('iri', $iri)
-                ->setParameter('bound', $bound, Types::BIGINT)
-                ->orderBy($columns['sequence'], $isEarlier ? 'DESC' : 'ASC')
+                ->setParameter('sequence', $sequence, Types::BIGINT)
+                ->setParameter('id', $id)
+                ->orderBy($columns['sequence'], $direction)
+                ->addOrderBy($columns['id'], $direction)
                 ->setMaxResults(self::VERSION_PAGE);
             if (null !== $resourceId) {
                 $query->andWhere(\sprintf('(%1$s = :resourceId OR %1$s IS NULL)', $columns['resourceId']))->setParameter('resourceId', $resourceId);
@@ -172,8 +176,10 @@ final readonly class ChangeHistoryReader
                         $state[$field] = $value;
                     }
                 }
-                $bound = (int) $row[$columns['sequence']];
+                $sequence = (int) $row[$columns['sequence']];
+                $id = (string) $row[$columns['id']];
             }
+            $tie = $isEarlier ? '<' : '>';
             $read += \count($rows);
             if (\count($rows) < self::VERSION_PAGE) {
                 return;

@@ -164,7 +164,7 @@ final readonly class ChangeHistoryRestore
         $restored = match (true) {
             $isOrder => [ChangeHistoryRecorder::POSITIONS => $after[ChangeHistoryRecorder::POSITIONS]],
             $isDate => [$dateField => $after[$dateField] ?? null] + ($resource instanceof Route ? array_intersect_key($after, ['liveUntil' => true]) : []),
-            default => $this->restoredState((string) $entry['resource'], $resourceId, (int) $entry['sequence'], $class, [ChangeHistoryRecorder::POSITIONS, $resource instanceof Route ? null : $dateField]),
+            default => $this->restoredState((string) $entry['resource'], $resourceId, (int) $entry['sequence'], (string) $entry['id'], $class, [ChangeHistoryRecorder::POSITIONS, $resource instanceof Route ? null : $dateField]),
         };
         $denied = $isOrder ? [] : $this->fieldAccess->denied($class, array_keys($restored));
         $restored = array_diff_key($restored, array_flip($denied));
@@ -233,10 +233,10 @@ final readonly class ChangeHistoryRestore
      *
      * @return array<string, mixed>
      */
-    private function restoredState(string $iri, ?string $resourceId, int $sequence, string $class, array $excluded): array
+    private function restoredState(string $iri, ?string $resourceId, int $sequence, string $id, string $class, array $excluded): array
     {
         $excluded = array_filter($excluded, \is_string(...));
-        $state = $this->reader->versionAt($iri, $resourceId, $sequence, array_values(array_diff($this->snapshots->properties($class), $excluded)));
+        $state = $this->reader->versionAt($iri, $resourceId, $sequence, $id, array_values(array_diff($this->snapshots->properties($class), $excluded)));
 
         return array_diff_key($state, array_flip($excluded));
     }

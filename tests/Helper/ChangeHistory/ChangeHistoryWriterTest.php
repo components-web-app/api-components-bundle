@@ -107,6 +107,16 @@ final class ChangeHistoryWriterTest extends TestCase
         self::assertSame(['publish', 'update', 'update'], array_column($this->rows(), 'kind'));
     }
 
+    public function test_an_update_merges_into_the_entry_with_the_highest_id_of_those_written_in_the_same_microsecond(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2]), self::change('/a', ChangeHistoryRecorder::PUBLISH, ['x' => 2], ['x' => 3])], self::ADMIN, false);
+        [$update, $publish] = $this->writeInOneMicrosecondWithIdsInReverse();
+
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 3], ['x' => 4])], self::ADMIN, true);
+
+        self::assertSame([[$publish, 'publish', '{"x":3}', 1], [$update, 'update', '{"x":4}', 2]], array_map(static fn (array $row): array => [$row['id'], $row['kind'], $row['after_data'], (int) $row['change_count']], $this->rows()));
+    }
+
     public function test_an_update_after_a_restore_starts_a_new_entry(): void
     {
         $this->writer()->write([['restoredFrom' => ['id' => 'x', 'createdAt' => 'y']] + self::change('/a', ChangeHistoryRecorder::RESTORE, ['x' => 1], ['x' => 2])], self::ADMIN, true);

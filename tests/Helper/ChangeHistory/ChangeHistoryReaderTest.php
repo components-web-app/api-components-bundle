@@ -251,6 +251,30 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertFalse($reader->find(array_column($entries, 'id', 'resource')['/gone'])['canRestore'] ?? null);
     }
 
+    public function test_entries_written_in_the_same_microsecond_are_listed_and_read_in_order_of_their_ids(): void
+    {
+        $this->writer()->write([
+            self::change('/page', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['y' => 'before 1'], ['x' => 1]),
+            self::change('/page', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['y' => 'before 2'], ['x' => 2]),
+            self::change('/page', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, ['y' => 'before 3'], ['x' => 3]),
+        ], self::CONSOLE, false);
+        [$first, $second, $third] = $this->writeInOneMicrosecondWithIdsInReverse();
+
+        self::assertSame([$first, $second, $third], array_column($this->reader()->list('/page', null, null, 1)['entries'], 'id'));
+        self::assertSame($first, $this->reader()->latest('/page')['id'] ?? null);
+        self::assertSame(['x' => 2, 'y' => 'before 1'], $this->reader()->versionAt('/page', null, 1, $second, ['x', 'y']));
+        self::assertSame(['x' => 3, 'y' => 'before 2'], $this->reader()->versionAt('/page', null, 1, $third, ['x', 'y']));
+    }
+
+    public function test_a_version_read_over_several_pages_of_entries_written_in_the_same_microsecond_misses_none(): void
+    {
+        $count = 2 * ChangeHistoryReader::VERSION_PAGE + 1;
+        $this->writer()->write(array_map(static fn (int $i): array => self::change('/page', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, [], $count === $i ? ['x' => $i, 'z' => 'oldest'] : ['x' => $i]), range(1, $count)), self::CONSOLE, false);
+        $ids = $this->writeInOneMicrosecondWithIdsInReverse();
+
+        self::assertSame(['x' => 1, 'z' => 'oldest'], $this->reader()->versionAt('/page', null, 1, $ids[0], ['x', 'z']));
+    }
+
     private function reader(?FieldAccess $fieldAccess = null, ?TokenStorage $tokenStorage = null, array $roles = ['ROLE_CMS_ADMIN', 'ROLE_USER'], ?string $reused = null): ChangeHistoryReader
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);
