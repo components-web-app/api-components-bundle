@@ -156,9 +156,9 @@ class StoredFileConstraintCheckerTest extends TestCase
     {
         $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), new UploadLimits(null, 9, ['tiny' => ['max_size' => 8, 'mime_types' => ['image/png']]]));
 
-        self::assertSame(['The file is too large (10 bytes). Allowed maximum size is 9 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedImage()]));
-        self::assertSame(['The file is too large (10 bytes). Allowed maximum size is 8 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedFile(profile: 'tiny')]));
-        self::assertSame(['The mime type of the file is invalid ("image/jpeg"). Allowed mime types are "image/png".'], $checker->violations($this->file('image/jpeg', 500, 715), [new UploadedFile(profile: 'tiny', maxSize: 10)]));
+        self::assertSame(['The file is too large (100 bytes). Allowed maximum size is 9 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedImage()]));
+        self::assertSame(['The file is too large (100 bytes). Allowed maximum size is 8 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedFile(profile: 'tiny')]));
+        self::assertSame(['The mime type of the file is invalid ("image/jpeg"). Allowed mime types are "image/png".'], $checker->violations($this->file('image/jpeg', 500, 715), [new UploadedFile(profile: 'tiny', maxSize: 100)]));
         self::assertSame([], $this->checker()->violations($this->file('image/png', 500, 715), [new UploadedFile()]));
 
         $this->expectException(UnknownUploadProfileException::class);
@@ -172,6 +172,6 @@ class StoredFileConstraintCheckerTest extends TestCase
 
     private function file(string $mimeType, int $width, int $height): StoredFile
     {
-        return new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => $mimeType, 'fileSize' => 10, 'width' => $width, 'height' => $height]);
+        return new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => $mimeType, 'fileSize' => 100, 'width' => $width, 'height' => $height]);
     }
 }

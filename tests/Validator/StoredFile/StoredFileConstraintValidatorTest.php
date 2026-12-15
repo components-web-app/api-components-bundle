@@ -29,7 +29,6 @@ use Symfony\Component\HttpFoundation\File\File as FileObject;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Image;
-use Symfony\Component\Validator\Constraints\ImageValidator;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
@@ -98,6 +97,9 @@ class StoredFileConstraintValidatorTest extends TestCase
             'uploaded file no options' => new UploadedFile(),
             'uploaded file max size below' => new UploadedFile(maxSize: 3466),
             'uploaded file mime types' => new UploadedFile(mimeTypes: ['image/png']),
+            'extensions other' => new File(extensions: ['jpg']),
+            'extensions own' => new File(extensions: ['png', 'svg', 'txt']),
+            'filename too long' => new File(filenameMaxLength: 3),
             'uploaded image no svg and other options' => new UploadedImage(allowSvg: false, svgNotAllowedMessage: 'No SVG here.', mimeTypes: ['image/jpeg'], maxSize: 10),
         ];
         foreach (['image.png', 'image.svg', 'unsized.svg', 'image_viewbox_only.svg', 'image_length_units.svg', 'image_percentage.svg', 'test_file.txt'] as $asset) {
@@ -110,9 +112,6 @@ class StoredFileConstraintValidatorTest extends TestCase
     #[DataProvider('constraintsSymfonyAlsoChecks')]
     public function test_a_stored_file_gets_the_violations_symfony_gives_the_same_file_on_disk(string $asset, Constraint $constraint): void
     {
-        if ('image_length_units.svg' === $asset && !method_exists(ImageValidator::class, 'convertSvgLengthToPixels')) {
-            self::markTestSkipped('This symfony/validator reads no SVG length units; the scan reads them as later releases do.');
-        }
         $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
         $filesystem->write($asset, (string) file_get_contents(self::ASSETS . $asset));
 
@@ -124,7 +123,7 @@ class StoredFileConstraintValidatorTest extends TestCase
 
     public function test_an_uploaded_image_without_max_pixels_takes_the_configured_limit(): void
     {
-        $file = $this->cached('image/png', 10, 500, 715);
+        $file = $this->cached('image/png', 100, 500, 715);
         $message = 'The image is too large (357500 pixels). Resize it to at most 357499 pixels (about 732 x 488) and upload it again.';
 
         self::assertSame([[Image::TOO_MANY_PIXEL_ERROR, $message]], $this->summarise($this->validator(357499)->validate($file, new UploadedImage())));
@@ -212,7 +211,7 @@ class StoredFileConstraintValidatorTest extends TestCase
 
     public function test_a_square_image_is_reported_when_squares_are_not_allowed(): void
     {
-        $file = $this->cached('image/png', 10, 40, 40);
+        $file = $this->cached('image/png', 100, 40, 40);
 
         self::assertSame([[Image::SQUARE_NOT_ALLOWED_ERROR, 'The image is square (40x40px). Square images are not allowed.']], $this->summarise($this->validator()->validate($file, new Image(allowSquare: false))));
         self::assertSame([], $this->summarise($this->validator()->validate($file, new Image(allowLandscape: false, allowPortrait: false))));
@@ -220,7 +219,7 @@ class StoredFileConstraintValidatorTest extends TestCase
 
     public function test_a_landscape_image_is_reported_when_landscape_is_not_allowed(): void
     {
-        $file = $this->cached('image/png', 10, 41, 40);
+        $file = $this->cached('image/png', 100, 41, 40);
 
         self::assertSame([[Image::LANDSCAPE_NOT_ALLOWED_ERROR, 'The image is landscape oriented (41x40px). Landscape oriented images are not allowed.']], $this->summarise($this->validator()->validate($file, new Image(allowLandscape: false))));
         self::assertSame([], $this->summarise($this->validator()->validate($file, new Image(allowSquare: false, allowPortrait: false))));
@@ -228,7 +227,7 @@ class StoredFileConstraintValidatorTest extends TestCase
 
     public function test_the_ratio_limits_compare_at_two_decimal_places(): void
     {
-        $file = $this->cached('image/png', 10, 1001, 1000);
+        $file = $this->cached('image/png', 100, 1001, 1000);
 
         self::assertSame([], $this->summarise($this->validator()->validate($file, new Image(maxRatio: 1.004, minRatio: 0.996))));
         self::assertSame([[Image::RATIO_TOO_BIG_ERROR, 'The image ratio is too big (1). Allowed maximum ratio is 0.99.']], $this->summarise($this->validator()->validate($file, new Image(maxRatio: 0.994))));
@@ -271,6 +270,44 @@ class StoredFileConstraintValidatorTest extends TestCase
 
         self::assertCount(1, $expected);
         self::assertSame($expected, $this->summarise($this->validator()->validate($this->cached('image/png', $size, 1, 1), new File(maxSize: $maxSize))));
+    }
+
+    public function test_the_object_is_not_read_when_the_size_or_type_is_already_refused(): void
+    {
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->method('mimeType')->willReturn('image/png');
+        $filesystem->method('fileSize')->willReturn(5000);
+        $filesystem->expects(self::never())->method('readStream');
+
+        self::assertSame([[File::TOO_LARGE_ERROR, 'The file is too large (5000 bytes). Allowed maximum size is 10 bytes.']], $this->summarise($this->validator()->validate(new StoredFile($filesystem, 'a.png'), new Image(maxSize: 10, maxPixels: 1))));
+        self::assertSame([[File::INVALID_MIME_TYPE_ERROR, 'The mime type of the file is invalid ("image/png"). Allowed mime types are "image/jpeg".']], $this->summarise($this->validator()->validate(new StoredFile($filesystem, 'a.png'), new Image(mimeTypes: ['image/jpeg'], maxPixels: 1))));
+    }
+
+    public function test_a_raster_image_with_file_info_is_measured_from_its_row_without_reading_the_object(): void
+    {
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->expects(self::never())->method('readStream');
+        $file = new StoredFile($filesystem, 'a.jpg', ['mimeType' => 'image/jpeg', 'fileSize' => 25, 'width' => 500, 'height' => 715]);
+
+        self::assertSame([[Image::TOO_MANY_PIXEL_ERROR, 'The image has too many pixels (357500 pixels). Maximum amount expected is 357499 pixels.']], $this->summarise($this->validator()->validate($file, new Image(maxPixels: 357499))));
+        self::assertSame([[File::INVALID_MIME_TYPE_ERROR, 'The mime type of the file is invalid ("image/jpeg"). Allowed mime types are "image/png".']], $this->summarise($this->validator()->validate($file, new Image(mimeTypes: ['image/png'], maxPixels: 1))));
+    }
+
+    public function test_a_row_too_small_to_hold_an_image_header_is_measured_from_the_object(): void
+    {
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $filesystem->write('image.png', (string) file_get_contents(self::ASSETS . 'image.png'));
+        $file = new StoredFile($filesystem, 'image.png', ['mimeType' => 'image/png', 'fileSize' => 24, 'width' => 1, 'height' => 1]);
+
+        self::assertSame([[Image::TOO_MANY_PIXEL_ERROR, 'The image has too many pixels (357500 pixels). Maximum amount expected is 1 pixels.']], $this->summarise($this->validator()->validate($file, new Image(maxPixels: 1))));
+    }
+
+    public function test_an_image_is_never_decoded_to_detect_corruption(): void
+    {
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $filesystem->write('broken.png', "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('NN', 10, 10) . str_repeat("\0", 100));
+
+        self::assertSame([], $this->summarise($this->validator()->validate(new StoredFile($filesystem, 'broken.png'), new Image(detectCorrupted: true, maxPixels: 1000))));
     }
 
     public function test_a_null_value_is_valid_and_anything_else_that_is_not_a_stored_file_is_refused(): void

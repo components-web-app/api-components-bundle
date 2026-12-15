@@ -46,7 +46,7 @@ class StoredFileConstraintValidatorFactoryTest extends TestCase
 
     public function test_the_stored_file_validator_is_given_the_configured_pixel_limit(): void
     {
-        $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 10, 'width' => 500, 'height' => 715]);
+        $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 100, 'width' => 500, 'height' => 715]);
 
         self::assertCount(1, $this->validator(new StoredFileConstraintValidatorFactory(new UploadLimits(357499, null, [])))->validate($file, new UploadedImage()));
         self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory(new UploadLimits(null, null, [])))->validate($file, new UploadedImage(maxPixels: null)));
@@ -56,7 +56,7 @@ class StoredFileConstraintValidatorFactoryTest extends TestCase
 
     public function test_the_stored_file_validator_is_given_the_configured_size_limit_and_profiles(): void
     {
-        $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 10, 'width' => 1, 'height' => 1]);
+        $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 100, 'width' => 1, 'height' => 1]);
         $factory = new StoredFileConstraintValidatorFactory(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, 9, ['tiny' => ['max_size' => 9]]));
 
         self::assertCount(1, $this->validator($factory)->validate($file, new UploadedImage()));
