@@ -61,9 +61,9 @@ return static function (ContainerConfigurator $configurator) {
         ->class(StoredFileConstraintChecker::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('validator'),
-            new Reference('validator.validator_factory', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            '$profiles' => new Reference('silverback.api_components.helper.upload_profiles'),
+            '$metadataFactory' => new Reference('validator'),
+            '$limits' => new Reference('silverback.api_components.helper.upload_limits'),
+            '$compositeValidatorFactory' => new Reference('validator.validator_factory', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
     $services->alias(StoredFileConstraintChecker::class, 'silverback.api_components.orphaned_file.constraint_checker');
 

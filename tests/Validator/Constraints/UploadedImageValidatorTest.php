@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Component\HttpFoundation\File\File as FileObject;
@@ -52,24 +53,24 @@ class UploadedImageValidatorTest extends TestCase
     {
         self::assertSame(
             [[Image::TOO_MANY_PIXEL_ERROR, 'The image is too large (357500 pixels). Resize it to at most 357499 pixels (about 732 x 488) and upload it again.']],
-            $this->validate('image.png', new UploadedImage(), new UploadedImageValidator(357499)),
+            $this->validate('image.png', new UploadedImage(), new UploadedImageValidator(new UploadLimits(357499, null, []))),
         );
-        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: 357500), new UploadedImageValidator(357499)));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: 357500), new UploadedImageValidator(new UploadLimits(357499, null, []))));
     }
 
     public function test_the_default_pixel_limit_is_thirty_megapixels(): void
     {
         self::assertSame(30_000_000, UploadedImage::DEFAULT_MAX_PIXELS);
-        self::assertSame([], $this->validate('image.png', new UploadedImage(), new UploadedImageValidator()));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(), new UploadedImageValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []))));
         self::assertSame(
             [[Image::TOO_MANY_PIXEL_ERROR, 'The image is too large (357500 pixels). Resize it to at most 1000 pixels (about 38 x 25) and upload it again.']],
-            $this->validate('image.png', new UploadedImage(maxPixels: 1000), new UploadedImageValidator()),
+            $this->validate('image.png', new UploadedImage(maxPixels: 1000), new UploadedImageValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []))),
         );
     }
 
     public function test_no_configured_limit_and_no_option_checks_no_pixels(): void
     {
-        self::assertSame([], $this->validate('image.png', new UploadedImage(), new UploadedImageValidator(null)));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(), new UploadedImageValidator(new UploadLimits(null, null, []))));
     }
 
     public function test_the_other_image_options_are_checked_as_image_checks_them(): void
@@ -102,22 +103,22 @@ class UploadedImageValidatorTest extends TestCase
     {
         self::assertSame(
             [[File::TOO_LARGE_ERROR, 'The file is too large (3.47 kB). Allowed maximum size is 3 kB.']],
-            $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, '3k')),
+            $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(new UploadLimits(null, '3k', []))),
         );
         self::assertSame(
             [[File::TOO_LARGE_ERROR, 'The file is too large (95 bytes). Allowed maximum size is 94 bytes.']],
-            $this->validate('unsized.svg', new UploadedImage(), new UploadedImageValidator(null, 94)),
+            $this->validate('unsized.svg', new UploadedImage(), new UploadedImageValidator(new UploadLimits(null, 94, []))),
         );
-        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, '4k')));
-        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, null)));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(new UploadLimits(null, '4k', []))));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(new UploadLimits(null, null, []))));
     }
 
     public function test_the_constraints_own_size_limit_wins_over_the_configured_one(): void
     {
-        self::assertSame([], $this->validate('image.png', new UploadedImage(maxSize: '4k', maxPixels: null), new UploadedImageValidator(null, '3k')));
+        self::assertSame([], $this->validate('image.png', new UploadedImage(maxSize: '4k', maxPixels: null), new UploadedImageValidator(new UploadLimits(null, '3k', []))));
         self::assertSame(
             [[File::TOO_LARGE_ERROR, 'The file is too large (3.39 KiB). Allowed maximum size is 3 KiB.']],
-            $this->validate('image.png', new UploadedImage(maxSize: '3Ki', maxPixels: null), new UploadedImageValidator(null, '1M')),
+            $this->validate('image.png', new UploadedImage(maxSize: '3Ki', maxPixels: null), new UploadedImageValidator(new UploadLimits(null, '1M', []))),
         );
     }
 
@@ -125,11 +126,11 @@ class UploadedImageValidatorTest extends TestCase
     {
         self::assertSame(
             [[File::TOO_LARGE_ERROR, 'The file is too large (3.39 KiB). Allowed maximum size is 3 KiB.']],
-            $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(null, '3Ki')),
+            $this->validate('image.png', new UploadedImage(maxPixels: null), new UploadedImageValidator(new UploadLimits(null, '3Ki', []))),
         );
         self::assertSame(
             [[File::TOO_LARGE_ERROR, 'The file is too large (3467 bytes). Allowed maximum size is 3072 bytes.']],
-            $this->validate('image.png', new UploadedImage(maxPixels: null, binaryFormat: false), new UploadedImageValidator(null, '3Ki')),
+            $this->validate('image.png', new UploadedImage(maxPixels: null, binaryFormat: false), new UploadedImageValidator(new UploadLimits(null, '3Ki', []))),
         );
     }
 
@@ -168,9 +169,9 @@ class UploadedImageValidatorTest extends TestCase
     public function test_the_constraint_is_not_changed_by_validating(): void
     {
         $constraint = new UploadedImage(minWidth: 10);
-        $this->validate('unsized.svg', $constraint, new UploadedImageValidator(357499));
+        $this->validate('unsized.svg', $constraint, new UploadedImageValidator(new UploadLimits(357499, null, [])));
 
-        $this->validate('image.png', $constraint, new UploadedImageValidator(357499, 1));
+        $this->validate('image.png', $constraint, new UploadedImageValidator(new UploadLimits(357499, 1, [])));
 
         self::assertNull($constraint->maxPixels);
         self::assertNull($constraint->maxSize);
@@ -182,7 +183,7 @@ class UploadedImageValidatorTest extends TestCase
     public function test_only_an_uploaded_image_constraint_is_validated(): void
     {
         $this->expectException(UnexpectedTypeException::class);
-        (new UploadedImageValidator())->validate(new FileObject(self::ASSETS . 'image.png'), new NotBlank());
+        (new UploadedImageValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->validate(new FileObject(self::ASSETS . 'image.png'), new NotBlank());
     }
 
     /**
@@ -201,7 +202,7 @@ class UploadedImageValidatorTest extends TestCase
     private function validator(?UploadedImageValidator $validator = null): ValidatorInterface
     {
         return Validation::createValidatorBuilder()
-            ->setConstraintValidatorFactory(new ConstraintValidatorFactory([UploadedImageValidator::class => $validator ?? new UploadedImageValidator()]))
+            ->setConstraintValidatorFactory(new ConstraintValidatorFactory([UploadedImageValidator::class => $validator ?? new UploadedImageValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []))]))
             ->getValidator();
     }
 }

@@ -35,7 +35,7 @@ use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
@@ -425,7 +425,7 @@ class Configuration implements ConfigurationInterface
                             ->useAttributeAsKey('name')
                             ->normalizeKeys(false)
                             ->validate()
-                                ->ifTrue(static fn (array $profiles): bool => [] !== array_filter(array_keys($profiles), static fn (int|string $name): bool => 1 !== preg_match(UploadProfiles::NAME_PATTERN, (string) $name)))
+                                ->ifTrue(static fn (array $profiles): bool => [] !== array_filter(array_keys($profiles), static fn (int|string $name): bool => 1 !== preg_match(UploadLimits::NAME_PATTERN, (string) $name)))
                                 ->thenInvalid('An upload profile name must start with a lower-case letter and hold only lower-case letters, digits and underscores; got %s.')
                             ->end()
                             ->arrayPrototype()
@@ -450,7 +450,7 @@ class Configuration implements ConfigurationInterface
             ->info($info)
             ->defaultNull()
             ->validate()
-                ->ifTrue(static fn (mixed $value): bool => null !== $value && !UploadProfiles::isMaxSize($value))
+                ->ifTrue(static fn (mixed $value): bool => null !== $value && !UploadLimits::isMaxSize($value))
                 ->thenInvalid('A maximum size must be a positive number of bytes or a size such as "20M", or null for none; got %s.')
             ->end();
     }

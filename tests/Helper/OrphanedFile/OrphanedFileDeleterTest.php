@@ -31,11 +31,13 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileNameMatcher;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Validator\Validation;
 
@@ -292,7 +294,7 @@ class OrphanedFileDeleterTest extends OrphanedResourceDatabaseTestCase
             null,
             null
         );
-        $detector = new OrphanedFileDetector($this->registry, $reader, new PublishableAttributeReader($this->registry), $filesystemProvider, $this->iriConverter, new StoredFileLister(), new StoredFileNameMatcher(), new FileInfoRepository($this->registry), [], [], 3600, new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()));
+        $detector = new OrphanedFileDetector($this->registry, $reader, new PublishableAttributeReader($this->registry), $filesystemProvider, $this->iriConverter, new StoredFileLister(), new StoredFileNameMatcher(), new FileInfoRepository($this->registry), [], [], 3600, new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(), new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])));
 
         return new OrphanedFileDeleter($detector, $fileManager, $filesystemProvider, $this->store, $withLogger ? $this->logger : null);
     }

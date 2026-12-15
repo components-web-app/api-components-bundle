@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
@@ -54,7 +54,7 @@ class StoredFileConstraintCheckerTest extends TestCase
 
         $metadataFactory = $this->createStub(MetadataFactoryInterface::class);
         $metadataFactory->method('getMetadataFor')->willReturn($this->createStub(MetadataInterface::class));
-        self::assertSame([], (new StoredFileConstraintChecker($metadataFactory))->constraints(DummyUploadable::class, 'file'));
+        self::assertSame([], (new StoredFileConstraintChecker($metadataFactory, new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->constraints(DummyUploadable::class, 'file'));
     }
 
     public function test_constraints_only_in_another_group_are_left_out(): void
@@ -65,7 +65,7 @@ class StoredFileConstraintCheckerTest extends TestCase
         $metadataFactory = $this->createStub(MetadataFactoryInterface::class);
         $metadataFactory->method('getMetadataFor')->willReturn($metadata);
 
-        $constraints = (new StoredFileConstraintChecker($metadataFactory))->constraints(DummyUploadable::class, 'file');
+        $constraints = (new StoredFileConstraintChecker($metadataFactory, new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->constraints(DummyUploadable::class, 'file');
 
         self::assertCount(1, $constraints);
         self::assertInstanceOf(File::class, $constraints[0]);
@@ -83,7 +83,7 @@ class StoredFileConstraintCheckerTest extends TestCase
         $metadataFactory = $this->createStub(MetadataFactoryInterface::class);
         $metadataFactory->method('getMetadataFor')->willReturn($metadata);
 
-        $constraints = (new StoredFileConstraintChecker($metadataFactory))->constraints(DummyUploadable::class, 'file', ['Default', 'DummyUploadable:published']);
+        $constraints = (new StoredFileConstraintChecker($metadataFactory, new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->constraints(DummyUploadable::class, 'file', ['Default', 'DummyUploadable:published']);
 
         self::assertSame([2, 3, 1], array_map(static fn (File $constraint) => $constraint->maxSize, $constraints));
         self::assertSame($inBoth, $constraints[1]);
@@ -132,7 +132,7 @@ class StoredFileConstraintCheckerTest extends TestCase
     {
         $factory = $this->createMock(ConstraintValidatorFactoryInterface::class);
         $factory->expects(self::once())->method('getInstance')->with(self::isInstanceOf(When::class))->willReturn(new WhenValidator());
-        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), $factory);
+        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []), $factory);
 
         self::assertSame(
             ['The image width is too big (500px). Allowed maximum width is 10px.'],
@@ -142,7 +142,7 @@ class StoredFileConstraintCheckerTest extends TestCase
 
     public function test_an_uploaded_image_without_max_pixels_is_checked_against_the_given_limit(): void
     {
-        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), null, 300000);
+        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), new UploadLimits(300000, null, []));
 
         self::assertSame(
             ['The image is too large (357500 pixels). Resize it to at most 300000 pixels (about 670 x 447) and upload it again.'],
@@ -154,7 +154,7 @@ class StoredFileConstraintCheckerTest extends TestCase
 
     public function test_an_uploaded_image_without_max_size_and_an_uploaded_file_with_a_profile_are_checked_against_the_given_limits(): void
     {
-        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), null, null, 9, new UploadProfiles(['tiny' => ['max_size' => 8, 'mime_types' => ['image/png']]]));
+        $checker = new StoredFileConstraintChecker($this->createStub(MetadataFactoryInterface::class), new UploadLimits(null, 9, ['tiny' => ['max_size' => 8, 'mime_types' => ['image/png']]]));
 
         self::assertSame(['The file is too large (10 bytes). Allowed maximum size is 9 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedImage()]));
         self::assertSame(['The file is too large (10 bytes). Allowed maximum size is 8 bytes.'], $checker->violations($this->file('image/png', 500, 715), [new UploadedFile(profile: 'tiny')]));
@@ -167,7 +167,7 @@ class StoredFileConstraintCheckerTest extends TestCase
 
     private function checker(): StoredFileConstraintChecker
     {
-        return new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator());
+        return new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(), new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []));
     }
 
     private function file(string $mimeType, int $width, int $height): StoredFile

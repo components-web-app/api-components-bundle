@@ -18,10 +18,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\StoredFileConstraintValidator;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\StoredFileConstraintValidatorFactory;
 use Symfony\Component\HttpFoundation\File\File as FileObject;
@@ -115,7 +116,7 @@ class StoredFileConstraintValidatorTest extends TestCase
         $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
         $filesystem->write($asset, (string) file_get_contents(self::ASSETS . $asset));
 
-        $expected = $this->summarise(Validation::createValidator()->validate(new FileObject(self::ASSETS . $asset), $constraint));
+        $expected = $this->summarise($this->uploadValidator()->validate(new FileObject(self::ASSETS . $asset), $constraint));
         $actual = $this->summarise($this->validator()->validate(new StoredFile($filesystem, $asset), $constraint));
 
         self::assertSame($expected, $actual);
@@ -162,7 +163,7 @@ class StoredFileConstraintValidatorTest extends TestCase
     #[DataProvider('profiledConstraints')]
     public function test_a_stored_file_gets_the_violations_the_upload_validator_gives_the_same_file_with_the_same_profiles(string $asset, UploadedFile $constraint): void
     {
-        $profiles = new UploadProfiles(['small_png' => ['max_size' => 2000, 'mime_types' => ['image/png']], 'anything' => []]);
+        $profiles = new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, ['small_png' => ['max_size' => 2000, 'mime_types' => ['image/png']], 'anything' => []]);
         $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
         $filesystem->write($asset, (string) file_get_contents(self::ASSETS . $asset));
         $uploadValidator = Validation::createValidatorBuilder()
@@ -170,7 +171,7 @@ class StoredFileConstraintValidatorTest extends TestCase
             ->getValidator();
 
         $expected = $this->summarise($uploadValidator->validate(new FileObject(self::ASSETS . $asset), $constraint));
-        $actual = $this->summarise($this->validator(profiles: $profiles)->validate(new StoredFile($filesystem, $asset), $constraint));
+        $actual = $this->summarise($this->validator(limits: $profiles)->validate(new StoredFile($filesystem, $asset), $constraint));
 
         self::assertSame($expected, $actual);
     }
@@ -275,17 +276,29 @@ class StoredFileConstraintValidatorTest extends TestCase
     public function test_a_null_value_is_valid_and_anything_else_that_is_not_a_stored_file_is_refused(): void
     {
         self::assertCount(0, $this->validator()->validate(null, new File(maxSize: 1)));
-        (new StoredFileConstraintValidator())->validate(null, new File(maxSize: 1));
+        (new StoredFileConstraintValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->validate(null, new File(maxSize: 1));
 
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage(StoredFile::class);
-        (new StoredFileConstraintValidator())->validate('a.png', new File(maxSize: 1));
+        (new StoredFileConstraintValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->validate('a.png', new File(maxSize: 1));
     }
 
     public function test_only_file_constraints_are_validated(): void
     {
         $this->expectException(UnexpectedTypeException::class);
-        (new StoredFileConstraintValidator())->validate($this->cached('image/png', 1, 1, 1), new NotBlank());
+        (new StoredFileConstraintValidator(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->validate($this->cached('image/png', 1, 1, 1), new NotBlank());
+    }
+
+    private function uploadValidator(): ValidatorInterface
+    {
+        $limits = new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []);
+
+        return Validation::createValidatorBuilder()
+            ->setConstraintValidatorFactory(new ConstraintValidatorFactory([
+                UploadedImageValidator::class => new UploadedImageValidator($limits),
+                UploadedFileValidator::class => new UploadedFileValidator($limits),
+            ]))
+            ->getValidator();
     }
 
     private function cached(string $mimeType, int $size, ?int $width, ?int $height): StoredFile
@@ -293,9 +306,9 @@ class StoredFileConstraintValidatorTest extends TestCase
         return new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => $mimeType, 'fileSize' => $size, 'width' => $width, 'height' => $height]);
     }
 
-    private function validator(int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS, int|string|null $defaultMaxSize = null, UploadProfiles $profiles = new UploadProfiles()): ValidatorInterface
+    private function validator(int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS, int|string|null $defaultMaxSize = null, ?UploadLimits $limits = null): ValidatorInterface
     {
-        return Validation::createValidatorBuilder()->setConstraintValidatorFactory(new StoredFileConstraintValidatorFactory(defaultMaxPixels: $defaultMaxPixels, defaultMaxSize: $defaultMaxSize, profiles: $profiles))->getValidator();
+        return Validation::createValidatorBuilder()->setConstraintValidatorFactory(new StoredFileConstraintValidatorFactory($limits ?? new UploadLimits($defaultMaxPixels, $defaultMaxSize, [])))->getValidator();
     }
 
     /**

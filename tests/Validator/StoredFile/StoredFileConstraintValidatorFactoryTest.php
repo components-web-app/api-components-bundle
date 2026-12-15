@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\StoredFile;
 use League\Flysystem\FilesystemOperator;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\SkippedConstraintValidator;
@@ -36,7 +36,7 @@ class StoredFileConstraintValidatorFactoryTest extends TestCase
 {
     public function test_file_and_image_constraints_share_the_stored_file_validator(): void
     {
-        $factory = new StoredFileConstraintValidatorFactory();
+        $factory = new StoredFileConstraintValidatorFactory(self::limits());
 
         $validator = $factory->getInstance(new File());
 
@@ -48,26 +48,26 @@ class StoredFileConstraintValidatorFactoryTest extends TestCase
     {
         $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 10, 'width' => 500, 'height' => 715]);
 
-        self::assertCount(1, $this->validator(new StoredFileConstraintValidatorFactory(defaultMaxPixels: 357499))->validate($file, new UploadedImage()));
-        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory(defaultMaxPixels: null))->validate($file, new UploadedImage(maxPixels: null)));
-        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory())->validate($file, new UploadedImage()));
-        self::assertCount(1, $this->validator(new StoredFileConstraintValidatorFactory())->validate($file, new UploadedImage(maxPixels: 357499)));
+        self::assertCount(1, $this->validator(new StoredFileConstraintValidatorFactory(new UploadLimits(357499, null, [])))->validate($file, new UploadedImage()));
+        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory(new UploadLimits(null, null, [])))->validate($file, new UploadedImage(maxPixels: null)));
+        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory(self::limits()))->validate($file, new UploadedImage()));
+        self::assertCount(1, $this->validator(new StoredFileConstraintValidatorFactory(self::limits()))->validate($file, new UploadedImage(maxPixels: 357499)));
     }
 
     public function test_the_stored_file_validator_is_given_the_configured_size_limit_and_profiles(): void
     {
         $file = new StoredFile($this->createStub(FilesystemOperator::class), 'a.png', ['mimeType' => 'image/png', 'fileSize' => 10, 'width' => 1, 'height' => 1]);
-        $factory = new StoredFileConstraintValidatorFactory(defaultMaxSize: 9, profiles: new UploadProfiles(['tiny' => ['max_size' => 9]]));
+        $factory = new StoredFileConstraintValidatorFactory(new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, 9, ['tiny' => ['max_size' => 9]]));
 
         self::assertCount(1, $this->validator($factory)->validate($file, new UploadedImage()));
         self::assertCount(1, $this->validator($factory)->validate($file, new UploadedFile(profile: 'tiny')));
         self::assertSame($factory->getInstance(new File()), $factory->getInstance(new UploadedFile()));
-        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory())->validate($file, new UploadedImage()));
+        self::assertCount(0, $this->validator(new StoredFileConstraintValidatorFactory(self::limits()))->validate($file, new UploadedImage()));
     }
 
     public function test_composites_are_validated_by_symfonys_own_validators_by_default(): void
     {
-        $factory = new StoredFileConstraintValidatorFactory();
+        $factory = new StoredFileConstraintValidatorFactory(self::limits());
 
         self::assertInstanceOf(WhenValidator::class, $factory->getInstance(new When(expression: 'true', constraints: [new File()])));
         self::assertInstanceOf(SequentiallyValidator::class, $factory->getInstance(new Sequentially([new File()])));
@@ -80,17 +80,22 @@ class StoredFileConstraintValidatorFactoryTest extends TestCase
         $composites = $this->createMock(ConstraintValidatorFactoryInterface::class);
         $composites->expects(self::once())->method('getInstance')->with($when)->willReturn($whenValidator);
 
-        self::assertSame($whenValidator, (new StoredFileConstraintValidatorFactory($composites))->getInstance($when));
+        self::assertSame($whenValidator, (new StoredFileConstraintValidatorFactory(self::limits(), $composites))->getInstance($when));
     }
 
     public function test_every_other_constraint_is_skipped_by_one_shared_validator(): void
     {
-        $factory = new StoredFileConstraintValidatorFactory();
+        $factory = new StoredFileConstraintValidatorFactory(self::limits());
 
         $validator = $factory->getInstance(new NotBlank());
 
         self::assertInstanceOf(SkippedConstraintValidator::class, $validator);
         self::assertSame($validator, $factory->getInstance(new Regex('/a/')));
+    }
+
+    private static function limits(): UploadLimits
+    {
+        return new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, []);
     }
 
     private function validator(StoredFileConstraintValidatorFactory $factory): ValidatorInterface

@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileLister;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileNameMatcher;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
@@ -36,6 +37,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploa
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithPublishedConstraints;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Validator\Mapping\Factory\MetadataFactoryInterface;
 use Symfony\Component\Validator\Mapping\MetadataInterface;
@@ -431,7 +433,7 @@ class OrphanedFileDetectorTest extends OrphanedResourceDatabaseTestCase
             }
         };
 
-        $report = $this->detector(constraintChecker: new StoredFileConstraintChecker($metadataFactory))->detect();
+        $report = $this->detector(constraintChecker: new StoredFileConstraintChecker($metadataFactory, new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])))->detect();
 
         self::assertCount(2, $report->invalidFiles);
         self::assertSame(2, $metadataFactory->reads);
@@ -640,7 +642,7 @@ class OrphanedFileDetectorTest extends OrphanedResourceDatabaseTestCase
             $cacheResolvers,
             $excludedPaths,
             $minimumAge,
-            $constraintChecker ?? new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()),
+            $constraintChecker ?? new StoredFileConstraintChecker(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(), new UploadLimits(UploadedImage::DEFAULT_MAX_PIXELS, null, [])),
             $logger,
         );
     }

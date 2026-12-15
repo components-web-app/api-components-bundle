@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
 use Symfony\Component\HttpFoundation\File\File as FileObject;
@@ -87,7 +87,7 @@ class UploadedFileValidatorTest extends TestCase
     {
         $constraint = new UploadedFile(maxSize: 13);
 
-        self::assertSame($constraint, $constraint->forProfiles(new UploadProfiles()));
+        self::assertSame($constraint, $constraint->forLimits(new UploadLimits(null, null, [])));
     }
 
     public function test_no_file_is_valid(): void
@@ -98,7 +98,7 @@ class UploadedFileValidatorTest extends TestCase
     public function test_only_an_uploaded_file_constraint_is_validated(): void
     {
         $this->expectException(UnexpectedTypeException::class);
-        (new UploadedFileValidator())->validate(new FileObject(self::ASSETS . 'test_file.txt'), new NotBlank());
+        (new UploadedFileValidator(new UploadLimits(null, null, [])))->validate(new FileObject(self::ASSETS . 'test_file.txt'), new NotBlank());
     }
 
     /**
@@ -116,7 +116,7 @@ class UploadedFileValidatorTest extends TestCase
 
     private function validator(): \Symfony\Component\Validator\Validator\ValidatorInterface
     {
-        $profiles = new UploadProfiles([
+        $profiles = new UploadLimits(null, null, [
             'small' => ['max_size' => 13],
             'pdf' => ['mime_types' => ['application/pdf']],
             'ten_kilobytes' => ['max_size' => '10k'],

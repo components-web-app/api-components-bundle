@@ -11,7 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraints\File;
 
@@ -28,12 +28,12 @@ class UploadedFile extends File
         $this->profile = $profile;
     }
 
-    public function forProfiles(UploadProfiles $profiles): File
+    public function forLimits(UploadLimits $limits): File
     {
         if (null === $this->profile) {
             return $this;
         }
-        $profile = $profiles->get($this->profile);
+        $profile = $limits->profile($this->profile);
         $resolved = clone $this;
         if (null === $resolved->maxSize && null !== $profile['max_size']) {
             $resolved->__set('maxSize', $profile['max_size']);

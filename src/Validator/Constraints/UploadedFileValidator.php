@@ -11,14 +11,14 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\FileValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 final class UploadedFileValidator extends FileValidator
 {
-    public function __construct(private readonly UploadProfiles $profiles = new UploadProfiles())
+    public function __construct(private readonly UploadLimits $limits)
     {
     }
 
@@ -28,6 +28,6 @@ final class UploadedFileValidator extends FileValidator
             throw new UnexpectedTypeException($constraint, UploadedFile::class);
         }
 
-        parent::validate($value, $constraint->forProfiles($this->profiles));
+        parent::validate($value, $constraint->forLimits($this->limits));
     }
 }
