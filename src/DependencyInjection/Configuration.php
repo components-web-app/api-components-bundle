@@ -144,6 +144,17 @@ class Configuration implements ConfigurationInterface
         $this->addMcpNode($rootNode, false);
         $rootNode
             ->children()
+                ->arrayNode('change_history')
+                    ->canBeDisabled()
+                    ->ignoreExtraKeys()
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $value): bool => \is_string($value) || (\is_array($value) && \is_string($value['enabled'] ?? null)))
+                        ->then(self::refuseEnvironmentVariable('change_history.enabled'))
+                    ->end()
+                ->end()
+            ->end();
+        $rootNode
+            ->children()
                 ->arrayNode('user')
                     ->isRequired()
                     ->ignoreExtraKeys()

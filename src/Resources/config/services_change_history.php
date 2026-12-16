@@ -18,6 +18,8 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\PurgeChangeHistoryCommand;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ChangeHistoryStateProvider;
+use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryAccess;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
@@ -97,15 +99,27 @@ return static function (ContainerConfigurator $configurator) {
             service('event_dispatcher'),
         ]);
 
-    $services->set(ChangeHistoryAction::class)
+    $services->set($id . 'access', ChangeHistoryAccess::class)
         ->args([
-            service($id . 'reader'),
-            service($id . 'restore'),
             service(PublishableStatusChecker::class),
             service('security.token_storage'),
-            service('router'),
+        ]);
+
+    $services->set(ChangeHistoryAction::class)
+        ->args([
+            service($id . 'access'),
+            service($id . 'restore'),
         ])
         ->tag('controller.service_arguments');
+
+    $services->set(ChangeHistoryStateProvider::class)
+        ->autoconfigure(false)
+        ->args([
+            service($id . 'reader'),
+            service($id . 'access'),
+            service('router'),
+        ])
+        ->tag('api_platform.state_provider');
 
     $services->set($id . 'purger', ChangeHistoryPurger::class)
         ->args([service($id . 'writer'), service('clock'), null, null]);

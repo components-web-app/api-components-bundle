@@ -11,10 +11,15 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Action\ChangeHistory;
 
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryAction;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ChangeHistoryStateProvider;
+use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryAccess;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRestore;
@@ -29,6 +34,7 @@ use Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory\ChangeHistoryDatab
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -41,6 +47,9 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
+#[CoversClass(ChangeHistoryAction::class)]
+#[CoversClass(ChangeHistoryStateProvider::class)]
+#[CoversClass(ChangeHistoryAccess::class)]
 final class ChangeHistoryActionTest extends TestCase
 {
     use ChangeHistoryDatabaseTrait;
@@ -62,13 +71,13 @@ final class ChangeHistoryActionTest extends TestCase
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE), self::change('/b', ChangeHistoryRecorder::PUBLISH)], self::CONSOLE, false);
 
-        $response = $this->action()->list(Request::create('/_/change_history_entries', 'GET', ['kind' => 'publish', 'page' => '1', 'resource' => '', 'user' => '']));
+        $response = $this->listed(Request::create('/_/change_history_entries', 'GET', ['kind' => 'publish', 'page' => '1', 'resource' => '', 'user' => '']));
         $body = json_decode((string) $response->getContent(), true);
 
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         self::assertSame(['@id' => '/_/change_history_entries', '@type' => 'ChangeHistory', 'totalItems' => 1, 'itemsPerPage' => 30, 'page' => 1], array_diff_key($body, ['entries' => true]));
         self::assertSame(['/b'], array_column($body['entries'], 'resource'));
-        self::assertSame(2, json_decode((string) $this->action()->list(Request::create('/_/change_history_entries'))->getContent(), true)['totalItems']);
+        self::assertSame(2, json_decode((string) $this->listed(Request::create('/_/change_history_entries'))->getContent(), true)['totalItems']);
     }
 
     public function test_the_list_is_searched_and_limited_by_date(): void
@@ -76,7 +85,7 @@ final class ChangeHistoryActionTest extends TestCase
         $this->writer()->write([['label' => 'Home'] + self::change('/a', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
         $this->clock->modify('+1 hour');
         $this->writer()->write([['label' => 'About'] + self::change('/b', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
-        $resources = fn (array $query): array => array_column(json_decode((string) $this->action()->list(Request::create('/_/change_history_entries', 'GET', $query))->getContent(), true)['entries'], 'resource');
+        $resources = fn (array $query): array => array_column(json_decode((string) $this->listed(Request::create('/_/change_history_entries', 'GET', $query))->getContent(), true)['entries'], 'resource');
 
         self::assertSame(['/a'], $resources(['q' => 'HOME']));
         self::assertSame(['/b', '/a'], $resources(['q' => '']));
@@ -95,12 +104,12 @@ final class ChangeHistoryActionTest extends TestCase
             return $request;
         };
 
-        $listed = json_decode((string) $this->action()->list($toolRequest())->getContent(), true)['entries'][0];
-        $read = json_decode((string) $this->action()->read($toolRequest(), $listed['id'])->getContent(), true);
+        $listed = json_decode((string) $this->listed($toolRequest())->getContent(), true)['entries'][0];
+        $read = json_decode((string) $this->read($toolRequest(), $listed['id'])->getContent(), true);
 
         self::assertSame([['self' => false], ['self' => false]], [$listed['user'], $read['user']]);
         $this->requestStack->push($request = Request::create('/'));
-        self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->action()->read($request, $listed['id'])->getContent(), true)['user']);
+        self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->read($request, $listed['id'])->getContent(), true)['user']);
     }
 
     public function test_a_tool_filters_by_its_caller_with_mine_and_never_by_a_user(): void
@@ -115,7 +124,7 @@ final class ChangeHistoryActionTest extends TestCase
 
             return $request;
         };
-        $total = fn (array $query, bool $isTool): int => json_decode((string) $this->action()->list($request($query, $isTool))->getContent(), true)['totalItems'];
+        $total = fn (array $query, bool $isTool): int => json_decode((string) $this->listed($request($query, $isTool))->getContent(), true)['totalItems'];
 
         self::assertSame([0, 1, 1, 0, 1], [
             $total(['mine' => 'true'], true),
@@ -152,25 +161,25 @@ final class ChangeHistoryActionTest extends TestCase
         $this->expectException(BadRequestHttpException::class);
         $this->expectExceptionMessage($message);
 
-        $this->action()->list(Request::create('/_/change_history_entries', 'GET', $query));
+        $this->listed(Request::create('/_/change_history_entries', 'GET', $query));
     }
 
     public function test_an_entry_is_read_by_its_id(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
-        $id = json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'][0]['id'];
+        $id = json_decode((string) $this->listed(Request::create('/'))->getContent(), true)['entries'][0]['id'];
 
-        $response = $this->action()->read(Request::create('/'), $id);
+        $response = $this->read(Request::create('/'), $id);
 
         self::assertSame(['/a', 'no-store, private'], [json_decode((string) $response->getContent(), true)['resource'], $response->headers->get('Cache-Control')]);
         $this->expectException(NotFoundHttpException::class);
-        $this->action()->read(Request::create('/'), '00000000-0000-4000-8000-000000000000');
+        $this->read(Request::create('/'), '00000000-0000-4000-8000-000000000000');
     }
 
     public function test_a_restore_must_be_sent_as_json_and_its_preview_is_a_get(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::DELETE)], self::CONSOLE, false);
-        $id = json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'][0]['id'];
+        $id = json_decode((string) $this->listed(Request::create('/'))->getContent(), true)['entries'][0]['id'];
 
         foreach ([
             fn () => $this->action()->restore(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: '{}'), $id),
@@ -190,9 +199,12 @@ final class ChangeHistoryActionTest extends TestCase
 
     public function test_only_a_signed_in_caller_who_can_publish_reads_or_restores_the_history(): void
     {
-        foreach ([[$this->action(false), true], [$this->action(), false]] as [$action, $signedIn]) {
+        foreach ([true, false] as $signedIn) {
+            $isGranted = !$signedIn;
             $this->tokenStorage->setToken($signedIn ? $this->tokenStorage->getToken() : null);
-            foreach ([static fn () => $action->list(Request::create('/')), static fn () => $action->read(Request::create('/'), 'x'), static fn () => $action->preview(Request::create('/'), 'x'), static fn () => $action->restore(Request::create('/', 'POST'), 'x')] as $call) {
+            $action = $this->action($isGranted);
+            $provider = $this->provider($isGranted);
+            foreach ([static fn () => $provider->provide(new GetCollection(), [], ['request' => Request::create('/')]), static fn () => $provider->provide(new Get(), ['id' => 'x'], ['request' => Request::create('/')]), static fn () => $action->preview(Request::create('/'), 'x'), static fn () => $action->restore(Request::create('/', 'POST'), 'x')] as $call) {
                 try {
                     $call();
                     self::fail('The history was answered.');
@@ -205,11 +217,7 @@ final class ChangeHistoryActionTest extends TestCase
 
     private function action(bool $isGranted = true): ChangeHistoryAction
     {
-        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
-        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
-        $authorizationChecker->method('isGranted')->willReturn($isGranted);
-        $reader = new ToolChangeHistoryReader(new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker()), $this->requestStack, $this->tokenStorage, $this->iriConverter());
+        $reader = $this->reader();
         $snapshots = $this->snapshots();
         $restore = new ChangeHistoryRestore(
             $reader,
@@ -225,7 +233,43 @@ final class ChangeHistoryActionTest extends TestCase
             new EventDispatcher(),
         );
 
-        return new ChangeHistoryAction($reader, $restore, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator);
+        return new ChangeHistoryAction($this->access($isGranted), $restore);
+    }
+
+    private function provider(bool $isGranted = true): ChangeHistoryStateProvider
+    {
+        return new ChangeHistoryStateProvider($this->reader(), $this->access($isGranted), $this->urlGenerator());
+    }
+
+    private function listed(Request $request): Response
+    {
+        return $this->provider()->provide(new GetCollection(), [], ['request' => $request]);
+    }
+
+    private function read(Request $request, string $id): Response
+    {
+        return $this->provider()->provide(new Get(), ['id' => $id], ['request' => $request]);
+    }
+
+    private function access(bool $isGranted): ChangeHistoryAccess
+    {
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn($isGranted);
+
+        return new ChangeHistoryAccess(new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage);
+    }
+
+    private function reader(): ToolChangeHistoryReader
+    {
+        return new ToolChangeHistoryReader(new ChangeHistoryReader($this->writer(), $this->registry, $this->iriConverter(), $this->urlGenerator(), User::class, $this->fieldAccess(), $this->statusChecker()), $this->requestStack, $this->tokenStorage, $this->iriConverter());
+    }
+
+    private function urlGenerator(): UrlGeneratorInterface
+    {
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
+
+        return $urlGenerator;
     }
 
     /**

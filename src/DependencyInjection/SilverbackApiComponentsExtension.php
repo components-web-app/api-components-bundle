@@ -780,6 +780,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         if ($config['mcp']['enabled']) {
             $mappingPaths[] = $srcBase . '/Mcp/ApiResource';
         }
+        if ($config['change_history']['enabled']) {
+            $mappingPaths[] = $srcBase . '/ChangeHistory/ApiResource';
+        }
 
         $websiteName = $config['website_name'];
         $container->prependExtensionConfig(

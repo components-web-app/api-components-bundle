@@ -26,7 +26,7 @@ final class ChangeHistoryRouteLoaderTest extends TestCase
         self::assertEquals([new ContainerParametersResource([ChangeHistoryRouteLoader::ENABLED_PARAMETER => false])], $collection->getResources());
     }
 
-    public function test_the_list_an_entry_and_its_restore_and_preview_are_routed_when_the_history_is_on(): void
+    public function test_an_entry_s_restore_and_preview_are_routed_when_the_history_is_on(): void
     {
         $collection = new ChangeHistoryRouteLoader(true)->load();
         $routes = [];
@@ -36,8 +36,6 @@ final class ChangeHistoryRouteLoaderTest extends TestCase
         $uuid = ['id' => '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'];
 
         self::assertSame([
-            ChangeHistoryRouteLoader::LIST => [['GET'], '/_/change_history_entries', ['_controller' => ChangeHistoryAction::class . '::list', '_format' => 'json'], []],
-            ChangeHistoryRouteLoader::ENTRY => [['GET'], '/_/change_history_entries/{id}', ['_controller' => ChangeHistoryAction::class . '::read', '_format' => 'json'], $uuid],
             ChangeHistoryRouteLoader::RESTORE_PREVIEW => [['GET'], '/_/change_history_entries/{id}/restore', ['_controller' => ChangeHistoryAction::class . '::preview', '_format' => 'json'], $uuid],
             ChangeHistoryRouteLoader::RESTORE => [['POST'], '/_/change_history_entries/{id}/restore', ['_controller' => ChangeHistoryAction::class . '::restore', '_format' => 'json'], $uuid],
         ], $routes);

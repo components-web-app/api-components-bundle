@@ -24,7 +24,7 @@ final readonly class ChangeHistoryRouteLoader
     public const string RESTORE_PREVIEW = 'api_components_change_history_restore_preview';
     public const string PATH = '/_/change_history_entries';
 
-    private const array UUID = ['id' => '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'];
+    public const array UUID = ['id' => '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'];
 
     public function __construct(private bool $isEnabled)
     {
@@ -38,8 +38,6 @@ final readonly class ChangeHistoryRouteLoader
             return $collection;
         }
         foreach ([
-            self::LIST => ['GET', self::PATH, 'list', []],
-            self::ENTRY => ['GET', self::PATH . '/{id}', 'read', self::UUID],
             self::RESTORE_PREVIEW => ['GET', self::PATH . '/{id}/restore', 'preview', self::UUID],
             self::RESTORE => ['POST', self::PATH . '/{id}/restore', 'restore', self::UUID],
         ] as $name => [$method, $path, $action, $requirements]) {
