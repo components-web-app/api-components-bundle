@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Command;
 
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
+use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetPruner;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Fixture\Generator\ScaffoldGenerator;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -31,6 +32,7 @@ final class GenerateFixturesCommand extends Command
     public function __construct(
         private readonly ScaffoldGenerator $generator,
         private readonly FixtureAssetStoreFactory $assetStores,
+        private readonly FixtureAssetPruner $pruner,
     ) {
         parent::__construct();
     }
@@ -85,28 +87,7 @@ final class GenerateFixturesCommand extends Command
         }
 
         $manifestPath = FixtureAssetManifest::pathFor($outputDirectory, $className);
-        $previousHashes = [];
-        $otherHashes = [];
-        $invalidManifest = null;
-        if (null !== $assetStore && $assetStore->isLocal()) {
-            if (is_file($manifestPath)) {
-                try {
-                    $previousHashes = FixtureAssetManifest::fromFile($manifestPath)->hashes();
-                } catch (\RuntimeException) {
-                    $invalidManifest = 'The previous asset manifest is not valid';
-                }
-            }
-            foreach (glob(FixtureAssetManifest::pathFor($outputDirectory, '*')) ?: [] as $otherManifestPath) {
-                if ($otherManifestPath === $manifestPath) {
-                    continue;
-                }
-                try {
-                    $otherHashes = [...$otherHashes, ...FixtureAssetManifest::fromFile($otherManifestPath)->hashes()];
-                } catch (\RuntimeException) {
-                    $invalidManifest ??= \sprintf('The fixture asset manifest %s is not valid', $otherManifestPath);
-                }
-            }
-        }
+        $prunePlan = null === $assetStore ? null : $this->pruner->plan($assetStore, $manifestPath);
 
         $assetsDirectory = $outputDirectory . '/assets';
         $scaffold = $this->generator->generate($namespace, $className, $assetsDirectory, (bool) $input->getOption('keep-timestamps'), null, $assetStore);
@@ -124,10 +105,10 @@ final class GenerateFixturesCommand extends Command
                 return Command::FAILURE;
             }
             $output->writeln(\sprintf('<info>%d stored file(s) in the fixture asset store %s, listed in %s</info>', $scaffold->assetCount, $assetStore->description, $manifestPath));
-            if (null !== $invalidManifest) {
-                $output->writeln(\sprintf('<comment>%s, so no asset was deleted from the fixture asset store.</comment>', $invalidManifest));
-            } elseif ($assetStore->isLocal()) {
-                $pruned = $assetStore->pruneDropped($previousHashes, [...$scaffold->assetManifest->hashes(), ...$otherHashes]);
+            if (null !== $prunePlan->invalidManifest) {
+                $output->writeln(\sprintf('<comment>%s, so no asset was deleted from the fixture asset store.</comment>', $prunePlan->invalidManifest));
+            } elseif ($prunePlan->prunes()) {
+                $pruned = $prunePlan->prune($scaffold->assetManifest);
                 if ([] !== $pruned) {
                     $output->writeln(\sprintf('<info>%d asset(s) no longer in the manifest deleted from the fixture asset store</info>', \count($pruned)));
                 }
