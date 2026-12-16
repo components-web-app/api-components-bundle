@@ -206,8 +206,9 @@ final class ManifestCacheTagsTest extends FunctionalTestCase
     {
         $pageTable = static::getEntityManager()->getClassMetadata(Page::class)->getTableName();
 
-        $onePage = self::pageQueriesForAWriteInsideALayoutUsedBy(1, $pageTable);
-        $sixPages = self::pageQueriesForAWriteInsideALayoutUsedBy(6, $pageTable);
+        $client = self::adminClient();
+        $onePage = self::pageQueriesForAWriteInsideALayoutUsedBy($client, 1, $pageTable);
+        $sixPages = self::pageQueriesForAWriteInsideALayoutUsedBy($client, 6, $pageTable);
 
         self::assertSame($onePage, $sixPages);
     }
@@ -234,9 +235,8 @@ final class ManifestCacheTagsTest extends FunctionalTestCase
     /**
      * @return list<string>
      */
-    private static function pageQueriesForAWriteInsideALayoutUsedBy(int $pages, string $pageTable): array
+    private static function pageQueriesForAWriteInsideALayoutUsedBy(Client $client, int $pages, string $pageTable): array
     {
-        $client = self::adminClient();
         $created = [];
         for ($index = 0; $index < $pages; ++$index) {
             $page = self::newPage(\sprintf('page-%d-of-%d', $index, $pages));
