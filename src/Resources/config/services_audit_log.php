@@ -46,10 +46,10 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
     $id = 'silverback.api_components.audit_log.';
 
-    $services->set('silverback.api_components.repository.audit_log_entry', AuditLogEntryRepository::class)
+    $services->set(AuditLogEntryRepository::class)
         ->args([service('doctrine')])
         ->tag('doctrine.repository_service');
-    $services->alias(AuditLogEntryRepository::class, 'silverback.api_components.repository.audit_log_entry');
+    $services->alias('silverback.api_components.repository.audit_log_entry', AuditLogEntryRepository::class);
     $services->set($id . 'writer', AuditLogWriter::class)
         ->args([service('silverback.api_components.repository.audit_log_entry'), service('clock'), service('logger')->nullOnInvalid()]);
     $services->set('silverback.api_components.audit_log', AuditLog::class)

@@ -54,10 +54,10 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'snapshots', Snapshots::class)
         ->args([service('doctrine'), service(IriConverterInterface::class), service($id . 'recorded_fields')]);
 
-    $services->set('silverback.api_components.repository.change_history_entry', ChangeHistoryEntryRepository::class)
+    $services->set(ChangeHistoryEntryRepository::class)
         ->args([service('doctrine')])
         ->tag('doctrine.repository_service');
-    $services->alias(ChangeHistoryEntryRepository::class, 'silverback.api_components.repository.change_history_entry');
+    $services->alias('silverback.api_components.repository.change_history_entry', ChangeHistoryEntryRepository::class);
 
     $services->set($id . 'writer', ChangeHistoryWriter::class)
         ->args([service('silverback.api_components.repository.change_history_entry'), service('clock'), service('logger')->nullOnInvalid()]);
