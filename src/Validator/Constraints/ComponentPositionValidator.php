@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -22,6 +21,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentCycleDetector;
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIriResolver;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;

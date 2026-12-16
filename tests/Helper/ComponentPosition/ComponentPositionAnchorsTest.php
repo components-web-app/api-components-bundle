@@ -9,7 +9,6 @@
  * file that was distributed with this source code.
  */
 
-
 namespace Silverback\ApiComponentsBundle\Tests\Helper\ComponentPosition;
 
 use PHPUnit\Framework\TestCase;

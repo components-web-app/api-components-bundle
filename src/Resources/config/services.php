@@ -176,9 +176,9 @@ use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveAccessCheck
 use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMover;
 use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveRequestResolver;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentCycleDetector;
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIriResolver;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;

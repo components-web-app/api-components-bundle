@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
 
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Patch;
@@ -21,15 +20,15 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionAnchors;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class ComponentPositionPlacementStateProcessorTest extends TestCase
 {
-    private ?ComponentPositionAnchors $positionAnchors = null;
-
     use ComponentPositionDatabaseTrait;
+    private ?ComponentPositionAnchors $positionAnchors = null;
 
     private bool $persisted = false;
 

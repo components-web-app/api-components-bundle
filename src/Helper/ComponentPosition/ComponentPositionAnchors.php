@@ -9,7 +9,6 @@
  * file that was distributed with this source code.
  */
 
-
 namespace Silverback\ApiComponentsBundle\Helper\ComponentPosition;
 
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
