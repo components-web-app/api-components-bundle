@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Mercure;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GraphQl\Mutation;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
@@ -496,6 +497,19 @@ class MercureAuthorizationTest extends TestCase
         self::assertSame('http://example.com/_/realtime', $authorization->getRealtimeTopic());
     }
 
+    public function test_a_realtime_operation_that_is_not_an_http_operation_is_refused(): void
+    {
+        $metadata = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $metadata->method('create')->willReturn(new ResourceMetadataCollection(RealtimeEvent::class, [
+            new ApiResource(operations: [], graphQlOperations: [RealtimeEvent::OPERATION_NAME => new Mutation(name: RealtimeEvent::OPERATION_NAME)]),
+        ]));
+        $authorization = $this->createAuthorization([], [], resourceMetadata: $metadata);
+
+        $this->expectExceptionObject(new \LogicException(\sprintf('The real-time event resource "%s" has no HTTP operation.', RealtimeEvent::class)));
+
+        $authorization->getRealtimeTopic();
+    }
+
     public function test_the_realtime_topic_includes_the_prefix_the_application_imports_api_platform_routes_under(): void
     {
         $authorization = $this->createAuthorization(
@@ -951,17 +965,21 @@ class MercureAuthorizationTest extends TestCase
         bool $secureSubscriptions = false,
         string $realtimeSecurity = RealtimeEvent::SECURITY,
         ?RouterInterface $router = null,
+        ?ResourceMetadataCollectionFactoryInterface $resourceMetadata = null,
     ): MercureAuthorization {
         if (null === $resourceNames) {
             $resourceNames = $this->createStub(ResourceNameCollectionFactoryInterface::class);
             $resourceNames->method('create')->willReturn(new ResourceNameCollection(array_keys($operations)));
         }
 
-        $metadata = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
-        $metadata->method('create')->willReturnCallback(static fn (string $resourceClass): ResourceMetadataCollection => new ResourceMetadataCollection(
-            $resourceClass,
-            ($operations[$resourceClass] ?? []) ? [new ApiResource(operations: $operations[$resourceClass])] : [],
-        ));
+        $metadata = $resourceMetadata;
+        if (null === $metadata) {
+            $metadata = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+            $metadata->method('create')->willReturnCallback(static fn (string $resourceClass): ResourceMetadataCollection => new ResourceMetadataCollection(
+                $resourceClass,
+                ($operations[$resourceClass] ?? []) ? [new ApiResource(operations: $operations[$resourceClass])] : [],
+            ));
+        }
 
         $routeCollection = new RouteCollection();
         foreach ($routes as $name => $path) {
