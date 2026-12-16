@@ -39,7 +39,6 @@ use Silverback\ApiComponentsBundle\Fixture\Load\ExistingContentResolver;
 use Silverback\ApiComponentsBundle\Fixture\Load\FixtureLoadLog;
 use Silverback\ApiComponentsBundle\Fixture\Load\FixtureLoadPhase;
 use Silverback\ApiComponentsBundle\Fixture\Load\FixtureRouteWriter;
-use Silverback\ApiComponentsBundle\Fixture\Load\NestedClosureOrder;
 use Silverback\ApiComponentsBundle\Fixture\Load\PageDataSpec;
 use Silverback\ApiComponentsBundle\Fixture\Load\PageSpec;
 use Silverback\ApiComponentsBundle\Fixture\Load\RedirectSpec;
@@ -420,7 +419,7 @@ final class CwaFixtureBuilder implements ResetInterface
         $processedPageRefs = array_flip(array_keys($this->pageSpecs));
         $hasNew = false;
 
-        while (NestedClosureOrder::pass(fn (): array => $this->pageDataSpecs, fn (): array => $this->pageSpecs, $this->runNestedOf(...))) {
+        while ($this->runNestedPass()) {
             foreach (array_diff_key($this->pageSpecs, $processedPageRefs) as $ref => $spec) {
                 $processedPageRefs[$ref] = true;
                 $this->processPage((string) $ref, $spec);
@@ -442,6 +441,19 @@ final class CwaFixtureBuilder implements ResetInterface
         $this->hasPendingLinks = false;
 
         return $hasNew;
+    }
+
+    private function runNestedPass(): bool
+    {
+        $ran = false;
+        foreach ($this->pageDataSpecs as $spec) {
+            $ran = $this->runNestedOf($spec) || $ran;
+        }
+        foreach ($this->pageSpecs as $spec) {
+            $ran = $this->runNestedOf($spec) || $ran;
+        }
+
+        return $ran;
     }
 
     private function runNestedOf(PageSpec|PageDataSpec $spec): bool
