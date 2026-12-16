@@ -12,7 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Repository\Core;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
+use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 
 /**
@@ -104,5 +106,22 @@ class FileInfoRepository extends ServiceEntityRepository
         }
 
         $queryBuilder->getQuery()->execute();
+    }
+
+    public function insertUnlessStored(FileInfo $fileInfo): void
+    {
+        $classMetadata = $this->getEntityManager()->getClassMetadata(FileInfo::class);
+        $data = [];
+        $types = [];
+        foreach ($classMetadata->getFieldNames() as $fieldName) {
+            $column = $classMetadata->getColumnName($fieldName);
+            $data[$column] = $classMetadata->isIdentifier($fieldName) ? Uuid::uuid4() : $classMetadata->getFieldValue($fileInfo, $fieldName);
+            $types[$column] = $classMetadata->getTypeOfField($fieldName);
+        }
+
+        try {
+            $this->getEntityManager()->getConnection()->insert($classMetadata->getTableName(), $data, $types);
+        } catch (UniqueConstraintViolationException) {
+        }
     }
 }

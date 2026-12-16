@@ -48,7 +48,6 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\DeleteStoredFilesCommand;
 use Silverback\ApiComponentsBundle\Command\FormCachePurgeCommand;
 use Silverback\ApiComponentsBundle\Command\GenerateFixturesCommand;
@@ -209,7 +208,6 @@ use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
@@ -777,25 +775,10 @@ return static function (ContainerConfigurator $configurator) {
         ->class(FileInfoCacheManager::class)
         ->args(
             [
-                new Reference(EntityManagerInterface::class),
                 new Reference(FileInfoRepository::class),
             ]
         );
     $services->alias(FileInfoCacheManager::class, 'silverback.api_components.helper.uploadable.file_info_cache_manager');
-
-    $services
-        ->set('silverback.api_components.helper.uploadable.file_info_deduplicator')
-        ->class(FileInfoDeduplicator::class)
-        ->args([new Reference(EntityManagerInterface::class)]);
-    $services->alias(FileInfoDeduplicator::class, 'silverback.api_components.helper.uploadable.file_info_deduplicator');
-
-    $services
-        ->set('silverback.api_components.command.deduplicate_file_info')
-        ->class(DeduplicateFileInfoCommand::class)
-        ->autoconfigure(false)
-        ->args([new Reference(FileInfoDeduplicator::class)])
-        ->tag('console.command', ['command' => 'silverback:api-components:deduplicate-file-info']);
-    $services->alias(DeduplicateFileInfoCommand::class, 'silverback.api_components.command.deduplicate_file_info');
 
     $services
         ->set('silverback.api_components.helper.page.ui_component_prefixer')

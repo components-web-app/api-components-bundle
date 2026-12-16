@@ -14,19 +14,19 @@ namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 
 /**
  * @implements ProviderInterface<OrphanedFileReport>
  */
 final class OrphanedFileReportStateProvider implements ProviderInterface
 {
-    public function __construct(private readonly OrphanedFileReportStore $store)
+    public function __construct(private readonly OrphanedFileReportRepository $reports)
     {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ?OrphanedFileReport
     {
-        return $this->store->fetch();
+        return $this->reports->fetch();
     }
 }

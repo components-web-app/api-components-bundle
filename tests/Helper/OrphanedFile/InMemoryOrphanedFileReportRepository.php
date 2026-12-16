@@ -12,9 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedFile;
 
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 
-class InMemoryOrphanedFileReportStore extends OrphanedFileReportStore
+class InMemoryOrphanedFileReportRepository extends OrphanedFileReportRepository
 {
     private ?OrphanedFileReport $report = null;
 

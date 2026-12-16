@@ -13,8 +13,9 @@ namespace Silverback\ApiComponentsBundle\Entity\Report;
 
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedFileReport;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: OrphanedFileReportRepository::class)]
 #[ORM\Table(name: 'orphaned_file_report')]
 class OrphanedFileReportRecord
 {

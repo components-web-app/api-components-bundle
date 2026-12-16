@@ -18,7 +18,6 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\OrphanedFileReport
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDeleter;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileLister;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileNameMatcher;
@@ -26,6 +25,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedFilesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedFilesHandler;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -36,13 +36,15 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.orphaned_file.report_store')
-        ->class(OrphanedFileReportStore::class)
+        ->set('silverback.api_components.repository.orphaned_file_report')
+        ->class(OrphanedFileReportRepository::class)
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-        ]);
-    $services->alias(OrphanedFileReportStore::class, 'silverback.api_components.orphaned_file.report_store');
+        ])
+        ->tag('doctrine.repository_service');
+    $services->alias(OrphanedFileReportRepository::class, 'silverback.api_components.repository.orphaned_file_report');
+    $services->alias('silverback.api_components.orphaned_file.report_store', 'silverback.api_components.repository.orphaned_file_report');
 
     $services
         ->set('silverback.api_components.orphaned_file.lister')
@@ -96,7 +98,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.orphaned_file.detector'),
             new Reference(UploadableFileManager::class),
             new Reference(FilesystemProvider::class),
-            new Reference('silverback.api_components.orphaned_file.report_store'),
+            new Reference('silverback.api_components.repository.orphaned_file_report'),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
     $services->alias(OrphanedFileDeleter::class, 'silverback.api_components.orphaned_file.deleter');
@@ -107,7 +109,7 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             new Reference('silverback.api_components.orphaned_file.detector'),
-            new Reference('silverback.api_components.orphaned_file.report_store'),
+            new Reference('silverback.api_components.repository.orphaned_file_report'),
         ])
         ->tag('messenger.message_handler', ['handles' => ScanOrphanedFilesMessage::class]);
     $services->alias(ScanOrphanedFilesHandler::class, 'silverback.api_components.message_handler.scan_orphaned_files');
@@ -125,7 +127,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(OrphanedFileReportStateProvider::class)
         ->args([
-            new Reference('silverback.api_components.orphaned_file.report_store'),
+            new Reference('silverback.api_components.repository.orphaned_file_report'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');

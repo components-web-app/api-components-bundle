@@ -22,7 +22,6 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSec
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
@@ -57,7 +56,6 @@ use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
@@ -533,16 +531,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         [$container] = $this->load($config, true);
 
         self::assertNull($container->findDefinition(ImagineFilterGenerator::class)->getArgument(4));
-    }
-
-    public function test_the_file_info_deduplication_command_is_registered_with_its_helper(): void
-    {
-        [$container] = $this->load(self::minimalConfig());
-
-        $command = $container->findDefinition(DeduplicateFileInfoCommand::class);
-        self::assertSame([['command' => 'silverback:api-components:deduplicate-file-info']], $command->getTag('console.command'));
-        self::assertEquals([new Reference(FileInfoDeduplicator::class)], $command->getArguments());
-        self::assertSame(FileInfoDeduplicator::class, $container->findDefinition(FileInfoDeduplicator::class)->getClass());
     }
 
     public function test_the_page_ui_component_prefix_command_is_registered_with_its_helper(): void

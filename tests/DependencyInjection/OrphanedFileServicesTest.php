@@ -25,7 +25,6 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\OrphanedFileReport
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDeleter;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileReportStore;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileLister;
 use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileNameMatcher;
@@ -33,7 +32,8 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedFilesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedFilesHandler;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedFile\InMemoryOrphanedFileReportStore;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
+use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedFile\InMemoryOrphanedFileReportRepository;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -55,7 +55,7 @@ class OrphanedFileServicesTest extends TestCase
     private const string NAME_MATCHER_ID = 'silverback.api_components.orphaned_file.name_matcher';
     private const string CONSTRAINT_CHECKER_ID = 'silverback.api_components.orphaned_file.constraint_checker';
     private const string HANDLER_ID = 'silverback.api_components.message_handler.scan_orphaned_files';
-    private const string STORE_ID = 'silverback.api_components.orphaned_file.report_store';
+    private const string STORE_ID = 'silverback.api_components.repository.orphaned_file_report';
     private const string COMMAND_ID = 'silverback.api_components.command.scan_orphaned_files';
 
     public function test_the_report_is_stored_through_doctrine(): void
@@ -63,10 +63,12 @@ class OrphanedFileServicesTest extends TestCase
         $container = $this->loadContainer(false);
         $definition = $container->getDefinition(self::STORE_ID);
 
-        self::assertSame(OrphanedFileReportStore::class, $definition->getClass());
+        self::assertSame(OrphanedFileReportRepository::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([ManagerRegistry::class], array_map('strval', $definition->getArguments()));
-        self::assertSame(self::STORE_ID, (string) $container->getAlias(OrphanedFileReportStore::class));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias(OrphanedFileReportRepository::class));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias('silverback.api_components.orphaned_file.report_store'));
+        self::assertTrue($definition->hasTag('doctrine.repository_service'));
     }
 
     public function test_the_detector_is_wired_to_the_uploadable_fields_the_filesystems_and_every_imagine_cache_resolver(): void
@@ -175,7 +177,7 @@ class OrphanedFileServicesTest extends TestCase
         $container->set(self::BUS_ID, $bus);
 
         self::assertNull($container->get(OrphanedFileScanStateProcessor::class)->process(null, new Post()));
-        self::assertNull($container->get(OrphanedFileReportStore::class)->fetch());
+        self::assertNull($container->get(OrphanedFileReportRepository::class)->fetch());
     }
 
     public function test_the_scan_processor_runs_the_scan_itself_when_there_is_no_message_bus(): void
@@ -185,7 +187,7 @@ class OrphanedFileServicesTest extends TestCase
 
         self::assertNull($container->get(OrphanedFileScanStateProcessor::class)->process(null, new Post()));
 
-        self::assertSame([['adapter' => 'local', 'path' => 'a.png']], $container->get(OrphanedFileReportStore::class)->fetch()?->orphanedFiles);
+        self::assertSame([['adapter' => 'local', 'path' => 'a.png']], $container->get(OrphanedFileReportRepository::class)->fetch()?->orphanedFiles);
     }
 
     public function test_the_handler_stores_the_detected_report(): void
@@ -198,7 +200,7 @@ class OrphanedFileServicesTest extends TestCase
 
         $container->get(self::HANDLER_ID)(new ScanOrphanedFilesMessage());
 
-        self::assertSame($report, $container->get(OrphanedFileReportStore::class)->fetch());
+        self::assertSame($report, $container->get(OrphanedFileReportRepository::class)->fetch());
         self::assertSame($report, $container->get(ScanOrphanedFilesHandler::class)->scan());
     }
 
@@ -210,7 +212,7 @@ class OrphanedFileServicesTest extends TestCase
         self::assertNull($provider->provide(new Get()));
 
         $report = new OrphanedFileReport(new \DateTimeImmutable(), [], [['resource' => '/dummy_uploadables/1', 'adapter' => 'local', 'path' => 'm.png']]);
-        $container->get(OrphanedFileReportStore::class)->save($report);
+        $container->get(OrphanedFileReportRepository::class)->save($report);
 
         self::assertSame($report, $provider->provide(new Get()));
     }
@@ -276,7 +278,7 @@ class OrphanedFileServicesTest extends TestCase
         self::assertSame(0, $tester->execute([]));
 
         self::assertSame("Orphaned files: 2\nUnknown files: 1\nMissing files: 1\nInvalid files: 0\n", $tester->getDisplay());
-        self::assertCount(2, $container->get(OrphanedFileReportStore::class)->fetch()?->orphanedFiles ?? []);
+        self::assertCount(2, $container->get(OrphanedFileReportRepository::class)->fetch()?->orphanedFiles ?? []);
     }
 
     public function test_the_scan_command_lists_the_paths_when_verbose(): void
@@ -326,7 +328,7 @@ class OrphanedFileServicesTest extends TestCase
         $loader->load('services_orphaned_files.php');
         (new ResolveClassPass())->process($container);
         if ($withTestDoubles) {
-            $container->set(self::STORE_ID, new InMemoryOrphanedFileReportStore());
+            $container->set(self::STORE_ID, new InMemoryOrphanedFileReportRepository());
         }
 
         return $container;

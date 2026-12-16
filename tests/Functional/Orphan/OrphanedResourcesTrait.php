@@ -24,8 +24,8 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Report\OrphanedResourceReportRecord;
 use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedResourceReportRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
@@ -246,7 +246,7 @@ trait OrphanedResourcesTrait
 
     protected static function storeOrphanedResourcesReport(): void
     {
-        static::getContainer()->get(OrphanedResourceReportStore::class)->save(new OrphanedResourceReport(new \DateTimeImmutable()));
+        static::getContainer()->get(OrphanedResourceReportRepository::class)->save(new OrphanedResourceReport(new \DateTimeImmutable()));
         static::rebootKernel();
     }
 
@@ -254,7 +254,7 @@ trait OrphanedResourcesTrait
     {
         static::getEntityManager()->clear();
 
-        return static::getContainer()->get(OrphanedResourceReportStore::class)->fetch();
+        return static::getContainer()->get(OrphanedResourceReportRepository::class)->fetch();
     }
 
     /**

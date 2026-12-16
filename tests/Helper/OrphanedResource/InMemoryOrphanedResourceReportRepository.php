@@ -12,9 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource;
 
 use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedResourceReportRepository;
 
-class InMemoryOrphanedResourceReportStore extends OrphanedResourceReportStore
+class InMemoryOrphanedResourceReportRepository extends OrphanedResourceReportRepository
 {
     private ?OrphanedResourceReport $report = null;
     private ?OrphanedResourceReport $notified = null;

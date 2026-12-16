@@ -19,10 +19,10 @@ use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesCha
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDeleter;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetector;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceReportStore;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
+use Silverback\ApiComponentsBundle\Repository\Report\OrphanedResourceReportRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -32,13 +32,15 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.orphaned_resource.report_store')
-        ->class(OrphanedResourceReportStore::class)
+        ->set('silverback.api_components.repository.orphaned_resource_report')
+        ->class(OrphanedResourceReportRepository::class)
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-        ]);
-    $services->alias(OrphanedResourceReportStore::class, 'silverback.api_components.orphaned_resource.report_store');
+        ])
+        ->tag('doctrine.repository_service');
+    $services->alias(OrphanedResourceReportRepository::class, 'silverback.api_components.repository.orphaned_resource_report');
+    $services->alias('silverback.api_components.orphaned_resource.report_store', 'silverback.api_components.repository.orphaned_resource_report');
 
     $services
         ->set('silverback.api_components.orphaned_resource.detector')
@@ -58,7 +60,7 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             new Reference('silverback.api_components.orphaned_resource.detector'),
-            new Reference('silverback.api_components.orphaned_resource.report_store'),
+            new Reference('silverback.api_components.repository.orphaned_resource_report'),
         ])
         ->tag('messenger.message_handler', ['handles' => ScanOrphanedResourcesMessage::class]);
     $services->alias(ScanOrphanedResourcesHandler::class, 'silverback.api_components.message_handler.scan_orphaned_resources');
@@ -76,7 +78,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(OrphanedResourceReportStateProvider::class)
         ->args([
-            new Reference('silverback.api_components.orphaned_resource.report_store'),
+            new Reference('silverback.api_components.repository.orphaned_resource_report'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');

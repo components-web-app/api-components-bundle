@@ -17,15 +17,15 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetec
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotificationResult;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\InMemoryOrphanedResourceReportStore;
+use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\InMemoryOrphanedResourceReportRepository;
 
 class ScanOrphanedResourcesHandlerTest extends TestCase
 {
-    private InMemoryOrphanedResourceReportStore $store;
+    private InMemoryOrphanedResourceReportRepository $store;
 
     protected function setUp(): void
     {
-        $this->store = new InMemoryOrphanedResourceReportStore();
+        $this->store = new InMemoryOrphanedResourceReportRepository();
     }
 
     public function test_a_scan_stores_the_report_and_leaves_the_last_notified_report_alone(): void
