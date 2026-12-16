@@ -157,7 +157,6 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetLoader;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetPruner;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
 use Silverback\ApiComponentsBundle\Fixture\Generator\ScaffoldGenerator;
@@ -2229,7 +2228,6 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('silverback.api_components.fixture.scaffold_generator'),
             new Reference('silverback.api_components.fixture.asset_store_factory'),
-            new Reference('silverback.api_components.fixture.asset_pruner'),
         ]);
 
     $services->alias(GenerateFixturesCommand::class, 'silverback.api_components.command.generate_fixtures');
@@ -2870,12 +2868,6 @@ return static function (ContainerConfigurator $configurator) {
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(CwaFixtureBuilder::class, 'silverback.api_components.fixture.cwa_fixture_builder');
-
-    $services
-        ->set('silverback.api_components.fixture.asset_pruner')
-        ->class(FixtureAssetPruner::class)
-        ->autoconfigure(false);
-    $services->alias(FixtureAssetPruner::class, 'silverback.api_components.fixture.asset_pruner');
 
     $services
         ->set('silverback.api_components.fixture.asset_store_factory')

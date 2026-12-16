@@ -32,7 +32,6 @@ final class GenerateFixturesCommand extends Command
     public function __construct(
         private readonly ScaffoldGenerator $generator,
         private readonly FixtureAssetStoreFactory $assetStores,
-        private readonly FixtureAssetPruner $pruner,
     ) {
         parent::__construct();
     }
@@ -87,7 +86,7 @@ final class GenerateFixturesCommand extends Command
         }
 
         $manifestPath = FixtureAssetManifest::pathFor($outputDirectory, $className);
-        $prunePlan = null === $assetStore ? null : $this->pruner->plan($assetStore, $manifestPath);
+        $prunePlan = null === $assetStore ? null : FixtureAssetPruner::plan($assetStore, $manifestPath);
 
         $assetsDirectory = $outputDirectory . '/assets';
         $scaffold = $this->generator->generate($namespace, $className, $assetsDirectory, (bool) $input->getOption('keep-timestamps'), null, $assetStore);

@@ -26,7 +26,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetPruner;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Fixture\Generator\ScaffoldGenerator;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
@@ -1875,7 +1874,7 @@ class GenerateFixturesCommandTest extends TestCase
             new PublishableAttributeReader($registry),
             new TimestampedAttributeReader($registry),
             $filesystems,
-        ), $this->assetStores ?? new FixtureAssetStoreFactory($filesystems), new FixtureAssetPruner());
+        ), $this->assetStores ?? new FixtureAssetStoreFactory($filesystems));
 
         $tester = new CommandTester($command);
         $tester->execute($options + ['--output' => $this->outputFile]);

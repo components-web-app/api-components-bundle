@@ -32,7 +32,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetLoader;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetPruner;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStore;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Fixture\Builder\GroupBuilder;
@@ -571,7 +570,7 @@ trait FixtureScenarioTrait
         $this->generationOptions = $options;
         $command = null === $this->configuredAssetStores
             ? self::getContainer()->get(GenerateFixturesCommand::class)
-            : new GenerateFixturesCommand(self::getContainer()->get(ScaffoldGenerator::class), $this->configuredAssetStores, new FixtureAssetPruner());
+            : new GenerateFixturesCommand(self::getContainer()->get(ScaffoldGenerator::class), $this->configuredAssetStores);
         $tester = new CommandTester($command);
         $status = $tester->execute(['--output' => $this->generatedFile] + $options, ['interactive' => false]);
         $this->commandOutput = $tester->getDisplay();

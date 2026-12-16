@@ -113,7 +113,7 @@ class FixtureAssetPrunerTest extends TestCase
         $this->writeManifest('Site', self::A, self::B);
         file_put_contents(FixtureAssetManifest::pathFor($this->directory, 'Other'), '{');
 
-        $plan = (new FixtureAssetPruner())->plan(new FixtureAssetStore($this->filesystem, '', false, 'bucket'), FixtureAssetManifest::pathFor($this->directory, 'Site'));
+        $plan = FixtureAssetPruner::plan(new FixtureAssetStore($this->filesystem, '', false, 'bucket'), FixtureAssetManifest::pathFor($this->directory, 'Site'));
 
         self::assertFalse($plan->prunes());
         self::assertNull($plan->invalidManifest);
@@ -123,7 +123,7 @@ class FixtureAssetPrunerTest extends TestCase
 
     private function plan(string $className): FixtureAssetPrunePlan
     {
-        return (new FixtureAssetPruner())->plan(new FixtureAssetStore($this->filesystem, '', true, $this->directory), FixtureAssetManifest::pathFor($this->directory, $className));
+        return FixtureAssetPruner::plan(new FixtureAssetStore($this->filesystem, '', true, $this->directory), FixtureAssetManifest::pathFor($this->directory, $className));
     }
 
     private function writeManifest(string $className, string ...$hashes): void

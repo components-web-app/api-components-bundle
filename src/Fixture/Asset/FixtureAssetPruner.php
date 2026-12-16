@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Asset;
 
 final class FixtureAssetPruner
 {
-    public function plan(FixtureAssetStore $store, string $manifestPath): FixtureAssetPrunePlan
+    public static function plan(FixtureAssetStore $store, string $manifestPath): FixtureAssetPrunePlan
     {
         if (!$store->isLocal()) {
             return new FixtureAssetPrunePlan($store, [], [], null);

@@ -23,7 +23,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
     name: 'silverback:api-components:delete-stored-files',
-    description: 'Delete every stored file under a location of a filesystem',
+    description: 'Operational tool for deploy jobs: delete every stored file under a location of a filesystem, guarded by --only-if-value and --matching',
 )]
 final class DeleteStoredFilesCommand extends Command
 {
