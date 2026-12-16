@@ -19,6 +19,7 @@ use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -39,14 +40,14 @@ class FixtureLoadListenerTest extends TestCase
         $this->output = new BufferedOutput();
     }
 
-    private function start(FixtureLoadListener $listener): void
+    private function start(FixtureLoadListener $listener, ?string $name = 'app:command'): void
     {
-        $listener->onConsoleCommand();
+        $listener->onConsoleCommand(new ConsoleCommandEvent(null === $name ? null : new Command($name), new ArrayInput([]), $this->output));
     }
 
-    private function terminate(FixtureLoadListener $listener, int $exitCode = Command::SUCCESS): void
+    private function terminate(FixtureLoadListener $listener, int $exitCode = Command::SUCCESS, string $name = 'app:command'): void
     {
-        $listener->onConsoleTerminate(new ConsoleTerminateEvent(new Command('doctrine:fixtures:load'), new ArrayInput([]), $this->output, $exitCode));
+        $listener->onConsoleTerminate(new ConsoleTerminateEvent(new Command($name), new ArrayInput([]), $this->output, $exitCode));
     }
 
     private function load(FixtureLoadListener $listener): void
@@ -108,6 +109,73 @@ class FixtureLoadListenerTest extends TestCase
         $listener->beginLoad();
 
         self::assertTrue($listener->isLoadingFixtures());
+    }
+
+    public function test_any_fixture_load_command_is_loading_from_its_start_until_it_terminates_and_then_flushes(): void
+    {
+        $listener = new FixtureLoadListener($this->flusher(true, 1));
+
+        $this->start($listener, FixtureLoadListener::COMMAND_NAME);
+        self::assertTrue($listener->isLoadingFixtures());
+
+        $this->terminate($listener, name: FixtureLoadListener::COMMAND_NAME);
+        self::assertFalse($listener->isLoadingFixtures());
+        self::assertSame("Flushed the HTTP cache\n", $this->output->fetch());
+    }
+
+    public function test_another_command_or_no_command_is_not_a_fixture_load(): void
+    {
+        $listener = new FixtureLoadListener($this->flusher(true, 0));
+
+        $this->start($listener, 'doctrine:fixtures:list');
+        $this->start($listener, null);
+        self::assertFalse($listener->isLoadingFixtures());
+        $this->terminate($listener);
+        $this->terminate($listener, name: 'doctrine:fixtures:list');
+
+        self::assertSame('', $this->output->fetch());
+    }
+
+    public function test_a_command_nested_in_a_fixture_load_command_neither_ends_the_load_nor_flushes(): void
+    {
+        $listener = new FixtureLoadListener($this->flusher(true, 1));
+
+        $this->start($listener, FixtureLoadListener::COMMAND_NAME);
+        $this->start($listener, 'cache:clear');
+        $this->terminate($listener, name: 'cache:clear');
+        self::assertTrue($listener->isLoadingFixtures());
+        self::assertSame('', $this->output->fetch());
+
+        $this->terminate($listener, name: FixtureLoadListener::COMMAND_NAME);
+        self::assertSame("Flushed the HTTP cache\n", $this->output->fetch());
+    }
+
+    public function test_a_fixture_load_command_nested_in_another_command_flushes_when_it_terminates(): void
+    {
+        $listener = new FixtureLoadListener($this->flusher(true, 1));
+
+        $this->start($listener, 'app:reset');
+        $this->start($listener, FixtureLoadListener::COMMAND_NAME);
+        $this->terminate($listener, name: FixtureLoadListener::COMMAND_NAME);
+        self::assertFalse($listener->isLoadingFixtures());
+        self::assertSame("Flushed the HTTP cache\n", $this->output->fetch());
+
+        $this->terminate($listener, name: 'app:reset');
+        self::assertSame('', $this->output->fetch());
+    }
+
+    public function test_a_fixture_load_command_nested_in_a_fixture_load_command_flushes_once_at_the_outer_one(): void
+    {
+        $listener = new FixtureLoadListener($this->flusher(true, 1));
+
+        $this->start($listener, FixtureLoadListener::COMMAND_NAME);
+        $this->start($listener, FixtureLoadListener::COMMAND_NAME);
+        $this->terminate($listener, name: FixtureLoadListener::COMMAND_NAME);
+        self::assertTrue($listener->isLoadingFixtures());
+        self::assertSame('', $this->output->fetch());
+
+        $this->terminate($listener, name: FixtureLoadListener::COMMAND_NAME);
+        self::assertSame("Flushed the HTTP cache\n", $this->output->fetch());
     }
 
     public function test_a_command_that_loads_nothing_flushes_nothing(): void

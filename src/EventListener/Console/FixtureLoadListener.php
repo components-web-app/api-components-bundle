@@ -16,13 +16,17 @@ use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class FixtureLoadListener implements ResetInterface
 {
-    private int $commands = 0;
+    public const string COMMAND_NAME = 'doctrine:fixtures:load';
+
+    /** @var list<bool> */
+    private array $commands = [];
 
     private int $loads = 0;
 
@@ -46,17 +50,22 @@ final class FixtureLoadListener implements ResetInterface
         $this->loads = max(0, $this->loads - 1);
     }
 
-    public function onConsoleCommand(): void
+    public function onConsoleCommand(ConsoleCommandEvent $event): void
     {
-        if (0 === $this->commands++) {
+        if ([] === $this->commands) {
             $this->loadedInCommand = false;
+        }
+        $isFixtureLoad = self::COMMAND_NAME === $event->getCommand()?->getName();
+        $this->commands[] = $isFixtureLoad;
+        if ($isFixtureLoad) {
+            $this->loadedInCommand = true;
         }
     }
 
     public function onConsoleTerminate(ConsoleTerminateEvent $event): void
     {
-        $this->commands = max(0, $this->commands - 1);
-        if ($this->commands > 0 || !$this->loadedInCommand) {
+        $wasFixtureLoad = true === array_pop($this->commands);
+        if (!$this->loadedInCommand || ([] !== $this->commands && (!$wasFixtureLoad || $this->isLoadingFixtures()))) {
             return;
         }
         $this->loadedInCommand = false;
@@ -71,12 +80,12 @@ final class FixtureLoadListener implements ResetInterface
 
     public function isLoadingFixtures(): bool
     {
-        return $this->loads > 0;
+        return $this->loads > 0 || \in_array(true, $this->commands, true);
     }
 
     public function reset(): void
     {
-        $this->commands = 0;
+        $this->commands = [];
         $this->loads = 0;
         $this->loadedInCommand = false;
     }
