@@ -90,6 +90,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         self::assertFalse($container->hasDefinition('api_platform.doctrine.listener.http_cache.purge'));
         self::assertTrue($container->hasDefinition('silverback.api_components.http_cache.purger'));
         self::assertTrue($container->hasDefinition('silverback.api_components.http_cache.public_content_purger'));
+        self::assertTrue($container->hasDefinition('silverback.api_components.event_listener.doctrine.public_content_purge'));
     }
 
     public function test_the_bundle_purger_is_removed_when_no_purger_is_configured(): void
@@ -102,6 +103,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         self::assertTrue($container->hasDefinition('api_platform.doctrine.listener.http_cache.purge'));
         self::assertFalse($container->hasDefinition('silverback.api_components.http_cache.purger'));
         self::assertFalse($container->hasDefinition('silverback.api_components.http_cache.public_content_purger'));
+        self::assertFalse($container->hasDefinition('silverback.api_components.event_listener.doctrine.public_content_purge'));
     }
 
     public function test_the_api_platform_mercure_publish_listener_is_removed(): void
@@ -221,6 +223,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         $container->setDefinition('api_platform.doctrine.listener.http_cache.purge', new Definition());
         $container->setDefinition(self::BUNDLE_PURGER_ID, new Definition(null, [new Reference('silverback.api_components.http_cache.tags'), self::purgerReference()]));
         $container->setDefinition('silverback.api_components.http_cache.public_content_purger', new Definition());
+        $container->setDefinition('silverback.api_components.event_listener.doctrine.public_content_purge', new Definition());
         $container->setDefinition('app.purger', new Definition());
         $container->setAlias('api_platform.http_cache.purger', 'app.purger');
 

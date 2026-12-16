@@ -39,13 +39,15 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 class PublicContentPurgeListenerTest extends TestCase
 {
-    public function test_a_flush_reads_what_is_public_before_and_purges_what_changed_after(): void
+    public function test_each_flush_is_collected_before_it_and_purged_after_it(): void
     {
         $httpCachePurger = $this->createMock(HttpCachePurger::class);
-        $httpCachePurger->expects(self::once())->method('canPurgeTags')->willReturn(true);
+        $httpCachePurger->expects(self::exactly(2))->method('canPurgeTags')->willReturn(true);
         $httpCachePurger->expects(self::exactly(2))->method('addTags')->with([]);
         $listener = new PublicContentPurgeListener($this->publicContentPurger($httpCachePurger), new FixtureLoadListener());
 
+        $listener->onFlush(new OnFlushEventArgs($this->entityManager()));
+        $listener->postFlush(new PostFlushEventArgs($this->entityManager()));
         $listener->onFlush(new OnFlushEventArgs($this->entityManager()));
         $listener->postFlush(new PostFlushEventArgs($this->entityManager()));
     }
