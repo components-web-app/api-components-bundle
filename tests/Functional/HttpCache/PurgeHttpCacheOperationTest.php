@@ -202,11 +202,30 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
      */
     public static function bodiesThatAreNotJsonObjects(): iterable
     {
-        yield 'null' => ['null'];
-        yield 'a string' => ['"/_/layouts"'];
         yield 'invalid JSON' => ['{"tags": ["cwa-html"]'];
         yield 'an unknown key' => ['{"tag": ["cwa-html"]}'];
         yield 'all beside tags' => ['{"tags": ["cwa-html"], "all": true}'];
+    }
+
+    #[DataProvider('jsonValuesThatAreNotObjects')]
+    public function test_a_json_value_that_is_not_an_object_is_unprocessable(string $body): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+
+        self::purge($client, $body);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNoCachePurgeRequestSent();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function jsonValuesThatAreNotObjects(): iterable
+    {
+        yield 'null' => ['null'];
+        yield 'a string' => ['"/_/layouts"'];
     }
 
     public function test_a_path_whose_route_tag_the_purge_header_would_split_is_refused_before_anything_is_purged(): void

@@ -23,6 +23,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     uriTemplate: '/http_cache/purge',
     status: 204,
     output: false,
+    inputFormats: ['jsonld' => ['application/ld+json'], 'json' => ['application/json']],
     denormalizationContext: ['groups' => [self::WRITE_GROUP], 'allow_extra_attributes' => false],
     security: "is_granted('ROLE_CMS_ADMIN')",
     collectDenormalizationErrors: true,
