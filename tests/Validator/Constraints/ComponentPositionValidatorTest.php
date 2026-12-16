@@ -229,7 +229,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $group = $this->groupHolding(0);
         $this->resources['/x'] = $this->groupHolding(1)->componentPositions->first();
         $position = $this->newPosition($group);
-        $position->{$anchor} = '/x';
+        $this->setAnchor($position, $anchor, '/x');
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -244,7 +244,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
     public function test_an_anchor_that_does_not_exist_is_refused(string $anchor): void
     {
         $position = $this->newPosition($this->groupHolding(1));
-        $position->{$anchor} = '/deleted';
+        $this->setAnchor($position, $anchor, '/deleted');
 
         $this->validator->validate($position, new ComponentPositionConstraint());
 
@@ -273,7 +273,7 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $group = $this->groupHolding(1);
         $this->resources['/a'] = $group->componentPositions->first();
         $position = $this->newPosition($group);
-        $position->{$anchor} = '/a';
+        $this->setAnchor($position, $anchor, '/a');
         $this->positionAnchors()->markSortValueSent($position);
 
         $this->validator->validate($position, new ComponentPositionConstraint());
@@ -508,6 +508,13 @@ class ComponentPositionValidatorTest extends ConstraintValidatorTestCase
         $position->component = new DummyComponent();
 
         return $position;
+    }
+
+    private function setAnchor(ComponentPosition $position, string $anchor, string $iri): void
+    {
+        'after' === $anchor
+            ? $this->positionAnchors()->setAnchors($position, $iri, null)
+            : $this->positionAnchors()->setAnchors($position, null, $iri);
     }
 
     private function positionAnchors(): ComponentPositionAnchors
