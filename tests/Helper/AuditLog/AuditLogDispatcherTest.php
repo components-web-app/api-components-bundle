@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Helper\AuditLog;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Monolog\Handler\TestHandler;
+use Monolog\Level;
 use Monolog\Logger;
 use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
@@ -104,6 +105,7 @@ final class AuditLogDispatcherTest extends TestCase
         $dispatcher->reset();
 
         self::assertSame([AuditLog::USER_CREATED], $this->events());
+        self::assertSame([], $this->errors->getRecords());
     }
 
     public function test_a_reset_drops_what_is_held_without_forwarding_or_alerting(): void
@@ -117,6 +119,22 @@ final class AuditLogDispatcherTest extends TestCase
         $dispatcher->dispatch();
 
         self::assertSame([], $this->events());
+    }
+
+    public function test_a_reset_that_drops_entries_warns_with_their_count_and_events_only(): void
+    {
+        $dispatcher = $this->dispatcher();
+        $dispatcher->queue($this->written(AuditLog::TWO_FACTOR_RESET, '/users/' . self::ALICE));
+        $dispatcher->queue($this->written(AuditLog::USER_CREATED));
+
+        $dispatcher->reset();
+        $dispatcher->reset();
+
+        $records = $this->errors->getRecords();
+        self::assertCount(1, $records);
+        self::assertSame(Level::Warning, $records[0]->level);
+        self::assertSame(['count' => 2, 'events' => AuditLog::TWO_FACTOR_RESET . ', ' . AuditLog::USER_CREATED], $records[0]->context);
+        self::assertStringNotContainsString(self::ALICE, $records[0]->message);
     }
 
     public function test_an_entry_written_in_a_transaction_is_forwarded_only_if_it_was_committed(): void
