@@ -55,6 +55,7 @@ final class StoredFileConstraintValidator extends ConstraintValidator
             $constraint = $constraint->forFile($value->isSvg(), $this->limits);
         }
 
+        $constraint = self::withoutNameChecks($constraint);
         $violations = \count($this->context->getViolations());
         $fileValidator = new FileValidator();
         $fileValidator->initialize($this->context);
@@ -65,10 +66,21 @@ final class StoredFileConstraintValidator extends ConstraintValidator
 
         $constraint = clone $constraint;
         $constraint->detectCorrupted = false;
-        (new \ReflectionProperty(File::class, 'maxSize'))->setValue($constraint, null);
+        $constraint->maxSize = \PHP_INT_MAX;
         $imageValidator = new ImageValidator();
         $imageValidator->initialize($this->context);
         $imageValidator->validate(StoredFileStandIn::measurable($value), $constraint);
+    }
+
+    private static function withoutNameChecks(File $constraint): File
+    {
+        $constraint = clone $constraint;
+        $constraint->extensions = [];
+        $constraint->filenameMaxLength = null;
+        $constraint->filenameCharset = null;
+        $constraint->filenameCountUnit = File::FILENAME_COUNT_BYTES;
+
+        return $constraint;
     }
 
     private static function measures(Image $constraint): bool

@@ -97,9 +97,6 @@ class StoredFileConstraintValidatorTest extends TestCase
             'uploaded file no options' => new UploadedFile(),
             'uploaded file max size below' => new UploadedFile(maxSize: 3466),
             'uploaded file mime types' => new UploadedFile(mimeTypes: ['image/png']),
-            'extensions other' => new File(extensions: ['jpg']),
-            'extensions own' => new File(extensions: ['png', 'svg', 'txt']),
-            'filename too long' => new File(filenameMaxLength: 3),
             'uploaded image no svg and other options' => new UploadedImage(allowSvg: false, svgNotAllowedMessage: 'No SVG here.', mimeTypes: ['image/jpeg'], maxSize: 10),
         ];
         foreach (['image.png', 'image.svg', 'unsized.svg', 'image_viewbox_only.svg', 'image_length_units.svg', 'image_percentage.svg', 'test_file.txt'] as $asset) {
@@ -301,6 +298,14 @@ class StoredFileConstraintValidatorTest extends TestCase
 
         self::assertSame([], $this->summarise($this->validator()->validate($file, new Image(maxSize: 1, maxPixels: 10000))));
         self::assertSame([[Image::TOO_MANY_PIXEL_ERROR, 'The image has too many pixels (10000 pixels). Maximum amount expected is 9999 pixels.']], $this->summarise($this->validator()->validate($file, new Image(maxSize: 1, maxPixels: 9999))));
+    }
+
+    public function test_the_extension_and_the_filename_are_not_checked(): void
+    {
+        $file = $this->cached('image/png', 100, 40, 40);
+
+        self::assertSame([], $this->summarise($this->validator()->validate($file, new File(extensions: ['jpg'], filenameMaxLength: 1, filenameCharset: 'ASCII'))));
+        self::assertSame([], $this->summarise($this->validator()->validate($file, new Image(extensions: ['jpg'], filenameMaxLength: 1, filenameCountUnit: File::FILENAME_COUNT_GRAPHEMES, maxPixels: 1600))));
     }
 
     public function test_an_image_is_never_decoded_to_detect_corruption(): void
