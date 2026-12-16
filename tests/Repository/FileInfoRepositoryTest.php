@@ -15,9 +15,9 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Tools\SchemaTool;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class FileInfoRepositoryTest extends OrphanedResourceDatabaseTestCase
+class FileInfoRepositoryTest extends ContentHealthDatabaseTestCase
 {
     public function test_nothing_has_file_info_in_an_empty_table(): void
     {
@@ -214,5 +214,28 @@ class FileInfoRepositoryTest extends OrphanedResourceDatabaseTestCase
     private function rows(): array
     {
         return $this->entityManager->getConnection()->fetchFirstColumn(\sprintf("SELECT path || '|' || filter FROM %s ORDER BY path, filter", $this->entityManager->getClassMetadata(FileInfo::class)->getTableName()));
+    }
+
+    public function test_inserting_a_row_stores_it_with_a_new_id_and_no_managed_entity(): void
+    {
+        (new FileInfoRepository($this->registry))->insertUnlessStored(new FileInfo('new.png', 'image/webp', 2048, 640, 480, 'thumbnail'));
+
+        $row = $this->entityManager->getConnection()->fetchAssociative(\sprintf('SELECT * FROM %s', $this->entityManager->getClassMetadata(FileInfo::class)->getTableName()));
+
+        self::assertIsArray($row);
+        self::assertSame(['new.png', 'image/webp', 2048, 640, 480, 'thumbnail'], [$row['path'], $row['mime_type'], (int) $row['file_size'], (int) $row['width'], (int) $row['height'], $row['filter']]);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4/', (string) $row['id']);
+        self::assertSame(0, $this->entityManager->getUnitOfWork()->size());
+    }
+
+    public function test_inserting_a_row_already_stored_keeps_the_stored_one(): void
+    {
+        $this->entityManager->persist(new FileInfo('a.png', 'image/png', 1, 1, 1, null));
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        (new FileInfoRepository($this->registry))->insertUnlessStored(new FileInfo('a.png', 'image/gif', 99, 9, 9, null));
+
+        self::assertSame(['image/png'], $this->entityManager->getConnection()->fetchFirstColumn(\sprintf("SELECT mime_type FROM %s WHERE path = 'a.png'", $this->entityManager->getClassMetadata(FileInfo::class)->getTableName())));
     }
 }

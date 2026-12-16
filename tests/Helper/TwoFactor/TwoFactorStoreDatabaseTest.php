@@ -18,8 +18,11 @@ use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\MockClock;
 
 final class TwoFactorStoreDatabaseTest extends TestCase
@@ -50,6 +53,13 @@ final class TwoFactorStoreDatabaseTest extends TestCase
             $this->entityManager->getClassMetadata(TwoFactorRecoveryCode::class)->getTableName(),
             $this->entityManager->getClassMetadata(TwoFactorPasskey::class)->getTableName(),
         ]);
+    }
+
+    public function test_a_passkey_id_that_is_not_a_uuid_finds_nothing(): void
+    {
+        $user = $this->persistUser();
+
+        self::assertNull($this->store($this->entityManager)->passkey($user, 'not-a-uuid'));
     }
 
     public function test_two_claims_of_one_totp_step_have_exactly_one_winner(): void
@@ -151,7 +161,7 @@ final class TwoFactorStoreDatabaseTest extends TestCase
 
     private function store(EntityManager $entityManager, ?MockClock $clock = null, bool $keepFirstSetupSkip = false): TwoFactorStore
     {
-        return new TwoFactorStore($entityManager, new SecretBox(self::SECRET), $clock ?? new MockClock(), self::SECRET, $keepFirstSetupSkip);
+        return new TwoFactorStore($entityManager, new TwoFactorRecoveryCodeRepository(AttemptCounterDatabase::registry($entityManager)), new TwoFactorPasskeyRepository(AttemptCounterDatabase::registry($entityManager)), new SecretBox(self::SECRET), $clock ?? new MockClock(), self::SECRET, $keepFirstSetupSkip);
     }
 
     private function storedLastStep(User $user): int

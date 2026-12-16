@@ -11,9 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Sso;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class SsoUserProviders implements ResetInterface
@@ -23,7 +22,7 @@ final class SsoUserProviders implements ResetInterface
      */
     private \WeakMap $providers;
 
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly SsoIdentityRepository $identities)
     {
         $this->providers = new \WeakMap();
     }
@@ -43,7 +42,7 @@ final class SsoUserProviders implements ResetInterface
             return;
         }
         $found = array_fill_keys(array_keys($pending), []);
-        foreach ($this->rows(array_values($pending)) as $row) {
+        foreach ($this->identities->findProvidersOfUsers(array_values($pending)) as $row) {
             $found[(string) $row['user']][] = $row['provider'];
         }
         foreach ($pending as $id => $user) {
@@ -69,22 +68,5 @@ final class SsoUserProviders implements ResetInterface
     public function reset(): void
     {
         $this->providers = new \WeakMap();
-    }
-
-    /**
-     * @param list<AbstractUser> $users
-     *
-     * @return list<array{user: mixed, provider: string}>
-     */
-    private function rows(array $users): array
-    {
-        return $this->entityManager->createQueryBuilder()
-            ->select('IDENTITY(i.user) AS user', 'i.provider AS provider')
-            ->from(SsoIdentity::class, 'i')
-            ->where('i.user IN (:users)')
-            ->setParameter('users', $users)
-            ->orderBy('i.provider')
-            ->getQuery()
-            ->getArrayResult();
     }
 }

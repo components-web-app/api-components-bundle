@@ -22,14 +22,13 @@ use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
 use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
 use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
@@ -39,7 +38,6 @@ use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
@@ -75,7 +73,7 @@ final class EnvironmentConfigurationTest extends TestCase
         $int = '%env(int:CWA_CONFIG_TEST)%';
         $float = '%env(float:CWA_CONFIG_TEST)%';
         $string = '%env(CWA_CONFIG_TEST)%';
-        $warm = ['http_cache', 'warm_after_flush'];
+        $warm = ['http_cache', 'warm_after_purge'];
 
         yield 'secure subscriptions' => [['mercure', 'secure_subscriptions'], $bool, '1', true, MercureAuthorization::class, '$secureSubscriptions'];
         yield 'deny unverified login' => [['user', 'email_verification', 'deny_unverified_login'], $bool, '1', true, UserChecker::class, '$denyUnverifiedLogin'];
@@ -91,13 +89,12 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'warm limit' => [[...$warm, 'limit'], $int, '5', 5, self::WARM_HANDLER, '$limit'];
         yield 'optional warm limit' => [[...$warm, 'limit'], '%env(default::int:CWA_CONFIG_TEST)%', '5', 5, self::WARM_HANDLER, '$limit'];
         yield 'warm requests per connection' => [[...$warm, 'requests_per_connection'], $int, '5', 5, self::WARM_HANDLER, '$requestsPerConnection'];
-        yield 'imagine memory limit' => [['imagine', 'memory_limit'], $string, '512M', '512M', ImagineFilterGenerator::class, 4];
+        yield 'imagine memory limit' => [['imagine', 'memory_limit'], $string, '512M', '512M', ImagineFilterGenerator::class, '$memoryLimitCeiling'];
         yield 'upload cache control' => [['uploadable', 'cache_control', 'original'], $string, 'public', 'public', UploadableCacheControl::class, '$original'];
-        yield 'uploaded image pixels' => [['uploadable', 'image_max_pixels'], $int, '5', 5, UploadedImageValidator::class, '$defaultMaxPixels'];
-        yield 'uploaded image size' => [['uploadable', 'image_max_size'], $string, '20M', '20M', UploadedImageValidator::class, '$defaultMaxSize'];
-        yield 'uploaded image size in the orphaned file scan' => [['uploadable', 'image_max_size'], $string, '20M', '20M', StoredFileConstraintChecker::class, '$defaultMaxSize'];
-        yield 'upload profile size' => [['uploadable', 'profiles', 'document', 'max_size'], $string, '10M', ['document' => ['max_size' => '10M', 'mime_types' => []]], UploadProfiles::class, '$profiles'];
-        yield 'upload profile type' => [['uploadable', 'profiles', 'document', 'mime_types'], [$string], 'application/pdf', ['document' => ['mime_types' => ['application/pdf'], 'max_size' => null]], UploadProfiles::class, '$profiles'];
+        yield 'uploaded image pixels' => [['uploadable', 'image_max_pixels'], $int, '5', 5, UploadLimits::class, '$imageMaxPixels'];
+        yield 'uploaded image size' => [['uploadable', 'image_max_size'], $string, '20M', '20M', UploadLimits::class, '$imageMaxSize'];
+        yield 'upload profile size' => [['uploadable', 'profiles', 'document', 'max_size'], $string, '10M', ['document' => ['max_size' => '10M', 'mime_types' => []]], UploadLimits::class, '$profiles'];
+        yield 'upload profile type' => [['uploadable', 'profiles', 'document', 'mime_types'], [$string], 'application/pdf', ['document' => ['mime_types' => ['application/pdf'], 'max_size' => null]], UploadLimits::class, '$profiles'];
         yield 'fixture asset store' => [['fixtures', 'assets', 'store'], $string, 'local', 'local', FixtureAssetStoreFactory::class, '$store'];
         yield 'default origin' => [['user', 'email_links', 'default_origin'], $string, 'https://a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'default origin around a variable' => [['user', 'email_links', 'default_origin'], 'https://%env(CWA_CONFIG_TEST)%', 'a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
@@ -115,11 +112,11 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'audit log age' => [['audit_log', 'max_age_days'], $int, '30', 30, 'silverback.api_components.audit_log.purger', 2];
         yield 'audit log address age' => [['audit_log', 'client_address_max_age_days'], $int, '7', 7, 'silverback.api_components.audit_log.purger', 3];
         yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
-        yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
+        yield 'recipients' => [['health_check', 'content', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', ContentOrphanNotifier::class, '$recipients'];
         yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, 5];
         yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
         yield 'two-factor setup deadline' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, TwoFactorSetupSkip::class, 3];
-        yield 'two-factor setup deadline in the store' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, 'silverback.api_components.two_factor.store', 4];
+        yield 'two-factor setup deadline in the store' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, 'silverback.api_components.two_factor.store', '$keepFirstSetupSkip'];
         yield 'two-factor setup skip days' => [['two_factor', 'setup_skip_days'], $int, '7', 7, TwoFactorSetupSkip::class, 2];
         yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, 3];
         yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, 4];
@@ -128,7 +125,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'passkey origin' => [['two_factor', 'passkeys', 'allowed_origins'], [$string], 'https://a.test', ['https://a.test'], 'silverback.api_components.two_factor.passkeys', 2];
         yield 'impersonation window' => [['audit_log', 'alerts', 'impersonation_started', 'window_minutes'], $int, '30', 30, 'silverback.api_components.audit_log.impersonation_listener', 3];
         yield 'audit log alert recipients' => [['audit_log', 'alerts', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', 'silverback.api_components.audit_log.alert_mailer', 5];
-        yield 'a recipient in a list' => [['orphaned_resources', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], OrphanedResourceNotifier::class, '$recipients'];
+        yield 'a recipient in a list' => [['health_check', 'content', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], ContentOrphanNotifier::class, '$recipients'];
     }
 
     /**
@@ -153,14 +150,14 @@ final class EnvironmentConfigurationTest extends TestCase
     }
 
     #[DataProvider('switchValues')]
-    public function test_the_warm_after_a_flush_follows_a_switch_from_the_environment(string $env, bool $enabled): void
+    public function test_the_warm_after_purging_all_follows_a_switch_from_the_environment(string $env, bool $enabled): void
     {
         $_ENV[self::ENV] = $env;
-        $container = self::compileConfiguration(self::at(['http_cache', 'warm_after_flush', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%'));
+        $container = self::compileConfiguration(self::at(['http_cache', 'warm_after_purge', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%'));
 
         self::assertSame($enabled, $container->resolveEnvPlaceholders($container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->getArgument('$enabled'), true));
         if ($enabled) {
-            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('silverback.api_components.http_cache.flusher')->getArguments());
+            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('silverback.api_components.http_cache.purge_all')->getArguments());
         }
     }
 

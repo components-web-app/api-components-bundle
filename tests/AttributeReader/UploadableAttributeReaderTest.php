@@ -11,7 +11,11 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\AttributeReader;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\ClassMetadataFactory;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\Persistence\Mapping\RuntimeReflectionService;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Annotation\Uploadable;
 use Silverback\ApiComponentsBundle\Annotation\UploadableField;
@@ -92,6 +96,45 @@ class UploadableAttributeReaderTest extends TestCase
 
         self::assertSame('filename', $config->property);
     }
+
+    public function test_the_concrete_uploadable_classes_are_every_mapped_class_that_is_uploadable_not_abstract_and_not_a_mapped_superclass(): void
+    {
+        $mappedSuperclass = self::metadata(ValidMultiUploadableFixture::class);
+        $mappedSuperclass->isMappedSuperclass = true;
+        $all = [
+            self::metadata(PlainNonUploadableFixture::class),
+            $concrete = self::metadata(ImagineFilterUploadableFixture::class),
+            self::metadata(AbstractUploadableFixture::class),
+            $mappedSuperclass,
+            $second = self::metadata(EmptyUploadableFixture::class),
+        ];
+        $metadataFactory = $this->createStub(ClassMetadataFactory::class);
+        $metadataFactory->method('getAllMetadata')->willReturn($all);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('getMetadataFactory')->willReturn($metadataFactory);
+
+        self::assertSame([$concrete, $second], iterator_to_array($this->buildReader()->concreteUploadableClasses($entityManager), false));
+    }
+
+    /**
+     * @param class-string $className
+     *
+     * @return ClassMetadata<object>
+     */
+    private static function metadata(string $className): ClassMetadata
+    {
+        $metadata = new ClassMetadata($className);
+        $metadata->initializeReflection(new RuntimeReflectionService());
+
+        return $metadata;
+    }
+}
+
+#[Uploadable]
+abstract class AbstractUploadableFixture
+{
+    #[UploadableField(adapter: 'local')]
+    public ?File $file = null;
 }
 
 class PlainNonUploadableFixture

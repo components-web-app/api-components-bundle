@@ -11,9 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Page;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class TemplatePageDataCounter implements ResetInterface
@@ -23,7 +22,7 @@ final class TemplatePageDataCounter implements ResetInterface
      */
     private \WeakMap $counts;
 
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly AbstractPageDataRepository $repository)
     {
         $this->counts = new \WeakMap();
     }
@@ -43,7 +42,7 @@ final class TemplatePageDataCounter implements ResetInterface
             return;
         }
 
-        $counts = $this->countByPageId($templates);
+        $counts = $this->repository->countByTemplate($templates);
         foreach ($templates as $id => $page) {
             $this->counts[$page] = $counts[$id] ?? 0;
         }
@@ -59,22 +58,5 @@ final class TemplatePageDataCounter implements ResetInterface
     public function reset(): void
     {
         $this->counts = new \WeakMap();
-    }
-
-    /**
-     * @param array<string, Page> $pages
-     *
-     * @return array<string, int>
-     */
-    private function countByPageId(array $pages): array
-    {
-        return array_map(intval(...), array_column($this->entityManager->createQueryBuilder()
-            ->select('IDENTITY(pd.page) AS page', 'COUNT(pd.id) AS total')
-            ->from(AbstractPageData::class, 'pd')
-            ->andWhere('pd.page IN (:pages)')
-            ->setParameter('pages', $pages)
-            ->groupBy('pd.page')
-            ->getQuery()
-            ->getScalarResult(), 'total', 'page'));
     }
 }

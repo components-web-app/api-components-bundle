@@ -60,6 +60,6 @@ class CollectionNormalizer implements NormalizerInterface, NormalizerAwareInterf
 
     public function getSupportedTypes(?string $format): array
     {
-        return ['object' => false];
+        return [Collection::class => false];
     }
 }

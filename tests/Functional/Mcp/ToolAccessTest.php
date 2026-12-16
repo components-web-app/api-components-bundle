@@ -98,7 +98,7 @@ class ToolAccessTest extends FunctionalTestCase
         $component = self::iriOf(self::createPublishable(new \DateTimeImmutable('-1 day')));
         $user = self::createUser(['ROLE_CMS_ADMIN']);
         self::addBearerToken($client, $user);
-        $refused = [self::iriOf($user), '/me', $parameter, $component . '/usage', $component . '?published=true', '/_/orphaned_resources', '/_/pages', '/_/version', '/docs.jsonld', 'https://example.org/', '/nowhere', '../x', ''];
+        $refused = [self::iriOf($user), '/me', $parameter, $component . '/usage', $component . '?published=true', '/_/content_health', '/_/pages', '/_/version', '/docs.jsonld', 'https://example.org/', '/nowhere', '../x', ''];
 
         foreach ($refused as $iri) {
             self::assertToolRefuses('is not the @id of an existing Page or PageData or Layout', $client, 'get_resource', ['iri' => $iri]);

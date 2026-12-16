@@ -28,6 +28,8 @@ use Silverback\ApiComponentsBundle\Helper\Sso\SsoSessionStarter;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoUrls;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoUserProviders;
 use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\EventListener\PasswordLoginListener;
@@ -44,15 +46,20 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'providers', SsoProviders::class)->args([[]]);
     $services->alias(SsoProviders::class, $id . 'providers');
     $services->set($id . 'urls', SsoUrls::class)->args([service('router'), null, null, '/login', '/']);
+    $services->set(SsoIdentityRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
+    $services->alias('silverback.api_components.repository.sso_identity', SsoIdentityRepository::class);
+    $services->set(SsoAuthorizationRequestRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
+    $services->alias('silverback.api_components.repository.sso_authorization_request', SsoAuthorizationRequestRepository::class);
     $services->set($id . 'accounts', SsoAccounts::class)->args([
         service('doctrine'),
+        service('silverback.api_components.repository.sso_identity'),
         service(UserRepositoryInterface::class),
         service('security.role_hierarchy'),
         service('clock'),
     ]);
     $services->alias(SsoAccounts::class, $id . 'accounts');
     $services->set($id . 'user_providers', SsoUserProviders::class)
-        ->args([service('doctrine.orm.entity_manager')])
+        ->args([service('silverback.api_components.repository.sso_identity')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(SsoUserProviders::class, $id . 'user_providers');
     $services->set('silverback.api_components.api_platform.state_provider.sso_providers', SsoProvidersStateProvider::class)
@@ -60,7 +67,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->decorate('api_platform.state_provider.read', null, -76)
         ->args([service('silverback.api_components.api_platform.state_provider.sso_providers.inner'), service($id . 'user_providers')]);
     $services->alias(SsoProvidersStateProvider::class, 'silverback.api_components.api_platform.state_provider.sso_providers');
-    $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('doctrine'), service('clock'), param('kernel.secret')]);
+    $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('silverback.api_components.repository.sso_authorization_request'), service('clock'), param('kernel.secret')]);
     $services->set($id . 'proof', SsoProof::class)->args([
         service('silverback.api_components.two_factor.signed_tokens'),
         service('router'),

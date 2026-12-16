@@ -209,7 +209,7 @@ final class PersonalDataExportActionTest extends TestCase
      */
     private function exportRows(): array
     {
-        [$connection, $table, $columns] = $this->auditWriter->table();
+        [$connection, $table, $columns] = $this->auditStore->table();
 
         return array_map(static fn (array $row): array => [$row[$columns['event']], $row[$columns['targetIri']], $row[$columns['actorId']]], $connection->fetchAllAssociative(\sprintf("SELECT * FROM %s WHERE %s = '%s'", $table, $columns['event'], AuditLog::PERSONAL_DATA_EXPORTED)));
     }

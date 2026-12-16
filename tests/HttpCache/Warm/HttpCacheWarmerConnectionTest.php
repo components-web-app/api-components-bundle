@@ -11,10 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\HttpCache\Warm;
 
-use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\CurlHttpClient;
@@ -75,11 +73,10 @@ class HttpCacheWarmerConnectionTest extends TestCase
 
     private function warm(int $concurrency, ?int $requestsPerConnection): void
     {
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route) => '/_/routes/' . $route->getPath());
+        $resources = TestWarmResources::create('');
         $paths = array_map(static fn (int $index): string => '/page-' . $index, range(1, self::ROUTES));
 
-        $result = (new HttpCacheWarmer(new CurlHttpClient(), $iriConverter, new MockClock()))->warm($paths, 'http://127.0.0.1:' . $this->port, $concurrency, null, 10.0, null, $requestsPerConnection);
+        $result = (new HttpCacheWarmer(new CurlHttpClient(), $resources, new MockClock()))->warm($paths, 'http://127.0.0.1:' . $this->port, $concurrency, null, 10.0, null, $requestsPerConnection);
 
         self::assertSame(self::ROUTES, $result->countRequests());
         self::assertSame(0, $result->countFailed());

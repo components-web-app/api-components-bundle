@@ -16,6 +16,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -42,7 +43,7 @@ final class SsoOnlyRequiresIdentityValidatorTest extends ConstraintValidatorTest
         (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [User::class, SsoIdentity::class]));
         $registry = AttemptCounterDatabase::registry($this->entityManager);
 
-        return new SsoOnlyRequiresIdentityValidator($registry, new SsoAccounts($registry, new UserRepository($registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY), new MockClock()));
+        return new SsoOnlyRequiresIdentityValidator($registry, new SsoAccounts($registry, new SsoIdentityRepository($registry), new UserRepository($registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY), new MockClock()));
     }
 
     public function test_a_user_with_a_linked_account_may_become_sso_only(): void

@@ -14,12 +14,14 @@ namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 /**
+ * @phpstan-import-type Row from AuditLogEntryRepository
+ *
  * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string, impersonatedBy: ?array{'@id': ?string, label: ?string}}
  */
 final class AuditLogReader
@@ -32,7 +34,7 @@ final class AuditLogReader
      * @param class-string<AbstractUser> $userClass
      */
     public function __construct(
-        private readonly AuditLogWriter $writer,
+        private readonly AuditLogEntryRepository $store,
         private readonly IriConverterInterface $iriConverter,
         private readonly string $userClass,
     ) {
@@ -43,19 +45,9 @@ final class AuditLogReader
      */
     public function list(AuditLogFilters $filters, int $page): array
     {
-        [$connection, $table, $columns] = $this->writer->table();
-        $query = $connection->createQueryBuilder()->from($table);
-        $this->applyFilters($query, $columns, $filters);
-        $total = (int) (clone $query)->select('COUNT(*)')->executeQuery()->fetchOne();
-        $rows = $query->select('*')
-            ->orderBy($columns['sequence'], 'DESC')
-            ->addOrderBy($columns['id'], 'DESC')
-            ->setFirstResult(($page - 1) * self::PER_PAGE)
-            ->setMaxResults(self::PER_PAGE)
-            ->executeQuery()
-            ->fetchAllAssociative();
+        [$total, $rows] = $this->store->findPage($filters, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
 
-        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, $columns), $rows)];
+        return ['totalItems' => $total, 'entries' => array_map($this->entry(...), $rows)];
     }
 
     /**
@@ -63,20 +55,7 @@ final class AuditLogReader
      */
     public function aboutUser(string $userId, string $userIri, int $limit = self::EXPORT_LIMIT): array
     {
-        [$connection, $table, $columns] = $this->writer->table();
-        $rows = $connection->createQueryBuilder()
-            ->select('*')
-            ->from($table)
-            ->where($columns['actorId'] . ' = :id OR ' . $columns['impersonatorId'] . ' = :id OR ' . $columns['targetIri'] . ' = :iri')
-            ->setParameter('id', strtolower($userId))
-            ->setParameter('iri', $userIri)
-            ->orderBy($columns['sequence'], 'DESC')
-            ->addOrderBy($columns['id'], 'DESC')
-            ->setMaxResults($limit)
-            ->executeQuery()
-            ->fetchAllAssociative();
-
-        return array_map(fn (array $row): array => $this->entry($row, $columns), $rows);
+        return array_map($this->entry(...), $this->store->findAboutUser($userId, $userIri, $limit));
     }
 
     public function userIdFromIri(string $iri): ?string
@@ -88,24 +67,6 @@ final class AuditLogReader
         }
 
         return $user instanceof AbstractUser && null !== $user->getId() ? strtolower((string) $user->getId()) : null;
-    }
-
-    /**
-     * @param array<string, string> $columns
-     */
-    private function applyFilters(QueryBuilder $query, array $columns, AuditLogFilters $filters): void
-    {
-        foreach (['actorId' => $filters->actorId, 'event' => $filters->event, 'targetIri' => $filters->targetIri, 'outcome' => $filters->outcome] as $field => $value) {
-            if (null !== $value) {
-                $query->andWhere($columns[$field] . ' = :' . $field)->setParameter($field, $value);
-            }
-        }
-        if (null !== $filters->after) {
-            $query->andWhere($columns['createdAt'] . ' >= :after')->setParameter('after', AuditLogWriter::utc($filters->after), Types::DATETIME_IMMUTABLE);
-        }
-        if (null !== $filters->before) {
-            $query->andWhere($columns['createdAt'] . ' <= :before')->setParameter('before', AuditLogWriter::utc($filters->before), Types::DATETIME_IMMUTABLE);
-        }
     }
 
     /**
@@ -133,22 +94,21 @@ final class AuditLogReader
     }
 
     /**
-     * @param array<string, mixed>  $row
-     * @param array<string, string> $columns
+     * @param Row $row
      *
      * @return Entry
      */
-    private function entry(array $row, array $columns): array
+    private function entry(array $row): array
     {
-        [$connection] = $this->writer->table();
-        $stored = $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE);
+        [$connection] = $this->store->table();
+        $stored = $connection->convertToPHPValue($row['createdAt'], Types::DATETIME_IMMUTABLE);
         \assert($stored instanceof \DateTimeImmutable);
         $values = [];
         foreach (self::OPTIONAL_FIELDS as $field) {
-            $values[$field] = null === $row[$columns[$field]] ? null : (string) $row[$columns[$field]];
+            $values[$field] = null === $row[$field] ? null : (string) $row[$field];
         }
 
-        return $this->shape((string) $row[$columns['id']], $stored, (string) $row[$columns['event']], (string) $row[$columns['outcome']], (string) $row[$columns['source']], $values);
+        return $this->shape((string) $row['id'], $stored, (string) $row['event'], (string) $row['outcome'], (string) $row['source'], $values);
     }
 
     /**

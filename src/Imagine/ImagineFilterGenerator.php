@@ -15,6 +15,8 @@ use Liip\ImagineBundle\Exception\Binary\Loader\NotLoadableException;
 use Liip\ImagineBundle\Imagine\Cache\CacheManager;
 use Liip\ImagineBundle\Service\FilterService;
 use Psr\Log\LoggerInterface;
+use Silverback\ApiComponentsBundle\Annotation\UploadableField;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Imagine\CacheManager as SilverbackCacheManager;
 
 final class ImagineFilterGenerator
@@ -32,6 +34,7 @@ final class ImagineFilterGenerator
     public function __construct(
         private readonly FilterService $filterService,
         private readonly CacheManager $cacheManager,
+        private readonly UploadableCacheControl $cacheControl,
         private readonly PhpMemoryLimit $memoryLimit,
         string $driverService,
         ?string $memoryLimitCeiling,
@@ -59,13 +62,14 @@ final class ImagineFilterGenerator
         return $this->cacheManager->isStored($path, $filter);
     }
 
-    public function filteredImageUrl(string $path, string $filter, ?int $width, ?int $height): ?string
+    public function filteredImageUrl(string $path, string $filter, ?int $width, ?int $height, UploadableField $field): ?string
     {
-        return $this->filter($path, $filter, $width, $height)->url;
+        return $this->filter($path, $filter, $width, $height, $field)->url;
     }
 
-    public function filter(string $path, string $filter, ?int $width, ?int $height): ImagineFilterResult
+    public function filter(string $path, string $filter, ?int $width, ?int $height, UploadableField $field): ImagineFilterResult
     {
+        $this->cacheControl->registerVariantSource($path, $field);
         try {
             return $this->generate($path, $filter, $width, $height);
         } catch (NotLoadableException $exception) {
@@ -80,6 +84,8 @@ final class ImagineFilterGenerator
                 'path' => $path,
                 'exception' => $exception,
             ]);
+        } finally {
+            $this->cacheControl->unregisterVariantSource($path);
         }
 
         return new ImagineFilterResult(ImagineFilterOutcome::Failed);

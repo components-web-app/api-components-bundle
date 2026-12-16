@@ -148,14 +148,14 @@ final class ChangeHistoryWriterTest extends TestCase
             }
         };
 
-        new ChangeHistoryWriter($this->registry, $this->clock, $logger)->write([self::change('/a', ChangeHistoryRecorder::UPDATE, [], [])], self::ADMIN, true);
+        new ChangeHistoryWriter($this->repository(), $this->clock, $logger)->write([self::change('/a', ChangeHistoryRecorder::UPDATE, [], [])], self::ADMIN, true);
 
         self::assertSame(['error The change history could not be written: {message}'], $logger->records);
     }
 
     public function test_the_table_names_every_column_and_the_users_join_column(): void
     {
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->repository()->table();
 
         self::assertInstanceOf(Connection::class, $connection);
         self::assertSame('_acb_change_history_entry', $table);

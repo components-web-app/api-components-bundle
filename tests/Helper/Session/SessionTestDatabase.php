@@ -30,9 +30,11 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\ClockInterface;
@@ -56,7 +58,9 @@ final class SessionTestDatabase
             __DIR__ . '/../../../src/Mcp/SignIn/Entity',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
+        $configuration->setRepositoryFactory(new \Silverback\ApiComponentsBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
         $entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         $events = $entityManager->getEventManager();
         $events->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));
@@ -78,7 +82,7 @@ final class SessionTestDatabase
 
     public static function auditLog(EntityManager $entityManager, TokenStorageInterface $tokenStorage, RequestStack $requestStack, ClockInterface $clock, IriConverterInterface $iriConverter): AuditLog
     {
-        return new AuditLog(new AuditLogWriter(AttemptCounterDatabase::registry($entityManager), $clock), $tokenStorage, $requestStack, new ClientIpAddressResolver(), $iriConverter, bin2hex(random_bytes(16)));
+        return new AuditLog(new AuditLogWriter(new AuditLogEntryRepository(AttemptCounterDatabase::registry($entityManager)), $clock), $tokenStorage, $requestStack, new ClientIpAddressResolver(), $iriConverter, bin2hex(random_bytes(16)));
     }
 
     public static function userIri(object $resource): string

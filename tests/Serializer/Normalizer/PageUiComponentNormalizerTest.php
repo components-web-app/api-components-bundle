@@ -104,7 +104,7 @@ class PageUiComponentNormalizerTest extends TestCase
 
     public function test_it_declares_objects_without_caching_so_page_subclasses_reach_it(): void
     {
-        self::assertSame(['object' => false], (new PageUiComponentNormalizer())->getSupportedTypes(null));
+        self::assertSame([Page::class => false], (new PageUiComponentNormalizer())->getSupportedTypes(null));
     }
 }
 

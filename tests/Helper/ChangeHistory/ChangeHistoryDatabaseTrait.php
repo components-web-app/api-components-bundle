@@ -38,10 +38,12 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -74,6 +76,7 @@ trait ChangeHistoryDatabaseTrait
             __DIR__ . '/../../../src/ChangeHistory/Entity',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMiddlewares([new QueryCountingMiddleware()]);
         QueryCountingMiddleware::reset();
@@ -102,9 +105,14 @@ trait ChangeHistoryDatabaseTrait
         $this->clock = new MockClock('2026-12-01 12:00:00');
     }
 
+    private function repository(): ChangeHistoryEntryRepository
+    {
+        return new ChangeHistoryEntryRepository($this->registry);
+    }
+
     private function writer(): ChangeHistoryWriter
     {
-        return new ChangeHistoryWriter($this->registry, $this->clock);
+        return new ChangeHistoryWriter($this->repository(), $this->clock);
     }
 
     /**
@@ -178,7 +186,7 @@ trait ChangeHistoryDatabaseTrait
      */
     private function rows(): array
     {
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->repository()->table();
 
         $rows = $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s, %s', $table, $columns['sequence'], $columns['id']));
 
@@ -196,7 +204,7 @@ trait ChangeHistoryDatabaseTrait
      */
     private function writeInOneMicrosecondWithIdsInReverse(): array
     {
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->repository()->table();
         $written = array_map(strval(...), $connection->fetchFirstColumn(\sprintf('SELECT %s FROM %s ORDER BY %s', $columns['id'], $table, $columns['sequence'])));
         $ids = [];
         foreach ($written as $index => $id) {

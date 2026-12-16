@@ -26,6 +26,7 @@ use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
@@ -69,9 +70,14 @@ trait AuditLogDatabaseTrait
         $this->clock = new MockClock('2026-12-01 12:00:00');
     }
 
+    private function store(): AuditLogEntryRepository
+    {
+        return new AuditLogEntryRepository($this->registry);
+    }
+
     private function writer(): AuditLogWriter
     {
-        return new AuditLogWriter($this->registry, $this->clock);
+        return new AuditLogWriter($this->store(), $this->clock);
     }
 
     private function reader(): AuditLogReader
@@ -88,7 +94,7 @@ trait AuditLogDatabaseTrait
             return $user;
         });
 
-        return new AuditLogReader($this->writer(), $iriConverter, User::class);
+        return new AuditLogReader($this->store(), $iriConverter, User::class);
     }
 
     private function write(string $event, ?string $actorId = null, ?string $targetIri = null, string $outcome = 'success'): void
@@ -101,7 +107,7 @@ trait AuditLogDatabaseTrait
      */
     private function rows(): array
     {
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->store()->table();
 
         return $connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY %s', $table, $columns['sequence']));
     }

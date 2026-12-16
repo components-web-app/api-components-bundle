@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Command;
 
-use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -21,7 +20,10 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
+use Silverback\ApiComponentsBundle\HttpCache\Warm\WarmResources;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\HttpCache\Warm\TestWarmResources;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
@@ -67,12 +69,17 @@ class WarmHttpCacheCommandTest extends TestCase
 
         $warmer = $container->getDefinition('silverback.api_components.http_cache.warmer');
         self::assertSame(HttpCacheWarmer::class, $warmer->getClass());
-        self::assertSame(['http_client', 'api_platform.iri_converter', 'clock'], array_map('strval', $warmer->getArguments()));
+        self::assertSame(['http_client', 'silverback.api_components.http_cache.warm_resources', 'clock'], array_map('strval', $warmer->getArguments()));
         self::assertSame('silverback.api_components.http_cache.warmer', (string) $container->getAlias(HttpCacheWarmer::class));
+
+        $resources = $container->getDefinition('silverback.api_components.http_cache.warm_resources');
+        self::assertSame(WarmResources::class, $resources->getClass());
+        self::assertSame(['api_platform.iri_converter', 'router'], array_map('strval', $resources->getArguments()));
+        self::assertSame('silverback.api_components.http_cache.warm_resources', (string) $container->getAlias(WarmResources::class));
 
         $paths = $container->getDefinition('silverback.api_components.http_cache.public_route_paths');
         self::assertSame(PublicRoutePaths::class, $paths->getClass());
-        self::assertSame(['doctrine', 'silverback.api_components.doctrine.orm.extension.route'], array_map('strval', $paths->getArguments()));
+        self::assertSame(['silverback.doctrine.repository.route', 'silverback.api_components.doctrine.orm.extension.route'], array_map('strval', $paths->getArguments()));
         self::assertSame('silverback.api_components.http_cache.public_route_paths', (string) $container->getAlias(PublicRoutePaths::class));
     }
 
@@ -288,7 +295,7 @@ class WarmHttpCacheCommandTest extends TestCase
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturn(false);
-        $paths = new PublicRoutePaths($this->registry, new RouteExtension([], $accessChecker, new RouteAncestorGateResolver($this->registry)));
+        $paths = new PublicRoutePaths(new RouteRepository($this->registry), new RouteExtension([], $accessChecker, new RouteAncestorGateResolver(new RouteRepository($this->registry)), new RouteRepository($this->registry)));
 
         $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->requests[] = ['url' => $url, 'headers' => $options['normalized_headers']];
@@ -298,10 +305,9 @@ class WarmHttpCacheCommandTest extends TestCase
 
             return clone ($this->responses[(string) parse_url($url, \PHP_URL_PATH)] ?? $this->json([]));
         });
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route) => '/_api/_/routes/' . $route->getPath());
+        $resources = TestWarmResources::create('/_api');
 
-        return new WarmHttpCacheCommand($paths, new HttpCacheWarmer($client, $iriConverter, $this->clock, $brotliUncompress));
+        return new WarmHttpCacheCommand($paths, new HttpCacheWarmer($client, $resources, $this->clock, $brotliUncompress));
     }
 
     private function respondWithPage(string $path): void

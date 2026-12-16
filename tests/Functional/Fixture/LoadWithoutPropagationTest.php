@@ -27,7 +27,7 @@ final class LoadWithoutPropagationTest extends FunctionalTestCase
         self::assertNoMercureUpdatePublished();
         self::assertSame(0, self::countFileInfoRows('thumbnail'));
         self::assertSame(0, self::countFileInfoRows());
-        $this->assertCommandOutputContains('The configured HTTP cache purger cannot flush the whole cache, so nothing was flushed');
+        $this->assertCommandOutputContains('The configured HTTP cache purger cannot purge the whole cache, so nothing was purged');
         $this->assertCommandOutputContains('Run silverback:api-components:imagine:generate to generate the image variants');
     }
 
@@ -38,6 +38,6 @@ final class LoadWithoutPropagationTest extends FunctionalTestCase
         $this->assertCommandOutputContains('CWA scaffold: created');
         self::assertNoMercureUpdatePublished();
         self::assertSame([], MockClientCallback::purgeRequests());
-        $this->assertCommandOutputContains('The configured HTTP cache purger cannot flush the whole cache, so nothing was flushed');
+        $this->assertCommandOutputContains('The configured HTTP cache purger cannot purge the whole cache, so nothing was purged');
     }
 }

@@ -24,6 +24,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\ApiPlatform\Parameter\BooleanQueryValue;
 use Silverback\ApiComponentsBundle\Entity\Utility\UiTrait;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Mapping\ClassMetadata;
@@ -31,7 +32,7 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: PageRepository::class)]
 #[ORM\Table(name: 'page')]
 #[ORM\AssociationOverrides([
     new ORM\AssociationOverride(name: 'route', inversedBy: 'page'),

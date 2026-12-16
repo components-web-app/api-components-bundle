@@ -22,7 +22,7 @@ use Monolog\Logger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Mcp\LoggedToolHandler;
-use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -39,7 +39,7 @@ final class LoggedToolHandlerTest extends TestCase
 
     public function test_a_result_is_logged_with_its_status_and_iri(): void
     {
-        $response = new Response('1', new CallToolResult([], false, null, [ToolStateProcessor::STATUS_META => 201, ToolStateProcessor::IRI_META => '/page/1']));
+        $response = new Response('1', new CallToolResult([], false, null, [ToolRunner::STATUS_META => 201, ToolRunner::IRI_META => '/page/1']));
 
         self::assertSame($response, $this->handle('create_page', static fn () => $response));
 

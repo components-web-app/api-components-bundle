@@ -36,10 +36,12 @@ use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
 use Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor\ComponentPositionDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\ConstraintViolation;
@@ -431,12 +433,16 @@ class ComponentMoverTest extends TestCase
         $validator = $this->createStub(ValidatorInterface::class);
         $validator->method('validate')->willReturnCallback(fn (object $value): ConstraintViolationList => new ConstraintViolationList($this->violations[$value::class] ?? []));
 
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(true);
+        $itemReadAccess = new ItemReadAccess($authorizationChecker);
+
         return new ComponentMover(
             $this->registry,
             $pageDataMetadataFactory,
             new ComponentCycleDetector($this->registry, new PublishableAttributeReader($this->registry)),
             new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()),
-            new ComponentMoveAccessChecker($resourceMetadataFactory, $resourceAccessChecker),
+            new ComponentMoveAccessChecker($resourceMetadataFactory, $resourceAccessChecker, $itemReadAccess),
             $validator,
             new TimestampedDataPersister($this->registry, new TimestampedAttributeReader($this->registry)),
         );

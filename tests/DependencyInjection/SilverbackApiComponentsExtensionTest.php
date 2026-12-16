@@ -11,18 +11,15 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
@@ -38,7 +35,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
@@ -50,24 +47,25 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
 use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
@@ -394,22 +392,22 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         return $definition->getArgument($argument);
     }
 
-    public function test_by_default_a_flush_dispatches_no_warm(): void
+    public function test_by_default_purging_all_dispatches_no_warm(): void
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertArrayNotHasKey('$warmDispatcher', $container->findDefinition('silverback.api_components.http_cache.flusher')->getArguments());
+        self::assertArrayNotHasKey('$warmDispatcher', $container->findDefinition('silverback.api_components.http_cache.purge_all')->getArguments());
     }
 
-    public function test_an_enabled_warm_after_flush_reaches_the_flusher_and_the_handler(): void
+    public function test_an_enabled_warm_after_purge_reaches_the_purge_all_service_and_the_handler(): void
     {
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 3, 'timeout' => 9, 'limit' => 50, 'requests_per_connection' => 3];
+        $config['http_cache']['warm_after_purge'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 3, 'timeout' => 9, 'limit' => 50, 'requests_per_connection' => 3];
 
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        $dispatcher = $this->argument($container, 'silverback.api_components.http_cache.flusher', '$warmDispatcher');
+        $dispatcher = $this->argument($container, 'silverback.api_components.http_cache.purge_all', '$warmDispatcher');
         self::assertInstanceOf(Reference::class, $dispatcher);
         self::assertSame('silverback.api_components.http_cache.warm_dispatcher', (string) $dispatcher);
         $handler = 'silverback.api_components.message_handler.warm_http_cache';
@@ -429,12 +427,13 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame(ImagineFilterGenerator::class, $generator->getClass());
         self::assertEquals(
             [
-                new Reference('liip_imagine.service.filter'),
-                new Reference('liip_imagine.cache.manager'),
-                new Reference(PhpMemoryLimit::class),
-                '%liip_imagine.driver_service%',
-                '320M',
-                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                '$filterService' => new Reference('liip_imagine.service.filter'),
+                '$cacheManager' => new Reference('liip_imagine.cache.manager'),
+                '$cacheControl' => new Reference(UploadableCacheControl::class),
+                '$memoryLimit' => new Reference(PhpMemoryLimit::class),
+                '$driverService' => '%liip_imagine.driver_service%',
+                '$memoryLimitCeiling' => '320M',
+                '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ],
             $generator->getArguments()
         );
@@ -453,7 +452,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('public, max-age=60', $this->argument($container, UploadableCacheControl::class, '$original'));
         self::assertNull($this->argument($container, UploadableCacheControl::class, '$imagine'));
         self::assertEquals(new Reference(UploadableCacheControl::class), $this->argument($container, UploadableFileManager::class, 5));
-        self::assertEquals(new Reference(UploadableCacheControl::class), $this->argument($container, MediaObjectFactory::class, '$cacheControl'));
+        self::assertEquals(new Reference(UploadableCacheControl::class), $this->argument($container, ImagineFilterGenerator::class, '$cacheControl'));
     }
 
     public function test_the_default_upload_cache_control_reaches_its_service(): void
@@ -464,56 +463,34 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('public, max-age=2592000', $this->argument($container, UploadableCacheControl::class, '$imagine'));
     }
 
-    public function test_the_uploaded_image_pixel_limit_reaches_the_upload_validator_and_the_orphaned_file_scan(): void
+    public function test_the_upload_limits_are_one_service_given_to_the_upload_validators_and_the_orphaned_file_scan(): void
     {
         $config = self::minimalConfig();
         $config['uploadable']['image_max_pixels'] = 300000;
-
-        [$container] = $this->load($config);
-
-        $validator = $container->findDefinition(UploadedImageValidator::class);
-        self::assertSame(UploadedImageValidator::class, $validator->getClass());
-        self::assertTrue($validator->hasTag('validator.constraint_validator'));
-        self::assertSame(300000, $validator->getArgument('$defaultMaxPixels'));
-        self::assertSame('silverback.api_components.validator.uploaded_image', (string) $container->getAlias(UploadedImageValidator::class));
-        self::assertSame(300000, $this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxPixels'));
-    }
-
-    public function test_the_default_uploaded_image_pixel_limit_reaches_both_validators(): void
-    {
-        [$container] = $this->load(self::minimalConfig());
-
-        self::assertSame(30000000, $this->argument($container, UploadedImageValidator::class, '$defaultMaxPixels'));
-        self::assertSame(30000000, $this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxPixels'));
-    }
-
-    public function test_the_uploaded_image_size_limit_and_the_upload_profiles_reach_the_upload_validators_and_the_orphaned_file_scan(): void
-    {
-        $config = self::minimalConfig();
         $config['uploadable']['image_max_size'] = '20M';
         $config['uploadable']['profiles'] = ['document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']]];
 
         [$container] = $this->load($config);
 
-        self::assertSame('20M', $this->argument($container, UploadedImageValidator::class, '$defaultMaxSize'));
-        self::assertSame('20M', $this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxSize'));
-        $profiles = $container->findDefinition(UploadProfiles::class);
-        self::assertSame(UploadProfiles::class, $profiles->getClass());
-        self::assertSame(['document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']]], $profiles->getArgument('$profiles'));
-        $validator = $container->findDefinition(UploadedFileValidator::class);
-        self::assertSame(UploadedFileValidator::class, $validator->getClass());
-        self::assertTrue($validator->hasTag('validator.constraint_validator'));
-        self::assertSame('silverback.api_components.helper.upload_profiles', (string) $validator->getArgument(0));
-        self::assertSame('silverback.api_components.helper.upload_profiles', (string) $this->argument($container, StoredFileConstraintChecker::class, '$profiles'));
+        $limits = $container->findDefinition(UploadLimits::class);
+        self::assertSame(UploadLimits::class, $limits->getClass());
+        self::assertSame('silverback.api_components.helper.upload_limits', (string) $container->getAlias(UploadLimits::class));
+        self::assertSame(['$imageMaxPixels' => 300000, '$imageMaxSize' => '20M', '$profiles' => ['document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']]]], $limits->getArguments());
+        foreach ([UploadedImageValidator::class => 'silverback.api_components.validator.uploaded_image', UploadedFileValidator::class => 'silverback.api_components.validator.uploaded_file'] as $class => $id) {
+            $validator = $container->findDefinition($class);
+            self::assertSame($class, $validator->getClass());
+            self::assertTrue($validator->hasTag('validator.constraint_validator'));
+            self::assertSame($id, (string) $container->getAlias($class));
+            self::assertSame(['$limits' => 'silverback.api_components.helper.upload_limits'], array_map('strval', $validator->getArguments()));
+        }
+        self::assertSame('silverback.api_components.helper.upload_limits', (string) $this->argument($container, UploadableConstraintScanner::class, '$limits'));
     }
 
-    public function test_by_default_no_image_size_limit_and_no_profiles_reach_the_validators(): void
+    public function test_by_default_the_upload_limits_are_the_default_pixel_limit_with_no_size_limit_and_no_profiles(): void
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertNull($this->argument($container, UploadedImageValidator::class, '$defaultMaxSize'));
-        self::assertNull($this->argument($container, StoredFileConstraintChecker::class, '$defaultMaxSize'));
-        self::assertSame([], $container->findDefinition(UploadProfiles::class)->getArgument('$profiles'));
+        self::assertSame(['$imageMaxPixels' => 30000000, '$imageMaxSize' => null, '$profiles' => []], $container->findDefinition(UploadLimits::class)->getArguments());
     }
 
     public function test_with_imagine_enabled_the_generate_command_is_registered_with_its_helper(): void
@@ -537,7 +514,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
                 new Reference(FilesystemProvider::class),
                 new Reference(FlysystemDataLoader::class),
                 new Reference(FileInfoCacheManager::class),
-                new Reference(UploadableCacheControl::class),
                 new Reference(ImagineFilterGenerator::class),
                 50,
                 new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -554,17 +530,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         [$container] = $this->load($config, true);
 
-        self::assertNull($container->findDefinition(ImagineFilterGenerator::class)->getArgument(4));
-    }
-
-    public function test_the_file_info_deduplication_command_is_registered_with_its_helper(): void
-    {
-        [$container] = $this->load(self::minimalConfig());
-
-        $command = $container->findDefinition(DeduplicateFileInfoCommand::class);
-        self::assertSame([['command' => 'silverback:api-components:deduplicate-file-info']], $command->getTag('console.command'));
-        self::assertEquals([new Reference(FileInfoDeduplicator::class)], $command->getArguments());
-        self::assertSame(FileInfoDeduplicator::class, $container->findDefinition(FileInfoDeduplicator::class)->getClass());
+        self::assertNull($container->findDefinition(ImagineFilterGenerator::class)->getArgument('$memoryLimitCeiling'));
     }
 
     public function test_the_page_ui_component_prefix_command_is_registered_with_its_helper(): void
@@ -576,7 +542,47 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertEquals([new Reference(PageUiComponentPrefixer::class)], $command->getArguments());
         $prefixer = $container->findDefinition(PageUiComponentPrefixer::class);
         self::assertSame(PageUiComponentPrefixer::class, $prefixer->getClass());
-        self::assertEquals([new Reference(EntityManagerInterface::class)], $prefixer->getArguments());
+        self::assertEquals([new Reference(PageRepository::class)], $prefixer->getArguments());
+    }
+
+    public function test_each_bundle_normalizer_has_its_own_priority_in_a_fixed_order(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        $priorities = [];
+        foreach ($container->findTaggedServiceIds('serializer.normalizer') as $id => $tags) {
+            if (str_starts_with($id, 'silverback.api_components.serializer.normalizer.')) {
+                self::assertCount(1, $tags, $id);
+                $priorities[substr($id, \strlen('silverback.api_components.serializer.normalizer.'))] = $tags[0]['priority'];
+            }
+        }
+        arsort($priorities);
+
+        self::assertSame([
+            'unresolvable_relation' => -390,
+            'rich_text' => -398,
+            'nested_write' => -399,
+            'publishable' => -400,
+            'component_group' => -470,
+            'layout_manifest' => -471,
+            'abstract_resource' => -480,
+            'collection' => -481,
+            'component_position' => -482,
+            'data_uri' => -483,
+            'link' => -484,
+            'persisted' => -485,
+            'page_data' => -486,
+            'resource_manifest' => -487,
+            'route_children' => -488,
+            'route' => -489,
+            'template_page' => -490,
+            'page_ui_component' => -491,
+            'embedded_route' => -492,
+            'timestamped' => -493,
+            'uploadable' => -494,
+            'user' => -495,
+            'metadata' => -500,
+        ], $priorities);
     }
 
     public function test_the_page_ui_component_normalizer_runs_before_the_item_denormalizers(): void
@@ -585,7 +591,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         $normalizer = $container->findDefinition(PageUiComponentNormalizer::class);
         self::assertSame(PageUiComponentNormalizer::class, $normalizer->getClass());
-        self::assertSame([['priority' => -499]], $normalizer->getTag('serializer.normalizer'));
+        self::assertSame([['priority' => -491]], $normalizer->getTag('serializer.normalizer'));
         self::assertFalse($normalizer->isAutoconfigured());
     }
 
@@ -595,7 +601,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         $denormalizer = $container->findDefinition(EmbeddedRouteDenormalizer::class);
         self::assertSame(EmbeddedRouteDenormalizer::class, $denormalizer->getClass());
-        self::assertSame([['priority' => -499]], $denormalizer->getTag('serializer.normalizer'));
+        self::assertSame([['priority' => -492]], $denormalizer->getTag('serializer.normalizer'));
         self::assertFalse($denormalizer->isAutoconfigured());
         self::assertEquals([new Reference(RouteRepository::class)], $denormalizer->getArguments());
     }
@@ -693,7 +699,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame([], $this->argument($container, RouteExtension::class, '$config'));
         self::assertSame([], $this->argument($container, RouteVoter::class, '$config'));
-        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
+        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class] as $routableSecured) {
             self::assertSame("(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_CMS_ADMIN'))", $this->argument($container, $routableSecured, '$securityStr'));
         }
         foreach ([[PublishableStatusChecker::class, '$publishPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission']] as [$published, $argument]) {
@@ -726,7 +732,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame(
             [SiteConfigParameter::class],
-            $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses')
+            $this->argument($container, 'silverback.api_components.http_cache.tags', '$purgeRenderedHtmlClasses')
         );
 
         self::assertFalse($this->argument($container, UploadableAttributeReader::class, '$imagineBundleEnabled'));
@@ -772,7 +778,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
         self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
-        self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses'));
+        self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.tags', '$purgeRenderedHtmlClasses'));
     }
 
     public function test_a_draft_permission_apart_from_publishing_reaches_draft_reads_and_publishing_stays_with_the_publish_permission(): void
@@ -804,7 +810,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
+        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class] as $routableSecured) {
             self::assertNull($this->argument($container, $routableSecured, '$securityStr'));
         }
     }
@@ -835,6 +841,23 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame('Changed', $this->argument($container, PasswordChangedEmailFactory::class, '$subject'));
         self::assertFalse($this->argument($container, PasswordChangedEmailFactory::class, '$enabled'));
+    }
+
+    public function test_the_personal_data_export_reads_sessions_of_the_refresh_token_class_whatever_the_storage(): void
+    {
+        $config = self::minimalConfig();
+        $config['refresh_token']['options'] = ['class' => 'App\\Entity\\RefreshToken'];
+        [$container] = $this->load($config);
+
+        self::assertFalse($container->hasDefinition(RefreshTokenRepository::class));
+        self::assertSame('App\\Entity\\RefreshToken', $container->getDefinition('silverback.api_components.privacy.export')->getArgument(5));
+    }
+
+    public function test_the_personal_data_export_reads_no_sessions_without_a_refresh_token_class(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertNull($container->getDefinition('silverback.api_components.privacy.export')->getArgument(5));
     }
 
     public function test_the_audit_log_reader_resolves_users_of_the_configured_class(): void
@@ -884,8 +907,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame($id . 'requests', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(1));
         self::assertSame('app.refresh_token.storage', (string) $container->getDefinition($id . 'session_issuer')->getArgument(2));
         self::assertSame($id . 'proof', (string) $container->getDefinition($id . 'session_issuer')->getArgument(1));
-        self::assertSame('Test Website', $container->getDefinition(ManageAction::class)->getArgument(7));
-        self::assertSame($id . 'policy', (string) $container->getDefinition(ManageAction::class)->getArgument(6));
+        self::assertSame('Test Website', $container->getDefinition(StartTotpAction::class)->getArgument('$issuer'));
     }
 
     public function test_a_disabled_change_email_notice_is_wired_as_disabled(): void
@@ -988,12 +1010,12 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_the_orphaned_files_configuration_reaches_the_detector(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_files'] = ['minimum_age' => 60, 'excluded_paths' => ['exports/']];
+        $config['health_check']['uploadable'] = ['minimum_age' => 60, 'excluded_paths' => ['exports/']];
 
         [$container] = $this->load($config);
 
-        self::assertSame(60, $this->argument($container, OrphanedFileDetector::class, '$minimumAge'));
-        self::assertSame(['exports/'], $this->argument($container, OrphanedFileDetector::class, '$excludedPaths'));
+        self::assertSame(60, $this->argument($container, UploadableHealthChecker::class, '$minimumAge'));
+        self::assertSame(['exports/'], $this->argument($container, UploadableHealthChecker::class, '$excludedPaths'));
     }
 
     public function test_no_class_accepts_any_uri_identifier_by_default(): void
@@ -1017,16 +1039,16 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertSame([], $this->argument($container, OrphanedResourceNotifier::class, '$recipients'));
-        self::assertSame('/_cwa/orphaned', $this->argument($container, OrphanedResourceNotifier::class, '$adminPagePath'));
-        self::assertSame('Orphaned resources changed on {{ website_name }}', $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$subject'));
-        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$context'));
+        self::assertSame([], $this->argument($container, ContentOrphanNotifier::class, '$recipients'));
+        self::assertSame('/_cwa/orphaned', $this->argument($container, ContentOrphanNotifier::class, '$adminPagePath'));
+        self::assertSame('Orphaned resources changed on {{ website_name }}', $this->argument($container, ContentOrphansChangedEmailFactory::class, '$subject'));
+        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, ContentOrphansChangedEmailFactory::class, '$context'));
     }
 
     public function test_orphaned_resource_notification_configuration_reaches_the_notifier(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify'] = [
+        $config['health_check']['content']['notify'] = [
             'recipients' => ['admin@example.com'],
             'admin_page_path' => '/admin/orphans',
             'subject' => 'Orphans',
@@ -1034,9 +1056,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         [$container] = $this->load($config);
 
-        self::assertSame(['admin@example.com'], $this->argument($container, OrphanedResourceNotifier::class, '$recipients'));
-        self::assertSame('/admin/orphans', $this->argument($container, OrphanedResourceNotifier::class, '$adminPagePath'));
-        self::assertSame('Orphans', $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$subject'));
+        self::assertSame(['admin@example.com'], $this->argument($container, ContentOrphanNotifier::class, '$recipients'));
+        self::assertSame('/admin/orphans', $this->argument($container, ContentOrphanNotifier::class, '$adminPagePath'));
+        self::assertSame('Orphans', $this->argument($container, ContentOrphansChangedEmailFactory::class, '$subject'));
     }
 
     public function test_emails_with_no_from_are_sent_from_mailer_email_by_default(): void
@@ -1066,6 +1088,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         $expected = ['website_name' => 'Test Website', 'email_logo' => 'emails/logo.png', 'email_logo_width' => 200];
         self::assertSame($expected, $this->argument($container, UserMailer::class, '$context'));
-        self::assertSame($expected, $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$context'));
+        self::assertSame($expected, $this->argument($container, ContentOrphansChangedEmailFactory::class, '$context'));
     }
 }

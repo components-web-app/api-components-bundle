@@ -16,6 +16,7 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
+use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
@@ -43,7 +44,7 @@ trait SessionDatabaseTrait
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(SessionTestDatabase::userIri(...));
         $this->auditLog = SessionTestDatabase::auditLog($this->entityManager, $this->tokenStorage, $this->requestStack, $this->clock, $iriConverter);
-        $this->storage = new DoctrineRefreshTokenStorage($this->registry, 3600, ['class' => RefreshToken::class]);
+        $this->storage = new DoctrineRefreshTokenStorage($this->registry, 3600, ['class' => RefreshToken::class], new RefreshTokenRepository($this->registry, RefreshToken::class));
     }
 
     /**

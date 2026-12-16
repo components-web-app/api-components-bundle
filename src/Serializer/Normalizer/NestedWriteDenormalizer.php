@@ -61,7 +61,7 @@ final class NestedWriteDenormalizer implements DenormalizerInterface
 
     public function getSupportedTypes(?string $format): array
     {
-        return ['object' => false];
+        return array_fill_keys([AbstractUser::class, ...self::CREATE_ONLY_CLASSES], false);
     }
 
     private static function isUser(string $type): bool

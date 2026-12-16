@@ -47,6 +47,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteException;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class UploadableFileDeletionListenerTest extends TestCase
@@ -72,6 +73,7 @@ class UploadableFileDeletionListenerTest extends TestCase
             __DIR__ . '/../../../src/Entity/Report',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMiddlewares([new RejectedDeleteMiddleware()]);
         $this->entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
@@ -111,7 +113,7 @@ class UploadableFileDeletionListenerTest extends TestCase
             $this->reader,
             $filesystemProvider,
             $this->createStub(FlysystemDataLoader::class),
-            new FileInfoCacheManager($this->entityManager, new FileInfoRepository($registry)),
+            new FileInfoCacheManager(new FileInfoRepository($registry)),
             new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null),
             null,
             null

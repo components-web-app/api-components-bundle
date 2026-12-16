@@ -12,14 +12,14 @@
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Email;
 
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Orphan\OrphanedResourcesTrait;
+use Silverback\ApiComponentsBundle\Tests\Functional\HealthCheck\ContentHealthTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Part\DataPart;
 
 final class EmailLogoTest extends FunctionalTestCase
 {
-    use OrphanedResourcesTrait;
+    use ContentHealthTrait;
     use UserTrait;
 
     private const string CONFIGURED_LOGO = __DIR__ . '/../app/templates/emails/logo.png';

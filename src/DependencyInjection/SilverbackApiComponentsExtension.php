@@ -18,10 +18,9 @@ use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader
 use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
 use Silverback\ApiComponentsBundle\Action\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
@@ -38,7 +37,7 @@ use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
@@ -62,9 +61,8 @@ use Silverback\ApiComponentsBundle\Form\Type\User\NewEmailAddressType;
 use Silverback\ApiComponentsBundle\Form\Type\User\PasswordUpdateType;
 use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\IdTokenValidator;
@@ -80,7 +78,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
 use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
@@ -104,7 +102,6 @@ use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
@@ -193,6 +190,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 ->register(RefreshTokenRepository::class)
                 ->setArguments([new Reference('doctrine'), $config['refresh_token']['options']['class']])
                 ->addTag('doctrine.repository_service');
+            $container->getDefinition('silverback.api_components.refresh_token.storage.doctrine')
+                ->setArgument('$tokens', new Reference(RefreshTokenRepository::class));
         }
 
         $definition = $container->getDefinition('silverback.command.refresh_tokens_expire');
@@ -210,13 +209,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
             ->setArgument(8, $config['user']['self_delete']['enabled']);
         $container->getDefinition('silverback.api_components.serializer.normalizer.user')
             ->setArgument('$selfDeleteEnabled', $config['user']['self_delete']['enabled']);
-        $container->getDefinition('silverback.api_components.privacy.erasure')
-            ->setArgument(4, $config['user']['class_name'])
-            ->setArgument(6, $config['change_history']['enabled']);
+        $container->getDefinition('silverback.api_components.privacy.erasure')->setArgument(3, $config['user']['class_name']);
         $container->getDefinition('silverback.api_components.command.user_forget')->setArgument(2, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.privacy.export')
-            ->setArgument(5, $config['refresh_token']['options']['class'] ?? null)
-            ->setArgument(6, $config['change_history']['enabled']);
+        $container->getDefinition('silverback.api_components.privacy.export')->setArgument(5, $config['refresh_token']['options']['class'] ?? null);
         $container->getDefinition('silverback.api_components.session.idle_timeout')
             ->setArgument(1, $config['user']['idle_timeout']['default_minutes'])
             ->setArgument(2, array_values(array_unique($config['user']['idle_timeout']['roles'])));
@@ -251,20 +246,20 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition = $container->getDefinition('silverback.api_components.event_listener.api.cache_headers');
         $definition->setArgument('$scheduledExpiryResourceClasses', $config['http_cache']['scheduled_expiry_resource_classes']);
 
-        $definition = $container->getDefinition('silverback.api_components.http_cache.purger');
+        $definition = $container->getDefinition('silverback.api_components.http_cache.tags');
         $definition->setArgument('$purgeRenderedHtmlClasses', $config['http_cache']['purge_rendered_html_classes']);
 
-        $warmAfterFlush = $config['http_cache']['warm_after_flush'];
+        $warmAfterPurge = $config['http_cache']['warm_after_purge'];
         $definition = $container->getDefinition('silverback.api_components.message_handler.warm_http_cache');
-        $definition->setArgument('$baseUrl', $warmAfterFlush['base_url']);
-        $definition->setArgument('$concurrency', $warmAfterFlush['concurrency']);
-        $definition->setArgument('$maxTime', $warmAfterFlush['max_time']);
-        $definition->setArgument('$timeout', $warmAfterFlush['timeout']);
-        $definition->setArgument('$limit', $warmAfterFlush['limit']);
-        $definition->setArgument('$requestsPerConnection', $warmAfterFlush['requests_per_connection']);
-        $container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterFlush['enabled']);
-        if (false !== $warmAfterFlush['enabled']) {
-            $container->getDefinition('silverback.api_components.http_cache.flusher')->setArgument('$warmDispatcher', new Reference('silverback.api_components.http_cache.warm_dispatcher'));
+        $definition->setArgument('$baseUrl', $warmAfterPurge['base_url']);
+        $definition->setArgument('$concurrency', $warmAfterPurge['concurrency']);
+        $definition->setArgument('$maxTime', $warmAfterPurge['max_time']);
+        $definition->setArgument('$timeout', $warmAfterPurge['timeout']);
+        $definition->setArgument('$limit', $warmAfterPurge['limit']);
+        $definition->setArgument('$requestsPerConnection', $warmAfterPurge['requests_per_connection']);
+        $container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterPurge['enabled']);
+        if (false !== $warmAfterPurge['enabled']) {
+            $container->getDefinition('silverback.api_components.http_cache.purge_all')->setArgument('$warmDispatcher', new Reference('silverback.api_components.http_cache.warm_dispatcher'));
         }
 
         $definition = $container->findDefinition(MetadataNormalizer::class);
@@ -274,25 +269,22 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$allowedOrigins', $config['user']['email_links']['allowed_origins']);
         $definition->setArgument('$defaultOrigin', $config['user']['email_links']['default_origin']);
 
-        $definition = $container->findDefinition(OrphanedResourceNotifier::class);
-        $definition->setArgument('$recipients', $config['orphaned_resources']['notify']['recipients']);
-        $definition->setArgument('$adminPagePath', $config['orphaned_resources']['notify']['admin_page_path']);
+        $definition = $container->findDefinition(ContentOrphanNotifier::class);
+        $definition->setArgument('$recipients', $config['health_check']['content']['notify']['recipients']);
+        $definition->setArgument('$adminPagePath', $config['health_check']['content']['notify']['admin_page_path']);
 
-        $definition = $container->findDefinition(OrphanedResourcesChangedEmailFactory::class);
-        $definition->setArgument('$subject', $config['orphaned_resources']['notify']['subject']);
+        $definition = $container->findDefinition(ContentOrphansChangedEmailFactory::class);
+        $definition->setArgument('$subject', $config['health_check']['content']['notify']['subject']);
         $definition->setArgument('$context', self::emailContext($config));
 
         $definition = $container->findDefinition(UploadableCacheControl::class);
         $definition->setArgument('$original', $config['uploadable']['cache_control']['original']);
         $definition->setArgument('$imagine', $config['uploadable']['cache_control']['imagine']);
 
-        $definition = $container->findDefinition(UploadedImageValidator::class);
-        $definition->setArgument('$defaultMaxPixels', $config['uploadable']['image_max_pixels']);
-        $definition->setArgument('$defaultMaxSize', $config['uploadable']['image_max_size']);
-        $definition = $container->findDefinition(StoredFileConstraintChecker::class);
-        $definition->setArgument('$defaultMaxPixels', $config['uploadable']['image_max_pixels']);
-        $definition->setArgument('$defaultMaxSize', $config['uploadable']['image_max_size']);
-        $container->findDefinition(UploadProfiles::class)->setArgument('$profiles', $config['uploadable']['profiles']);
+        $definition = $container->findDefinition(UploadLimits::class);
+        $definition->setArgument('$imageMaxPixels', $config['uploadable']['image_max_pixels']);
+        $definition->setArgument('$imageMaxSize', $config['uploadable']['image_max_size']);
+        $definition->setArgument('$profiles', $config['uploadable']['profiles']);
 
         $definition = $container->findDefinition(FixtureAssetStoreFactory::class);
         $definition->setArgument('$enabled', $config['fixtures']['assets']['enabled']);
@@ -301,9 +293,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$adapter', $config['fixtures']['assets']['adapter']);
         $definition->setArgument('$prefix', $config['fixtures']['assets']['prefix']);
 
-        $definition = $container->findDefinition(OrphanedFileDetector::class);
-        $definition->setArgument('$minimumAge', $config['orphaned_files']['minimum_age']);
-        $definition->setArgument('$excludedPaths', $config['orphaned_files']['excluded_paths']);
+        $definition = $container->findDefinition(UploadableHealthChecker::class);
+        $definition->setArgument('$minimumAge', $config['health_check']['uploadable']['minimum_age']);
+        $definition->setArgument('$excludedPaths', $config['health_check']['uploadable']['excluded_paths']);
 
         $container->findDefinition('silverback.api_components.api_platform.uuid_uri_variable_transformer')->setArgument('$acceptAnyIdentifier', $config['uuid_uri_variables']['accept_any_identifier']);
 
@@ -321,12 +313,13 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         if ($imagineEnabled) {
             $container->register('silverback.api_components.imagine.filter_generator', ImagineFilterGenerator::class)
                 ->setArguments([
-                    new Reference('liip_imagine.service.filter'),
-                    new Reference('liip_imagine.cache.manager'),
-                    new Reference(PhpMemoryLimit::class),
-                    '%liip_imagine.driver_service%',
-                    $config['imagine']['memory_limit'],
-                    new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    '$filterService' => new Reference('liip_imagine.service.filter'),
+                    '$cacheManager' => new Reference('liip_imagine.cache.manager'),
+                    '$cacheControl' => new Reference(UploadableCacheControl::class),
+                    '$memoryLimit' => new Reference(PhpMemoryLimit::class),
+                    '$driverService' => '%liip_imagine.driver_service%',
+                    '$memoryLimitCeiling' => $config['imagine']['memory_limit'],
+                    '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 ]);
             $container->setAlias(ImagineFilterGenerator::class, 'silverback.api_components.imagine.filter_generator');
 
@@ -338,7 +331,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                     new Reference(FilesystemProvider::class),
                     new Reference(FlysystemDataLoader::class),
                     new Reference(FileInfoCacheManager::class),
-                    new Reference(UploadableCacheControl::class),
                     new Reference(ImagineFilterGenerator::class),
                     50,
                     new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -357,7 +349,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
             $definition = $container->findDefinition(MediaObjectFactory::class);
             $definition->setArgument('$imagineFilterGenerator', new Reference(ImagineFilterGenerator::class));
-            $definition->setArgument('$cacheControl', new Reference(UploadableCacheControl::class));
         }
 
         $definition = $container->findDefinition(RouteExtension::class);
@@ -384,9 +375,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(ComponentVoter::class);
-        $definition->setArgument('$securityStr', $routableSecurity);
-
-        $definition = $container->findDefinition(RoutableResourceMetadataCollectionFactory::class);
         $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(ContentWriteSecurityResourceMetadataCollectionFactory::class);
@@ -519,8 +507,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
         $loader->load('services_doctrine_orm_http_cache_purger.php');
         $loader->load('services_doctrine_orm_mercure_publisher.php');
-        $loader->load('services_orphaned_resources.php');
-        $loader->load('services_orphaned_files.php');
+        $loader->load('services_health_check.php');
         $loader->load('services_stored_file_metadata.php');
         $loader->load('services_realtime.php');
         $loader->load('services_audit_log.php');
@@ -636,7 +623,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition($id . 'setup_skip')
             ->replaceArgument(2, $twoFactor['setup_skip_days'])
             ->replaceArgument(3, $twoFactor['enforce_setup_deadline']);
-        $container->getDefinition($id . 'store')->replaceArgument(4, $twoFactor['enforce_setup_deadline']);
+        $container->getDefinition($id . 'store')->setArgument('$keepFirstSetupSkip', $twoFactor['enforce_setup_deadline']);
         $container->getDefinition($id . 'passkeys')
             ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
             ->replaceArgument(1, $config['website_name'])
@@ -646,7 +633,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_cookie_guard')->replaceArgument(0, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_issuer')->replaceArgument(2, new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition(ManageAction::class)->replaceArgument(7, $config['website_name']);
+        $container->getDefinition(StartTotpAction::class)->setArgument('$issuer', $config['website_name']);
     }
 
     private function loadChangeHistory(ContainerBuilder $container, array $config): void

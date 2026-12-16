@@ -23,6 +23,8 @@ use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Helper\Sso\AuthorizationRequests;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
@@ -87,7 +89,7 @@ final class SsoDatabaseTest extends TestCase
     {
         $started = $this->requests($this->entityManager)->start('google', SsoAuthorizationRequest::SIGN_IN, '/');
 
-        $pending = (new AuthorizationRequests(AttemptCounterDatabase::registry($this->otherEntityManager), $this->clock, 'another-secret'))->consume($started['state']);
+        $pending = (new AuthorizationRequests(new SsoAuthorizationRequestRepository(AttemptCounterDatabase::registry($this->otherEntityManager)), $this->clock, 'another-secret'))->consume($started['state']);
 
         self::assertSame([false, ''], [$pending?->isUsable, $pending?->codeVerifier]);
     }
@@ -203,12 +205,12 @@ final class SsoDatabaseTest extends TestCase
     {
         $registry = AttemptCounterDatabase::registry($manager);
 
-        return new SsoAccounts($registry, new UserRepository($registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY), $this->clock);
+        return new SsoAccounts($registry, new SsoIdentityRepository($registry), new UserRepository($registry, User::class, 3600, 3600), new RoleHierarchy(AdminRoles::HIERARCHY), $this->clock);
     }
 
     private function requests(EntityManager $manager): AuthorizationRequests
     {
-        return new AuthorizationRequests(AttemptCounterDatabase::registry($manager), $this->clock, 'kernel-secret');
+        return new AuthorizationRequests(new SsoAuthorizationRequestRepository(AttemptCounterDatabase::registry($manager)), $this->clock, 'kernel-secret');
     }
 
     private function persistUser(string $username = 'user'): User

@@ -13,13 +13,7 @@ namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
 
 /**
  * @implements ProviderInterface<object>
@@ -33,39 +27,15 @@ final readonly class DenyAccessStateProvider implements ProviderInterface
      */
     public function __construct(
         private ProviderInterface $decorated,
-        private Security $security,
-        private RouteRepository $routeRepository,
+        private ItemReadAccess $itemReadAccess,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): object|array|null
     {
         $data = $this->decorated->provide($operation, $uriVariables, $context);
-
-        if ($data instanceof AbstractComponent && !$this->security->isGranted(ComponentVoter::READ_COMPONENT, $data)) {
-            throw new AccessDeniedException('Component access denied.');
-        }
-
-        if ($data instanceof AbstractPageData && !$this->isPageDataAllowedByRoute($data)) {
-            throw new AccessDeniedException('Page data access denied.');
-        }
+        $this->itemReadAccess->denyUnlessGranted($operation, $data);
 
         return $data;
-    }
-
-    private function isPageDataAllowedByRoute(AbstractPageData $pageData): bool
-    {
-        $routes = $this->routeRepository->findByPageData($pageData);
-        if ([] === $routes) {
-            return true;
-        }
-
-        foreach ($routes as $route) {
-            if ($this->security->isGranted(RouteVoter::READ_ROUTE, $route)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -37,9 +37,11 @@ use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInter
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Model\Component\ComponentMove;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -121,12 +123,15 @@ class ComponentMoveStateProcessorTest extends TestCase
         $pageDataMetadataFactory->method('create')->willReturn($pageDataMetadata);
         $validator = $this->createStub(ValidatorInterface::class);
         $validator->method('validate')->willReturn(new ConstraintViolationList());
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(true);
+        $itemReadAccess = new ItemReadAccess($authorizationChecker);
         $mover = new ComponentMover(
             $this->registry,
             $pageDataMetadataFactory,
             new ComponentCycleDetector($this->registry, new PublishableAttributeReader($this->registry)),
             new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()),
-            new ComponentMoveAccessChecker($resourceMetadataFactory, $this->createStub(ResourceAccessCheckerInterface::class)),
+            new ComponentMoveAccessChecker($resourceMetadataFactory, $this->createStub(ResourceAccessCheckerInterface::class), $itemReadAccess),
             $validator,
             new TimestampedDataPersister($this->registry, new TimestampedAttributeReader($this->registry)),
         );

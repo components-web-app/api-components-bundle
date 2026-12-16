@@ -14,11 +14,12 @@ namespace Silverback\ApiComponentsBundle\ChangeHistory\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 
 /**
  * @internal
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: ChangeHistoryEntryRepository::class)]
 #[ORM\Table(name: 'change_history_entry')]
 #[ORM\Index(name: 'change_history_resource', columns: ['resource_iri', 'sequence'])]
 #[ORM\Index(name: 'change_history_sequence', columns: ['sequence'])]

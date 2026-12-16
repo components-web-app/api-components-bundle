@@ -37,7 +37,6 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Property\ImagineFiltersP
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutingPrefixResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
@@ -48,7 +47,6 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\DeleteStoredFilesCommand;
 use Silverback\ApiComponentsBundle\Command\FormCachePurgeCommand;
 use Silverback\ApiComponentsBundle\Command\GenerateFixturesCommand;
@@ -84,6 +82,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DenyAccessStatePro
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\FormStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ManifestTreeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PageDataMetadataStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
@@ -203,15 +202,15 @@ use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteMovePlanner;
 use Silverback\ApiComponentsBundle\Helper\Route\RoutePrefixResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
@@ -236,8 +235,10 @@ use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
@@ -246,6 +247,7 @@ use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
@@ -318,6 +320,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_locator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_locator;
 
@@ -591,6 +594,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             new Reference('api_platform.security.resource_access_checker'),
+            new Reference(ItemReadAccess::class),
         ]);
     $services->alias(ComponentMoveAccessChecker::class, 'silverback.api_components.helper.component_move_access_checker');
 
@@ -693,8 +697,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference('silverback.api_components.api_platform.state_provider.deny_access.inner'),
-                new Reference(Security::class),
-                new Reference('silverback.doctrine.repository.route'),
+                new Reference(ItemReadAccess::class),
             ]
         );
     $services->alias(DenyAccessStateProvider::class, 'silverback.api_components.api_platform.state_provider.deny_access');
@@ -775,30 +778,15 @@ return static function (ContainerConfigurator $configurator) {
         ->class(FileInfoCacheManager::class)
         ->args(
             [
-                new Reference(EntityManagerInterface::class),
                 new Reference(FileInfoRepository::class),
             ]
         );
     $services->alias(FileInfoCacheManager::class, 'silverback.api_components.helper.uploadable.file_info_cache_manager');
 
     $services
-        ->set('silverback.api_components.helper.uploadable.file_info_deduplicator')
-        ->class(FileInfoDeduplicator::class)
-        ->args([new Reference(EntityManagerInterface::class)]);
-    $services->alias(FileInfoDeduplicator::class, 'silverback.api_components.helper.uploadable.file_info_deduplicator');
-
-    $services
-        ->set('silverback.api_components.command.deduplicate_file_info')
-        ->class(DeduplicateFileInfoCommand::class)
-        ->autoconfigure(false)
-        ->args([new Reference(FileInfoDeduplicator::class)])
-        ->tag('console.command', ['command' => 'silverback:api-components:deduplicate-file-info']);
-    $services->alias(DeduplicateFileInfoCommand::class, 'silverback.api_components.command.deduplicate_file_info');
-
-    $services
         ->set('silverback.api_components.helper.page.ui_component_prefixer')
         ->class(PageUiComponentPrefixer::class)
-        ->args([new Reference(EntityManagerInterface::class)]);
+        ->args([new Reference(PageRepository::class)]);
     $services->alias(PageUiComponentPrefixer::class, 'silverback.api_components.helper.page.ui_component_prefixer');
 
     $services
@@ -810,7 +798,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.helper.page.template_page_data_counter')
         ->class(TemplatePageDataCounter::class)
-        ->args([new Reference(EntityManagerInterface::class)])
+        ->args([new Reference('silverback.doctrine.repository.page_data')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(TemplatePageDataCounter::class, 'silverback.api_components.helper.page.template_page_data_counter');
 
@@ -826,6 +814,18 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(TemplatePageDataCountStateProvider::class, 'silverback.api_components.api_platform.state_provider.template_page_data_count');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_provider.manifest_tree')
+        ->class(ManifestTreeStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -65)
+        ->args(
+            [
+                new Reference('silverback.api_components.api_platform.state_provider.manifest_tree.inner'),
+                new Reference(ManifestTreeLoader::class),
+            ]
+        );
+    $services->alias(ManifestTreeStateProvider::class, 'silverback.api_components.api_platform.state_provider.manifest_tree');
 
     $services
         ->set('silverback.api_components.api_platform.state_provider.query_string')
@@ -993,15 +993,14 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ImagineFiltersPropertyMetadataFactory::class, 'silverback.api_components.api_platform.property_metadata_factory.imagine_filters');
 
     $services
-        ->set('silverback.api_components.repository.layout')
-        ->class(LayoutRepository::class)
+        ->set(LayoutRepository::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias(LayoutRepository::class, 'silverback.api_components.repository.layout');
+    $services->alias('silverback.api_components.repository.layout', LayoutRepository::class);
 
     $services
         ->set('silverback.api_components.factory.uploadable.media_object')
@@ -1110,7 +1109,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.doctrine.repository.route'),
             new Reference('api_platform.iri_converter'),
             new Reference('silverback.metadata_provider.page_data'),
-            new Reference(ManagerRegistry::class),
+            new Reference('silverback.doctrine.repository.page_data'),
             new Reference('security.helper'),
         ]);
     $services->alias(PageDataProvider::class, 'silverback.api_components.data_provider.page_data');
@@ -1719,10 +1718,11 @@ return static function (ContainerConfigurator $configurator) {
         ->class(RouteExtension::class)
         ->args(
             [
-                '',
-                new Reference('api_platform.security.resource_access_checker'),
-                new Reference(RouteAncestorGateResolver::class),
-                '',
+                '$config' => '',
+                '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
+                '$routeAncestorGateResolver' => new Reference(RouteAncestorGateResolver::class),
+                '$routeRepository' => new Reference(RouteRepository::class),
+                '$publicationPermission' => '',
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
@@ -1745,7 +1745,7 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.helper.route.ancestor_gate_resolver')
         ->class(RouteAncestorGateResolver::class)
         ->args([
-            new Reference(ManagerRegistry::class),
+            new Reference(RouteRepository::class),
         ]);
     $services->alias(RouteAncestorGateResolver::class, 'silverback.api_components.helper.route.ancestor_gate_resolver');
 
@@ -1792,6 +1792,16 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('doctrine.repository_service');
     $services->alias('silverback.doctrine.repository.route', RouteRepository::class);
+
+    $services
+        ->set(PageRepository::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+            ]
+        )
+        ->tag('doctrine.repository_service');
+    $services->alias('silverback.doctrine.repository.page', PageRepository::class);
 
     $services
         ->set(CollaborationStateRepository::class)
@@ -1851,9 +1861,11 @@ return static function (ContainerConfigurator $configurator) {
         ->class(RoutableExtension::class)
         ->args(
             [
-                '',
-                new Reference('api_platform.security.resource_access_checker'),
-                new Reference(RouteAncestorGateResolver::class),
+                '$securityStr' => '',
+                '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
+                '$routeAncestorGateResolver' => new Reference(RouteAncestorGateResolver::class),
+                '$routeRepository' => new Reference(RouteRepository::class),
+                '$pageRepository' => new Reference(PageRepository::class),
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
@@ -1866,9 +1878,16 @@ return static function (ContainerConfigurator $configurator) {
             '$securityStr' => '',
             '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
             '$reachabilityResolver' => new Reference(RouteReachabilityResolver::class),
+            '$authorizationChecker' => new Reference(AuthorizationCheckerInterface::class),
         ])
         ->tag('security.voter');
     $services->alias(RoutableVoter::class, 'silverback.api_components.security.voter.routable');
+
+    $services
+        ->set('silverback.api_components.security.item_read_access')
+        ->class(ItemReadAccess::class)
+        ->args([new Reference(AuthorizationCheckerInterface::class)]);
+    $services->alias(ItemReadAccess::class, 'silverback.api_components.security.item_read_access');
 
     $services
         ->set('silverback.api_components.security.voter.resource_manifest')
@@ -1898,17 +1917,6 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(RoutingPrefixResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.routing_prefix_factory');
-
-    $services
-        ->set('silverback.api_components.api_platform.metadata.resource.routable_factory')
-        ->class(RoutableResourceMetadataCollectionFactory::class)
-        ->decorate('api_platform.metadata.resource.metadata_collection_factory')
-        ->args(
-            [
-                new Reference('silverback.api_components.api_platform.metadata.resource.routable_factory.inner'),
-            ]
-        );
-    $services->alias(RoutableResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.routable_factory');
 
     $services
         ->set('silverback.api_components.serializer.format_resolver')
@@ -2013,19 +2021,24 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.validator.uploaded_image')
         ->class(UploadedImageValidator::class)
+        ->args(['$limits' => new Reference('silverback.api_components.helper.upload_limits')])
         ->tag('validator.constraint_validator');
     $services->alias(UploadedImageValidator::class, 'silverback.api_components.validator.uploaded_image');
 
     $services
-        ->set('silverback.api_components.helper.upload_profiles')
-        ->class(UploadProfiles::class)
-        ->args(['$profiles' => []]);
-    $services->alias(UploadProfiles::class, 'silverback.api_components.helper.upload_profiles');
+        ->set('silverback.api_components.helper.upload_limits')
+        ->class(UploadLimits::class)
+        ->args([
+            '$imageMaxPixels' => abstract_arg('uploadable.image_max_pixels'),
+            '$imageMaxSize' => abstract_arg('uploadable.image_max_size'),
+            '$profiles' => abstract_arg('uploadable.profiles'),
+        ]);
+    $services->alias(UploadLimits::class, 'silverback.api_components.helper.upload_limits');
 
     $services
         ->set('silverback.api_components.validator.uploaded_file')
         ->class(UploadedFileValidator::class)
-        ->args([new Reference('silverback.api_components.helper.upload_profiles')])
+        ->args(['$limits' => new Reference('silverback.api_components.helper.upload_limits')])
         ->tag('validator.constraint_validator');
     $services->alias(UploadedFileValidator::class, 'silverback.api_components.validator.uploaded_file');
 
@@ -2324,7 +2337,9 @@ return static function (ContainerConfigurator $configurator) {
         );
     $services->alias(ActiveSuperAdmins::class, 'silverback.api_components.helper.user.active_super_admins');
 
-    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('doctrine'), new Reference('clock')]);
+    $services->set(AttemptCountRepository::class)->args([new Reference('doctrine')])->tag('doctrine.repository_service');
+    $services->alias('silverback.api_components.repository.attempt_count', AttemptCountRepository::class);
+    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('silverback.api_components.repository.attempt_count'), new Reference('clock')]);
     $services->alias(AttemptCounter::class, 'silverback.api_components.security.attempt_counter');
     $services->set('silverback.api_components.security.attempt_limiter', AttemptLimiter::class)
         ->args([
@@ -2642,24 +2657,24 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ComponentUsageStateProvider::class, 'silverback.api_components.api_platform.state_provider.component_usage');
 
     $services
-        ->set('silverback.doctrine.repository.component_position')
-        ->class(ComponentPositionRepository::class)
+        ->set(ComponentPositionRepository::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
             ]
         )
         ->tag('doctrine.repository_service');
+    $services->alias('silverback.doctrine.repository.component_position', ComponentPositionRepository::class);
 
     $services
-        ->set('silverback.doctrine.repository.component_group')
-        ->class(ComponentGroupRepository::class)
+        ->set(ComponentGroupRepository::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
             ]
         )
         ->tag('doctrine.repository_service');
+    $services->alias('silverback.doctrine.repository.component_group', ComponentGroupRepository::class);
 
     $services
         ->set('silverback.api_components.api_platform.state_processor.deleted_resource')
@@ -2760,6 +2775,24 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(SubRequestKernel::class, 'silverback.api_components.helper.sub_request_kernel');
 
     $services
+        ->set('silverback.api_components.helper.access_controlled_kernel')
+        ->class(AccessControlledKernel::class)
+        ->autoconfigure(false)
+        ->args([
+            '$kernel' => new Reference('http_kernel'),
+            '$accessListener' => new Reference('security.access_listener'),
+        ]);
+
+    $services
+        ->set('silverback.api_components.helper.access_controlled_sub_request_kernel')
+        ->class(SubRequestKernel::class)
+        ->autoconfigure(false)
+        ->args([
+            '$httpKernel' => new Reference('silverback.api_components.helper.access_controlled_kernel'),
+            '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]);
+
+    $services
         ->set('silverback.security.voter.component_voter')
         ->class(ComponentVoter::class)
         ->args([
@@ -2839,7 +2872,6 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('silverback.api_components.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
-            new Reference('silverback.api_components.http_cache.public_content_purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('silverback.api_components.helper.link_holders'),
         ])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
@@ -2916,7 +2948,7 @@ return static function (ContainerConfigurator $configurator) {
         ->class(FixtureLoadListener::class)
         ->autoconfigure(false)
         ->args([
-            '$httpCacheFlusher' => new Reference('silverback.api_components.http_cache.flusher', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$httpCachePurgeAll' => new Reference('silverback.api_components.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$imagineEnabled' => false,
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])

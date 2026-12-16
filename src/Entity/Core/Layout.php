@@ -26,6 +26,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvide
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\UiTrait;
+use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -34,7 +35,7 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: LayoutRepository::class)]
 #[ORM\Table(name: 'layout')]
 #[Silverback\Timestamped]
 #[ApiResource(

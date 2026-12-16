@@ -64,8 +64,8 @@ final class UploadedImageTest extends FunctionalTestCase
         $tooManyPixels = self::createUploadable(new DummyUploadedImage());
         self::createUploadable(new DummyUploadedImage(), ['file' => 'unsized.svg']);
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_files/scan');
-        self::requestJsonLd($client, 'GET', '/_/orphaned_files');
+        self::requestJsonLd($client, 'POST', '/_/uploadable_health/scan');
+        self::requestJsonLd($client, 'GET', '/_/uploadable_health');
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('invalidFiles', 1);
@@ -116,8 +116,8 @@ final class UploadedImageTest extends FunctionalTestCase
         $tooLarge = self::createUploadable(new DummyUploadedImage(), ['file' => 'image.svg']);
         self::createUploadable(new DummyUploadedImage(), ['largeImage' => 'image.svg']);
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_files/scan');
-        self::requestJsonLd($client, 'GET', '/_/orphaned_files');
+        self::requestJsonLd($client, 'POST', '/_/uploadable_health/scan');
+        self::requestJsonLd($client, 'GET', '/_/uploadable_health');
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('invalidFiles', 1);

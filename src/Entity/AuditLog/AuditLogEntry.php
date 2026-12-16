@@ -12,8 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Entity\AuditLog;
 
 use Doctrine\ORM\Mapping as ORM;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: AuditLogEntryRepository::class)]
 #[ORM\Table(name: 'audit_log_entry')]
 #[ORM\Index(name: 'audit_log_sequence', columns: ['sequence'])]
 #[ORM\Index(name: 'audit_log_created', columns: ['created_at'])]

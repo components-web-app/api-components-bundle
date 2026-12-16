@@ -52,7 +52,7 @@ final class ImpersonationAuditListenerTest extends TestCase
         $this->clock = new MockClock('2026-12-01 12:00:00');
         $entityManager = AttemptCounterDatabase::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
         AttemptCounterDatabase::recreateSchema($entityManager, true);
-        $this->counter = new AttemptCounter(AttemptCounterDatabase::registry($entityManager), $this->clock);
+        $this->counter = new AttemptCounter(AttemptCounterDatabase::store($entityManager), $this->clock);
         $this->listener = new ImpersonationAuditListener($this->auditLog, $this->tokens, $this->counter, '10');
         $this->admin = new User();
         $this->admin->setUsername('admin');
@@ -101,7 +101,7 @@ final class ImpersonationAuditListenerTest extends TestCase
     public function test_a_counter_that_cannot_count_records_every_switch(): void
     {
         $entityManager = AttemptCounterDatabase::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
-        $this->listener = new ImpersonationAuditListener($this->auditLog, $this->tokens, new AttemptCounter(AttemptCounterDatabase::registry($entityManager), $this->clock));
+        $this->listener = new ImpersonationAuditListener($this->auditLog, $this->tokens, new AttemptCounter(AttemptCounterDatabase::store($entityManager), $this->clock));
 
         $this->switchTo($this->alice, ['sid' => 'session-1']);
         $this->switchTo($this->alice, ['sid' => 'session-1']);

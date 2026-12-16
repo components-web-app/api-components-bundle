@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Mcp;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
@@ -24,6 +25,7 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 #[CoversClass(ToolGate::class)]
+#[CoversClass(AssistantContext::class)]
 final class ToolGateTest extends TestCase
 {
     public static function calls(): iterable
@@ -58,7 +60,7 @@ final class ToolGateTest extends TestCase
         $tokenStorage->setToken($token);
         $status = null;
         try {
-            (new ToolGate($requestStack, $tokenStorage, $isSignInEnabled))->assertOpen();
+            (new ToolGate(new AssistantContext($requestStack, $tokenStorage), $isSignInEnabled))->assertOpen();
         } catch (ToolRefusedException $exception) {
             $status = $exception->status;
         }

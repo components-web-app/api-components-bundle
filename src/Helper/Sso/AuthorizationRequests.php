@@ -11,12 +11,11 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Sso;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class AuthorizationRequests
@@ -26,7 +25,7 @@ final readonly class AuthorizationRequests
 
     private SecretBox $box;
 
-    public function __construct(private ManagerRegistry $registry, private ClockInterface $clock, #[\SensitiveParameter] string $secret)
+    public function __construct(private SsoAuthorizationRequestRepository $requests, private ClockInterface $clock, #[\SensitiveParameter] string $secret)
     {
         $this->box = new SecretBox(DerivedKey::from($secret, self::PURPOSE));
     }
@@ -36,44 +35,25 @@ final readonly class AuthorizationRequests
      */
     public function start(string $provider, string $purpose, string $redirectPath, ?AbstractUser $user = null): array
     {
-        $manager = $this->manager();
         $now = $this->clock->now();
-        $manager->createQueryBuilder()
-            ->delete(SsoAuthorizationRequest::class, 'r')
-            ->where('r.expiresAt <= :now')
-            ->setParameter('now', $now, 'datetime_immutable')
-            ->getQuery()
-            ->execute();
+        $this->requests->deleteExpired($now);
         $state = Pkce::randomToken();
         $verifier = Pkce::randomToken();
         $nonce = Pkce::randomToken();
         $hash = self::hash($state);
-        $manager->persist(new SsoAuthorizationRequest($hash, $provider, $purpose, $this->box->encrypt($verifier, $hash), $nonce, $redirectPath, null === $user ? null : (string) $user->getId(), $now->modify(\sprintf('+%d seconds', self::LIFETIME))));
-        $manager->flush();
+        $this->requests->save(new SsoAuthorizationRequest($hash, $provider, $purpose, $this->box->encrypt($verifier, $hash), $nonce, $redirectPath, null === $user ? null : (string) $user->getId(), $now->modify(\sprintf('+%d seconds', self::LIFETIME))));
 
         return ['state' => $state, 'codeChallenge' => Pkce::challenge($verifier), 'nonce' => $nonce];
     }
 
     public function consume(string $state): ?PendingAuthorization
     {
-        $manager = $this->manager();
         $hash = self::hash($state);
-        $rows = $manager->createQueryBuilder()
-            ->select('r.provider', 'r.purpose', 'r.codeVerifier', 'r.nonce', 'r.redirectPath', 'r.userId', 'r.expiresAt')
-            ->from(SsoAuthorizationRequest::class, 'r')
-            ->where('r.stateHash = :hash')
-            ->setParameter('hash', $hash)
-            ->getQuery()
-            ->getResult();
+        $rows = $this->requests->findByStateHash($hash);
         if (1 !== \count($rows)) {
             return null;
         }
-        $deleted = $manager->createQueryBuilder()
-            ->delete(SsoAuthorizationRequest::class, 'r')
-            ->where('r.stateHash = :hash')
-            ->setParameter('hash', $hash)
-            ->getQuery()
-            ->execute();
+        $deleted = $this->requests->deleteByStateHash($hash);
         $row = $rows[0];
         if (1 !== $deleted) {
             return null;
@@ -86,13 +66,5 @@ final readonly class AuthorizationRequests
     private static function hash(string $state): string
     {
         return hash('sha256', $state);
-    }
-
-    private function manager(): EntityManagerInterface
-    {
-        $manager = $this->registry->getManagerForClass(SsoAuthorizationRequest::class);
-        \assert($manager instanceof EntityManagerInterface);
-
-        return $manager;
     }
 }

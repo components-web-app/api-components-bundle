@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Mime\MimeTypes;
 use Symfony\Component\Validator\Constraint;
@@ -21,10 +22,8 @@ final class UploadedImageValidator extends ImageValidator
 {
     private const string SVG_MIME_TYPE = 'image/svg+xml';
 
-    public function __construct(
-        private readonly int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS,
-        private readonly int|string|null $defaultMaxSize = null,
-    ) {
+    public function __construct(private readonly UploadLimits $limits)
+    {
     }
 
     public function validate(mixed $value, Constraint $constraint): void
@@ -44,7 +43,7 @@ final class UploadedImageValidator extends ImageValidator
             return;
         }
 
-        parent::validate($value, $constraint->forFile($isSvg, $this->defaultMaxPixels, $this->defaultMaxSize));
+        parent::validate($value, $constraint->forFile($isSvg, $this->limits));
     }
 
     private function isSvg(mixed $value): bool

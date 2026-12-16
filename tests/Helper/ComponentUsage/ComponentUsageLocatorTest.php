@@ -24,9 +24,9 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPubli
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class ComponentUsageLocatorTest extends OrphanedResourceDatabaseTestCase
+class ComponentUsageLocatorTest extends ContentHealthDatabaseTestCase
 {
     private ComponentUsageLocator $locator;
 

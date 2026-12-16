@@ -16,11 +16,12 @@ use Ramsey\Uuid\UuidInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
+class TemplatePageDataCounterTest extends ContentHealthDatabaseTestCase
 {
     public function test_a_template_page_counts_the_page_data_of_every_class_using_it(): void
     {
@@ -28,7 +29,7 @@ class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
         $this->templateUsedBy(new PageData());
         $this->entityManager->flush();
 
-        self::assertSame(3, (new TemplatePageDataCounter($this->entityManager))->count($articles));
+        self::assertSame(3, (new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry)))->count($articles));
     }
 
     public function test_a_template_page_nothing_uses_counts_zero(): void
@@ -36,7 +37,7 @@ class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
         $unused = $this->page();
         $this->entityManager->flush();
 
-        self::assertSame(0, (new TemplatePageDataCounter($this->entityManager))->count($unused));
+        self::assertSame(0, (new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry)))->count($unused));
     }
 
     public function test_every_template_page_prefetched_together_is_counted_in_one_query_and_then_answered_from_memory(): void
@@ -45,7 +46,7 @@ class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
         $events = $this->templateUsedBy(new PageData());
         $unused = $this->page();
         $this->entityManager->flush();
-        $counter = new TemplatePageDataCounter($this->entityManager);
+        $counter = new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry));
         $this->queryLogger->queries = [];
 
         $counter->prefetch([$articles, $events, $unused, new class {
@@ -67,7 +68,7 @@ class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
     {
         $articles = $this->templateUsedBy(new PageData());
         $this->entityManager->flush();
-        $counter = new TemplatePageDataCounter($this->entityManager);
+        $counter = new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry));
         self::assertSame(1, $counter->count($articles));
         $added = new PageData();
         $added->page = $articles;
@@ -92,7 +93,7 @@ class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
         $this->entityManager->flush();
         $unsaved = new Page();
         $unsaved->isTemplate = true;
-        $counter = new TemplatePageDataCounter($this->entityManager);
+        $counter = new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry));
         $this->queryLogger->queries = [];
 
         $counter->prefetch([$plain, $unsaved]);

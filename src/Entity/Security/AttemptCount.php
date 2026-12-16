@@ -12,11 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Entity\Security;
 
 use Doctrine\ORM\Mapping as ORM;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 
 /**
  * @internal
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: AttemptCountRepository::class)]
 #[ORM\Table(name: 'attempt_counter')]
 #[ORM\Index(name: 'attempt_counter_window_start', columns: ['window_start'])]
 class AttemptCount

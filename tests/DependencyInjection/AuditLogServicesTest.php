@@ -42,7 +42,7 @@ final class AuditLogServicesTest extends TestCase
         self::assertSame([['logger', ContainerInterface::NULL_ON_INVALID_REFERENCE], ['monolog.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE]], array_map(static fn (Reference $reference): array => [(string) $reference, $reference->getInvalidBehavior()], $definition->getArguments()));
     }
 
-    public function test_the_dispatcher_runs_after_a_response_a_command_and_a_message_and_on_reset(): void
+    public function test_the_dispatcher_runs_after_a_response_a_command_and_a_message_and_is_cleared_on_reset(): void
     {
         $container = self::container();
         $definition = $container->getDefinition(self::ID . 'dispatcher');
@@ -55,7 +55,7 @@ final class AuditLogServicesTest extends TestCase
             ['event' => WorkerMessageFailedEvent::class, 'method' => 'dispatch'],
         ], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
-        self::assertSame([self::ID . 'writer', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['silverback.api_components.repository.audit_log_entry', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getAlias(AuditLogDispatcher::class));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getDefinition('silverback.api_components.audit_log')->getArgument(6));
     }

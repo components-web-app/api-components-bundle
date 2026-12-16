@@ -13,30 +13,33 @@ namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use ApiPlatform\Validator\Exception\ValidationException;
+use Silverback\ApiComponentsBundle\ApiResource\HttpCachePurge;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
-use Silverback\ApiComponentsBundle\HttpCache\ScopedPurgeRequest;
-use Symfony\Component\HttpFoundation\Request;
+use Silverback\ApiComponentsBundle\Utility\CacheTag;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
 
 /**
- * @implements ProcessorInterface<mixed, null>
+ * @implements ProcessorInterface<HttpCachePurge, null>
  */
 final class HttpCachePurgeStateProcessor implements ProcessorInterface
 {
     public function __construct(
-        private readonly HttpCacheFlusher $httpCacheFlusher,
+        private readonly HttpCachePurgeAll $httpCachePurgeAll,
         private readonly ?HttpCachePurger $httpCachePurger = null,
     ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): null
     {
-        $request = $context['request'] ?? null;
-        $scope = ScopedPurgeRequest::fromContent($request instanceof Request ? $request->getContent() : '');
-
-        if (null === $scope) {
-            $this->flush();
+        if (true === $data->all) {
+            if (!$this->httpCachePurgeAll->canPurgeAll()) {
+                throw new HttpException(501, 'The configured HTTP cache purger cannot purge the whole cache.');
+            }
+            $this->httpCachePurgeAll->purgeAll();
 
             return null;
         }
@@ -45,17 +48,24 @@ final class HttpCachePurgeStateProcessor implements ProcessorInterface
             throw new HttpException(501, 'No HTTP cache purger is configured, so nothing can be purged.');
         }
 
-        $this->httpCachePurger->purgeTags($scope->resolveTags($this->httpCachePurger->getRouteTag(...)));
-
-        return null;
-    }
-
-    private function flush(): void
-    {
-        if (!$this->httpCacheFlusher->canFlush()) {
-            throw new HttpException(501, 'The configured HTTP cache purger cannot flush the whole cache.');
+        $tags = $data->tags ?? [];
+        $violations = new ConstraintViolationList();
+        foreach ($data->paths ?? [] as $index => $path) {
+            $tag = $this->httpCachePurger->getRouteTag($path);
+            $message = CacheTag::violation($tag);
+            if (null !== $message) {
+                $violations->add(new ConstraintViolation($message, $message, [], $data, \sprintf('paths[%d]', $index), $path));
+                continue;
+            }
+            $tags[] = $tag;
         }
 
-        $this->httpCacheFlusher->flush();
+        if (\count($violations) > 0) {
+            throw new ValidationException($violations);
+        }
+
+        $this->httpCachePurger->purgeTags(array_values(array_unique($tags)));
+
+        return null;
     }
 }

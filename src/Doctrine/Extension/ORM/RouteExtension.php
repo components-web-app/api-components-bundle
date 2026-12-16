@@ -15,10 +15,10 @@ use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 
 /**
@@ -31,7 +31,7 @@ final class RouteExtension implements QueryCollectionExtensionInterface
     private ?array $config;
     private ResourceAccessCheckerInterface $resourceAccessChecker;
 
-    public function __construct(?array $config, ResourceAccessCheckerInterface $resourceAccessChecker, private readonly RouteAncestorGateResolver $routeAncestorGateResolver, private readonly string $publicationPermission = "is_granted('ROLE_CMS_ADMIN')")
+    public function __construct(?array $config, ResourceAccessCheckerInterface $resourceAccessChecker, private readonly RouteAncestorGateResolver $routeAncestorGateResolver, private readonly RouteRepository $routeRepository, private readonly string $publicationPermission = "is_granted('ROLE_CMS_ADMIN')")
     {
         $this->config = $config;
         $this->resourceAccessChecker = $resourceAccessChecker;
@@ -52,23 +52,7 @@ final class RouteExtension implements QueryCollectionExtensionInterface
 
         $patterns = $this->getDeniedPatterns();
         if ($patterns) {
-            $this->andWhereRouteNotIn($queryBuilder, $queryNameGenerator, $alias, $this->fetchRouteIdsMatching($queryBuilder->getEntityManager(), $patterns));
+            $this->andWhereRouteNotIn($queryBuilder, $queryNameGenerator, $alias, $this->routeRepository->findIdsMatchingAnyPattern($patterns));
         }
-    }
-
-    /**
-     * @param non-empty-list<string> $patterns
-     *
-     * @return list<string>
-     */
-    private function fetchRouteIdsMatching(EntityManagerInterface $manager, array $patterns): array
-    {
-        $metadata = $manager->getClassMetadata(Route::class);
-        $connection = $manager->getConnection();
-        [$condition, $parameters] = $this->matchAnyPattern($connection->getDatabasePlatform(), $metadata->getColumnName('path'), $patterns);
-
-        $sql = \sprintf('SELECT %s FROM %s WHERE %s', $metadata->getSingleIdentifierColumnName(), $metadata->getTableName(), $condition);
-
-        return array_map(static fn ($id): string => (string) $id, $connection->executeQuery($sql, $parameters)->fetchFirstColumn());
     }
 }

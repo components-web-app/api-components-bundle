@@ -19,9 +19,9 @@ use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
 use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-final class LinkHoldersTest extends OrphanedResourceDatabaseTestCase
+final class LinkHoldersTest extends ContentHealthDatabaseTestCase
 {
     public function test_the_classes_declaring_a_link_are_the_entities_whose_own_route_association_comes_from_the_link_interface(): void
     {

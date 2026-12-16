@@ -11,6 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\AttributeReader;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Annotation\Uploadable;
 use Silverback\ApiComponentsBundle\Annotation\UploadableField;
@@ -39,6 +41,19 @@ final class UploadableAttributeReader extends AttributeReader implements Uploada
             return $isConfigured;
         }
         throw new BadMethodCallException(\sprintf('LiipImagineBundle is not enabled/installed so you should not configure Imagine filters on %s', \is_string($class) ? $class : $class::class));
+    }
+
+    /**
+     * @return iterable<ClassMetadata<object>>
+     */
+    public function concreteUploadableClasses(EntityManagerInterface $entityManager): iterable
+    {
+        foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
+            if ($metadata->isMappedSuperclass || $metadata->getReflectionClass()->isAbstract() || !$this->isConfigured($metadata->getName())) {
+                continue;
+            }
+            yield $metadata;
+        }
     }
 
     public function getConfiguration(object|string $class): Uploadable

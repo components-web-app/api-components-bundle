@@ -163,7 +163,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         self::clearHistory();
         static::rebootKernel();
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_resources/delete', ['iris' => [$iri]]);
+        self::requestJsonLd($client, 'POST', '/_/content_health/delete', ['iris' => [$iri]]);
         self::assertResponseStatusCodeSame(200);
 
         self::assertSame([[$iri, 'delete']], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind']], self::historyEntries($client)));
@@ -276,7 +276,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
 
     private static function ageEntries(int $minutes): void
     {
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.change_history.writer')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
         foreach ($connection->fetchAllAssociative(\sprintf('SELECT %s, %s FROM %s', $columns['id'], $columns['modifiedAt'], $table)) as $row) {
             $connection->update($table, [$columns['modifiedAt'] => new \DateTimeImmutable($row[$columns['modifiedAt']])->modify(\sprintf('-%d minutes', $minutes))], [$columns['id'] => $row[$columns['id']]], [$columns['modifiedAt'] => 'datetime_immutable']);
         }

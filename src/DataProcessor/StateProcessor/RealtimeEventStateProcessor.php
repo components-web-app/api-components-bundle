@@ -52,9 +52,6 @@ final class RealtimeEventStateProcessor implements ProcessorInterface
     ];
     public const string RATE_LIMITER_POOL = 'silverback.api_components.realtime.rate_limiter_cache';
     public const string TOO_MANY_REQUESTS_MESSAGE = 'Too many real-time events from this user.';
-    public const string CROSS_SITE_MESSAGE = 'A real-time event cannot be sent as text/plain from another site.';
-    private const string FETCH_SITE_HEADER = 'Sec-Fetch-Site';
-    private const string CROSS_SITE = 'cross-site';
 
     public function __construct(
         private readonly MercureAuthorization $mercureAuthorization,
@@ -77,10 +74,6 @@ final class RealtimeEventStateProcessor implements ProcessorInterface
         $request = \array_key_exists('request', $context) ? $context['request'] : null;
         if (!$request instanceof Request) {
             throw new UnsupportedMediaTypeHttpException(RealtimeEventRequest::UNSUPPORTED_MEDIA_TYPE_MESSAGE);
-        }
-
-        if (self::CROSS_SITE === $request->headers->get(self::FETCH_SITE_HEADER) && RealtimeEventRequest::isText($request)) {
-            throw new AccessDeniedHttpException(self::CROSS_SITE_MESSAGE);
         }
 
         $event = RealtimeEventRequest::fromRequest($request);

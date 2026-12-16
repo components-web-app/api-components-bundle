@@ -13,10 +13,10 @@ namespace Silverback\ApiComponentsBundle\Mcp;
 
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface as ApiPlatformHttpExceptionInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\EntityManagers;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequests;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,7 +67,7 @@ final readonly class ContentApi
      */
     private function send(string $method, string $iri, array $query, ?string $contentType = null, array $body = []): ToolResponse
     {
-        $request = $this->createRequest($method, $iri . ([] === $query ? '' : '?' . http_build_query($query)), $contentType, $body);
+        $request = SubRequests::json($this->requestStack->getMainRequest(), $method, $iri . ([] === $query ? '' : '?' . http_build_query($query)), $contentType, $body);
         ToolRequest::mark($this->requestStack->getMainRequest(), $request);
 
         try {
@@ -83,23 +83,8 @@ final readonly class ContentApi
 
             throw new ToolRefusedException($this->message($exception), $status, $iri);
         } finally {
-            $this->forgetEntities();
+            EntityManagers::clear($this->registry);
         }
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    private function createRequest(string $method, string $uri, ?string $contentType, array $body): Request
-    {
-        $server = AnonymousResourceReader::deploymentServer($this->requestStack->getMainRequest());
-        $server['HTTP_ACCEPT'] = 'application/ld+json';
-        if (null === $contentType) {
-            return Request::create($uri, $method, [], [], [], $server);
-        }
-        $server['CONTENT_TYPE'] = $contentType;
-
-        return Request::create($uri, $method, [], [], [], $server, json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION));
     }
 
     private function status(\Throwable $exception): ?int
@@ -132,16 +117,5 @@ final readonly class ContentApi
         }
 
         return implode("\n", $messages);
-    }
-
-    private function forgetEntities(): void
-    {
-        foreach ($this->registry->getManagers() as $name => $manager) {
-            if ($manager instanceof EntityManagerInterface && !$manager->isOpen()) {
-                $this->registry->resetManager($name);
-                continue;
-            }
-            $manager->clear();
-        }
     }
 }

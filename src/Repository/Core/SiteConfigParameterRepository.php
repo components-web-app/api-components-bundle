@@ -29,4 +29,16 @@ class SiteConfigParameterRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, SiteConfigParameter::class);
     }
+
+    /**
+     * @param list<string> $keys
+     *
+     * @return array<string, string|null>
+     */
+    public function findValuesByKey(array $keys): array
+    {
+        return array_column($this->getEntityManager()->createQuery(\sprintf('SELECT p.key, p.value FROM %s p WHERE p.key IN (:keys)', SiteConfigParameter::class))
+            ->setParameter('keys', $keys)
+            ->getArrayResult(), 'value', 'key');
+    }
 }

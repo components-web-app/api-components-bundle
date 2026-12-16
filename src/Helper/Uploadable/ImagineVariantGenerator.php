@@ -39,7 +39,6 @@ final class ImagineVariantGenerator
         private readonly FilesystemProvider $filesystemProvider,
         private readonly FlysystemDataLoader $flysystemDataLoader,
         private readonly FileInfoCacheManager $fileInfoCacheManager,
-        private readonly UploadableCacheControl $cacheControl,
         private readonly ImagineFilterGenerator $imagineFilterGenerator,
         private readonly int $batchSize,
         private readonly ?LoggerInterface $logger = null,
@@ -53,7 +52,7 @@ final class ImagineVariantGenerator
     public function uploadableClasses(): array
     {
         $classes = [];
-        foreach ($this->uploadableMetadata($this->getEntityManager(FileInfo::class)) as $metadata) {
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($this->getEntityManager(FileInfo::class)) as $metadata) {
             $classes[] = $metadata->getName();
         }
 
@@ -70,7 +69,7 @@ final class ImagineVariantGenerator
     public function generate(array $classes = [], array $filters = [], bool $dryRun = false, ?\Closure $proceed = null): \Generator
     {
         $entityManager = $this->getEntityManager(FileInfo::class);
-        foreach ($this->uploadableMetadata($entityManager) as $metadata) {
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($entityManager) as $metadata) {
             if ($classes && !array_filter($classes, static fn (string $class): bool => is_a($metadata->getName(), $class, true))) {
                 continue;
             }
@@ -205,12 +204,11 @@ final class ImagineVariantGenerator
             return false;
         }
         $this->flysystemDataLoader->setAdapter($field->adapter);
-        $this->cacheControl->registerVariantSource($path, $field);
         foreach ($pending as $filter) {
             if ($proceed && !$proceed()) {
                 return true;
             }
-            yield $variant($filter, match ($this->imagineFilterGenerator->filter($path, $filter, $width, $height)->outcome) {
+            yield $variant($filter, match ($this->imagineFilterGenerator->filter($path, $filter, $width, $height, $field)->outcome) {
                 ImagineFilterOutcome::Resolved => ImagineVariantStatus::Generated,
                 ImagineFilterOutcome::Skipped => ImagineVariantStatus::Skipped,
                 ImagineFilterOutcome::Failed => ImagineVariantStatus::Failed,
@@ -225,9 +223,7 @@ final class ImagineVariantGenerator
      */
     private function readDimensions(Filesystem $filesystem, string $path): array
     {
-        $size = @getimagesizefromstring($filesystem->read($path));
-
-        return $size ? [$size[0], $size[1]] : [null, null];
+        return StoredImageSize::read($filesystem, $path) ?? [null, null];
     }
 
     /**
@@ -244,19 +240,6 @@ final class ImagineVariantGenerator
         ]);
         foreach ($filters as $filter) {
             yield $variant($filter, ImagineVariantStatus::Failed);
-        }
-    }
-
-    /**
-     * @return iterable<ClassMetadata<object>>
-     */
-    private function uploadableMetadata(EntityManagerInterface $entityManager): iterable
-    {
-        foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
-            if ($metadata->isMappedSuperclass || $metadata->getReflectionClass()->isAbstract() || !$this->uploadableAttributeReader->isConfigured($metadata->getName())) {
-                continue;
-            }
-            yield $metadata;
         }
     }
 }

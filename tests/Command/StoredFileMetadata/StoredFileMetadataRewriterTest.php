@@ -30,14 +30,14 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMulti
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\RouterInterface;
 
 require_once __DIR__ . '/../../Flysystem/cloud_adapter_stubs.php';
 
-class StoredFileMetadataRewriterTest extends OrphanedResourceDatabaseTestCase
+class StoredFileMetadataRewriterTest extends ContentHealthDatabaseTestCase
 {
     private const string ORIGINAL = 'public, max-age=31536000, immutable';
     private const string IMAGINE = 'public, max-age=2592000';
@@ -131,6 +131,7 @@ class StoredFileMetadataRewriterTest extends OrphanedResourceDatabaseTestCase
         self::assertSame(['cacheControl' => 'public, max-age=60', 'contentDisposition' => 'inline'], $config->get('metadata'));
         self::assertSame('image/png', $config->get('mimetype'));
         self::assertSame('public', $config->get('visibility'));
+        self::assertSame(self::IMAGINE, $this->cacheControl->forVariantOf('preview-1a2b3c4d.png'));
     }
 
     public function test_the_filters_of_the_object_are_rewritten_and_a_variant_that_is_not_stored_is_left_alone_unreported(): void

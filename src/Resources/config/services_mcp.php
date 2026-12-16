@@ -21,14 +21,12 @@ use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\AssistantDeleteGuard;
 use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
-use Silverback\ApiComponentsBundle\Mcp\ContentTools;
 use Silverback\ApiComponentsBundle\Mcp\DnsRebindingHosts;
 use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
@@ -37,9 +35,13 @@ use Silverback\ApiComponentsBundle\Mcp\LoggedToolHandler;
 use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
 use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\ContentToolsProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\HistoryToolsProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\LiveToolsProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\ReadToolsProcessor;
 use Silverback\ApiComponentsBundle\Mcp\ToolChangeHistoryReader;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
+use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 use Silverback\ApiComponentsBundle\Mcp\ToolSubRequestKernel;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -47,26 +49,10 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.mcp.access_controlled_kernel', AccessControlledKernel::class)
-        ->autoconfigure(false)
-        ->args([
-            service('http_kernel'),
-            service('security.access_listener'),
-        ]);
-
-    $services
-        ->set('silverback.api_components.mcp.sub_request_kernel', SubRequestKernel::class)
-        ->autoconfigure(false)
-        ->args([
-            service('silverback.api_components.mcp.access_controlled_kernel'),
-            service('debug.stopwatch')->nullOnInvalid(),
-        ]);
-
-    $services
         ->set('silverback.api_components.mcp.content_api', ContentApi::class)
         ->autoconfigure(false)
         ->args([
-            service('silverback.api_components.mcp.sub_request_kernel'),
+            service('silverback.api_components.helper.access_controlled_sub_request_kernel'),
             service('request_stack'),
             service('doctrine'),
             param('api_platform.exception_to_status'),
@@ -127,19 +113,60 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('serializer.normalizer', ['priority' => 2000]);
 
     $services
-        ->set(McpCompilerPass::TOOLS_ID, ContentTools::class)
+        ->set(McpCompilerPass::TOOLS_ID, ToolRunner::class)
         ->autoconfigure(false)
         ->args([
-            service('silverback.api_components.mcp.input_cleaner'),
-            service('silverback.api_components.mcp.content_api'),
-            service('silverback.api_components.mcp.content_iri_resolver'),
-            service('silverback.api_components.mcp.component_fields'),
-            service('silverback.api_components.mcp.publishable_components'),
-            service('silverback.api_components.mcp.hidden_content_checker'),
-            service('silverback.api_components.mcp.live_changes'),
-            param(ChangeHistoryRouteLoader::ENABLED_PARAMETER),
+            '$requestStack' => service('request_stack'),
+            '$gate' => service('silverback.api_components.mcp.tool_gate'),
         ])
         ->tag('mcp.tool');
+
+    $services
+        ->set(ReadToolsProcessor::class)
+        ->autoconfigure(false)
+        ->args([
+            '$runner' => service(McpCompilerPass::TOOLS_ID),
+            '$contentApi' => service('silverback.api_components.mcp.content_api'),
+            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
+        ])
+        ->tag('api_platform.state_processor');
+
+    $services
+        ->set(ContentToolsProcessor::class)
+        ->autoconfigure(false)
+        ->args([
+            '$runner' => service(McpCompilerPass::TOOLS_ID),
+            '$inputCleaner' => service('silverback.api_components.mcp.input_cleaner'),
+            '$contentApi' => service('silverback.api_components.mcp.content_api'),
+            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
+            '$componentFields' => service('silverback.api_components.mcp.component_fields'),
+            '$publishableComponents' => service('silverback.api_components.mcp.publishable_components'),
+            '$hiddenContentChecker' => service('silverback.api_components.mcp.hidden_content_checker'),
+            '$liveChanges' => service('silverback.api_components.mcp.live_changes'),
+        ])
+        ->tag('api_platform.state_processor');
+
+    $services
+        ->set(LiveToolsProcessor::class)
+        ->autoconfigure(false)
+        ->args([
+            '$runner' => service(McpCompilerPass::TOOLS_ID),
+            '$contentApi' => service('silverback.api_components.mcp.content_api'),
+            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
+            '$publishableComponents' => service('silverback.api_components.mcp.publishable_components'),
+            '$liveChanges' => service('silverback.api_components.mcp.live_changes'),
+        ])
+        ->tag('api_platform.state_processor');
+
+    $services
+        ->set(HistoryToolsProcessor::class)
+        ->autoconfigure(false)
+        ->args([
+            '$runner' => service(McpCompilerPass::TOOLS_ID),
+            '$contentApi' => service('silverback.api_components.mcp.content_api'),
+            '$changeHistoryEnabled' => param(ChangeHistoryRouteLoader::ENABLED_PARAMETER),
+        ])
+        ->tag('api_platform.state_processor');
 
     $services
         ->set('silverback.api_components.mcp.live_changes', LiveChanges::class)
@@ -154,8 +181,8 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.mcp.assistant_delete_guard', AssistantDeleteGuard::class)
         ->autoconfigure(false)
         ->args([
-            service('request_stack'),
-            service(PublishableAttributeReader::class),
+            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$publishableAttributeReader' => service(PublishableAttributeReader::class),
         ])
         ->tag('doctrine.event_listener', ['event' => 'onFlush', 'priority' => -1000]);
 
@@ -163,8 +190,7 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.mcp.assistant_restore_guard', AssistantRestoreGuard::class)
         ->autoconfigure(false)
         ->args([
-            '$tokenStorage' => service('security.token_storage'),
-            '$requestStack' => service('request_stack'),
+            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
             '$registry' => service('doctrine'),
             '$iriConverter' => service(IriConverterInterface::class),
             '$publishableAttributeReader' => service(PublishableAttributeReader::class),
@@ -188,8 +214,8 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.change_history_sub_request_kernel', ToolSubRequestKernel::class)
-        ->decorate('silverback.api_components.change_history.access_controlled_kernel', invalidBehavior: ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+        ->set('silverback.api_components.mcp.tool_sub_request_kernel', ToolSubRequestKernel::class)
+        ->decorate('silverback.api_components.helper.access_controlled_kernel')
         ->autoconfigure(false)
         ->args([
             '$kernel' => service('.inner'),
@@ -197,23 +223,20 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)
+        ->set('silverback.api_components.mcp.assistant_context', AssistantContext::class)
         ->autoconfigure(false)
         ->args([
-            service('request_stack'),
-            service('security.token_storage'),
-            param(SignInRouteLoader::ENABLED_PARAMETER),
+            '$requestStack' => service('request_stack'),
+            '$tokenStorage' => service('security.token_storage'),
         ]);
 
     $services
-        ->set(ToolStateProcessor::class)
+        ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)
         ->autoconfigure(false)
         ->args([
-            service(McpCompilerPass::TOOLS_ID),
-            service('request_stack'),
-            service('silverback.api_components.mcp.tool_gate'),
-        ])
-        ->tag('api_platform.state_processor');
+            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$isSignInEnabled' => param(SignInRouteLoader::ENABLED_PARAMETER),
+        ]);
 
     $services
         ->set('silverback.api_components.mcp.logged_tool_handler', LoggedToolHandler::class)

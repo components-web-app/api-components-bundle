@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Builder;
 
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
-class GroupBuilder
+final class GroupBuilder
 {
     private array $components = [];
     private array $pageDataPositions = [];
@@ -46,22 +46,33 @@ class GroupBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function getName(): string
     {
         return $this->name;
     }
 
+    /**
+     * @internal
+     */
     public function getAllowedClasses(): array
     {
         return $this->allowedClasses;
     }
 
+    /**
+     * @internal
+     */
     public function getMaxComponents(): ?int
     {
         return $this->maxComponents;
     }
 
     /**
+     * @internal
+     *
      * @return array<class-string, array{ui?: list<string|null>, styles?: list<string>}>
      */
     public function getAllowedComponentUi(): array
@@ -69,22 +80,33 @@ class GroupBuilder
         return $this->allowedComponentUi;
     }
 
+    /**
+     * @internal
+     */
     public function getLocationReference(): ?string
     {
         return $this->locationReference;
     }
 
+    /**
+     * @internal
+     */
     public function getComponents(): array
     {
         return $this->components;
     }
 
+    /**
+     * @internal
+     */
     public function getPageDataPositions(): array
     {
         return $this->pageDataPositions;
     }
 
-    /** Returns only components added since the last call — safe to call on every flush(). */
+    /**
+     * @internal
+     */
     public function getNewComponents(): array
     {
         $new = \array_slice($this->components, $this->processedComponentCount);
@@ -93,7 +115,9 @@ class GroupBuilder
         return $new;
     }
 
-    /** Returns only pageData positions added since the last call — safe to call on every flush(). */
+    /**
+     * @internal
+     */
     public function getNewPageDataPositions(): array
     {
         $new = \array_slice($this->pageDataPositions, $this->processedPositionCount);

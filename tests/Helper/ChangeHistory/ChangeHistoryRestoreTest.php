@@ -39,6 +39,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
@@ -50,6 +51,7 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Mcp\ToolSubRequestKernel;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
@@ -740,7 +742,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $response = $this->restore()->preview($first);
 
         self::assertSame(['now' => '<p>Now</p>', 'restored' => '<p>1</p>'], json_decode((string) $response->getContent(), true)['changes']['html']);
-        [, $table] = $this->writer()->table();
+        [, $table] = $this->repository()->table();
         $reads = array_values(array_filter(QueryCountingMiddleware::queriesOnTable($table), static fn (string $sql): bool => str_contains($sql, 'after_data')));
         self::assertCount(1, $reads, implode("\n", $reads));
         self::assertMatchesRegularExpression('/LIMIT ' . ChangeHistoryReader::VERSION_PAGE . '\b/', $reads[0]);
@@ -817,7 +819,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $metadataProvider = $this->createStub(PageDataMetadataProvider::class);
         $metadataProvider->method('createAll')->willReturn([]);
         $componentRelations = new ComponentRelations($this->registry, $this->publishableAttributeReader);
-        $pageDataProvider = new PageDataProvider(new RequestStack(), $this->createStub(RouteRepository::class), $this->createStub(IriConverterInterface::class), $metadataProvider, $this->registry, $this->createStub(Security::class));
+        $pageDataProvider = new PageDataProvider(new RequestStack(), $this->createStub(RouteRepository::class), $this->createStub(IriConverterInterface::class), $metadataProvider, new AbstractPageDataRepository($this->registry), $this->createStub(Security::class));
 
         return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, $pageDataProvider), $componentRelations, new PublishableComponents($this->statusChecker()));
     }
@@ -854,8 +856,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         if (null === $eventDispatcher) {
             $eventDispatcher = new EventDispatcher();
             $eventDispatcher->addListener(ChangeHistoryRestoreEvent::class, new AssistantRestoreGuard(
-                $this->tokenStorage,
-                $requestStack,
+                new AssistantContext($requestStack, $this->tokenStorage),
                 $this->registry,
                 $resolving,
                 $this->publishableAttributeReader,
@@ -868,7 +869,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         }
 
         return new ChangeHistoryRestore(
-            new ChangeHistoryReader($this->writer(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
+            new ChangeHistoryReader($this->repository(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
             $snapshots,
             $fieldAccess ?? $this->fieldAccess(),
             $recorder,
@@ -949,7 +950,7 @@ final class ChangeHistoryRestoreTest extends TestCase
     private function entry(string $iri, string $kind, ?array $before, ?array $after, ?string $resourceId = null, string $class = DummyHtmlContent::class): string
     {
         $this->writer()->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => $before, 'after' => $after, 'resourceId' => $resourceId]], self::CONSOLE, false);
-        [$connection, $table, $columns] = $this->writer()->table();
+        [$connection, $table, $columns] = $this->repository()->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['sequence'])));
     }

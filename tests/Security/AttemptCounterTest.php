@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Security;
 use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptLimit;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
@@ -21,6 +22,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCou
 use Symfony\Component\Clock\MockClock;
 
 #[CoversClass(AttemptCounter::class)]
+#[CoversClass(AttemptCountRepository::class)]
 #[CoversClass(AttemptLimit::class)]
 final class AttemptCounterTest extends TestCase
 {
@@ -120,14 +122,19 @@ final class AttemptCounterTest extends TestCase
     {
         date_default_timezone_set('America/New_York');
         $tokyo = new MockClock('2026-12-01 21:00:00', 'Asia/Tokyo');
-        $attempt = (new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $tokyo))->consume('editor', 1, 900);
+        $attempt = (new AttemptCounter(AttemptCounterDatabase::store($this->entityManager), $tokyo))->consume('editor', 1, 900);
         date_default_timezone_set('Europe/London');
         $london = new MockClock('2026-12-01 12:14:59', 'Europe/London');
-        $refused = (new AttemptCounter(AttemptCounterDatabase::registry(AttemptCounterDatabase::entityManager($this->parameters)), $london))->consume('editor', 1, 900);
+        $refused = (new AttemptCounter(AttemptCounterDatabase::store(AttemptCounterDatabase::entityManager($this->parameters)), $london))->consume('editor', 1, 900);
 
         self::assertSame('2026-12-01T12:00:00+00:00', $attempt->getWindowStart()->format(\DATE_ATOM));
         self::assertSame([false, '2026-12-01T12:15:00+00:00'], [$refused->isAccepted(), $refused->getRetryAfter()->format(\DATE_ATOM)]);
         self::assertSame('2026-12-01 12:00:00', $this->entityManager->getConnection()->fetchOne('SELECT window_start FROM _acb_attempt_counter'));
+    }
+
+    public function test_a_key_with_no_row_has_no_window(): void
+    {
+        self::assertNull(AttemptCounterDatabase::store($this->entityManager)->findWindow('nobody'));
     }
 
     public function test_a_key_is_stored_as_its_hash_so_case_and_length_never_merge_two_keys(): void
@@ -276,7 +283,7 @@ final class AttemptCounterTest extends TestCase
 
     private function counter(?EntityManager $entityManager = null): AttemptCounter
     {
-        return new AttemptCounter(AttemptCounterDatabase::registry($entityManager ?? $this->entityManager), $this->clock);
+        return new AttemptCounter(AttemptCounterDatabase::store($entityManager ?? $this->entityManager), $this->clock);
     }
 
     /**

@@ -14,9 +14,9 @@ namespace Silverback\ApiComponentsBundle\Tests\Repository;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-final class ComponentGroupRepositoryTest extends OrphanedResourceDatabaseTestCase
+final class ComponentGroupRepositoryTest extends ContentHealthDatabaseTestCase
 {
     public function test_the_groups_restricting_a_components_ui_are_those_holding_it_in_a_position_once_each_by_reference(): void
     {

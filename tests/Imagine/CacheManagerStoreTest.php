@@ -23,11 +23,11 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Imagine\CacheManager;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\RouterInterface;
 
-class CacheManagerStoreTest extends OrphanedResourceDatabaseTestCase
+class CacheManagerStoreTest extends ContentHealthDatabaseTestCase
 {
     private CacheManager $cacheManager;
 
@@ -36,7 +36,7 @@ class CacheManagerStoreTest extends OrphanedResourceDatabaseTestCase
         parent::setUp();
 
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(ImagineStoreEvent::class, (new ImagineEventListener(new FileInfoCacheManager($this->entityManager, new FileInfoRepository($this->registry))))->onStore(...));
+        $dispatcher->addListener(ImagineStoreEvent::class, (new ImagineEventListener(new FileInfoCacheManager(new FileInfoRepository($this->registry))))->onStore(...));
         $this->cacheManager = new CacheManager(
             new FilterConfiguration(['thumbnail' => ['filters' => []], 'square' => ['filters' => []]]),
             $this->createStub(RouterInterface::class),

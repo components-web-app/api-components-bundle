@@ -13,6 +13,7 @@ namespace Silverback\ApiComponentsBundle\HttpCache;
 
 use ApiPlatform\Serializer\TagCollectorInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
+use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ManifestIriFilterTrait;
 
 /**
@@ -37,7 +38,8 @@ final class CwaTagCollector implements TagCollectorInterface
         }
 
         if ($context[self::MANIFEST_CONTEXT_KEY] ?? false) {
-            if (!($context['object'] ?? null) instanceof AbstractPage) {
+            $object = $context['object'] ?? null;
+            if (!$object instanceof AbstractPage && !$object instanceof Layout) {
                 return;
             }
 

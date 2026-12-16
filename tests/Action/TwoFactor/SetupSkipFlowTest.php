@@ -17,12 +17,23 @@ use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\ConfirmTotpAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\DeletePasskeyAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\DisableAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\RecoveryCodesAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\RegisterPasskeyAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\SkipSetupAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StatusAction;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\TwoFactorSessionListener;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorEnrolment;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorManageResponses;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSessionResponder;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\EventListener\SignInAuditListener;
@@ -42,7 +53,18 @@ use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerInterface;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
-#[CoversClass(ManageAction::class)]
+#[CoversClass(ConfirmTotpAction::class)]
+#[CoversClass(DeletePasskeyAction::class)]
+#[CoversClass(DisableAction::class)]
+#[CoversClass(PasskeyCreationOptionsAction::class)]
+#[CoversClass(RecoveryCodesAction::class)]
+#[CoversClass(RegisterPasskeyAction::class)]
+#[CoversClass(SkipSetupAction::class)]
+#[CoversClass(StartTotpAction::class)]
+#[CoversClass(StatusAction::class)]
+#[CoversClass(TwoFactorEnrolment::class)]
+#[CoversClass(TwoFactorSessionResponder::class)]
+#[CoversClass(TwoFactorManageResponses::class)]
 #[CoversClass(TwoFactorSessionListener::class)]
 #[CoversClass(TwoFactorAuthenticationSuccessHandler::class)]
 final class SetupSkipFlowTest extends TestCase
@@ -246,8 +268,8 @@ final class SetupSkipFlowTest extends TestCase
         return new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST);
     }
 
-    private function action(): ManageAction
+    private function action(): TwoFactorManageActions
     {
-        return new ManageAction($this->requests, $this->cookies, $this->store, $this->secondFactor, $this->passkeys, $this->sessions, $this->policy, 'New Website', $this->logger, $this->auditLog);
+        return new TwoFactorManageActions($this->requests, $this->cookies, $this->store, $this->secondFactor, $this->passkeys, $this->sessions, $this->policy, 'New Website', $this->logger, $this->auditLog);
     }
 }

@@ -430,8 +430,8 @@ class ConfigurationTest extends TestCase
     {
         yield 'default origin' => [['user', 'email_links', 'default_origin']];
         yield 'email logo width' => [['emails', 'logo_width']];
-        yield 'warm limit' => [['http_cache', 'warm_after_flush', 'limit']];
-        yield 'warm requests per connection' => [['http_cache', 'warm_after_flush', 'requests_per_connection']];
+        yield 'warm limit' => [['http_cache', 'warm_after_purge', 'limit']];
+        yield 'warm requests per connection' => [['http_cache', 'warm_after_purge', 'requests_per_connection']];
     }
 
     /**
@@ -487,18 +487,18 @@ class ConfigurationTest extends TestCase
     {
         self::assertSame(
             ['minimum_age' => 3600, 'excluded_paths' => []],
-            $this->process(self::minimalConfig())['orphaned_files']
+            $this->process(self::minimalConfig())['health_check']['uploadable']
         );
     }
 
     public function test_the_orphaned_files_minimum_age_and_excluded_paths_can_be_configured(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_files'] = ['minimum_age' => 0, 'excluded_paths' => ['exports/', 'avatars/']];
+        $config['health_check']['uploadable'] = ['minimum_age' => 0, 'excluded_paths' => ['exports/', 'avatars/']];
 
         self::assertSame(
             ['minimum_age' => 0, 'excluded_paths' => ['exports/', 'avatars/']],
-            $this->process($config)['orphaned_files']
+            $this->process($config)['health_check']['uploadable']
         );
     }
 
@@ -888,33 +888,33 @@ class ConfigurationTest extends TestCase
         }
     }
 
-    public function test_the_warm_after_a_flush_is_off_by_default_and_bounded_when_enabled(): void
+    public function test_the_warm_after_purging_all_is_off_by_default_and_bounded_when_enabled(): void
     {
         self::assertSame(
             ['enabled' => false, 'base_url' => 'http://localhost', 'max_time' => 60.0, 'concurrency' => 2, 'timeout' => 30.0, 'limit' => null, 'requests_per_connection' => null],
-            $this->process(self::minimalConfig())['http_cache']['warm_after_flush']
+            $this->process(self::minimalConfig())['http_cache']['warm_after_purge']
         );
 
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = true;
-        self::assertTrue($this->process($config)['http_cache']['warm_after_flush']['enabled']);
+        $config['http_cache']['warm_after_purge'] = true;
+        self::assertTrue($this->process($config)['http_cache']['warm_after_purge']['enabled']);
     }
 
-    public function test_the_warm_after_a_flush_can_be_configured(): void
+    public function test_the_warm_after_purging_all_can_be_configured(): void
     {
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 4, 'timeout' => 10.5, 'limit' => 20, 'requests_per_connection' => 1];
+        $config['http_cache']['warm_after_purge'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 4, 'timeout' => 10.5, 'limit' => 20, 'requests_per_connection' => 1];
 
         self::assertSame(
             ['base_url' => 'https://cache.test', 'max_time' => 15.0, 'concurrency' => 4, 'timeout' => 10.5, 'limit' => 20, 'requests_per_connection' => 1, 'enabled' => true],
-            $this->process($config)['http_cache']['warm_after_flush']
+            $this->process($config)['http_cache']['warm_after_purge']
         );
     }
 
     /**
      * @return iterable<string, array{array<string, mixed>}>
      */
-    public static function invalidWarmAfterFlush(): iterable
+    public static function invalidWarmAfterPurge(): iterable
     {
         yield 'no maximum time' => [['max_time' => null]];
         yield 'zero maximum time' => [['max_time' => 0]];
@@ -926,11 +926,11 @@ class ConfigurationTest extends TestCase
         yield 'relative base url' => [['base_url' => 'localhost']];
     }
 
-    #[DataProvider('invalidWarmAfterFlush')]
-    public function test_an_unbounded_or_invalid_warm_after_a_flush_is_rejected(array $warm): void
+    #[DataProvider('invalidWarmAfterPurge')]
+    public function test_an_unbounded_or_invalid_warm_after_purging_all_is_rejected(array $warm): void
     {
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = $warm;
+        $config['http_cache']['warm_after_purge'] = $warm;
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
@@ -939,7 +939,7 @@ class ConfigurationTest extends TestCase
     public function test_a_negative_orphaned_files_minimum_age_is_rejected(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_files']['minimum_age'] = -1;
+        $config['health_check']['uploadable']['minimum_age'] = -1;
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
@@ -1163,14 +1163,14 @@ class ConfigurationTest extends TestCase
                 'admin_page_path' => '/_cwa/orphaned',
                 'subject' => 'Orphaned resources changed on {{ website_name }}',
             ],
-            $this->process(self::minimalConfig())['orphaned_resources']['notify']
+            $this->process(self::minimalConfig())['health_check']['content']['notify']
         );
     }
 
     public function test_orphaned_resource_notifications_can_be_configured(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify'] = [
+        $config['health_check']['content']['notify'] = [
             'recipients' => ['admin@example.com', 'ops@example.com'],
             'admin_page_path' => '/admin/orphans',
             'subject' => 'Orphans',
@@ -1178,14 +1178,14 @@ class ConfigurationTest extends TestCase
 
         self::assertSame(
             ['recipients' => ['admin@example.com', 'ops@example.com'], 'admin_page_path' => '/admin/orphans', 'subject' => 'Orphans'],
-            $this->process($config)['orphaned_resources']['notify']
+            $this->process($config)['health_check']['content']['notify']
         );
     }
 
     public function test_an_orphaned_resource_notification_recipient_that_is_not_an_email_address_is_rejected(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = ['admin@example.com', 'not an email'];
+        $config['health_check']['content']['notify']['recipients'] = ['admin@example.com', 'not an email'];
 
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('not an email');
@@ -1195,23 +1195,23 @@ class ConfigurationTest extends TestCase
     public function test_null_orphaned_resource_notification_recipients_mean_no_recipients(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = null;
+        $config['health_check']['content']['notify']['recipients'] = null;
 
-        self::assertSame([], $this->process($config)['orphaned_resources']['notify']['recipients']);
+        self::assertSame([], $this->process($config)['health_check']['content']['notify']['recipients']);
     }
 
     public function test_orphaned_resource_notification_recipients_may_be_one_comma_separated_string(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = 'admin@example.com, ops@example.com';
+        $config['health_check']['content']['notify']['recipients'] = 'admin@example.com, ops@example.com';
 
-        self::assertSame('admin@example.com, ops@example.com', $this->process($config)['orphaned_resources']['notify']['recipients']);
+        self::assertSame('admin@example.com, ops@example.com', $this->process($config)['health_check']['content']['notify']['recipients']);
     }
 
     public function test_an_invalid_address_in_a_comma_separated_recipients_string_is_rejected(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = 'admin@example.com,not an email';
+        $config['health_check']['content']['notify']['recipients'] = 'admin@example.com,not an email';
 
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('not an email');
@@ -1222,9 +1222,9 @@ class ConfigurationTest extends TestCase
     public function test_orphaned_resource_notification_recipients_may_carry_a_display_name(array|string $recipients): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = $recipients;
+        $config['health_check']['content']['notify']['recipients'] = $recipients;
 
-        self::assertSame($recipients, $this->process($config)['orphaned_resources']['notify']['recipients']);
+        self::assertSame($recipients, $this->process($config)['health_check']['content']['notify']['recipients']);
     }
 
     public static function namedRecipientsProvider(): iterable
@@ -1240,7 +1240,7 @@ class ConfigurationTest extends TestCase
     public function test_an_invalid_named_orphaned_resource_notification_recipient_is_rejected(array|string $recipients): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = $recipients;
+        $config['health_check']['content']['notify']['recipients'] = $recipients;
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
@@ -1258,9 +1258,9 @@ class ConfigurationTest extends TestCase
         BaseNode::setPlaceholderUniquePrefix('env_orphan_test');
         try {
             $config = self::minimalConfig();
-            $config['orphaned_resources']['notify']['recipients'] = 'env_orphan_test_RECIPIENTS';
+            $config['health_check']['content']['notify']['recipients'] = 'env_orphan_test_RECIPIENTS';
 
-            $recipients = $this->process($config)['orphaned_resources']['notify']['recipients'];
+            $recipients = $this->process($config)['health_check']['content']['notify']['recipients'];
         } finally {
             BaseNode::resetPlaceholders();
         }
@@ -1272,7 +1272,7 @@ class ConfigurationTest extends TestCase
     public function test_orphaned_resource_notification_recipients_that_are_not_strings_are_rejected(mixed $recipients): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['recipients'] = $recipients;
+        $config['health_check']['content']['notify']['recipients'] = $recipients;
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
@@ -1287,7 +1287,7 @@ class ConfigurationTest extends TestCase
     public function test_an_empty_orphaned_resource_notification_subject_is_rejected(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['subject'] = '';
+        $config['health_check']['content']['notify']['subject'] = '';
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);
@@ -1296,7 +1296,7 @@ class ConfigurationTest extends TestCase
     public function test_an_empty_orphaned_resource_admin_page_path_is_rejected(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify']['admin_page_path'] = '';
+        $config['health_check']['content']['notify']['admin_page_path'] = '';
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);

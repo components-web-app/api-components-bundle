@@ -82,7 +82,7 @@ final class AttemptLimiterTest extends TestCase
 
     public function test_a_refused_attempt_waits_at_least_a_second_even_when_its_window_has_passed(): void
     {
-        $limiter = new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock), new MockClock('2026-12-15 11:00:00 UTC'));
+        $limiter = new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::store($this->entityManager), $this->clock), new MockClock('2026-12-15 11:00:00 UTC'));
         $limiter->attempt(self::policy(), 'alice');
 
         $this->expectExceptionObject(new AttemptLimitException('reason', 1, 'Try later.'));
@@ -185,6 +185,6 @@ final class AttemptLimiterTest extends TestCase
             }
         };
 
-        return new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock), $this->clock, $logger);
+        return new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::store($this->entityManager), $this->clock), $this->clock, $logger);
     }
 }

@@ -13,8 +13,8 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFile;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFile;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadedImage;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -70,7 +70,7 @@ final class UploadProfilesTest extends FunctionalTestCase
 
         $this->expectException(UnknownUploadProfileException::class);
 
-        static::getContainer()->get(StoredFileConstraintChecker::class)->violations(new StoredFile(self::filesystem(), (string) $stored->documentFilename), [new UploadedFile(profile: 'missing')]);
+        static::getContainer()->get(UploadableConstraintScanner::class)->violations(new UploadableFile(self::filesystem(), (string) $stored->documentFilename), [new UploadedFile(profile: 'missing')]);
     }
 
     public function test_the_orphaned_files_report_checks_a_stored_file_against_its_fields_profile(): void
@@ -81,8 +81,8 @@ final class UploadProfilesTest extends FunctionalTestCase
         self::createUploadable(new DummyUploadedImage(), ['document' => 'test_file.txt']);
         self::createUploadable(new DummyUploadedImage(), ['largeDocument' => 'test_file.pdf']);
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_files/scan');
-        self::requestJsonLd($client, 'GET', '/_/orphaned_files');
+        self::requestJsonLd($client, 'POST', '/_/uploadable_health/scan');
+        self::requestJsonLd($client, 'GET', '/_/uploadable_health');
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('invalidFiles', 1);

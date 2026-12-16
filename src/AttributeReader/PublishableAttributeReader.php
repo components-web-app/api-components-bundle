@@ -36,7 +36,7 @@ final class PublishableAttributeReader extends AttributeReader
      */
     public function getPublishedValidationGroups(object|string $class): array
     {
-        $validationGroups = $this->getConfiguration($class)->validationGroups;
+        $validationGroups = $this->isConfigured($class) ? $this->getConfiguration($class)->validationGroups : null;
         if (!empty($validationGroups)) {
             return $validationGroups;
         }

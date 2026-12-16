@@ -70,7 +70,7 @@ final class EmbeddedRouteDenormalizer implements DenormalizerInterface, Denormal
 
     public function getSupportedTypes(?string $format): array
     {
-        return ['object' => false];
+        return [AbstractPage::class => false];
     }
 
     private function uniqueName(string $name): string

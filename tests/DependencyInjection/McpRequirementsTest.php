@@ -21,8 +21,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Symfony\AI\McpBundle\Http\MiddlewareFactory;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -118,35 +116,6 @@ final class McpRequirementsTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('silverback_api_components.mcp.enabled needs the MCP support of API Platform.');
         (new McpCompilerPass())->process($container);
-    }
-
-    public function test_the_client_address_resolver_must_exist_and_implement_the_interface(): void
-    {
-        $container = new ContainerBuilder();
-        (new McpCompilerPass())->process($container);
-        $container->setParameter('app.resolver_class', ClientIpAddressResolver::class);
-        $container->register('app.resolver', '%app.resolver_class%');
-        $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, 'app.resolver');
-        (new McpCompilerPass())->process($container);
-
-        $refusals = [];
-        foreach (['app.missing' => null, 'app.other' => \stdClass::class, 'app.unknown_class' => 'App\\Missing'] as $id => $class) {
-            if (null !== $class) {
-                $container->register($id, $class);
-            }
-            $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $id);
-            try {
-                (new McpCompilerPass())->process($container);
-            } catch (LogicException $exception) {
-                $refusals[] = $exception->getMessage();
-            }
-        }
-
-        self::assertSame([
-            'silverback_api_components.client_address_resolver names the service "app.missing", which does not exist.',
-            'silverback_api_components.client_address_resolver names the service "app.other", which does not implement ' . ClientAddressResolverInterface::class . '.',
-            'silverback_api_components.client_address_resolver names the service "app.unknown_class", which does not implement ' . ClientAddressResolverInterface::class . '.',
-        ], $refusals);
     }
 
     public function test_the_cwa_server_allows_the_api_origin_host_through_the_bundle_factory(): void

@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Validator\Constraints;
 
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraints\Image;
 
@@ -39,11 +40,11 @@ class UploadedImage extends Image
         $this->svgNotAllowedMessage = $svgNotAllowedMessage ?? $this->svgNotAllowedMessage;
     }
 
-    public function forFile(bool $isSvg, int|float|null $defaultMaxPixels, int|string|null $defaultMaxSize = null): Image
+    public function forFile(bool $isSvg, UploadLimits $limits): Image
     {
         $resolved = clone $this;
-        if (null === $resolved->maxSize && null !== $defaultMaxSize) {
-            $resolved->__set('maxSize', $defaultMaxSize);
+        if (null === $resolved->maxSize && null !== $limits->imageMaxSize) {
+            $resolved->__set('maxSize', $limits->imageMaxSize);
         }
         if ($isSvg) {
             $resolved->minWidth = $resolved->maxWidth = $resolved->minHeight = $resolved->maxHeight = null;
@@ -53,7 +54,7 @@ class UploadedImage extends Image
 
             return $resolved;
         }
-        $resolved->maxPixels ??= $defaultMaxPixels;
+        $resolved->maxPixels ??= $limits->imageMaxPixels;
         if (null !== $resolved->maxPixels) {
             $resolved->maxPixelsMessage = strtr($resolved->maxPixelsMessage, [
                 '{{ max_width }}' => (string) floor(sqrt($resolved->maxPixels * self::APPROXIMATE_RATIO)),

@@ -12,10 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Doctrine\Extension\ORM;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\ORM\QueryBuilder;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Utility\RouteSecurityPattern;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -35,23 +33,6 @@ trait RouteSecurityTrait
         }
 
         return $patterns;
-    }
-
-    /**
-     * @param non-empty-list<string> $patterns
-     *
-     * @return array{string, array<string, string>}
-     */
-    private function matchAnyPattern(AbstractPlatform $platform, string $column, array $patterns): array
-    {
-        $conditions = [];
-        $parameters = [];
-        foreach ($patterns as $index => $pattern) {
-            $conditions[] = RouteSecurityPattern::sqlCondition($platform, $column, ':pattern_' . $index);
-            $parameters['pattern_' . $index] = RouteSecurityPattern::sqlParameter($platform, $pattern);
-        }
-
-        return ['(' . implode(' OR ', $conditions) . ')', $parameters];
     }
 
     /**

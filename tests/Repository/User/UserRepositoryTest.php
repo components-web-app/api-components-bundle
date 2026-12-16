@@ -15,11 +15,11 @@ use Doctrine\ORM\NonUniqueResultException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
-final class UserRepositoryTest extends OrphanedResourceDatabaseTestCase
+final class UserRepositoryTest extends ContentHealthDatabaseTestCase
 {
     /**
      * @return iterable<string, array{\Closure(UserRepository): ?User}>

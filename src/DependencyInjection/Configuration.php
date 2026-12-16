@@ -35,7 +35,7 @@ use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
@@ -112,8 +112,7 @@ class Configuration implements ConfigurationInterface
         $this->addEnabledComponentsNode($rootNode);
         $this->addUserNode($rootNode);
         $this->addHttpCacheNode($rootNode);
-        $this->addOrphanedResourcesNode($rootNode);
-        $this->addOrphanedFilesNode($rootNode);
+        $this->addHealthCheckNode($rootNode);
         $this->addImagineNode($rootNode);
         $this->addUploadableNode($rootNode);
         $this->addFixturesNode($rootNode);
@@ -269,8 +268,8 @@ class Configuration implements ConfigurationInterface
                             ->defaultValue(self::PURGE_RENDERED_HTML_CLASSES)
                             ->validate()->always(static fn (array $classes): array => self::withDefaults(self::PURGE_RENDERED_HTML_CLASSES, $classes))->end()
                         ->end()
-                        ->arrayNode('warm_after_flush')
-                            ->info('After a successful flush of the whole HTTP cache (the purge endpoint with no body, `purge-http-cache` with no options, a fixture load), dispatch a bounded warm of the public routes, shortest first, once with `Accept-Encoding: gzip` and once with `br`, as `' . WarmHttpCacheMessage::class . '` messages on `messenger.default_bus`. Route that message to an async transport: without one the warm runs inside the request or command that flushed.')
+                        ->arrayNode('warm_after_purge')
+                            ->info('After a successful purge of the whole HTTP cache (`POST /_/http_cache/purge` with `{"all": true}`, `purge-http-cache --all`, a fixture load), and never after a purge of given paths or tags, dispatch a bounded warm of the public routes, shortest first, once with `Accept-Encoding: gzip` and once with `br`, as `' . WarmHttpCacheMessage::class . '` messages on `messenger.default_bus`. Route that message to an async transport: without one the warm runs inside the request or command that purged.')
                             ->canBeEnabled()
                             ->children()
                                 ->scalarNode('base_url')
@@ -307,35 +306,56 @@ class Configuration implements ConfigurationInterface
             ->end();
     }
 
-    private function addOrphanedResourcesNode(ArrayNodeDefinition $rootNode): void
+    private function addHealthCheckNode(ArrayNodeDefinition $rootNode): void
     {
         $rootNode
             ->children()
-                ->arrayNode('orphaned_resources')
+                ->arrayNode('health_check')
                     ->addDefaultsIfNotSet()
                     ->children()
-                        ->arrayNode('notify')
+                        ->arrayNode('content')
                             ->addDefaultsIfNotSet()
-                            ->info('Emails sent by `silverback:api-components:scan-orphaned` when its result differs from the last stored report. No recipients means no emails.')
                             ->children()
-                                ->variableNode('recipients')
-                                    ->info('Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. Quote a name containing a comma.')
+                                ->arrayNode('notify')
+                                    ->addDefaultsIfNotSet()
+                                    ->info('Emails sent by `silverback:api-components:check-content-health` when its result differs from the last stored report. No recipients means no emails.')
+                                    ->children()
+                                        ->variableNode('recipients')
+                                            ->info('Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. Quote a name containing a comma.')
+                                            ->defaultValue([])
+                                            ->beforeNormalization()
+                                                ->ifNull()
+                                                ->thenEmptyArray()
+                                            ->end()
+                                            ->validate()
+                                                ->ifTrue(static fn (mixed $recipients): bool => !self::areEmailAddresses($recipients))
+                                                ->thenInvalid('The content health check notification recipients %s must be email addresses.')
+                                            ->end()
+                                        ->end()
+                                        ->scalarNode('admin_page_path')
+                                            ->info('The front-end path of the admin page listing orphaned resources, linked from the email on the `user.email_links.default_origin`.')
+                                            ->cannotBeEmpty()
+                                            ->defaultValue('/_cwa/orphaned')
+                                        ->end()
+                                        ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Orphaned resources changed on {{ website_name }}')->end()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('uploadable')
+                            ->addDefaultsIfNotSet()
+                            ->info('The orphaned files report: stored files under an uploadable field\'s filesystem and prefix that no uploadable row references.')
+                            ->children()
+                                ->integerNode('minimum_age')
+                                    ->info('Seconds since a file was last modified before it can be reported. An upload is stored before its row is flushed, so a younger file may be one being uploaded now.')
+                                    ->min(0)
+                                    ->defaultValue(3600)
+                                ->end()
+                                ->arrayNode('excluded_paths')
+                                    ->info('Path prefixes never listed or reported on any scanned filesystem, for anything else the application stores beside its uploads. Imagine cache prefixes are excluded without being listed here.')
+                                    ->scalarPrototype()->end()
                                     ->defaultValue([])
-                                    ->beforeNormalization()
-                                        ->ifNull()
-                                        ->thenEmptyArray()
-                                    ->end()
-                                    ->validate()
-                                        ->ifTrue(static fn (mixed $recipients): bool => !self::areEmailAddresses($recipients))
-                                        ->thenInvalid('The orphaned resources notification recipients %s must be email addresses.')
-                                    ->end()
                                 ->end()
-                                ->scalarNode('admin_page_path')
-                                    ->info('The front-end path of the admin page listing orphaned resources, linked from the email on the `user.email_links.default_origin`.')
-                                    ->cannotBeEmpty()
-                                    ->defaultValue('/_cwa/orphaned')
-                                ->end()
-                                ->scalarNode('subject')->cannotBeEmpty()->defaultValue('Orphaned resources changed on {{ website_name }}')->end()
                             ->end()
                         ->end()
                     ->end()
@@ -352,29 +372,6 @@ class Configuration implements ConfigurationInterface
                     ->children()
                         ->arrayNode('accept_any_identifier')
                             ->info('Resource classes, matched exactly, whose item identifier is passed to their provider as it is when it is not a UUID, instead of a 404. The provider must resolve the string, or return null for one it cannot. Route, ComponentGroup and Form are always included.')
-                            ->scalarPrototype()->end()
-                            ->defaultValue([])
-                        ->end()
-                    ->end()
-                ->end()
-            ->end();
-    }
-
-    private function addOrphanedFilesNode(ArrayNodeDefinition $rootNode): void
-    {
-        $rootNode
-            ->children()
-                ->arrayNode('orphaned_files')
-                    ->addDefaultsIfNotSet()
-                    ->info('The orphaned files report: stored files under an uploadable field\'s filesystem and prefix that no uploadable row references.')
-                    ->children()
-                        ->integerNode('minimum_age')
-                            ->info('Seconds since a file was last modified before it can be reported. An upload is stored before its row is flushed, so a younger file may be one being uploaded now.')
-                            ->min(0)
-                            ->defaultValue(3600)
-                        ->end()
-                        ->arrayNode('excluded_paths')
-                            ->info('Path prefixes never listed or reported on any scanned filesystem, for anything else the application stores beside its uploads. Imagine cache prefixes are excluded without being listed here.')
                             ->scalarPrototype()->end()
                             ->defaultValue([])
                         ->end()
@@ -425,7 +422,7 @@ class Configuration implements ConfigurationInterface
                             ->useAttributeAsKey('name')
                             ->normalizeKeys(false)
                             ->validate()
-                                ->ifTrue(static fn (array $profiles): bool => [] !== array_filter(array_keys($profiles), static fn (int|string $name): bool => 1 !== preg_match(UploadProfiles::NAME_PATTERN, (string) $name)))
+                                ->ifTrue(static fn (array $profiles): bool => [] !== array_filter(array_keys($profiles), static fn (int|string $name): bool => 1 !== preg_match(UploadLimits::NAME_PATTERN, (string) $name)))
                                 ->thenInvalid('An upload profile name must start with a lower-case letter and hold only lower-case letters, digits and underscores; got %s.')
                             ->end()
                             ->arrayPrototype()
@@ -450,7 +447,7 @@ class Configuration implements ConfigurationInterface
             ->info($info)
             ->defaultNull()
             ->validate()
-                ->ifTrue(static fn (mixed $value): bool => null !== $value && !UploadProfiles::isMaxSize($value))
+                ->ifTrue(static fn (mixed $value): bool => null !== $value && !UploadLimits::isMaxSize($value))
                 ->thenInvalid('A maximum size must be a positive number of bytes or a size such as "20M", or null for none; got %s.')
             ->end();
     }

@@ -18,8 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Entity\Report\OrphanedFileReportRecord;
-use Silverback\ApiComponentsBundle\Entity\Report\OrphanedResourceReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\ContentHealthReportRecord;
+use Silverback\ApiComponentsBundle\Entity\Report\UploadableHealthReportRecord;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\Length;
@@ -32,8 +32,8 @@ class StringColumnLengthTest extends TestCase
 
     private const array SERVER_WRITTEN_COLUMNS = [
         FileInfo::class => ['path', 'mimeType', 'storedFilter'],
-        OrphanedResourceReportRecord::class => ['generatedAt'],
-        OrphanedFileReportRecord::class => ['generatedAt'],
+        ContentHealthReportRecord::class => ['generatedAt'],
+        UploadableHealthReportRecord::class => ['generatedAt'],
         AbstractRefreshToken::class => ['sessionId'],
         AbstractUser::class => ['password', 'newPasswordConfirmationToken', 'newEmailConfirmationToken', 'emailAddressVerifyToken', 'twoFactorSecret'],
     ];

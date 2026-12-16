@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Builder;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 
-class PageDataBuilder
+final class PageDataBuilder
 {
     /** @var list<\Closure> */
     private array $nestedClosures = [];
@@ -44,7 +44,11 @@ class PageDataBuilder
         return $this;
     }
 
-    /** @return list<\Closure> */
+    /**
+     * @internal
+     *
+     * @return list<\Closure>
+     */
     public function getNestedClosures(): array
     {
         return $this->nestedClosures;
@@ -58,11 +62,17 @@ class PageDataBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function hasLiveAt(): bool
     {
         return $this->hasLiveAt;
     }
 
+    /**
+     * @internal
+     */
     public function getLiveAt(): ?\DateTimeImmutable
     {
         return $this->liveAt;
@@ -75,6 +85,9 @@ class PageDataBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function getLiveUntil(): ?\DateTimeImmutable
     {
         return $this->liveUntil;
@@ -105,7 +118,11 @@ class PageDataBuilder
         return $this;
     }
 
-    /** @return list<array{string, string|PageBuilder|PageDataBuilder}> */
+    /**
+     * @internal
+     *
+     * @return list<array{string, string|PageBuilder|PageDataBuilder}>
+     */
     public function getRouteLinks(): array
     {
         return $this->routeLinks;
@@ -121,7 +138,11 @@ class PageDataBuilder
         return $this;
     }
 
-    /** @return list<IriLink> */
+    /**
+     * @internal
+     *
+     * @return list<IriLink>
+     */
     public function getIriLinks(): array
     {
         return $this->iriLinks;
@@ -134,16 +155,25 @@ class PageDataBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function getOnRoutesCreated(): ?\Closure
     {
         return $this->onRoutesCreated;
     }
 
+    /**
+     * @internal
+     */
     public function setChildPageRefs(array $refs): void
     {
         $this->childPageRefs = $refs;
     }
 
+    /**
+     * @internal
+     */
     public function getChildPageRefs(): array
     {
         return $this->childPageRefs;
@@ -166,6 +196,9 @@ class PageDataBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function isWithoutRoute(): bool
     {
         return $this->withoutRoute;

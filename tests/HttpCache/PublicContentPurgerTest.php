@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
@@ -36,11 +37,11 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyCompo
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyRelationHolder;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
-class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
+class PublicContentPurgerTest extends ContentHealthDatabaseTestCase
 {
     /**
      * @var list<string>
@@ -532,7 +533,7 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturnCallback(fn (string $class, string $expression): bool => Route::class === $class && ('public' === $expression || null !== $this->tokenStorage->getToken()));
 
-        $this->httpCachePurger = new HttpCachePurger($iriConverter, $resourceClassResolver, $withPurger ? $httpCachePurger : null);
+        $this->httpCachePurger = new HttpCachePurger(new HttpCacheTags($iriConverter, $resourceClassResolver), $withPurger ? $httpCachePurger : null);
         $this->purger = new PublicContentPurger(
             $this->httpCachePurger,
             new PublicContentReader($accessChecker, $this->tokenStorage, $routeSecurity ?? [['route' => '/*', 'security' => 'public'], ['route' => '/members*', 'security' => 'members']], $chunkSize),

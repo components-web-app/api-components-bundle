@@ -63,7 +63,7 @@ final class BundleConfigurationTest extends FunctionalTestCase
                 'email_verification' => ['verify_on_register' => '%env(bool:CWA_TEST_SWITCH)%', 'deny_unverified_login' => '%env(bool:CWA_TEST_SWITCH)%', 'repeat_ttl_seconds' => '%env(int:CWA_TEST_SECONDS)%'],
                 'password_reset' => ['repeat_ttl_seconds' => '%env(int:CWA_TEST_SECONDS)%'],
             ],
-            'http_cache' => ['warm_after_flush' => ['enabled' => true, 'base_url' => '%env(CWA_TEST_BASE_URL)%', 'max_time' => '%env(float:CWA_TEST_SECONDS)%', 'limit' => '%env(int:CWA_TEST_SECONDS)%']],
+            'http_cache' => ['warm_after_purge' => ['enabled' => true, 'base_url' => '%env(CWA_TEST_BASE_URL)%', 'max_time' => '%env(float:CWA_TEST_SECONDS)%', 'limit' => '%env(int:CWA_TEST_SECONDS)%']],
         ]]);
         $client = static::createClient();
         self::createUser(['ROLE_ADMIN'], 'admin', 'admin@example.com', 'admin-password');

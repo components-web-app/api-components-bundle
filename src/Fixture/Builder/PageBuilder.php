@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Builder;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 
-class PageBuilder
+final class PageBuilder
 {
     /** @var array<string, GroupBuilder> */
     private array $groupBuilders = [];
@@ -38,7 +38,11 @@ class PageBuilder
         return $this;
     }
 
-    /** @return list<\Closure> */
+    /**
+     * @internal
+     *
+     * @return list<\Closure>
+     */
     public function getNestedClosures(): array
     {
         return $this->nestedClosures;
@@ -80,11 +84,17 @@ class PageBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function hasLiveAt(): bool
     {
         return $this->hasLiveAt;
     }
 
+    /**
+     * @internal
+     */
     public function getLiveAt(): ?\DateTimeImmutable
     {
         return $this->liveAt;
@@ -97,6 +107,9 @@ class PageBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function getLiveUntil(): ?\DateTimeImmutable
     {
         return $this->liveUntil;
@@ -109,6 +122,9 @@ class PageBuilder
         return $this;
     }
 
+    /**
+     * @internal
+     */
     public function isWithoutRoute(): bool
     {
         return $this->withoutRoute;
@@ -162,7 +178,11 @@ class PageBuilder
         $this->existingPage = $page;
     }
 
-    /** @return array<string, GroupBuilder> */
+    /**
+     * @internal
+     *
+     * @return array<string, GroupBuilder>
+     */
     public function getGroupBuilders(): array
     {
         return $this->groupBuilders;

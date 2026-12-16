@@ -36,11 +36,12 @@ use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
@@ -49,7 +50,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
-abstract class ContentToolsTestCase extends OrphanedResourceDatabaseTestCase
+abstract class ContentToolsTestCase extends ContentHealthDatabaseTestCase
 {
     protected bool $isGranted = true;
     protected bool $isLive = false;
@@ -104,7 +105,7 @@ abstract class ContentToolsTestCase extends OrphanedResourceDatabaseTestCase
         $metadata->addProperty(new PageDataPropertyMetadata('component', DummyComponent::class, 'DummyComponent'));
         $metadataProvider = self::createStub(PageDataMetadataProvider::class);
         $metadataProvider->method('createAll')->willReturn([$metadata]);
-        $pageDataProvider = new PageDataProvider(new RequestStack(), self::createStub(RouteRepository::class), $this->iriConverter, $metadataProvider, $this->registry, self::createStub(Security::class));
+        $pageDataProvider = new PageDataProvider(new RequestStack(), self::createStub(RouteRepository::class), $this->iriConverter, $metadataProvider, new AbstractPageDataRepository($this->registry), self::createStub(Security::class));
 
         return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider), $this->componentRelations, $this->publishableComponents());
     }

@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiResource\ComponentGroupOrder;
-use Silverback\ApiComponentsBundle\ApiResource\OrphanedResourceReport;
+use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
 use Silverback\ApiComponentsBundle\Entity\Component\Form;
@@ -148,7 +148,7 @@ final class ContentWriteSecurityResourceMetadataCollectionFactoryTest extends Te
         yield 'a user' => [User::class];
         yield 'a collaboration state' => [CollaborationState::class];
         yield 'a site config parameter' => [SiteConfigParameter::class];
-        yield 'an orphaned resource report' => [OrphanedResourceReport::class];
+        yield 'an orphaned resource report' => [ContentHealthReport::class];
     }
 
     #[DataProvider('publishOnlyClasses')]

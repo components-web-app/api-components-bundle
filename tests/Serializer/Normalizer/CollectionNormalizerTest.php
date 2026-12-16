@@ -79,7 +79,7 @@ class CollectionNormalizerTest extends TestCase
         self::assertSame(['normalized' => true], $normalizer->normalize($collection, 'jsonld'));
         self::assertFalse($supportedWithin);
         self::assertEquals(new ResourceCollectionMetadata(['page']), $metadataProvider->findResourceMetadata($collection)->getCollection());
-        self::assertSame(['object' => false], $normalizer->getSupportedTypes(null));
+        self::assertSame([Collection::class => false], $normalizer->getSupportedTypes(null));
     }
 
     public function test_a_subclass_of_the_collection_component_lists_its_query_parameters(): void

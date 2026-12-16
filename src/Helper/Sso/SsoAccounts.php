@@ -20,6 +20,7 @@ use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Sso\Provider\ProviderIdentity;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
@@ -32,6 +33,7 @@ final readonly class SsoAccounts
 
     public function __construct(
         private ManagerRegistry $registry,
+        private SsoIdentityRepository $identities,
         private UserRepositoryInterface $users,
         private RoleHierarchyInterface $roleHierarchy,
         private ClockInterface $clock,
@@ -142,15 +144,7 @@ final readonly class SsoAccounts
             ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getArrayResult();
-        $providers = $manager->createQueryBuilder()
-            ->select('i.provider')
-            ->from(SsoIdentity::class, 'i')
-            ->where('IDENTITY(i.user) = :id')
-            ->setParameter('id', (string) $user->getId())
-            ->orderBy('i.id')
-            ->getQuery()
-            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-            ->getSingleColumnResult();
+        $providers = $this->identities->lockProvidersOf($user);
         $account = $accounts[0] ?? null;
         if (null === $account) {
             return false;

@@ -12,9 +12,17 @@
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Doctrine\ORM\Events;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\ConfirmTotpAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\DeletePasskeyAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\DisableAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\RecoveryCodesAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\RegisterPasskeyAction;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\ResetAction;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\SignInAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\SkipSetupAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StatusAction;
 use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
 use Silverback\ApiComponentsBundle\EventListener\TwoFactor\PasswordChangeListener;
@@ -30,12 +38,16 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorEnrolment;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorMethods;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
+use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSessionResponder;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
@@ -59,7 +71,11 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'signed_tokens', SignedTokens::class)->args([param('kernel.secret'), service('clock')]);
     $alias(SignedTokens::class, $id . 'signed_tokens');
     $services->set($id . 'totp', TotpAuthenticator::class)->args([service('clock')]);
-    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service($id . 'secret_box'), service('clock'), param('kernel.secret'), false]);
+    $services->set(TwoFactorRecoveryCodeRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
+    $alias('silverback.api_components.repository.two_factor_recovery_code', TwoFactorRecoveryCodeRepository::class);
+    $services->set(TwoFactorPasskeyRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
+    $alias('silverback.api_components.repository.two_factor_passkey', TwoFactorPasskeyRepository::class);
+    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service('silverback.api_components.repository.two_factor_recovery_code'), service('silverback.api_components.repository.two_factor_passkey'), service($id . 'secret_box'), service('clock'), param('kernel.secret')]);
     $alias(TwoFactorStore::class, $id . 'store');
     $services->set($id . 'setup_skip', TwoFactorSetupSkip::class)
         ->args([service('doctrine'), service('clock'), TwoFactorSetupSkip::DEFAULT_DAYS, false])
@@ -71,7 +87,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
         '$limiter' => service('silverback.api_components.security.attempt_limiter'),
         '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
-        '$registry' => service('doctrine'),
+        '$attempts' => service('silverback.api_components.repository.attempt_count'),
     ]);
     $services->set($id . 'second_factor', SecondFactor::class)->args([
         service($id . 'store'),
@@ -84,7 +100,7 @@ return static function (ContainerConfigurator $configurator): void {
     ]);
     $alias(SecondFactor::class, $id . 'second_factor');
     $services->set($id . 'methods', TwoFactorMethods::class)
-        ->args([service('doctrine.orm.entity_manager'), service($id . 'store'), service($id . 'passkeys')])
+        ->args([service('silverback.api_components.repository.two_factor_passkey'), service('silverback.api_components.repository.two_factor_recovery_code'), service($id . 'store'), service($id . 'passkeys')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $alias(TwoFactorMethods::class, $id . 'methods');
     $services->set('silverback.api_components.api_platform.state_provider.two_factor_methods', TwoFactorMethodsStateProvider::class)
@@ -159,17 +175,77 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'session_issuer'),
         service($id . 'policy'),
     ])->tag('controller.service_arguments');
-    $services->set(ManageAction::class)->args([
-        service($id . 'requests'),
-        service($id . 'cookies'),
-        service($id . 'store'),
-        service($id . 'second_factor'),
-        service($id . 'passkeys'),
-        service($id . 'session_issuer'),
-        service($id . 'policy'),
-        '',
-        $logger,
-        service('silverback.api_components.audit_log'),
+    $services->set($id . 'enrolment', TwoFactorEnrolment::class)->args([
+        '$requests' => service($id . 'requests'),
+        '$cookies' => service($id . 'cookies'),
+        '$secondFactor' => service($id . 'second_factor'),
+    ]);
+    $services->set($id . 'session_responder', TwoFactorSessionResponder::class)->args([
+        '$cookies' => service($id . 'cookies'),
+        '$store' => service($id . 'store'),
+        '$sessions' => service($id . 'session_issuer'),
+        '$logger' => $logger,
+    ]);
+    $services->set(StatusAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$store' => service($id . 'store'),
+        '$secondFactor' => service($id . 'second_factor'),
+        '$passkeys' => service($id . 'passkeys'),
+        '$policy' => service($id . 'policy'),
+    ])->tag('controller.service_arguments');
+    $services->set(SkipSetupAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$sessions' => service($id . 'session_responder'),
+        '$cookies' => service($id . 'cookies'),
+        '$store' => service($id . 'store'),
+        '$policy' => service($id . 'policy'),
+        '$logger' => $logger,
+        '$auditLog' => service('silverback.api_components.audit_log'),
+    ])->tag('controller.service_arguments');
+    $services->set(StartTotpAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$store' => service($id . 'store'),
+        '$issuer' => abstract_arg('the website name'),
+    ])->tag('controller.service_arguments');
+    $services->set(ConfirmTotpAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$requests' => service($id . 'requests'),
+        '$sessions' => service($id . 'session_responder'),
+        '$store' => service($id . 'store'),
+        '$secondFactor' => service($id . 'second_factor'),
+        '$logger' => $logger,
+    ])->tag('controller.service_arguments');
+    $services->set(DisableAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$requests' => service($id . 'requests'),
+        '$responder' => service($id . 'session_responder'),
+        '$sessions' => service($id . 'session_issuer'),
+        '$store' => service($id . 'store'),
+        '$policy' => service($id . 'policy'),
+        '$logger' => $logger,
+    ])->tag('controller.service_arguments');
+    $services->set(RecoveryCodesAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$requests' => service($id . 'requests'),
+        '$store' => service($id . 'store'),
+    ])->tag('controller.service_arguments');
+    $services->set(PasskeyCreationOptionsAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$passkeys' => service($id . 'passkeys'),
+    ])->tag('controller.service_arguments');
+    $services->set(RegisterPasskeyAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$requests' => service($id . 'requests'),
+        '$sessions' => service($id . 'session_responder'),
+        '$store' => service($id . 'store'),
+        '$passkeys' => service($id . 'passkeys'),
+        '$logger' => $logger,
+    ])->tag('controller.service_arguments');
+    $services->set(DeletePasskeyAction::class)->args([
+        '$enrolment' => service($id . 'enrolment'),
+        '$requests' => service($id . 'requests'),
+        '$store' => service($id . 'store'),
+        '$logger' => $logger,
     ])->tag('controller.service_arguments');
     $services->set(ResetAction::class)->args([
         service($id . 'requests'),

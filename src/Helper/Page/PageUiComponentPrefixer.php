@@ -11,34 +11,27 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Page;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Utility\PageUiComponent;
 
 final class PageUiComponentPrefixer
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly PageRepository $pageRepository)
     {
     }
 
     public function prefix(): int
     {
-        $classMetadata = $this->entityManager->getClassMetadata(Page::class);
-        $table = $classMetadata->getTableName();
-        $id = $classMetadata->getColumnName('id');
-        $uiComponent = $classMetadata->getColumnName('uiComponent');
-        $connection = $this->entityManager->getConnection();
-
         $updates = [];
-        foreach ($connection->iterateAssociative(\sprintf('SELECT %s AS id, %s AS ui_component FROM %s WHERE %s IS NOT NULL', $id, $uiComponent, $table, $uiComponent)) as $row) {
-            $fullName = PageUiComponent::fullName($row['ui_component']);
-            if ($fullName !== $row['ui_component']) {
-                $updates[(string) $row['id']] = $fullName;
+        foreach ($this->pageRepository->iterateStoredUiComponents() as $pageId => $uiComponent) {
+            $fullName = PageUiComponent::fullName($uiComponent);
+            if ($fullName !== $uiComponent) {
+                $updates[$pageId] = $fullName;
             }
         }
 
         foreach ($updates as $pageId => $fullName) {
-            $connection->update($table, [$uiComponent => $fullName], [$id => $pageId]);
+            $this->pageRepository->storeUiComponent((string) $pageId, $fullName);
         }
 
         return \count($updates);
