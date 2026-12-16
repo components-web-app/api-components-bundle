@@ -212,7 +212,7 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 use Silverback\ApiComponentsBundle\Helper\User\CurrentUserMatcher;
 use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
@@ -319,6 +319,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_locator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_locator;
 
@@ -2014,19 +2015,24 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.validator.uploaded_image')
         ->class(UploadedImageValidator::class)
+        ->args(['$limits' => new Reference('silverback.api_components.helper.upload_limits')])
         ->tag('validator.constraint_validator');
     $services->alias(UploadedImageValidator::class, 'silverback.api_components.validator.uploaded_image');
 
     $services
-        ->set('silverback.api_components.helper.upload_profiles')
-        ->class(UploadProfiles::class)
-        ->args(['$profiles' => []]);
-    $services->alias(UploadProfiles::class, 'silverback.api_components.helper.upload_profiles');
+        ->set('silverback.api_components.helper.upload_limits')
+        ->class(UploadLimits::class)
+        ->args([
+            '$imageMaxPixels' => abstract_arg('uploadable.image_max_pixels'),
+            '$imageMaxSize' => abstract_arg('uploadable.image_max_size'),
+            '$profiles' => abstract_arg('uploadable.profiles'),
+        ]);
+    $services->alias(UploadLimits::class, 'silverback.api_components.helper.upload_limits');
 
     $services
         ->set('silverback.api_components.validator.uploaded_file')
         ->class(UploadedFileValidator::class)
-        ->args([new Reference('silverback.api_components.helper.upload_profiles')])
+        ->args(['$limits' => new Reference('silverback.api_components.helper.upload_limits')])
         ->tag('validator.constraint_validator');
     $services->alias(UploadedFileValidator::class, 'silverback.api_components.validator.uploaded_file');
 

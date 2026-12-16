@@ -15,21 +15,24 @@ use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Exception\ConstraintDefinitionException;
 
-final class UploadProfiles
+final class UploadLimits
 {
     public const string NAME_PATTERN = '/^[a-z][a-z0-9_]*$/D';
 
     /**
      * @param array<string, array{max_size?: int|string|null, mime_types?: list<string>}> $profiles
      */
-    public function __construct(private readonly array $profiles = [])
-    {
+    public function __construct(
+        public readonly int|float|null $imageMaxPixels,
+        public readonly int|string|null $imageMaxSize,
+        private readonly array $profiles,
+    ) {
     }
 
     /**
      * @return array{max_size: int|string|null, mime_types: list<string>}
      */
-    public function get(string $name): array
+    public function profile(string $name): array
     {
         if (!\array_key_exists($name, $this->profiles)) {
             throw new UnknownUploadProfileException(\sprintf('The upload profile "%s" is not configured. Add it under silverback_api_components.uploadable.profiles, or name a configured profile.', $name));

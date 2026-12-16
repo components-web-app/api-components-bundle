@@ -11,8 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\OrphanedFile;
 
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 use Silverback\ApiComponentsBundle\Validator\StoredFile\StoredFileConstraintValidatorFactory;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidatorFactory;
@@ -28,13 +27,11 @@ final class StoredFileConstraintChecker
 
     public function __construct(
         private readonly MetadataFactoryInterface $metadataFactory,
+        UploadLimits $limits,
         ?ConstraintValidatorFactoryInterface $compositeValidatorFactory = null,
-        int|float|null $defaultMaxPixels = UploadedImage::DEFAULT_MAX_PIXELS,
-        int|string|null $defaultMaxSize = null,
-        UploadProfiles $profiles = new UploadProfiles(),
     ) {
         $this->storedFileValidator = Validation::createValidatorBuilder()
-            ->setConstraintValidatorFactory(new StoredFileConstraintValidatorFactory($compositeValidatorFactory ?? new ConstraintValidatorFactory(), $defaultMaxPixels, $defaultMaxSize, $profiles))
+            ->setConstraintValidatorFactory(new StoredFileConstraintValidatorFactory($limits, $compositeValidatorFactory ?? new ConstraintValidatorFactory()))
             ->getValidator();
     }
 

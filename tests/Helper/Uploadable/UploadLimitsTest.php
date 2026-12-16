@@ -15,27 +15,27 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\ExceptionInterface;
 use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 
-class UploadProfilesTest extends TestCase
+class UploadLimitsTest extends TestCase
 {
     public function test_a_profile_is_given_with_every_option_and_an_unset_option_is_none(): void
     {
-        $profiles = new UploadProfiles([
+        $profiles = new UploadLimits(null, null, [
             'document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']],
             'anything' => [],
         ]);
 
-        self::assertSame(['max_size' => '10M', 'mime_types' => ['application/pdf']], $profiles->get('document'));
-        self::assertSame(['max_size' => null, 'mime_types' => []], $profiles->get('anything'));
+        self::assertSame(['max_size' => '10M', 'mime_types' => ['application/pdf']], $profiles->profile('document'));
+        self::assertSame(['max_size' => null, 'mime_types' => []], $profiles->profile('anything'));
     }
 
     public function test_an_unknown_profile_is_a_logic_error_naming_it_never_the_bundles_invalid_argument(): void
     {
-        $profiles = new UploadProfiles(['document' => []]);
+        $profiles = new UploadLimits(null, null, ['document' => []]);
 
         try {
-            $profiles->get('Document');
+            $profiles->profile('Document');
             self::fail('An unknown profile was given.');
         } catch (UnknownUploadProfileException $exception) {
             self::assertInstanceOf(\LogicException::class, $exception);
@@ -43,7 +43,7 @@ class UploadProfilesTest extends TestCase
             self::assertSame('The upload profile "Document" is not configured. Add it under silverback_api_components.uploadable.profiles, or name a configured profile.', $exception->getMessage());
         }
         $this->expectException(UnknownUploadProfileException::class);
-        (new UploadProfiles())->get('document');
+        (new UploadLimits(null, null, []))->profile('document');
     }
 
     /**
@@ -71,7 +71,7 @@ class UploadProfilesTest extends TestCase
     #[DataProvider('maxSizes')]
     public function test_a_max_size_is_what_the_file_constraint_accepts_above_zero(mixed $value, bool $valid): void
     {
-        self::assertSame($valid, UploadProfiles::isMaxSize($value));
+        self::assertSame($valid, UploadLimits::isMaxSize($value));
     }
 
     /**
@@ -93,6 +93,6 @@ class UploadProfilesTest extends TestCase
     #[DataProvider('names')]
     public function test_a_profile_name_is_lower_case_letters_digits_and_underscores_starting_with_a_letter(string $name, bool $valid): void
     {
-        self::assertSame($valid, 1 === preg_match(UploadProfiles::NAME_PATTERN, $name));
+        self::assertSame($valid, 1 === preg_match(UploadLimits::NAME_PATTERN, $name));
     }
 }
