@@ -238,33 +238,4 @@ class FileInfoRepositoryTest extends OrphanedResourceDatabaseTestCase
 
         self::assertSame(['image/png'], $this->entityManager->getConnection()->fetchFirstColumn(\sprintf("SELECT mime_type FROM %s WHERE path = 'a.png'", $this->entityManager->getClassMetadata(FileInfo::class)->getTableName())));
     }
-
-    public function test_deleting_by_ids_removes_only_those_rows_in_batches(): void
-    {
-        $ids = [];
-        for ($index = 0; $index < 501; ++$index) {
-            $fileInfo = new FileInfo('p' . $index . '.png', 'image/png', 1, 1, 1, null);
-            $this->entityManager->persist($fileInfo);
-            $ids[] = $fileInfo;
-        }
-        $this->entityManager->persist(new FileInfo('kept.png', 'image/png', 1, 1, 1, null));
-        $this->entityManager->flush();
-        $ids = array_map(static fn (FileInfo $fileInfo): string => (string) $fileInfo->getId(), $ids);
-        $this->entityManager->clear();
-        $this->queryLogger->queries = [];
-
-        (new FileInfoRepository($this->registry))->deleteByIds($ids);
-
-        self::assertCount(2, $this->queryLogger->queries);
-        self::assertSame(['kept.png'], (new FileInfoRepository($this->registry))->findPaths());
-    }
-
-    public function test_deleting_no_ids_runs_no_query(): void
-    {
-        $this->queryLogger->queries = [];
-
-        (new FileInfoRepository($this->registry))->deleteByIds([]);
-
-        self::assertSame([], $this->queryLogger->queries);
-    }
 }

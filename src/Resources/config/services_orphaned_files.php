@@ -25,7 +25,6 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedFilesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedFilesHandler;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -42,8 +41,10 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-        ]);
+        ])
+        ->tag('doctrine.repository_service');
     $services->alias(OrphanedFileReportRepository::class, 'silverback.api_components.repository.orphaned_file_report');
+    $services->alias('silverback.api_components.orphaned_file.report_store', 'silverback.api_components.repository.orphaned_file_report');
 
     $services
         ->set('silverback.api_components.orphaned_file.lister')
@@ -81,7 +82,6 @@ return static function (ContainerConfigurator $configurator) {
             '$lister' => new Reference('silverback.api_components.orphaned_file.lister'),
             '$nameMatcher' => new Reference('silverback.api_components.orphaned_file.name_matcher'),
             '$fileInfoRepository' => new Reference(FileInfoRepository::class),
-            '$uploadableRepository' => new Reference(UploadableRepository::class),
             '$cacheResolvers' => tagged_iterator('liip_imagine.cache.resolver'),
             '$excludedPaths' => [],
             '$minimumAge' => 3600,

@@ -40,7 +40,6 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetector;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Repository\Core\OrphanCandidateRepository;
 
 abstract class OrphanedResourceDatabaseTestCase extends TestCase
 {
@@ -100,7 +99,7 @@ abstract class OrphanedResourceDatabaseTestCase extends TestCase
         $iriConverter->method('getIriFromResource')->willReturnCallback($this->iri(...));
         $iriConverter->method('getResourceFromIri')->willReturnCallback($this->resourceFromIri(...));
         $this->iriConverter = $iriConverter;
-        $this->detector = new OrphanedResourceDetector($registry, new OrphanCandidateRepository($registry, $this->publishableAttributeReader), $iriConverter, $this->componentRelations = new ComponentRelations($registry, $this->publishableAttributeReader));
+        $this->detector = new OrphanedResourceDetector($registry, $this->publishableAttributeReader, $iriConverter, $this->componentRelations = new ComponentRelations($registry, $this->publishableAttributeReader));
     }
 
     protected function iri(object $resource): string

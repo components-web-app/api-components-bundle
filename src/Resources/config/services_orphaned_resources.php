@@ -22,7 +22,6 @@ use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotif
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Message\ScanOrphanedResourcesMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\ScanOrphanedResourcesHandler;
-use Silverback\ApiComponentsBundle\Repository\Core\OrphanCandidateRepository;
 use Silverback\ApiComponentsBundle\Repository\Report\OrphanedResourceReportRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -38,18 +37,10 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-        ]);
+        ])
+        ->tag('doctrine.repository_service');
     $services->alias(OrphanedResourceReportRepository::class, 'silverback.api_components.repository.orphaned_resource_report');
-
-    $services
-        ->set('silverback.api_components.repository.orphan_candidate')
-        ->class(OrphanCandidateRepository::class)
-        ->autoconfigure(false)
-        ->args([
-            new Reference(ManagerRegistry::class),
-            new Reference('silverback.api_components.attribute_reader.publishable'),
-        ]);
-    $services->alias(OrphanCandidateRepository::class, 'silverback.api_components.repository.orphan_candidate');
+    $services->alias('silverback.api_components.orphaned_resource.report_store', 'silverback.api_components.repository.orphaned_resource_report');
 
     $services
         ->set('silverback.api_components.orphaned_resource.detector')
@@ -57,7 +48,7 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-            new Reference('silverback.api_components.repository.orphan_candidate'),
+            new Reference('silverback.api_components.attribute_reader.publishable'),
             new Reference(IriConverterInterface::class),
             new Reference('silverback.api_components.helper.component_relations'),
         ]);

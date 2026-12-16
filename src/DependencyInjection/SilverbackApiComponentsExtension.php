@@ -92,7 +92,6 @@ use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
@@ -342,7 +341,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                     new Reference(UploadableCacheControl::class),
                     new Reference(ImagineFilterGenerator::class),
                     50,
-                    new Reference(UploadableRepository::class),
                     new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 ]);
             $container->setAlias(ImagineVariantGenerator::class, 'silverback.api_components.helper.uploadable.imagine_variant_generator');

@@ -48,7 +48,6 @@ use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Command\DeleteStoredFilesCommand;
 use Silverback\ApiComponentsBundle\Command\FormCachePurgeCommand;
 use Silverback\ApiComponentsBundle\Command\GenerateFixturesCommand;
@@ -208,7 +207,6 @@ use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadProfiles;
@@ -238,7 +236,6 @@ use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
@@ -782,20 +779,6 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(FileInfoCacheManager::class, 'silverback.api_components.helper.uploadable.file_info_cache_manager');
 
     $services
-        ->set('silverback.api_components.helper.uploadable.file_info_deduplicator')
-        ->class(FileInfoDeduplicator::class)
-        ->args([new Reference(FileInfoRepository::class)]);
-    $services->alias(FileInfoDeduplicator::class, 'silverback.api_components.helper.uploadable.file_info_deduplicator');
-
-    $services
-        ->set('silverback.api_components.command.deduplicate_file_info')
-        ->class(DeduplicateFileInfoCommand::class)
-        ->autoconfigure(false)
-        ->args([new Reference(FileInfoDeduplicator::class)])
-        ->tag('console.command', ['command' => 'silverback:api-components:deduplicate-file-info']);
-    $services->alias(DeduplicateFileInfoCommand::class, 'silverback.api_components.command.deduplicate_file_info');
-
-    $services
         ->set('silverback.api_components.helper.page.ui_component_prefixer')
         ->class(PageUiComponentPrefixer::class)
         ->args([new Reference(EntityManagerInterface::class)]);
@@ -862,16 +845,6 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('doctrine.repository_service');
     $services->alias(FileInfoRepository::class, 'silverback.api_components.repository.file_info');
-
-    $services
-        ->set('silverback.api_components.repository.uploadable')
-        ->class(UploadableRepository::class)
-        ->args(
-            [
-                new Reference(ManagerRegistry::class),
-            ]
-        );
-    $services->alias(UploadableRepository::class, 'silverback.api_components.repository.uploadable');
 
     $services
         ->set('silverback.api_components.flysystem.filesystem_factory')

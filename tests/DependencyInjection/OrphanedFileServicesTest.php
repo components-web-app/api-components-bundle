@@ -67,6 +67,8 @@ class OrphanedFileServicesTest extends TestCase
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([ManagerRegistry::class], array_map('strval', $definition->getArguments()));
         self::assertSame(self::STORE_ID, (string) $container->getAlias(OrphanedFileReportRepository::class));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias('silverback.api_components.orphaned_file.report_store'));
+        self::assertTrue($definition->hasTag('doctrine.repository_service'));
     }
 
     public function test_the_detector_is_wired_to_the_uploadable_fields_the_filesystems_and_every_imagine_cache_resolver(): void

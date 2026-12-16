@@ -63,6 +63,8 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([ManagerRegistry::class], array_map('strval', $definition->getArguments()));
         self::assertSame(self::STORE_ID, (string) $container->getAlias(OrphanedResourceReportRepository::class));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias('silverback.api_components.orphaned_resource.report_store'));
+        self::assertTrue($definition->hasTag('doctrine.repository_service'));
     }
 
     public function test_the_notifier_is_wired_to_the_mailer_the_email_factory_the_link_resolver_and_an_optional_logger(): void
@@ -104,7 +106,7 @@ class OrphanedResourceServicesTest extends TestCase
         self::assertSame(OrphanedResourceDetector::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, 'silverback.api_components.repository.orphan_candidate', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
+            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
             array_map('strval', $definition->getArguments())
         );
         self::assertSame(self::DETECTOR_ID, (string) $container->getAlias(OrphanedResourceDetector::class));

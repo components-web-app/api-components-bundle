@@ -18,6 +18,11 @@ use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourc
 
 class OrphanedResourceReportRepositoryTest extends OrphanedResourceDatabaseTestCase
 {
+    public function test_it_is_the_record_s_repository_class(): void
+    {
+        self::assertSame(OrphanedResourceReportRepository::class, $this->entityManager->getClassMetadata(OrphanedResourceReportRecord::class)->customRepositoryClassName);
+    }
+
     public function test_nothing_is_fetched_before_a_report_is_saved(): void
     {
         self::assertNull($this->repository()->fetch());

@@ -28,7 +28,6 @@ use Silverback\ApiComponentsBundle\Entity\Report\OrphanedFileReportRecord;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\UploadableRepository;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\Validator\Constraint;
 
@@ -52,7 +51,6 @@ class OrphanedFileDetector
         private readonly StoredFileLister $lister,
         private readonly StoredFileNameMatcher $nameMatcher,
         private readonly FileInfoRepository $fileInfoRepository,
-        private readonly UploadableRepository $uploadableRepository,
         private readonly iterable $cacheResolvers,
         private readonly array $excludedPaths,
         private readonly int $minimumAge,
@@ -203,13 +201,24 @@ class OrphanedFileDetector
         $references = [];
         foreach ($this->uploadableFields($entityManager) as [$metadata, $fields]) {
             $class = $metadata->getName();
-            $properties = [];
+            $queryBuilder = $entityManager->createQueryBuilder()
+                ->select(\sprintf('e.%s AS id', $metadata->getSingleIdentifierFieldName()))
+                ->from($class, 'e');
+            $hasPath = $queryBuilder->expr()->orX();
+            $index = 0;
             foreach ($fields as $field) {
                 $prefixes[$field->adapter][] = $field->prefix ?? '';
-                $properties[] = $field->property;
+                $queryBuilder->addSelect(\sprintf('e.%s AS path%d', $field->property, $index++));
+                $hasPath->add($queryBuilder->expr()->isNotNull('e.' . $field->property));
             }
-            $publicationDateField = $this->publishableAttributeReader->isConfigured($class) ? $this->publishableAttributeReader->getConfiguration($class)->fieldName : null;
-            foreach ($this->uploadableRepository->findStoredPaths($metadata, $properties, $publicationDateField) as $row) {
+            $queryBuilder->where($hasPath);
+            if ($this->publishableAttributeReader->isConfigured($class)) {
+                $queryBuilder->addSelect(\sprintf('e.%s AS publishedAt', $this->publishableAttributeReader->getConfiguration($class)->fieldName));
+            }
+            if (\count($metadata->subClasses)) {
+                $queryBuilder->andWhere(\sprintf('e NOT INSTANCE OF (%s)', implode(', ', $metadata->subClasses)));
+            }
+            foreach ($queryBuilder->getQuery()->getResult() as $row) {
                 $index = 0;
                 foreach ($fields as $fileProperty => $field) {
                     $path = $row['path' . $index++];
