@@ -314,7 +314,7 @@ class RealtimeEventStateProcessorTest extends TestCase
             $this->processor(clientRateLimiterFactory: $clientLimiter, userRateLimiterFactory: $userLimiter)->process(null, new Post(), [], ['request' => $this->request(self::leftBody(), 'cross-site', $contentType)]);
             self::fail('The cross-site text body should have been refused');
         } catch (AccessDeniedHttpException $exception) {
-            self::assertSame(RealtimeEventStateProcessor::CROSS_SITE_MESSAGE, $exception->getMessage());
+            self::assertSame(RealtimeEventRequest::CROSS_SITE_MESSAGE, $exception->getMessage());
         }
 
         self::assertSame([], $this->published['default']);
@@ -323,7 +323,7 @@ class RealtimeEventStateProcessorTest extends TestCase
     public function test_a_cross_site_text_body_is_refused_before_its_size_is_considered(): void
     {
         $this->expectException(AccessDeniedHttpException::class);
-        $this->expectExceptionMessage(RealtimeEventStateProcessor::CROSS_SITE_MESSAGE);
+        $this->expectExceptionMessage(RealtimeEventRequest::CROSS_SITE_MESSAGE);
 
         $this->processor()->process(null, new Post(), [], ['request' => $this->request(str_repeat('x', RealtimeEventRequest::MAX_BYTES + 1), 'cross-site', 'text/plain')]);
     }
@@ -333,7 +333,7 @@ class RealtimeEventStateProcessorTest extends TestCase
         $this->tokenStorage->setToken(null);
 
         $this->expectException(AccessDeniedHttpException::class);
-        $this->expectExceptionMessage(RealtimeEventStateProcessor::CROSS_SITE_MESSAGE);
+        $this->expectExceptionMessage(RealtimeEventRequest::CROSS_SITE_MESSAGE);
 
         $this->processor()->process(null, new Post(), [], ['request' => $this->request(self::leftBody(), 'cross-site', 'text/plain')]);
     }
