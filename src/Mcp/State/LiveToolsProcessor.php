@@ -54,9 +54,6 @@ final readonly class LiveToolsProcessor implements ProcessorInterface
 
     public function call(object $tool): ToolResponse
     {
-        if (!$tool instanceof PublishComponent && !$tool instanceof SetRouteLiveAt && !$tool instanceof SetRouteLiveUntil && !$tool instanceof MoveComponent && !$tool instanceof ReorderComponentGroup) {
-            throw new \LogicException(\sprintf('%s is not a live changes tool.', $tool::class));
-        }
         $this->liveChanges->assertAllowed();
 
         return match (true) {
@@ -65,6 +62,7 @@ final readonly class LiveToolsProcessor implements ProcessorInterface
             $tool instanceof SetRouteLiveUntil => $this->setRouteDate($tool->iri, 'liveUntil', $tool->liveUntil),
             $tool instanceof MoveComponent => $this->moveComponent($tool),
             $tool instanceof ReorderComponentGroup => $this->reorderComponentGroup($tool),
+            default => throw new \LogicException(\sprintf('%s is not a live changes tool.', $tool::class)),
         };
     }
 

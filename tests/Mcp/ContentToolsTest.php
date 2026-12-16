@@ -320,6 +320,7 @@ final class ContentToolsTest extends ContentToolsTestCase
 
     public function test_each_processor_runs_only_the_tools_of_its_family(): void
     {
+        $this->isLive = true;
         $refusals = [];
         foreach ($this->processors() as $processor) {
             try {
