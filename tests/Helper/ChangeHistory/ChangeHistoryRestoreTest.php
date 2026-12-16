@@ -39,6 +39,7 @@ use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\AssistantRestoreGuard;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
@@ -854,8 +855,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         if (null === $eventDispatcher) {
             $eventDispatcher = new EventDispatcher();
             $eventDispatcher->addListener(ChangeHistoryRestoreEvent::class, new AssistantRestoreGuard(
-                $this->tokenStorage,
-                $requestStack,
+                new AssistantContext($requestStack, $this->tokenStorage),
                 $this->registry,
                 $resolving,
                 $this->publishableAttributeReader,

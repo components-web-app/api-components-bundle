@@ -14,7 +14,6 @@ namespace Silverback\ApiComponentsBundle\Mcp;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\UnitOfWork;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final readonly class AssistantDeleteGuard
@@ -22,14 +21,14 @@ final readonly class AssistantDeleteGuard
     public const string MESSAGE = 'Assistants cannot delete anything, and this change would delete %s. An admin has to make it in the CMS.';
 
     public function __construct(
-        private RequestStack $requestStack,
+        private AssistantContext $assistantContext,
         private PublishableAttributeReader $publishableAttributeReader,
     ) {
     }
 
     public function onFlush(OnFlushEventArgs $args): void
     {
-        if (ToolGate::ENDPOINT_ROUTE !== $this->requestStack->getMainRequest()?->attributes->get('_route')) {
+        if (!$this->assistantContext->isActive()) {
             return;
         }
         $unitOfWork = $args->getObjectManager()->getUnitOfWork();

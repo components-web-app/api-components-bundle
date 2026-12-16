@@ -26,16 +26,12 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Event\ChangeHistoryRestoreEvent;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final readonly class AssistantRestoreGuard
 {
     public function __construct(
-        private TokenStorageInterface $tokenStorage,
-        private RequestStack $requestStack,
+        private AssistantContext $assistantContext,
         private ManagerRegistry $registry,
         private IriConverterInterface $iriConverter,
         private PublishableAttributeReader $publishableAttributeReader,
@@ -49,17 +45,11 @@ final readonly class AssistantRestoreGuard
 
     public function __invoke(ChangeHistoryRestoreEvent $event): void
     {
-        if (!$this->isAssistant()) {
+        if (!$this->assistantContext->isActive()) {
             return;
         }
         $this->assertAssistantMayWrite($event->resource, $event->write, $event->isDate);
         $this->assertLiveChangesAllowed($event->resource, $event->target, $event->write, $event->isDate);
-    }
-
-    private function isAssistant(): bool
-    {
-        return $this->tokenStorage->getToken() instanceof AssistantToken
-            || ToolGate::ENDPOINT_ROUTE === $this->requestStack->getMainRequest()?->attributes->get('_route');
     }
 
     /**

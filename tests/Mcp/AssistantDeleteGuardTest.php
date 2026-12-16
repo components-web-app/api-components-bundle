@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
+use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\AssistantDeleteGuard;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
@@ -24,6 +25,7 @@ use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseT
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 #[CoversClass(AssistantDeleteGuard::class)]
 final class AssistantDeleteGuardTest extends TestCase
@@ -36,7 +38,7 @@ final class AssistantDeleteGuardTest extends TestCase
     {
         $this->setUpPublishableDatabase();
         $this->requestStack = new RequestStack();
-        $this->entityManager->getEventManager()->addEventListener(Events::onFlush, new AssistantDeleteGuard($this->requestStack, new PublishableAttributeReader($this->registry)));
+        $this->entityManager->getEventManager()->addEventListener(Events::onFlush, new AssistantDeleteGuard(new AssistantContext($this->requestStack, new TokenStorage()), new PublishableAttributeReader($this->registry)));
     }
 
     public function test_anything_may_be_deleted_outside_the_mcp_endpoint(): void
