@@ -28,8 +28,6 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
@@ -76,12 +74,6 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'reader', ChangeHistoryReader::class)
         ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class)]);
 
-    $services->set($id . 'access_controlled_kernel', AccessControlledKernel::class)
-        ->args([service('http_kernel'), service('security.access_listener')]);
-
-    $services->set($id . 'sub_request_kernel', SubRequestKernel::class)
-        ->args([service($id . 'access_controlled_kernel'), service('debug.stopwatch')->nullOnInvalid()]);
-
     $services->set($id . 'restore', ChangeHistoryRestore::class)
         ->args([
             service($id . 'reader'),
@@ -92,7 +84,7 @@ return static function (ContainerConfigurator $configurator) {
             service(IriConverterInterface::class),
             service(PublishableAttributeReader::class),
             service(UploadableAttributeReader::class),
-            service($id . 'sub_request_kernel'),
+            service('silverback.api_components.helper.access_controlled_sub_request_kernel'),
             service('request_stack'),
             service('event_dispatcher'),
         ]);

@@ -203,6 +203,7 @@ use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteMovePlanner;
 use Silverback\ApiComponentsBundle\Helper\Route\RoutePrefixResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteReachabilityResolver;
+use Silverback\ApiComponentsBundle\Helper\SubRequest\AccessControlledKernel;
 use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
@@ -2758,6 +2759,24 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
     $services->alias(SubRequestKernel::class, 'silverback.api_components.helper.sub_request_kernel');
+
+    $services
+        ->set('silverback.api_components.helper.access_controlled_kernel')
+        ->class(AccessControlledKernel::class)
+        ->autoconfigure(false)
+        ->args([
+            '$kernel' => new Reference('http_kernel'),
+            '$accessListener' => new Reference('security.access_listener'),
+        ]);
+
+    $services
+        ->set('silverback.api_components.helper.access_controlled_sub_request_kernel')
+        ->class(SubRequestKernel::class)
+        ->autoconfigure(false)
+        ->args([
+            '$httpKernel' => new Reference('silverback.api_components.helper.access_controlled_kernel'),
+            '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]);
 
     $services
         ->set('silverback.security.voter.component_voter')
