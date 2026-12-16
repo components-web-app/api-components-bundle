@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Console;
+namespace Cwa\ApiBundle\Tests\EventListener\Console;
 
+use Cwa\ApiBundle\EventListener\Console\ConsoleOutputListener;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\EventListener\Console\ConsoleOutputListener;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;

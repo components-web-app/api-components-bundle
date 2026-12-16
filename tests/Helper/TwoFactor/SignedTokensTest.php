@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Helper\TwoFactor\SignedTokens;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
 use Symfony\Component\Clock\MockClock;
 
 #[CoversClass(SignedTokens::class)]

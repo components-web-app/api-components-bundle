@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator\Constraints;
+namespace Cwa\ApiBundle\Validator\Constraints;
 
-use Silverback\ApiComponentsBundle\Form\AbstractType;
-use Silverback\ApiComponentsBundle\Form\FormTypeInterface;
+use Cwa\ApiBundle\Form\AbstractType;
+use Cwa\ApiBundle\Form\FormTypeInterface;
 use Symfony\Component\Validator\Constraint;
 
 /**
@@ -34,7 +34,7 @@ class FormTypeClass extends Constraint
             [
                 AbstractType::class,
                 FormTypeInterface::class,
-                'silverback_api_components.form_type',
+                'cwa_api.form_type',
             ]
         );
         $this->message = $message ?? 'The string "{{ string }}" does not refer to a class configured correctly as a form type. ' . $conditionsStr;

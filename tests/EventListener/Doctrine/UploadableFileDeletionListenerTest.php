@@ -9,8 +9,30 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine;
+namespace Cwa\ApiBundle\Tests\EventListener\Doctrine;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Cwa\ApiBundle\EventListener\Doctrine\PublishableListener;
+use Cwa\ApiBundle\EventListener\Doctrine\TimestampedListener;
+use Cwa\ApiBundle\EventListener\Doctrine\UploadableFileDeletionListener;
+use Cwa\ApiBundle\EventListener\Doctrine\UploadableListener;
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Repository\Core\FileInfoRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteException;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Cwa\ApiBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Types\Type;
@@ -26,28 +48,6 @@ use League\Flysystem\UnableToDeleteFile;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableFileDeletionListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteException;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
-use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class UploadableFileDeletionListenerTest extends TestCase

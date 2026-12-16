@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional;
+namespace Cwa\ApiBundle\Tests\Functional;
 
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase as LegacyApiTestCase;
 use ApiPlatform\Symfony\Bundle\Test\Client as LegacyClient;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\BeforeTransactionCallback;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseMiddleware;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer;
 use DAMA\DoctrineTestBundle\Doctrine\DBAL\StaticDriver;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\BeforeTransactionCallback;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\HttpKernel\KernelInterface;

@@ -9,11 +9,39 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture;
+namespace Cwa\ApiBundle\Tests\Fixture;
 
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\Builder\ComponentBuilder;
+use Cwa\ApiBundle\Fixture\Builder\PageBuilder;
+use Cwa\ApiBundle\Fixture\Builder\PageDataBuilder;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Helper\Route\RouteGeneratorInterface;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Tests\Command\Fixture\PageDataWithFilters;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestampedComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithRoute;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata as OrmClassMetadata;
 use Doctrine\ORM\UnitOfWork;
@@ -23,34 +51,6 @@ use Doctrine\Persistence\Mapping\RuntimeReflectionService;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\Builder\ComponentBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageDataBuilder;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteGeneratorInterface;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Tests\Command\Fixture\PageDataWithFilters;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestampedComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithRoute;
 use Symfony\Component\HttpFoundation\File\File;
 
 class CwaFixtureBuilderTest extends TestCase

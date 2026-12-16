@@ -23,9 +23,9 @@ return [
     Liip\ImagineBundle\LiipImagineBundle::class => ['all' => true],
     Lexik\Bundle\JWTAuthenticationBundle\LexikJWTAuthenticationBundle::class => ['all' => true],
     Symfony\Bundle\MonologBundle\MonologBundle::class => ['all' => true],
-    Silverback\ApiComponentsBundle\SilverbackApiComponentsBundle::class => ['all' => true],
+    Cwa\ApiBundle\CwaApiBundle::class => ['all' => true],
     Cocur\Slugify\Bridge\Symfony\CocurSlugifyBundle::class => ['all' => true],
     DAMA\DoctrineTestBundle\DAMADoctrineTestBundle::class => ['test' => true],
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\TestBundle::class => ['test' => true],
+    Cwa\ApiBundle\Tests\Functional\TestBundle\TestBundle::class => ['test' => true],
     Symfony\Bundle\MercureBundle\MercureBundle::class => ['all' => true],
 ];

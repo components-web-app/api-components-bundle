@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Security\PasswordAttemptLimiter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 #[CoversClass(PasswordAttemptLimiter::class)]

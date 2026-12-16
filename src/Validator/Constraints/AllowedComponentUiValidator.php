@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator\Constraints;
+namespace Cwa\ApiBundle\Validator\Constraints;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 

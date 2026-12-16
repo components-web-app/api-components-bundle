@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use Cwa\ApiBundle\Command\WarmHttpCacheCommand;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RouteExtension;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteAncestorGateResolver;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer;
+use Cwa\ApiBundle\HttpCache\Warm\PublicRoutePaths;
+use Cwa\ApiBundle\HttpCache\Warm\WarmResources;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
+use Cwa\ApiBundle\Tests\HttpCache\Warm\TestWarmResources;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\WarmHttpCacheCommand;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\WarmResources;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
-use Silverback\ApiComponentsBundle\Tests\HttpCache\Warm\TestWarmResources;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
@@ -85,7 +85,7 @@ class WarmHttpCacheCommandTest extends TestCase
 
     public function test_the_command_is_named(): void
     {
-        self::assertSame('silverback:api-components:warm-http-cache', $this->command()->getName());
+        self::assertSame('cwa:api:warm-http-cache', $this->command()->getName());
     }
 
     public function test_it_warms_every_public_route_and_prints_a_summary(): void

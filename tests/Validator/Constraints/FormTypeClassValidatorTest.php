@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\TestType;
+use Cwa\ApiBundle\Validator\Constraints\FormTypeClass;
+use Cwa\ApiBundle\Validator\Constraints\FormTypeClassValidator;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form\TestType;
-use Silverback\ApiComponentsBundle\Validator\Constraints\FormTypeClass;
-use Silverback\ApiComponentsBundle\Validator\Constraints\FormTypeClassValidator;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Violation\ConstraintViolationBuilderInterface;

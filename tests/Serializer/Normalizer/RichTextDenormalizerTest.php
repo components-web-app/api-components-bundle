@@ -9,25 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
+use Cwa\ApiBundle\Serializer\Normalizer\RichTextDenormalizer;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\RichTextDenormalizer;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 #[CoversClass(RichTextDenormalizer::class)]

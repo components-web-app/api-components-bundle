@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'silverback:api-components:purge-rendered-html', description: 'Purges every page of rendered front-end HTML from the HTTP cache by its `cwa-html` tag')]
+#[AsCommand(name: 'cwa:api:purge-rendered-html', description: 'Purges every page of rendered front-end HTML from the HTTP cache by its `cwa-html` tag')]
 final class PurgeRenderedHtmlCommand extends Command
 {
     public function __construct(private readonly ?HttpCachePurger $httpCachePurger)

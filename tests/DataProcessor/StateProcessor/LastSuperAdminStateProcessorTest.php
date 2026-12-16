@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\GraphQl\Mutation;
@@ -18,14 +18,14 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
+use Cwa\ApiBundle\Helper\User\ActiveSuperAdmins;
+use Cwa\ApiBundle\Repository\User\UserRepository;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 

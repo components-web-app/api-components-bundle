@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Asset;
+namespace Cwa\ApiBundle\Tests\Fixture\Asset;
 
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStore;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStore;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class FixtureAssetStoreFactoryTest extends TestCase

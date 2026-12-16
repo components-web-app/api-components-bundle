@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Entity\User;
+namespace Cwa\ApiBundle\Tests\Entity\User;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 
 class AbstractUserTest extends TestCase

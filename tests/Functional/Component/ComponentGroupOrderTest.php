@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Component;
+namespace Cwa\ApiBundle\Tests\Functional\Component;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\ApiResource\ComponentGroupOrder;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RestrictedComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\ApiResource\ComponentGroupOrder;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RestrictedComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
 
 final class ComponentGroupOrderTest extends FunctionalTestCase
 {

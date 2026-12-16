@@ -193,11 +193,11 @@ class AppKernel extends Kernel
             ]]);
             $container->services()
                 ->set('silverback.api_components.mcp.sign_in.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
-                ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\ClientMetadataStub::class)]);
+                ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\ClientMetadataStub::class)]);
         }
         $container->services()
             ->set('silverback.api_components.sso.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
-            ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub::class)]);
+            ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub::class)]);
         $container->import($confDir . '/packages/*' . self::CONFIG_EXTS);
         $container->import($confDir . '/database/' . (self::usesDatabaseUrl() ? 'url' : 'sqlite') . '.yaml');
         if (is_dir($confDir . '/packages/' . $this->environment)) {
@@ -212,11 +212,11 @@ class AppKernel extends Kernel
         }
 
         if (!$this->realtimeEnabled) {
-            $container->extension('silverback_api_components', ['realtime' => ['enabled' => false]]);
+            $container->extension('cwa_api', ['realtime' => ['enabled' => false]]);
         }
 
         if ([] !== $this->bundleConfig) {
-            $container->extension('silverback_api_components', $this->bundleConfig);
+            $container->extension('cwa_api', $this->bundleConfig);
         }
 
         if ($this->isMcpEnabled()) {
@@ -225,7 +225,7 @@ class AppKernel extends Kernel
                 'default' => ['http' => ['path' => '/other-mcp', 'allowed_hosts' => ['example.com']], 'registry' => '*'],
             ]]);
             $container->services()
-                ->set(Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Mcp\ApplicationTool::class)
+                ->set(Cwa\ApiBundle\Tests\Functional\TestBundle\Mcp\ApplicationTool::class)
                 ->tag('mcp.tool', ['method' => 'greet']);
         }
 

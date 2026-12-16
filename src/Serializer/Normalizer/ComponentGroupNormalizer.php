@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Doctrine\Common\Collections\ArrayCollection;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;

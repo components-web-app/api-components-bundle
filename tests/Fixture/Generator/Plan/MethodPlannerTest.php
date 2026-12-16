@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\Code\VariableNamer;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodKind;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlanner;
+use Cwa\ApiBundle\Fixture\Generator\Plan\NotReproducedReport;
+use Cwa\ApiBundle\Fixture\Generator\Site\SiteSnapshot;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\VariableNamer;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodKind;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlanner;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\NotReproducedReport;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\SiteSnapshot;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 
 class MethodPlannerTest extends TestCase
 {

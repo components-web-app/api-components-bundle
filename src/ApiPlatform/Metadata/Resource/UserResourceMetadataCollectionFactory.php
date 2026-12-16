@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource;
+namespace Cwa\ApiBundle\ApiPlatform\Metadata\Resource;
 
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -21,10 +21,10 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UserStateProvider;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
+use Cwa\ApiBundle\DataProvider\StateProvider\UserStateProvider;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\Voter\UserManagementVoter;
 
 /**
  * @author Daniel West <daniel@silverback.is>

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\SubRequest;
+namespace Cwa\ApiBundle\Tests\Helper\SubRequest;
 
+use Cwa\ApiBundle\Helper\SubRequest\SubRequests;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequests;
 use Symfony\Component\HttpFoundation\Request;
 
 #[CoversClass(SubRequests::class)]

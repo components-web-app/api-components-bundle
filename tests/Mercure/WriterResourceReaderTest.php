@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mercure;
+namespace Cwa\ApiBundle\Tests\Mercure;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
@@ -17,16 +17,16 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\State\SerializerContextBuilderInterface;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\Mercure\CallerScopedStateInterface;
+use Cwa\ApiBundle\Mercure\MercureResourcePublisher;
+use Cwa\ApiBundle\Mercure\WriterResourceReader;
+use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\Mercure\CallerScopedStateInterface;
-use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
-use Silverback\ApiComponentsBundle\Mercure\WriterResourceReader;
-use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;

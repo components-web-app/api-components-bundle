@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Concurrency;
+namespace Cwa\ApiBundle\Tests\Functional\Concurrency;
 
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 
 final class IfMatchTest extends FunctionalTestCase
 {

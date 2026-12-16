@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Privacy;
+namespace Cwa\ApiBundle\EventListener\Privacy;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Privacy\ErasedUser;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Privacy\ErasedUser;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
 
 final class UserDeletionListener
 {

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Uploadable;
+namespace Cwa\ApiBundle\Helper\Uploadable;
 
-use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
+use Cwa\ApiBundle\Exception\UnknownUploadProfileException;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Exception\ConstraintDefinitionException;
 
@@ -35,7 +35,7 @@ final class UploadLimits
     public function profile(string $name): array
     {
         if (!\array_key_exists($name, $this->profiles)) {
-            throw new UnknownUploadProfileException(\sprintf('The upload profile "%s" is not configured. Add it under silverback_api_components.uploadable.profiles, or name a configured profile.', $name));
+            throw new UnknownUploadProfileException(\sprintf('The upload profile "%s" is not configured. Add it under cwa_api.uploadable.profiles, or name a configured profile.', $name));
         }
 
         return [

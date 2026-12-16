@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Post;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RenderedHtmlPurgeStateProcessor;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RenderedHtmlPurgeStateProcessor;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Compiler\ResolveClassPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ComponentPosition;
+namespace Cwa\ApiBundle\Helper\ComponentPosition;
 
 use ApiPlatform\Validator\Exception\ValidationException;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 

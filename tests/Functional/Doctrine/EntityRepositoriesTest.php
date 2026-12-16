@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Doctrine;
+namespace Cwa\ApiBundle\Tests\Functional\Doctrine;
 
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Repository\Core\ComponentGroupRepository;
+use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
+use Cwa\ApiBundle\Repository\Core\LayoutRepository;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 
 final class EntityRepositoriesTest extends FunctionalTestCase
 {

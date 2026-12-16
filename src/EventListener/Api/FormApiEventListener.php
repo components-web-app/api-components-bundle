@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Api;
+namespace Cwa\ApiBundle\EventListener\Api;
 
 use ApiPlatform\Metadata\IriConverterInterface;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Entity\Component\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;

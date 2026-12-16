@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\HttpCache\CwaTagCollector;
+use Cwa\ApiBundle\Serializer\Normalizer\LayoutManifestNormalizer;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\LayoutManifestNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 class LayoutManifestNormalizerTest extends TestCase

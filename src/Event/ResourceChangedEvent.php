@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Event;
+namespace Cwa\ApiBundle\Event;
 
 use Symfony\Contracts\EventDispatcher\Event;
 

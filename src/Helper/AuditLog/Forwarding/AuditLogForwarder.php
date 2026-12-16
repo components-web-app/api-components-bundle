@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding;
+namespace Cwa\ApiBundle\Helper\AuditLog\Forwarding;
 
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
 
 final readonly class AuditLogForwarder
 {

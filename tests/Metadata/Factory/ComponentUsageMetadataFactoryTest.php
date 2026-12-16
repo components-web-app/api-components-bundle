@@ -9,26 +9,26 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Metadata\Factory;
+namespace Cwa\ApiBundle\Tests\Metadata\Factory;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\DataProvider\PageDataProvider;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocator;
+use Cwa\ApiBundle\Metadata\Factory\ComponentUsageMetadataFactory;
+use Cwa\ApiBundle\Metadata\PageDataComponentMetadata;
+use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
-use Silverback\ApiComponentsBundle\Metadata\Factory\ComponentUsageMetadataFactory;
-use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 
 final class ComponentUsageMetadataFactoryTest extends TestCase
 {

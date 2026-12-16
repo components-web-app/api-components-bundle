@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture;
+namespace Cwa\ApiBundle\Fixture;
 
 final class CwaFixtureSummary implements \Stringable
 {

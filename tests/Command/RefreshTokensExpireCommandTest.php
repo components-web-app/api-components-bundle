@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\Command\RefreshTokensExpireCommand;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\ORM\EntityNotFoundException;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\RefreshTokensExpireCommand;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;

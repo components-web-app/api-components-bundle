@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\HttpCache;
+namespace Cwa\ApiBundle\Tests\Functional\HttpCache;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\MockClientCallback;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\DataCollector\HttpClientDataCollector;
 
@@ -100,7 +100,7 @@ final class PurgeHttpCacheTagsTest extends FunctionalTestCase
     {
         $tester = null;
         $collector = self::traceOutsideAnHttpRequest(static function () use ($input, &$tester): void {
-            $tester = self::runConsoleCommand('silverback:api-components:purge-http-cache', $input);
+            $tester = self::runConsoleCommand('cwa:api:purge-http-cache', $input);
         });
         \assert($tester instanceof CommandTester);
 

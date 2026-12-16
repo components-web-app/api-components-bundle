@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
 
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[ApiResource]
 #[ORM\Entity]
 class DummyTimestampedComponent extends AbstractComponent

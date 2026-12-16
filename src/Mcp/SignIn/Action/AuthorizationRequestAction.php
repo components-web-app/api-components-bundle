@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
+namespace Cwa\ApiBundle\Mcp\SignIn\Action;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Mcp\SignIn\AllowedHosts;
+use Cwa\ApiBundle\Mcp\SignIn\AuthorizationRequests;
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
+use Cwa\ApiBundle\Mcp\SignIn\CsrfTokens;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Cwa\ApiBundle\Mcp\SignIn\LiveChangesGrant;
+use Cwa\ApiBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;

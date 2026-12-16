@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
+namespace Cwa\ApiBundle\Tests\Functional\Uploads;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\JsonTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\LogRecordsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\UploadsTrait;
 use Liip\ImagineBundle\Exception\Binary\Loader\NotLoadableException;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\After;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\UploadsTrait;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 

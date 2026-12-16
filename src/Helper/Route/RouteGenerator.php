@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Route;
+namespace Cwa\ApiBundle\Helper\Route;
 
 use ApiPlatform\Validator\Exception\ValidationException;
 use Cocur\Slugify\SlugifyInterface;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\UnroutedParentException;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Utility\RouteName;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\UnroutedParentException;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Utility\RouteName;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\Validator\ValidatorInterface;

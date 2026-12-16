@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProvider;
+namespace Cwa\ApiBundle\Tests\DataProvider;
 
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\DataProvider\PageDataProvider;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
+use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
-use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;

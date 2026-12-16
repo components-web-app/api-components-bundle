@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\User;
+namespace Cwa\ApiBundle\Action\User;
 
-use Silverback\ApiComponentsBundle\Exception\RequestLimitReachedException;
+use Cwa\ApiBundle\Exception\RequestLimitReachedException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

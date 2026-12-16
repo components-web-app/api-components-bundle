@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ScaffoldPlan;
+use Cwa\ApiBundle\Fixture\Generator\Site\EntityStateReader;
+use Cwa\ApiBundle\Fixture\Generator\StoredFileExporter;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Tests\Fixture\Generator\GeneratorSiteTrait;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ScaffoldPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\EntityStateReader;
-use Silverback\ApiComponentsBundle\Fixture\Generator\StoredFileExporter;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Tests\Fixture\Generator\GeneratorSiteTrait;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 trait PlannerTestTrait

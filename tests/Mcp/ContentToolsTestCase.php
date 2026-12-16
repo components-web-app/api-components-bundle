@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp;
+namespace Cwa\ApiBundle\Tests\Mcp;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
@@ -19,29 +19,29 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
-use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentPlacements;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
-use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
-use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
-use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
-use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
-use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
-use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Cwa\ApiBundle\DataProvider\PageDataProvider;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentPlacements;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\HiddenContentChecker;
+use Cwa\ApiBundle\Mcp\LiveChanges;
+use Cwa\ApiBundle\Mcp\PublishableComponents;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Mcp\ToolRefusedException;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
+use Cwa\ApiBundle\Metadata\PageDataPropertyMetadata;
+use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
+use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;

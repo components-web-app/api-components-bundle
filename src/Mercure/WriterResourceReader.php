@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mercure;
+namespace Cwa\ApiBundle\Mercure;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;

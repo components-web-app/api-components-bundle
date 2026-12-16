@@ -11,7 +11,7 @@
 
 namespace Symfony\Component\Routing\Loader\Configurator;
 
-use Silverback\ApiComponentsBundle\Action\AuditLog\AuditLogAction;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogAction;
 
 return static function (RoutingConfigurator $routes): void {
     $routes->add(AuditLogAction::ROUTE, AuditLogAction::PATH)->methods(['GET'])->controller(AuditLogAction::class)->defaults(['_format' => 'json']);

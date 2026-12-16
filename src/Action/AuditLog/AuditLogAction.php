@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\AuditLog;
+namespace Cwa\ApiBundle\Action\AuditLog;
 
-use Silverback\ApiComponentsBundle\Exception\AuditLogQueryException;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogFilters;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Exception\AuditLogQueryException;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

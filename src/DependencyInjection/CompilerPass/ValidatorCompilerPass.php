@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\DependencyInjection\CompilerPass;
 
-use Silverback\ApiComponentsBundle\Validator\MappingLoader\TimestampedLoader;
-use Silverback\ApiComponentsBundle\Validator\MappingLoader\UploadableLoader;
+use Cwa\ApiBundle\Validator\MappingLoader\TimestampedLoader;
+use Cwa\ApiBundle\Validator\MappingLoader\UploadableLoader;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;

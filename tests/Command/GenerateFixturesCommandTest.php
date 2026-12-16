@@ -9,37 +9,37 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Command\GenerateFixturesCommand;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Fixture\Generator\ScaffoldGenerator;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Tests\Command\Fixture\Clash\PageData as ComponentNamedPageData;
+use Cwa\ApiBundle\Tests\Fixture\Generator\GeneratorSiteTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelated;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithRoute;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\GenerateFixturesCommand;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Fixture\Generator\ScaffoldGenerator;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Tests\Command\Fixture\Clash\PageData as ComponentNamedPageData;
-use Silverback\ApiComponentsBundle\Tests\Fixture\Generator\GeneratorSiteTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelated;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithRoute;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
@@ -272,8 +272,8 @@ class GenerateFixturesCommandTest extends TestCase
 
             namespace App\DataFixtures;
 
-            use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-            use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
+            use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+            use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
 
             class GeneratedScaffold extends AbstractCwaScaffold
             {
@@ -381,7 +381,7 @@ class GenerateFixturesCommandTest extends TestCase
                 }
             PHP, $code);
         self::assertStringContainsString("        \$this->mainLayout(\$cwa);\n", $code);
-        self::assertStringContainsString('use Silverback\\ApiComponentsBundle\\Tests\\Functional\\TestBundle\\Entity\\DummyComponent;', $code);
+        self::assertStringContainsString('use Cwa\\ApiBundle\\Tests\\Functional\\TestBundle\\Entity\\DummyComponent;', $code);
     }
 
     public function test_an_allowed_iri_that_matches_no_component_class_is_reported_and_left_out(): void
@@ -1065,7 +1065,7 @@ class GenerateFixturesCommandTest extends TestCase
         self::assertDirectoryDoesNotExist($this->outputDirectory . '/assets');
         self::assertFileExists($this->outputDirectory . '/GeneratedScaffold.assets.json');
         self::assertStringContainsString('2 stored file(s) in the fixture asset store the gcloud filesystem under fixtures', $this->display);
-        self::assertStringContainsString('silverback:api-components:prune-fixture-assets', $this->display);
+        self::assertStringContainsString('cwa:api:prune-fixture-assets', $this->display);
     }
 
     public static function invalidAssetStores(): iterable
@@ -1592,7 +1592,7 @@ class GenerateFixturesCommandTest extends TestCase
         $code = $this->generate();
 
         self::assertStringContainsString("->group('top', allow: [DummyComponent::class, DummyNavigationLink::class])", $code);
-        self::assertStringContainsString('use Silverback\\ApiComponentsBundle\\Tests\\Functional\\TestBundle\\Entity\\DummyNavigationLink;', $code);
+        self::assertStringContainsString('use Cwa\\ApiBundle\\Tests\\Functional\\TestBundle\\Entity\\DummyNavigationLink;', $code);
         self::assertStringContainsString('does not match a component class', $this->display);
         self::assertStringContainsString('/.well-known/genid/', $this->display);
     }
@@ -1790,7 +1790,7 @@ class GenerateFixturesCommandTest extends TestCase
             . '<ul><li>Layouts and pages</li><li>Reusable components</li><li>Scheduled publishing</li></ul>';
         $this->position($primary, $intro, 20);
         $gettingStarted = new DummyHtmlContent();
-        $gettingStarted->html = "<h3>Getting started</h3><p>Install the bundle, then generate a scaffold from your site:</p><pre><code>composer require silverback/api-components-bundle\nphp bin/console silverback:api-components:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>";
+        $gettingStarted->html = "<h3>Getting started</h3><p>Install the bundle, then generate a scaffold from your site:</p><pre><code>composer require silverback/api-components-bundle\nphp bin/console cwa:api:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>";
         $this->position($primary, $gettingStarted, 30);
         $tickets = new DummyPublishableComponent();
         $tickets->reference = 'Tickets on sale';

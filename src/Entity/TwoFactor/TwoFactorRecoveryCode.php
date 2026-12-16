@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\TwoFactor;
+namespace Cwa\ApiBundle\Entity\TwoFactor;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 
 /**
  * @internal

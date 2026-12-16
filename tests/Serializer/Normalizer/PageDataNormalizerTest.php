@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Serializer\Normalizer\PageDataNormalizer;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageDataNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 class PageDataNormalizerTest extends TestCase

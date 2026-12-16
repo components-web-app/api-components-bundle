@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
+use Cwa\ApiBundle\Imagine\CacheManager;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Liip\ImagineBundle\Imagine\Cache\Resolver\ResolverInterface;
 use Liip\ImagineBundle\Imagine\Cache\SignerInterface;
 use Liip\ImagineBundle\Imagine\Filter\FilterConfiguration;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Imagine\CacheManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\RouterInterface;
 

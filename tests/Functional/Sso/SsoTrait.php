@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
+namespace Cwa\ApiBundle\Tests\Functional\Sso;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Symfony\Component\BrowserKit\Cookie;
 
 trait SsoTrait

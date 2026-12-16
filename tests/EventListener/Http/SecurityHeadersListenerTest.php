@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Http;
+namespace Cwa\ApiBundle\Tests\EventListener\Http;
 
+use Cwa\ApiBundle\Action\Sso\SsoRouteLoader;
+use Cwa\ApiBundle\EventListener\Http\SecurityHeadersListener;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
-use Silverback\ApiComponentsBundle\EventListener\Http\SecurityHeadersListener;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;

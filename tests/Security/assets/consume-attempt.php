@@ -9,8 +9,8 @@
  * file that was distributed with this source code.
  */
 
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\NativeClock;
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';

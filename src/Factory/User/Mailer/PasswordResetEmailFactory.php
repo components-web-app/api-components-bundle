@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Factory\User\Mailer;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
 use Symfony\Component\Mime\RawMessage;
 
 /**

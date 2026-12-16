@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiPlatform\Serializer;
+namespace Cwa\ApiBundle\ApiPlatform\Serializer;
 
 use ApiPlatform\Documentation\Documentation;
 use ApiPlatform\Hydra\Serializer\DocumentationNormalizer;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
-use Silverback\ApiComponentsBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 

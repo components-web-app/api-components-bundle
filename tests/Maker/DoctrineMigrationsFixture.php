@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Maker;
+namespace Cwa\ApiBundle\Tests\Maker;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
@@ -34,7 +34,7 @@ final class DoctrineMigrationsFixture
     public function __construct(?Connection $connection = null, array $extraDirectories = [])
     {
         $id = bin2hex(random_bytes(8));
-        $this->namespace = 'Silverback\\ApiComponentsBundle\\Tests\\Maker\\GeneratedMigrations\\M' . $id;
+        $this->namespace = 'Cwa\\ApiBundle\\Tests\\Maker\\GeneratedMigrations\\M' . $id;
         $this->directory = sys_get_temp_dir() . '/cwa-rename-migrations-' . $id;
         mkdir($this->directory);
 

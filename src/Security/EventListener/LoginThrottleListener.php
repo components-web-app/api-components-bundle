@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\EventListener;
+namespace Cwa\ApiBundle\Security\EventListener;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Exception\LoginThrottledException;
-use Silverback\ApiComponentsBundle\Security\Attempt;
-use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Exception\LoginThrottledException;
+use Cwa\ApiBundle\Security\Attempt;
+use Cwa\ApiBundle\Security\AttemptLimiter;
+use Cwa\ApiBundle\Security\AttemptPolicy;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\DerivedKey;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;

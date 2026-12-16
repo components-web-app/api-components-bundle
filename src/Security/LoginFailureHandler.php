@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security;
+namespace Cwa\ApiBundle\Security;
 
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Exception\LoginThrottledException;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Exception\LoginThrottledException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

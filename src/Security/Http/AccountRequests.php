@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Http;
+namespace Cwa\ApiBundle\Security\Http;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Security\JWTManager;
+use Cwa\ApiBundle\Security\PasswordAttemptLimiter;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Security\JWTManager;
-use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;

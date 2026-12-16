@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\TwoFactor;
+namespace Cwa\ApiBundle\EventListener\TwoFactor;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\JWTManager;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorProof;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\JWTManager;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 

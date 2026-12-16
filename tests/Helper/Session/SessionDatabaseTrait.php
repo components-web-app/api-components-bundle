@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
+namespace Cwa\ApiBundle\Tests\Helper\Session;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;

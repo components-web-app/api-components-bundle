@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso;
+namespace Cwa\ApiBundle\Tests\Helper\Sso;
 
+use Cwa\ApiBundle\Helper\Sso\RedirectPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Sso\RedirectPath;
 
 final class RedirectPathTest extends TestCase
 {

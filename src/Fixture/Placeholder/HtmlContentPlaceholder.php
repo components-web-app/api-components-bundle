@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Placeholder;
+namespace Cwa\ApiBundle\Fixture\Placeholder;
 
 /**
  * Generates structured placeholder HTML (or plain text) for seeding HtmlContent entities in fixtures.

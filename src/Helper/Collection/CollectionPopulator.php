@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Collection;
+namespace Cwa\ApiBundle\Helper\Collection;
 
 use ApiPlatform\Metadata\Exception\InvalidIdentifierException;
 use ApiPlatform\Metadata\Operation;
@@ -18,12 +18,12 @@ use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use ApiPlatform\State\UriVariablesResolverTrait;
 use ApiPlatform\State\Util\RequestParser;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Exception\OutOfBoundsException;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
-use Silverback\ApiComponentsBundle\Mcp\ContentClasses;
-use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
-use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Exception\OutOfBoundsException;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Mcp\ContentClasses;
+use Cwa\ApiBundle\Mcp\ToolRequest;
+use Cwa\ApiBundle\Serializer\SerializeFormatResolver;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;

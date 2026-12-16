@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Publishable(isGranted: "is_granted('ROLE_USER')")]
+#[Cwa\Publishable(isGranted: "is_granted('ROLE_USER')")]
 #[ApiResource]
 #[ORM\Entity]
 class DummyPublishableWithSecurityGroups extends AbstractComponent

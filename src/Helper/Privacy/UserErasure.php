@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Privacy;
+namespace Cwa\ApiBundle\Helper\Privacy;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
+use Cwa\ApiBundle\Security\DerivedKey;
 
 final readonly class UserErasure
 {

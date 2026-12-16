@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Helper\TwoFactor\SecretBox;
+use Cwa\ApiBundle\Security\DerivedKey;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 #[CoversClass(SecretBox::class)]
 final class SecretBoxTest extends TestCase

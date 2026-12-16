@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache\Warm;
+namespace Cwa\ApiBundle\Tests\HttpCache\Warm;
 
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmResult;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmResult;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\DecoratorTrait;
 use Symfony\Component\HttpClient\MockHttpClient;

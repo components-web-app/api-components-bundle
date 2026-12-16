@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Realtime;
+namespace Cwa\ApiBundle\Helper\Realtime;
 
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class LastWriteResolver

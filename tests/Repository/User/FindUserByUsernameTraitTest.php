@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Repository\User;
+namespace Cwa\ApiBundle\Tests\Repository\User;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Repository\User\FindUserByUsernameTrait;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\ORM\NonUniqueResultException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\User\FindUserByUsernameTrait;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 final class FindUserByUsernameTraitTest extends TestCase
 {

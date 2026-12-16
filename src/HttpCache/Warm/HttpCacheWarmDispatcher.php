@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache\Warm;
+namespace Cwa\ApiBundle\HttpCache\Warm;
 
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Symfony\Component\Messenger\Exception\ExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 

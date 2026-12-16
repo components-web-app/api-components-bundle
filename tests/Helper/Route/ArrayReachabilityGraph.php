@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Route;
+namespace Cwa\ApiBundle\Tests\Helper\Route;
 
-use Silverback\ApiComponentsBundle\Helper\Route\ReachabilityGraph;
+use Cwa\ApiBundle\Helper\Route\ReachabilityGraph;
 
 /**
  * @implements ReachabilityGraph<string>

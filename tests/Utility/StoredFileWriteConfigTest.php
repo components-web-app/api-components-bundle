@@ -9,8 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Utility;
+namespace Cwa\ApiBundle\Tests\Utility;
 
+use Cwa\ApiBundle\Utility\StoredFileWriteConfig;
 use League\Flysystem\AsyncAwsS3\AsyncAwsS3Adapter;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\GoogleCloudStorage\GoogleCloudStorageAdapter;
@@ -18,7 +19,6 @@ use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Utility\StoredFileWriteConfig;
 
 require_once __DIR__ . '/../Flysystem/cloud_adapter_stubs.php';
 

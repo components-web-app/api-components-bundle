@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiResource;
+namespace Cwa\ApiBundle\ApiResource;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ResourceManifestStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Security\Voter\ResourceManifestVoter;
+use Cwa\ApiBundle\DataProvider\StateProvider\ResourceManifestStateProvider;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Security\Voter\ResourceManifestVoter;
 
 /**
  * @author Daniel West <daniel@silverback.is>

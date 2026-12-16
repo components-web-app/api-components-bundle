@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
 use CBOR\ByteStringObject;
 use CBOR\MapObject;

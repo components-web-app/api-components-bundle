@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
+namespace Cwa\ApiBundle\Tests\Functional\Uploads;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\ApiResource\UploadableHealthReport;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithPublishedConstraints;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\ApiResource\UploadableHealthReport;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithPublishedConstraints;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class UploadableHealthTest extends FunctionalTestCase
@@ -290,7 +290,7 @@ final class UploadableHealthTest extends FunctionalTestCase
         $broken = self::createUploadable(new DummyUploadable());
         self::removeStoredFilesOf($broken);
 
-        $tester = self::runConsoleCommand('silverback:api-components:check-uploadable-health', [], OutputInterface::VERBOSITY_VERBOSE);
+        $tester = self::runConsoleCommand('cwa:api:check-uploadable-health', [], OutputInterface::VERBOSITY_VERBOSE);
 
         self::assertSame(0, $tester->getStatusCode());
         $output = $tester->getDisplay();
@@ -301,18 +301,6 @@ final class UploadableHealthTest extends FunctionalTestCase
         self::assertStringContainsString('Missing files: 1', $output);
         self::assertStoredFileExists('orphan-0a1b2c3d.png');
         self::assertStoredReportLists(2, 1, 0);
-    }
-
-    public function test_scan_orphaned_files_is_an_alias_of_the_scan_command(): void
-    {
-        static::bootKernel();
-        self::emptyUploadFilestores();
-        self::writeStoredFile('orphan-0a1b2c3d.png', true);
-
-        $tester = self::runConsoleCommand('silverback:api-components:scan-orphaned-files');
-
-        self::assertSame(0, $tester->getStatusCode());
-        self::assertStringContainsString('Orphaned files: 2', $tester->getDisplay());
     }
 
     public function test_a_referenced_file_that_breaks_its_fields_current_constraints_is_reported_as_invalid_with_every_violation_and_nothing_deletes_it(): void
@@ -389,7 +377,7 @@ final class UploadableHealthTest extends FunctionalTestCase
         self::emptyUploadFilestores();
         $tooManyPixels = self::createUploadable(new DummyUploadableWithConstraints());
 
-        $tester = self::runConsoleCommand('silverback:api-components:check-uploadable-health', [], OutputInterface::VERBOSITY_VERBOSE);
+        $tester = self::runConsoleCommand('cwa:api:check-uploadable-health', [], OutputInterface::VERBOSITY_VERBOSE);
 
         self::assertSame(0, $tester->getStatusCode());
         self::assertStringContainsString('Invalid files: 1', $tester->getDisplay());

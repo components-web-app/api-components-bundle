@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator\Site;
+namespace Cwa\ApiBundle\Fixture\Generator\Site;
 
 /**
  * @internal

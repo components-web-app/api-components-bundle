@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
+namespace Cwa\ApiBundle\Mcp\SignIn;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 
 final readonly class AllowedHosts
 {

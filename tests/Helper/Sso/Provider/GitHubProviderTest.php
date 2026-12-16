@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso\Provider;
+namespace Cwa\ApiBundle\Tests\Helper\Sso\Provider;
 
+use Cwa\ApiBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Helper\Sso\Provider\GitHubProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GitHubProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 
 final class GitHubProviderTest extends TestCase
 {

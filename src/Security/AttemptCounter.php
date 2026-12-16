@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security;
+namespace Cwa\ApiBundle\Security;
 
+use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 
 final readonly class AttemptCounter
 {

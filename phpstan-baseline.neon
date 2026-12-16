@@ -13,7 +13,7 @@ parameters:
 			path: src/ApiPlatform/Metadata/Resource/UploadableResourceMetadataCollectionFactory.php
 
 		-
-			message: '#^Unsafe call to private method Silverback\\ApiComponentsBundle\\ApiPlatform\\Metadata\\Resource\\UploadableResourceMetadataCollectionFactory\:\:generatePostOperation\(\) through static\:\:\.$#'
+			message: '#^Unsafe call to private method Cwa\\ApiBundle\\ApiPlatform\\Metadata\\Resource\\UploadableResourceMetadataCollectionFactory\:\:generatePostOperation\(\) through static\:\:\.$#'
 			identifier: staticClassAccess.privateMethod
 			count: 1
 			path: src/ApiPlatform/Metadata/Resource/UploadableResourceMetadataCollectionFactory.php
@@ -25,7 +25,7 @@ parameters:
 			path: src/AttributeReader/AttributeReader.php
 
 		-
-			message: '#^Call to function is_string\(\) with Silverback\\ApiComponentsBundle\\Entity\\Utility\\ImagineFiltersInterface will always evaluate to false\.$#'
+			message: '#^Call to function is_string\(\) with Cwa\\ApiBundle\\Entity\\Utility\\ImagineFiltersInterface will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
 			path: src/AttributeReader/UploadableAttributeReader.php
@@ -43,85 +43,85 @@ parameters:
 			path: src/Doctrine/Extension/ORM/TablePrefixExtension.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\AbstractRefreshToken\:\:\$createdAt type mapping mismatch\: property can contain DateTimeInterface\|null but database expects DateTimeImmutable\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\AbstractRefreshToken\:\:\$createdAt type mapping mismatch\: property can contain DateTimeInterface\|null but database expects DateTimeImmutable\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/AbstractRefreshToken.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\AbstractRefreshToken\:\:\$expiresAt type mapping mismatch\: property can contain DateTimeImmutable\|null but database expects DateTimeImmutable\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\AbstractRefreshToken\:\:\$expiresAt type mapping mismatch\: property can contain DateTimeImmutable\|null but database expects DateTimeImmutable\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/AbstractRefreshToken.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\AbstractRefreshToken\:\:\$version type mapping mismatch\: property can contain int\|null but database expects int\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\AbstractRefreshToken\:\:\$version type mapping mismatch\: property can contain int\|null but database expects int\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/AbstractRefreshToken.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\:\:\$componentPositions type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentPosition\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\:\:\$componentPositions type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\ComponentPosition\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\:\:\$components type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\AbstractComponent\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\:\:\$components type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\AbstractComponent\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\:\:\$layouts type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\Layout\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\:\:\$layouts type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\Layout\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\:\:\$location type mapping mismatch\: property can contain string\|null but database expects string\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\:\:\$location type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\:\:\$pages type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\Page\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\:\:\$pages type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\Page\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\:\:\$reference type mapping mismatch\: property can contain string\|null but database expects string\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\:\:\$reference type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentPosition\:\:\$componentGroup type mapping mismatch\: property can contain Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\|null but database expects Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentPosition\:\:\$componentGroup type mapping mismatch\: property can contain Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\|null but database expects Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/ComponentPosition.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentPosition\:\:\$sortValue type mapping mismatch\: property can contain int\|null but database expects int\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentPosition\:\:\$sortValue type mapping mismatch\: property can contain int\|null but database expects int\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/ComponentPosition.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\Layout\:\:\$componentGroups type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\Layout\:\:\$componentGroups type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/Layout.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\Layout\:\:\$pages type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\Page\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\Layout\:\:\$pages type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\Page\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/Layout.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\Page\:\:\$componentGroups type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\ComponentGroup\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\Page\:\:\$componentGroups type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/Page.php
@@ -133,7 +133,7 @@ parameters:
 			path: src/Entity/Core/Route.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\Route\:\:\$redirectedFrom type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Silverback\\ApiComponentsBundle\\Entity\\Core\\Route\>\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\Route\:\:\$redirectedFrom type mapping mismatch\: property can contain Doctrine\\Common\\Collections\\Collection but database expects Doctrine\\Common\\Collections\\Collection&iterable\<Cwa\\ApiBundle\\Entity\\Core\\Route\>\.$#'
 			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Core/Route.php
@@ -145,7 +145,7 @@ parameters:
 			path: src/Entity/Core/Route.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\Core\\SiteConfigParameter\:\:\$key type mapping mismatch\: property can contain string\|null but database expects string\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\SiteConfigParameter\:\:\$key type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/Core/SiteConfigParameter.php
@@ -157,13 +157,13 @@ parameters:
 			path: src/Entity/User/AbstractUser.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\User\\AbstractUser\:\:\$emailAddress type mapping mismatch\: property can contain string\|null but database expects string\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\User\\AbstractUser\:\:\$emailAddress type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/User/AbstractUser.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Entity\\User\\AbstractUser\:\:\$username type mapping mismatch\: property can contain string\|null but database expects string\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Entity\\User\\AbstractUser\:\:\$username type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
 			count: 1
 			path: src/Entity/User/AbstractUser.php
@@ -175,19 +175,19 @@ parameters:
 			path: src/Entity/User/AbstractUser.php
 
 		-
-			message: '#^Trait Silverback\\ApiComponentsBundle\\Entity\\Utility\\LinkTrait is used zero times and is not analysed\.$#'
+			message: '#^Trait Cwa\\ApiBundle\\Entity\\Utility\\LinkTrait is used zero times and is not analysed\.$#'
 			identifier: trait.unused
 			count: 1
 			path: src/Entity/Utility/LinkTrait.php
 
 		-
-			message: '#^Trait Silverback\\ApiComponentsBundle\\Entity\\Utility\\PublishableTrait is used zero times and is not analysed\.$#'
+			message: '#^Trait Cwa\\ApiBundle\\Entity\\Utility\\PublishableTrait is used zero times and is not analysed\.$#'
 			identifier: trait.unused
 			count: 1
 			path: src/Entity/Utility/PublishableTrait.php
 
 		-
-			message: '#^Trait Silverback\\ApiComponentsBundle\\Entity\\Utility\\UploadableTrait is used zero times and is not analysed\.$#'
+			message: '#^Trait Cwa\\ApiBundle\\Entity\\Utility\\UploadableTrait is used zero times and is not analysed\.$#'
 			identifier: trait.unused
 			count: 1
 			path: src/Entity/Utility/UploadableTrait.php
@@ -199,55 +199,55 @@ parameters:
 			path: src/EventListener/Api/PublishableEventListener.php
 
 		-
-			message: '#^PHPDoc tag @var for variable \$data has invalid type Silverback\\ApiComponentsBundle\\Entity\\Utility\\PublishableTrait\.$#'
+			message: '#^PHPDoc tag @var for variable \$data has invalid type Cwa\\ApiBundle\\Entity\\Utility\\PublishableTrait\.$#'
 			identifier: varTag.trait
 			count: 1
 			path: src/EventListener/Api/PublishableEventListener.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$normalizer \(Symfony\\Component\\Serializer\\Normalizer\\NormalizerInterface\|null\) is never assigned null so it can be removed from the property type\.$#'
+			message: '#^Property Cwa\\ApiBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$normalizer \(Symfony\\Component\\Serializer\\Normalizer\\NormalizerInterface\|null\) is never assigned null so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
 			path: src/EventListener/Form/EntityPersistFormListener.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$timestampedAnnotationReader \(Silverback\\ApiComponentsBundle\\AttributeReader\\TimestampedAttributeReader\|null\) is never assigned null so it can be removed from the property type\.$#'
+			message: '#^Property Cwa\\ApiBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$timestampedAnnotationReader \(Cwa\\ApiBundle\\AttributeReader\\TimestampedAttributeReader\|null\) is never assigned null so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
 			path: src/EventListener/Form/EntityPersistFormListener.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$timestampedDataPersister \(Silverback\\ApiComponentsBundle\\Helper\\Timestamped\\TimestampedDataPersister\|null\) is never assigned null so it can be removed from the property type\.$#'
+			message: '#^Property Cwa\\ApiBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$timestampedDataPersister \(Cwa\\ApiBundle\\Helper\\Timestamped\\TimestampedDataPersister\|null\) is never assigned null so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
 			path: src/EventListener/Form/EntityPersistFormListener.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$userDataProcessor \(Silverback\\ApiComponentsBundle\\Helper\\User\\UserDataProcessor\|null\) is never assigned null so it can be removed from the property type\.$#'
+			message: '#^Property Cwa\\ApiBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$userDataProcessor \(Cwa\\ApiBundle\\Helper\\User\\UserDataProcessor\|null\) is never assigned null so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
 			path: src/EventListener/Form/EntityPersistFormListener.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$userWriteNotifier \(Silverback\\ApiComponentsBundle\\Helper\\User\\UserWriteNotifier\|null\) is never assigned null so it can be removed from the property type\.$#'
+			message: '#^Property Cwa\\ApiBundle\\EventListener\\Form\\EntityPersistFormListener\:\:\$userWriteNotifier \(Cwa\\ApiBundle\\Helper\\User\\UserWriteNotifier\|null\) is never assigned null so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
 			path: src/EventListener/Form/EntityPersistFormListener.php
 
 		-
-			message: '#^Method Silverback\\ApiComponentsBundle\\Factory\\User\\Mailer\\ChangeEmailConfirmationEmailFactory\:\:getContextKeys\(\) never returns null so it can be removed from the return type\.$#'
+			message: '#^Method Cwa\\ApiBundle\\Factory\\User\\Mailer\\ChangeEmailConfirmationEmailFactory\:\:getContextKeys\(\) never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: src/Factory/User/Mailer/ChangeEmailConfirmationEmailFactory.php
 
 		-
-			message: '#^Method Silverback\\ApiComponentsBundle\\Factory\\User\\Mailer\\PasswordResetEmailFactory\:\:getContextKeys\(\) never returns null so it can be removed from the return type\.$#'
+			message: '#^Method Cwa\\ApiBundle\\Factory\\User\\Mailer\\PasswordResetEmailFactory\:\:getContextKeys\(\) never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: src/Factory/User/Mailer/PasswordResetEmailFactory.php
 
 		-
-			message: '#^Method Silverback\\ApiComponentsBundle\\Factory\\User\\Mailer\\VerifyEmailFactory\:\:getContextKeys\(\) never returns null so it can be removed from the return type\.$#'
+			message: '#^Method Cwa\\ApiBundle\\Factory\\User\\Mailer\\VerifyEmailFactory\:\:getContextKeys\(\) never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: src/Factory/User/Mailer/VerifyEmailFactory.php
@@ -259,7 +259,7 @@ parameters:
 			path: src/Fixture/Load/FixtureRouteWriter.php
 
 		-
-			message: '#^Instanceof between Silverback\\ApiComponentsBundle\\Entity\\User\\AbstractUser and Silverback\\ApiComponentsBundle\\Entity\\User\\AbstractUser will always evaluate to true\.$#'
+			message: '#^Instanceof between Cwa\\ApiBundle\\Entity\\User\\AbstractUser and Cwa\\ApiBundle\\Entity\\User\\AbstractUser will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
 			path: src/Form/Type/User/NewEmailAddressType.php
@@ -277,7 +277,7 @@ parameters:
 			path: src/Repository/Core/RouteRepository.php
 
 		-
-			message: '#^PHPDoc tag @var with type array\<Silverback\\ApiComponentsBundle\\Annotation\\UploadableField\> is not subtype of native type Generator\.$#'
+			message: '#^PHPDoc tag @var with type array\<Cwa\\ApiBundle\\Annotation\\UploadableField\> is not subtype of native type Generator\.$#'
 			identifier: varTag.nativeType
 			count: 1
 			path: src/Helper/Uploadable/UploadableFileManager.php
@@ -301,7 +301,7 @@ parameters:
 			path: src/Maker/MakePageData.php
 
 		-
-			message: '#^Property Silverback\\ApiComponentsBundle\\Model\\Uploadable\\MediaObject\:\:\$formattedFileSize \(string\|null\) is never assigned string so it can be removed from the property type\.$#'
+			message: '#^Property Cwa\\ApiBundle\\Model\\Uploadable\\MediaObject\:\:\$formattedFileSize \(string\|null\) is never assigned string so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
 			path: src/Model/Uploadable/MediaObject.php

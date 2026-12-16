@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Session;
+namespace Cwa\ApiBundle\Helper\Session;
 
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
 
 final readonly class SessionMaxAge
 {
@@ -50,7 +50,7 @@ final readonly class SessionMaxAge
         }
         $value = filter_var($days, \FILTER_VALIDATE_INT, ['options' => ['min_range' => self::MIN_DAYS, 'max_range' => self::MAX_DAYS]]);
         if (false === $value) {
-            throw new \InvalidArgumentException(\sprintf('silverback_api_components.user.session_max_age_days must be a whole number of days from %d to %d, or empty for no limit, got "%s".', self::MIN_DAYS, self::MAX_DAYS, $days));
+            throw new \InvalidArgumentException(\sprintf('cwa_api.user.session_max_age_days must be a whole number of days from %d to %d, or empty for no limit, got "%s".', self::MIN_DAYS, self::MAX_DAYS, $days));
         }
 
         return $value;

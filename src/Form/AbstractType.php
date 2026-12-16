@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Form;
+namespace Cwa\ApiBundle\Form;
 
-use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
+use Cwa\ApiBundle\Helper\Form\FormSubmitHelper;
 use Symfony\Component\Form\AbstractType as BaseAbstractType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;

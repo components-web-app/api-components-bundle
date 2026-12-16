@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\ApiPlatform\Metadata\Resource;
+namespace Cwa\ApiBundle\Tests\ApiPlatform\Metadata\Resource;
 
 use ApiPlatform\Doctrine\Orm\State\Options;
 use ApiPlatform\Metadata\ApiResource;
@@ -30,22 +30,22 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\RequestBody;
 use ApiPlatform\OpenApi\Model\Response;
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\DownloadStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\UploadStateProvider;
+use Cwa\ApiBundle\Metadata\ComponentUsageMetadata;
+use Cwa\ApiBundle\Model\Component\ComponentMove;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
-use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
-use Silverback\ApiComponentsBundle\Model\Component\ComponentMove;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 class StateOperationMetadataTest extends TestCase
 {

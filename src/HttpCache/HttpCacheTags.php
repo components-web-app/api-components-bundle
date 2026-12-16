@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
@@ -18,7 +18,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\Route;
 
 /**
  * @author Daniel West <daniel@silverback.is>

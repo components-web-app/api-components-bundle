@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryWriter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Index;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryWriter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 final class ChangeHistoryWriterTest extends TestCase
 {

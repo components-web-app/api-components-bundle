@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Form;
 
-use Silverback\ApiComponentsBundle\Form\AbstractType;
-use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
+use Cwa\ApiBundle\Form\AbstractType;
+use Cwa\ApiBundle\Helper\Form\FormSubmitHelper;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;

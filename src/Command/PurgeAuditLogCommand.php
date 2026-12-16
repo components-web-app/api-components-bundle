@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogPurger;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogPurger;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class PurgeAuditLogCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:purge-audit-log';
+    public const string NAME = 'cwa:api:purge-audit-log';
 
     public function __construct(private readonly AuditLogPurger $purger)
     {

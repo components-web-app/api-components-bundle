@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
+use Cwa\ApiBundle\Helper\ChangeHistory\FieldAccess;
+use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Mcp\ToolChangeHistoryReader;
+use Cwa\ApiBundle\Mcp\ToolRequest;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\FieldAccess;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Silverback\ApiComponentsBundle\Mcp\ToolChangeHistoryReader;
-use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;

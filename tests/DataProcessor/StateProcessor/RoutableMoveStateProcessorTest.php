@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\GraphQl\Mutation;
@@ -19,6 +19,16 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RoutableMoveStateProcessor;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteCascadePlanner;
+use Cwa\ApiBundle\Helper\Route\RouteMovePlanner;
+use Cwa\ApiBundle\Helper\Route\RoutePrefixResolver;
+use Cwa\ApiBundle\Tests\Helper\Route\RouteHierarchyStubTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
@@ -26,16 +36,6 @@ use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RoutableMoveStateProcessor;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteCascadePlanner;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteMovePlanner;
-use Silverback\ApiComponentsBundle\Helper\Route\RoutePrefixResolver;
-use Silverback\ApiComponentsBundle\Tests\Helper\Route\RouteHierarchyStubTrait;
 
 class RoutableMoveStateProcessorTest extends TestCase
 {

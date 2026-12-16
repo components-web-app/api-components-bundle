@@ -11,16 +11,16 @@
 
 namespace Symfony\Component\Routing\Loader\Configurator;
 
-use Silverback\ApiComponentsBundle\Action\Privacy\PersonalDataExportAction;
-use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
-use Silverback\ApiComponentsBundle\Action\Session\SignOutEverywhereAction;
-use Silverback\ApiComponentsBundle\Action\User\EmailAddressConfirmAction;
-use Silverback\ApiComponentsBundle\Action\User\PasswordPolicyAction;
-use Silverback\ApiComponentsBundle\Action\User\PasswordRequestAction;
-use Silverback\ApiComponentsBundle\Action\User\ResendVerifyEmailAddressAction;
-use Silverback\ApiComponentsBundle\Action\User\ResendVerifyNewEmailAddressAction;
-use Silverback\ApiComponentsBundle\Action\User\VerifyEmailAddressAction;
-use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
+use Cwa\ApiBundle\Action\Privacy\PersonalDataExportAction;
+use Cwa\ApiBundle\Action\Privacy\UserDeletionAction;
+use Cwa\ApiBundle\Action\Session\SignOutEverywhereAction;
+use Cwa\ApiBundle\Action\User\EmailAddressConfirmAction;
+use Cwa\ApiBundle\Action\User\PasswordPolicyAction;
+use Cwa\ApiBundle\Action\User\PasswordRequestAction;
+use Cwa\ApiBundle\Action\User\ResendVerifyEmailAddressAction;
+use Cwa\ApiBundle\Action\User\ResendVerifyNewEmailAddressAction;
+use Cwa\ApiBundle\Action\User\VerifyEmailAddressAction;
+use Cwa\ApiBundle\Security\Http\CrossSiteGuard;
 
 return static function (RoutingConfigurator $routes): void {
     $routes

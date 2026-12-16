@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Factory\User\UserFactory;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\MockClientCallback;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotCompromisedPassword;
@@ -118,7 +118,7 @@ final class PasswordPolicyTest extends FunctionalTestCase
         static::bootKernel();
         $short = substr(self::generatedSecret(), 0, 6);
 
-        $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => $short]);
+        $tester = self::runConsoleCommand('cwa:api:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => $short]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('This password does not meet the password policy: Use at least 15 characters.', $tester->getDisplay());
@@ -129,7 +129,7 @@ final class PasswordPolicyTest extends FunctionalTestCase
     {
         static::bootKernel();
 
-        $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => self::generatedSecret()]);
+        $tester = self::runConsoleCommand('cwa:api:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => self::generatedSecret()]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringNotContainsString('password policy', $tester->getDisplay());

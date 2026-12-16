@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Route;
+namespace Cwa\ApiBundle\Helper\Route;
 
 final class Reachability
 {

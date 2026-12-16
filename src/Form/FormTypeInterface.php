@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Form;
+namespace Cwa\ApiBundle\Form;
 
 use Symfony\Component\Form\FormTypeInterface as BaseFormTypeInterface;
 

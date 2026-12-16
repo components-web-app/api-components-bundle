@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Cwa\ApiBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
+use Cwa\ApiBundle\Tests\Helper\User\UserTargetEntity;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\ORMSetup;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
-use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 
 trait TwoFactorDatabaseTrait
 {
@@ -55,7 +55,7 @@ trait TwoFactorDatabaseTrait
         ], true);
         $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
-        $configuration->setRepositoryFactory(new \Silverback\ApiComponentsBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
+        $configuration->setRepositoryFactory(new \Cwa\ApiBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
         $entityManager = new EntityManager(DriverManager::getConnection($parameters, $configuration), $configuration);
         $events = $entityManager->getEventManager();
         $events->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));

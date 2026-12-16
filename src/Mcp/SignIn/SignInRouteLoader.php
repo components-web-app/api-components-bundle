@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
+namespace Cwa\ApiBundle\Mcp\SignIn;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizationRequestAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizeAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\ConnectionsAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\DiscoveryAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\TokenAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\AuthorizationRequestAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\AuthorizeAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\ConnectionsAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\DiscoveryAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\TokenAction;
 use Symfony\Component\DependencyInjection\Config\ContainerParametersResource;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;

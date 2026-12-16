@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator;
+namespace Cwa\ApiBundle\Validator;
 
 use ApiPlatform\Validator\ValidatorInterface;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
 
 /**
  * Builds and add validation group for timestamped resources.

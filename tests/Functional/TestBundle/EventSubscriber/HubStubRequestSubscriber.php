@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\EventSubscriber;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;

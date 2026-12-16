@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Helper\Collection\CollectionQueryParameters;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceCollectionMetadata;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\Utility\ClassInfoTrait;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Helper\Collection\CollectionQueryParameters;
+use Cwa\ApiBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceCollectionMetadata;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Utility\ClassInfoTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;

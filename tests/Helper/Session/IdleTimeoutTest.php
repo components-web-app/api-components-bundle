@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
+namespace Cwa\ApiBundle\Tests\Helper\Session;
 
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\IdleTimeoutSiteSetting;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\Repository\Core\SiteConfigParameterRepository;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
-use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
@@ -135,7 +135,7 @@ final class IdleTimeoutTest extends TestCase
     public function test_a_default_outside_five_minutes_to_a_day_is_refused(int|string $default): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(\sprintf('silverback_api_components.user.idle_timeout.default_minutes must be a whole number of minutes from 5 to 1440, or empty for none, got "%s".', $default));
+        $this->expectExceptionMessage(\sprintf('cwa_api.user.idle_timeout.default_minutes must be a whole number of minutes from 5 to 1440, or empty for none, got "%s".', $default));
 
         self::idleTimeout($default);
     }

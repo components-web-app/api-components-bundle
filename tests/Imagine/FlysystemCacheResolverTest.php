@@ -9,8 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
+use Cwa\ApiBundle\Tests\Flysystem\RecordingFilesystemAdapter;
 use League\Flysystem\AsyncAwsS3\AsyncAwsS3Adapter;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Filesystem;
@@ -19,11 +24,6 @@ use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Liip\ImagineBundle\Imagine\Filter\FilterConfiguration;
 use Liip\ImagineBundle\Model\Binary;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
-use Silverback\ApiComponentsBundle\Tests\Flysystem\RecordingFilesystemAdapter;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 require_once __DIR__ . '/../Flysystem/cloud_adapter_stubs.php';

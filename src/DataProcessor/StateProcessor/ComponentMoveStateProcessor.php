@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMover;
-use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveRequestResolver;
-use Silverback\ApiComponentsBundle\Model\Component\ComponentMove;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Helper\ComponentMove\ComponentMover;
+use Cwa\ApiBundle\Helper\ComponentMove\ComponentMoveRequestResolver;
+use Cwa\ApiBundle\Model\Component\ComponentMove;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**

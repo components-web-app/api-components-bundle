@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\Tests\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
+use Cwa\ApiBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Cwa\ApiBundle\Repository\Core\ComponentGroupRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RestrictedComponent;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RestrictedComponent;
 use Symfony\Component\HttpFoundation\Request;
 
 class ComponentGroupOrderStateProviderTest extends TestCase

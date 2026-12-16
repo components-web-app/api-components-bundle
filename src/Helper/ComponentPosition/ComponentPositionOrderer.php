@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ComponentPosition;
+namespace Cwa\ApiBundle\Helper\ComponentPosition;
 
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 
 final class ComponentPositionOrderer
 {

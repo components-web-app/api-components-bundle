@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\Tests\DependencyInjection\CompilerPass;
 
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Imagine\CacheManager;
+use Cwa\ApiBundle\Imagine\FilterManager;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
 use Liip\ImagineBundle\Imagine\Cache\Resolver\WebPathResolver;
 use Liip\ImagineBundle\Imagine\Filter\FilterManager as LiipFilterManager;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Imagine\CacheManager;
-use Silverback\ApiComponentsBundle\Imagine\FilterManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;

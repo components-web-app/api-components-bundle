@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Symfony\Component\HttpFoundation\File\File;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 #[ApiResource(mercure: true, extraProperties: [MercureAuthorization::LIVE_TOPIC_SECURITY_EXTRA_PROPERTY => "is_granted('ROLE_USER')"])]
 #[ORM\Entity]
 class DummyUploadable
@@ -30,6 +30,6 @@ class DummyUploadable
     use IdTrait;
     use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 }

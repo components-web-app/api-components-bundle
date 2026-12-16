@@ -9,30 +9,30 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Post;
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\ApiResource\ContentOrphanDeletion;
+use Cwa\ApiBundle\Command\CheckContentHealthCommand;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ContentHealthScanStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ContentOrphanDeletionStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\ContentHealthReportStateProvider;
+use Cwa\ApiBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanDeleter;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Message\CheckContentHealthMessage;
+use Cwa\ApiBundle\MessageHandler\CheckContentHealthHandler;
+use Cwa\ApiBundle\Repository\Report\ContentHealthReportRepository;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\InMemoryContentHealthReportRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\ApiResource\ContentOrphanDeletion;
-use Silverback\ApiComponentsBundle\Command\CheckContentHealthCommand;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ContentHealthScanStateProcessor;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ContentOrphanDeletionStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ContentHealthReportStateProvider;
-use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanDeleter;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Message\CheckContentHealthMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckContentHealthHandler;
-use Silverback\ApiComponentsBundle\Repository\Report\ContentHealthReportRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\InMemoryContentHealthReportRepository;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -185,14 +185,14 @@ class ContentHealthServicesTest extends TestCase
         self::assertSame(CheckContentHealthHandler::class, $this->loadContainer()->getDefinition(self::HANDLER_ID)->getClass());
     }
 
-    public function test_the_scan_command_is_registered_under_its_name_and_the_scan_orphaned_and_clean_orphaned_aliases(): void
+    public function test_the_scan_command_is_registered_under_its_name(): void
     {
         $definition = $this->loadContainer()->getDefinition('silverback.api_components.command.check_content_health');
 
         self::assertSame(CheckContentHealthCommand::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [['command' => 'silverback:api-components:check-content-health'], ['command' => 'silverback:api-components:scan-orphaned'], ['command' => 'silverback:api-components:clean-orphaned']],
+            [['command' => 'cwa:api:check-content-health']],
             $definition->getTag('console.command')
         );
         self::assertSame([self::HANDLER_ID, self::NOTIFIER_ID], array_map('strval', $definition->getArguments()));

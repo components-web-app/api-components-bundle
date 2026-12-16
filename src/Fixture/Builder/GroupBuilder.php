@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Builder;
+namespace Cwa\ApiBundle\Fixture\Builder;
 
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 
 final class GroupBuilder
 {

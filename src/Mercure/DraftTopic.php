@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mercure;
+namespace Cwa\ApiBundle\Mercure;
 
 final class DraftTopic
 {

@@ -9,8 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Event\JWTRefreshedEvent;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Cwa\ApiBundle\Security\AccessTokenRefreshChecker;
+use Cwa\ApiBundle\Security\JWTManager;
+use Cwa\ApiBundle\Security\UserChecker;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\Session\SessionDatabaseTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\LcobucciJWTEncoder;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWSProvider\LcobucciJWSProvider;
@@ -22,14 +30,6 @@ use Monolog\Level;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
-use Silverback\ApiComponentsBundle\Security\JWTManager;
-use Silverback\ApiComponentsBundle\Security\UserChecker;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserProviderInterface;

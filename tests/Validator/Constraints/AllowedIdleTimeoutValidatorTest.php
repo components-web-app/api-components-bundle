@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Validator\Constraints\AllowedIdleTimeout;
+use Cwa\ApiBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
+use Cwa\ApiBundle\Validator\Constraints\AssignableRoles;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedIdleTimeout;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AssignableRoles;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;

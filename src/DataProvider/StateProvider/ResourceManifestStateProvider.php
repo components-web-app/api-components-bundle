@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\EventListener\Api\UnpublishedRouteExceptionListener;
+use Cwa\ApiBundle\Helper\Route\RouteLiveResolver;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\EventListener\Api\UnpublishedRouteExceptionListener;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 
 /**
  * @author Daniel West <daniel@silverback.is>

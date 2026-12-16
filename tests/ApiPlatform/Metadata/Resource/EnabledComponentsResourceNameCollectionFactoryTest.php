@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\ApiPlatform\Metadata\Resource;
+namespace Cwa\ApiBundle\Tests\ApiPlatform\Metadata\Resource;
 
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Entity\Core\Page;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
 
 #[CoversClass(EnabledComponentsResourceNameCollectionFactory::class)]
 final class EnabledComponentsResourceNameCollectionFactoryTest extends TestCase

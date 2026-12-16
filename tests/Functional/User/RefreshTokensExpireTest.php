@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
 use Symfony\Component\Console\Command\Command;
 
 final class RefreshTokensExpireTest extends FunctionalTestCase
@@ -26,7 +26,7 @@ final class RefreshTokensExpireTest extends FunctionalTestCase
         $user = self::createUserWithRefreshToken();
         $other = self::createOtherUserWithRefreshToken();
 
-        $tester = self::runConsoleCommand('silverback:api-components:refresh-tokens:expire', ['username' => 'NEW_USER']);
+        $tester = self::runConsoleCommand('cwa:api:refresh-tokens:expire', ['username' => 'NEW_USER']);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertSame('RefreshTokens for user NEW_USER successfully expired.', trim($tester->getDisplay()));
@@ -39,7 +39,7 @@ final class RefreshTokensExpireTest extends FunctionalTestCase
         $user = self::createUserWithRefreshToken();
         $other = self::createOtherUserWithRefreshToken();
 
-        $tester = self::runConsoleCommand('silverback:api-components:refresh-tokens:expire', ['username' => 'user@example.com', '--field' => 'emailAddress']);
+        $tester = self::runConsoleCommand('cwa:api:refresh-tokens:expire', ['username' => 'user@example.com', '--field' => 'emailAddress']);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertSame('RefreshTokens for user user@example.com successfully expired.', trim($tester->getDisplay()));
@@ -52,7 +52,7 @@ final class RefreshTokensExpireTest extends FunctionalTestCase
         $user = self::createUserWithRefreshToken();
         $other = self::createOtherUserWithRefreshToken();
 
-        $tester = self::runConsoleCommand('silverback:api-components:refresh-tokens:expire');
+        $tester = self::runConsoleCommand('cwa:api:refresh-tokens:expire');
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertSame('RefreshTokens for all users successfully expired.', trim($tester->getDisplay()));
@@ -122,7 +122,7 @@ final class RefreshTokensExpireTest extends FunctionalTestCase
             $input['--field'] = $field;
         }
         try {
-            self::runConsoleCommand('silverback:api-components:refresh-tokens:expire', $input);
+            self::runConsoleCommand('cwa:api:refresh-tokens:expire', $input);
         } catch (\Throwable $exception) {
             return $exception;
         }

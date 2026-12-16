@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Content;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\ApiResource\ContentOrphanDeletion;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
+use Cwa\ApiBundle\Helper\OrphanedResourceHelper;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\ApiResource\ContentOrphanDeletion;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResourceHelper;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
 /**
  * @internal

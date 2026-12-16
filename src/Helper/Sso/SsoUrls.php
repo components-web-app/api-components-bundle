@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso;
+namespace Cwa\ApiBundle\Helper\Sso;
 
-use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Action\Sso\SsoRouteLoader;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class SsoUrls
@@ -74,6 +74,6 @@ final readonly class SsoUrls
 
     private static function origin(?string $origin, string $option): string
     {
-        return RefererUrlResolver::normaliseOrigin((string) $origin) ?? throw new \LogicException(\sprintf('silverback_api_components.%s must be a scheme and host with an optional port.', $option));
+        return RefererUrlResolver::normaliseOrigin((string) $origin) ?? throw new \LogicException(\sprintf('cwa_api.%s must be a scheme and host with an optional port.', $option));
     }
 }

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security;
+namespace Cwa\ApiBundle\Security;
 
+use Cwa\ApiBundle\Exception\AttemptLimitException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 
 final readonly class AttemptLimiter
 {

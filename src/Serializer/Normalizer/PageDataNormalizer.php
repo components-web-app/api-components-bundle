@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;

@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\Sso;
+namespace Cwa\ApiBundle\Action\Sso;
 
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Sso\SsoAccounts;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Sso\SsoRequests;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRequests;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

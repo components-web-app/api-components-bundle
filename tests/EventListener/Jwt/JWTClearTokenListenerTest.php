@@ -9,25 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Jwt;
+namespace Cwa\ApiBundle\Tests\EventListener\Jwt;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\EventListener\Jwt\JWTClearTokenListener;
+use Cwa\ApiBundle\Exception\SessionEndedException;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTExpiredEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTInvalidEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\InvalidTokenException;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTClearTokenListener;
-use Silverback\ApiComponentsBundle\Exception\SessionEndedException;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

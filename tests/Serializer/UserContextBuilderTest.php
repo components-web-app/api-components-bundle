@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer;
+namespace Cwa\ApiBundle\Tests\Serializer;
 
 use ApiPlatform\State\SerializerContextBuilderInterface;
+use Cwa\ApiBundle\Serializer\ContextBuilder\UserContextBuilder;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Serializer\ContextBuilder\UserContextBuilder;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator\Constraints;
+namespace Cwa\ApiBundle\Validator\Constraints;
 
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition as ComponentPositionEntity;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition as ComponentPositionEntity;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 

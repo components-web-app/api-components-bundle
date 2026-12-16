@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture;
+namespace Cwa\ApiBundle\Fixture;
 
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
 use Doctrine\Common\DataFixtures\FixtureInterface;
 use Doctrine\Persistence\ObjectManager;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
 
 abstract class AbstractCwaScaffold implements FixtureInterface
 {

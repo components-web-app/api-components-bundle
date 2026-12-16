@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Form;
+namespace Cwa\ApiBundle\EventListener\Form;
 
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Event\FormSuccessEvent;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Helper\TwoFactor\AccountChangeFactor;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserWriteNotifier;
+use Cwa\ApiBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Serializer\Normalizer\UserNormalizer;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;

@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
-use Silverback\ApiComponentsBundle\Utility\CacheTag;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurgeAll;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\Utility\CacheTag;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'silverback:api-components:purge-http-cache', description: 'Purges one page with --path or given tags with --tag; with --all, purges every cached response, API and rendered HTML together, so every page is rendered cold: a last resort')]
+#[AsCommand(name: 'cwa:api:purge-http-cache', description: 'Purges one page with --path or given tags with --tag; with --all, purges every cached response, API and rendered HTML together, so every page is rendered cold: a last resort')]
 final class PurgeHttpCacheCommand extends Command
 {
     public function __construct(

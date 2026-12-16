@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Maker\Fixture;
+namespace Cwa\ApiBundle\Tests\Maker\Fixture;
 
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
 
-#[Silverback\Publishable]
+#[Cwa\Publishable]
 class PublishableNavigationLink extends AbstractComponent
 {
     use PublishableTrait;

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ComponentUsage;
+namespace Cwa\ApiBundle\Helper\ComponentUsage;
 
 /**
  * @phpstan-type Holder array{group: string, pageDataProperty: ?string}

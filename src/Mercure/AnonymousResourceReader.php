@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mercure;
+namespace Cwa\ApiBundle\Mercure;
 
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;

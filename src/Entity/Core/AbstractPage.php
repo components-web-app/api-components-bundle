@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiProperty;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -27,7 +27,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  * @internal
  */
 #[ORM\MappedSuperclass]
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[UniqueEntity('route', message: 'The route must be unique.')]
 #[Assert\Expression(
     'this.getParentPage() === null || this.getParentPageData() === null',

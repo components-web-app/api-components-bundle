@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\User;
+namespace Cwa\ApiBundle\Tests\Helper\User;
 
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Helper\User\EmailAddressManager;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Helper\User\UserWriteNotifier;
+use Cwa\ApiBundle\Tests\Command\InMemoryUserRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
-use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 

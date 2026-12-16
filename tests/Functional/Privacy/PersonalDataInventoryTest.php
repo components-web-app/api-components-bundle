@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Privacy;
+namespace Cwa\ApiBundle\Tests\Functional\Privacy;
 
 use Composer\InstalledVersions;
+use Cwa\ApiBundle\DependencyInjection\McpRequirements;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\Privacy\PersonalDataInventory;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataInventory;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class PersonalDataInventoryTest extends FunctionalTestCase
 {
@@ -24,7 +24,7 @@ final class PersonalDataInventoryTest extends FunctionalTestCase
     {
         $metadata = self::allMetadata();
         foreach (PersonalDataInventory::ENTRIES as $class => $entries) {
-            if (!self::isMcpSupported() && str_starts_with($class, 'Silverback\\ApiComponentsBundle\\Mcp\\')) {
+            if (!self::isMcpSupported() && str_starts_with($class, 'Cwa\\ApiBundle\\Mcp\\')) {
                 continue;
             }
             $concrete = self::concreteOf($class, $metadata);
@@ -42,7 +42,7 @@ final class PersonalDataInventoryTest extends FunctionalTestCase
     public function test_every_bundle_entity_holding_a_user_is_inventoried(): void
     {
         foreach (self::allMetadata() as $metadata) {
-            if (!str_starts_with($metadata->getName(), 'Silverback\\ApiComponentsBundle\\') || str_starts_with($metadata->getName(), 'Silverback\\ApiComponentsBundle\\Tests\\')) {
+            if (!str_starts_with($metadata->getName(), 'Cwa\\ApiBundle\\') || str_starts_with($metadata->getName(), 'Cwa\\ApiBundle\\Tests\\')) {
                 continue;
             }
             foreach ($metadata->getAssociationNames() as $association) {
@@ -57,7 +57,7 @@ final class PersonalDataInventoryTest extends FunctionalTestCase
     {
         $found = [];
         foreach (self::allMetadata() as $metadata) {
-            if ($metadata->isMappedSuperclass || !str_starts_with($metadata->getName(), 'Silverback\\ApiComponentsBundle\\') || str_starts_with($metadata->getName(), 'Silverback\\ApiComponentsBundle\\Tests\\')) {
+            if ($metadata->isMappedSuperclass || !str_starts_with($metadata->getName(), 'Cwa\\ApiBundle\\') || str_starts_with($metadata->getName(), 'Cwa\\ApiBundle\\Tests\\')) {
                 continue;
             }
             foreach ($metadata->getFieldNames() as $field) {

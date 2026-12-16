@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Sso;
+namespace Cwa\ApiBundle\Tests\EventListener\Sso;
 
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\EventListener\Sso\SsoOnlyListener;
+use Cwa\ApiBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Cwa\ApiBundle\Security\EventListener\PasswordLoginListener;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\Sso\SsoDatabaseTrait;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\EventListener\Sso\SsoOnlyListener;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Security\EventListener\PasswordLoginListener;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\Sso\SsoDatabaseTrait;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher;

@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\User;
+namespace Cwa\ApiBundle\Tests\Action\User;
 
+use Cwa\ApiBundle\Action\User\PasswordRequestAction;
+use Cwa\ApiBundle\Exception\DisallowedRequestOriginException;
+use Cwa\ApiBundle\Exception\RequestLimitReachedException;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\User\PasswordRequestAction;
-use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
-use Silverback\ApiComponentsBundle\Exception\RequestLimitReachedException;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 

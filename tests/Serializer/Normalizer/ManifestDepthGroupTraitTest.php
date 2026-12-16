@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
+use Cwa\ApiBundle\Serializer\Normalizer\Trait\ManifestDepthGroupTrait;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ManifestDepthGroupTrait;
 
 class ConcreteManifestDepthGroup
 {

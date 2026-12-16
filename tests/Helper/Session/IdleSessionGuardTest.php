@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
+namespace Cwa\ApiBundle\Tests\Helper\Session;
 
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Session\IdleSessionGuard;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\SessionMaxAge;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\Security\AdminRoles;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleSessionGuard;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\SessionMaxAge;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 final class IdleSessionGuardTest extends TestCase

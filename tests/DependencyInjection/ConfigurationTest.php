@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\DependencyInjection\Configuration;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
@@ -27,7 +27,7 @@ use Symfony\Component\Config\Definition\Processor;
  * `user.email_verification` used to declare `isRequired()` children under a node that carries a
  * default value. ArrayNode::finalizeValue() inserts the default and skips finalisation for an
  * omitted child, so those isRequired() checks never ran — the node resolved to `['enabled' => true]`
- * and SilverbackApiComponentsExtension then read keys that were not there, emitting
+ * and CwaApiExtension then read keys that were not there, emitting
  * undefined-array-key warnings and wiring services with null. The same declaration made the node
  * impossible to configure partially: supplying anything at all (including `enabled: false`) ran
  * finalisation and hard-failed on the first missing required child.
@@ -65,7 +65,7 @@ class ConfigurationTest extends TestCase
         unset($config[$node]);
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage(\sprintf('The child config "%s" under "silverback_api_components" must be configured.', $node));
+        $this->expectExceptionMessage(\sprintf('The child config "%s" under "cwa_api" must be configured.', $node));
 
         $this->process($config);
     }
@@ -95,7 +95,7 @@ class ConfigurationTest extends TestCase
         $config['publishable'] = ['permission' => ''];
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.publishable.permission');
+        $this->expectExceptionMessage('cwa_api.publishable.permission');
 
         $this->process($config);
     }
@@ -125,7 +125,7 @@ class ConfigurationTest extends TestCase
         $config['publishable'] = [$key => ''];
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.publishable.' . $key);
+        $this->expectExceptionMessage('cwa_api.publishable.' . $key);
 
         $this->process($config);
     }
@@ -163,7 +163,7 @@ class ConfigurationTest extends TestCase
         unset($config['refresh_token']['options']);
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.refresh_token.options.class');
+        $this->expectExceptionMessage('cwa_api.refresh_token.options.class');
 
         $this->process($config);
     }
@@ -471,7 +471,7 @@ class ConfigurationTest extends TestCase
         $config['refresh_token']['ttl'] = $ttl;
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.refresh_token.ttl');
+        $this->expectExceptionMessage('cwa_api.refresh_token.ttl');
         $this->process($config);
     }
 
@@ -641,7 +641,7 @@ class ConfigurationTest extends TestCase
         $config['user'][$path[0]][$path[1]] = 0;
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage(\sprintf('silverback_api_components.user.%s.%s', ...$path));
+        $this->expectExceptionMessage(\sprintf('cwa_api.user.%s.%s', ...$path));
 
         $this->process($config);
     }
@@ -743,7 +743,7 @@ class ConfigurationTest extends TestCase
         $config['two_factor']['trusted_device']['lifetime_days'] = $days;
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.two_factor.trusted_device.lifetime_days');
+        $this->expectExceptionMessage('cwa_api.two_factor.trusted_device.lifetime_days');
 
         $this->process($config);
     }
@@ -1305,7 +1305,7 @@ class ConfigurationTest extends TestCase
     public function test_emails_are_sent_from_mailer_email_and_show_the_bundle_logo_at_its_own_width_by_default(): void
     {
         self::assertSame(
-            ['from' => '%env(default::MAILER_EMAIL)%', 'logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'logo_width' => null],
+            ['from' => '%env(default::MAILER_EMAIL)%', 'logo' => '@CwaApi/assets/images/email_logo.png', 'logo_width' => null],
             $this->process(self::minimalConfig())['emails']
         );
     }
@@ -1447,7 +1447,7 @@ class ConfigurationTest extends TestCase
         $config['user']['password_policy']['min_length'] = $minLength;
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.user.password_policy.min_length');
+        $this->expectExceptionMessage('cwa_api.user.password_policy.min_length');
         $this->process($config);
     }
 
@@ -1500,7 +1500,7 @@ class ConfigurationTest extends TestCase
     public function test_an_audit_log_alert_setting_out_of_bounds_is_refused(string $rule, string $key, int $value): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.audit_log.alerts.' . $rule . '.' . $key);
+        $this->expectExceptionMessage('cwa_api.audit_log.alerts.' . $rule . '.' . $key);
         $this->process(['audit_log' => ['alerts' => [$rule => [$key => $value]]]] + self::minimalConfig());
     }
 
@@ -1519,7 +1519,7 @@ class ConfigurationTest extends TestCase
     public function test_an_audit_log_limit_out_of_bounds_is_refused(string $key, int $value): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.audit_log.' . $key);
+        $this->expectExceptionMessage('cwa_api.audit_log.' . $key);
         $this->process(['audit_log' => [$key => $value]] + self::minimalConfig());
     }
 
@@ -1544,7 +1544,7 @@ class ConfigurationTest extends TestCase
     public function test_a_change_history_limit_out_of_bounds_is_refused(string $key, int $value): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('silverback_api_components.change_history.' . $key);
+        $this->expectExceptionMessage('cwa_api.change_history.' . $key);
         $this->process(['change_history' => [$key => $value]] + self::minimalConfig());
     }
 

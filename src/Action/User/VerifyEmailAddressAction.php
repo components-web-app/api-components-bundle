@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\User;
+namespace Cwa\ApiBundle\Action\User;
 
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Helper\User\EmailAddressManager;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Helper\User\EmailAddressManager;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

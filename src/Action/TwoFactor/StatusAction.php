@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\TwoFactor;
+namespace Cwa\ApiBundle\Action\TwoFactor;
 
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorEnrolment;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorManageResponses;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Helper\TwoFactor\Passkeys;
+use Cwa\ApiBundle\Helper\TwoFactor\SecondFactor;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorEnrolment;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorManageResponses;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

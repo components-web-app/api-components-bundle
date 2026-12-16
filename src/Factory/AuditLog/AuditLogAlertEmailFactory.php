@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\AuditLog;
+namespace Cwa\ApiBundle\Factory\AuditLog;
 
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlert;
-use Silverback\ApiComponentsBundle\Security\TokenGenerator;
-use Silverback\ApiComponentsBundle\Utility\EmailSubject;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlert;
+use Cwa\ApiBundle\Security\TokenGenerator;
+use Cwa\ApiBundle\Utility\EmailSubject;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 use Twig\Environment;
@@ -21,7 +21,7 @@ use Twig\Environment;
 final readonly class AuditLogAlertEmailFactory
 {
     public const string MESSAGE_ID_PREFIX = 'sal';
-    public const string TEMPLATE = '@SilverbackApiComponents/emails/audit_log_alert.html.twig';
+    public const string TEMPLATE = '@CwaApi/emails/audit_log_alert.html.twig';
     public const string DEFAULT_SUBJECT = 'Security alert on {{ website_name }}';
 
     /**

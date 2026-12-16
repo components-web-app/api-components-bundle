@@ -9,25 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Uploadable;
+namespace Cwa\ApiBundle\Helper\Uploadable;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Entity\Utility\ImagineFiltersInterface;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Imagine\ImagineFilterOutcome;
+use Cwa\ApiBundle\Model\Uploadable\ImagineVariant;
+use Cwa\ApiBundle\Model\Uploadable\ImagineVariantStatus;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Entity\Utility\ImagineFiltersInterface;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterOutcome;
-use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariant;
-use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariantStatus;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 
 final class ImagineVariantGenerator
 {

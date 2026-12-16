@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
+namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Tests\Mercure\GrantedUrlPattern;
+use Cwa\ApiBundle\Tests\Mercure\GrantedUrlPattern;
 use Symfony\Component\BrowserKit\Cookie as BrowserCookie;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;

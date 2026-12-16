@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
+namespace Cwa\ApiBundle\Tests\Functional\AuditLog;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Cwa\ApiBundle\Helper\TwoFactor\TotpAuthenticator;
+use Cwa\ApiBundle\Security\EventListener\SignInAuditListener;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\LogRecordsTrait;
+use Cwa\ApiBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
-use Silverback\ApiComponentsBundle\Security\EventListener\SignInAuditListener;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 
 final class AuditLogEventsTest extends FunctionalTestCase
 {
@@ -247,7 +247,7 @@ final class AuditLogEventsTest extends FunctionalTestCase
     {
         static::bootKernel();
 
-        self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => self::generatedSecret()]);
+        self::runConsoleCommand('cwa:api:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => self::generatedSecret()]);
 
         $row = self::assertOneAuditRow(AuditLog::USER_CREATED);
         self::assertNull($row['actor_id']);

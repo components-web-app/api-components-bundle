@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Publishable;
+namespace Cwa\ApiBundle\Tests\Functional\Publishable;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheControlTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\JsonTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ManifestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\PublishableTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableWithSecurityGroups;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheControlTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ManifestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
 use Symfony\Component\Mercure\Update;
 
 final class PublishableTest extends FunctionalTestCase

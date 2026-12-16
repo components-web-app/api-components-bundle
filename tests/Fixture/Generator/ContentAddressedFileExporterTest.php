@@ -9,8 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator;
 
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStore;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\ContentAddressedFileExporter;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemAdapter;
 use League\Flysystem\FilesystemException;
@@ -18,12 +24,6 @@ use League\Flysystem\FilesystemOperator;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use League\Flysystem\UnableToWriteFile;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStore;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\ContentAddressedFileExporter;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class ContentAddressedFileExporterTest extends TestCase

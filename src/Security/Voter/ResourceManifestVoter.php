@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Voter;
+namespace Cwa\ApiBundle\Security\Voter;
 
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;

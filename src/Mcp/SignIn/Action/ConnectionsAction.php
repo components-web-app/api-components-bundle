@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
+namespace Cwa\ApiBundle\Mcp\SignIn\Action;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\LiveChangesGrant;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Mcp\SignIn\AllowedHosts;
+use Cwa\ApiBundle\Mcp\SignIn\AssistantHost;
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
+use Cwa\ApiBundle\Mcp\SignIn\CsrfTokens;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\LiveChangesGrant;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

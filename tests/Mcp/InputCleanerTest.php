@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp;
+namespace Cwa\ApiBundle\Tests\Mcp;
 
+use Cwa\ApiBundle\Helper\RichText\CleanedInput;
+use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
+use Cwa\ApiBundle\Mcp\InputCleaner;
+use Cwa\ApiBundle\Mcp\ToolRefusedException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\RichText\CleanedInput;
-use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
-use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
-use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 
 #[CoversClass(InputCleaner::class)]
 final class InputCleanerTest extends TestCase

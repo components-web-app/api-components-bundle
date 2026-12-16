@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
+namespace Cwa\ApiBundle\Tests\Helper\Session;
 
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Session\SignOutEverywhere;
+use Cwa\ApiBundle\Helper\TwoFactor\SecretBox;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Mcp\SignIn\AllowedHosts;
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\UserChecker;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Session\SignOutEverywhere;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\UserChecker;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 

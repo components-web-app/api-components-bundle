@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
+use Cwa\ApiBundle\Validator\Constraints\NewEmailAddress;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Validator\Constraints\NewEmailAddress;
 
 class NewEmailAddressTest extends TestCase
 {

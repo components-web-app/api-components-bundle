@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\User;
+namespace Cwa\ApiBundle\Entity\User;
 
 use Symfony\Component\Security\Core\User\UserInterface as BaseUserInterface;
 

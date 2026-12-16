@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
+namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use PHPUnit\Framework\AssertionFailedError;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class EmailTraitTest extends FunctionalTestCase
 {

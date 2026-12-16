@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Helper\ChangeHistory;
 
 final readonly class ChangeHistoryLimits
 {
@@ -35,7 +35,7 @@ final readonly class ChangeHistoryLimits
             $value = (int) $value;
         }
         if (!\is_int($value) || $value < $min || $value > $max) {
-            throw new \InvalidArgumentException(\sprintf('silverback_api_components.change_history.%s must be an integer from %d to %d; got %s.', $name, $min, $max, \is_scalar($value) ? var_export($value, true) : get_debug_type($value)));
+            throw new \InvalidArgumentException(\sprintf('cwa_api.change_history.%s must be an integer from %d to %d; got %s.', $name, $min, $max, \is_scalar($value) ? var_export($value, true) : get_debug_type($value)));
         }
 
         return $value;

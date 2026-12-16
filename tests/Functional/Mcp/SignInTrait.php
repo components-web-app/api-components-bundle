@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Mcp;
+namespace Cwa\ApiBundle\Tests\Functional\Mcp;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Cwa\ApiBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Doctrine\ORM\Tools\SchemaTool;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 

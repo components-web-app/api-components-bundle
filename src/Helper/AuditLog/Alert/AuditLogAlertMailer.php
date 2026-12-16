@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog\Alert;
+namespace Cwa\ApiBundle\Helper\AuditLog\Alert;
 
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\MailerTransportException;
+use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Utility\EmailRecipientList;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\MailerTransportException;
-use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;

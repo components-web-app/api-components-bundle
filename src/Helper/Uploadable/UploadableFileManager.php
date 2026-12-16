@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Uploadable;
+namespace Cwa\ApiBundle\Helper\Uploadable;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Entity\Utility\ImagineFiltersInterface;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Imagine\CacheManager;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Model\Uploadable\UploadedDataUriFile;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
+use Cwa\ApiBundle\Utility\StoredFileDisposition;
+use Cwa\ApiBundle\Utility\StoredFileName;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Utility\ImagineFiltersInterface;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Imagine\CacheManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
-use Silverback\ApiComponentsBundle\Utility\StoredFileDisposition;
-use Silverback\ApiComponentsBundle\Utility\StoredFileName;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\FileBag;

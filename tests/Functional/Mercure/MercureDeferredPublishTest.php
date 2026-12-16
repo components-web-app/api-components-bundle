@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
+namespace Cwa\ApiBundle\Tests\Functional\Mercure;
 
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use PHPUnit\Framework\Attribute\RunInSeparateProcess;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -176,7 +176,7 @@ final class MercureDeferredPublishTest extends FunctionalTestCase
         static::bootKernel();
         HubStub::clearPublished();
 
-        $tester = self::runApplication(['command' => 'silverback:api-components:maintenance', 'state' => 'on']);
+        $tester = self::runApplication(['command' => 'cwa:api:maintenance', 'state' => 'on']);
 
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertSame('true', self::mercureUpdateData(self::mercureUpdateFor('/_/site_config_parameters/maintenanceModeEnabled', true))['value'] ?? null);

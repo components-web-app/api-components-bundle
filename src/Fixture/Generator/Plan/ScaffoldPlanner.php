@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Fixture\Generator\Plan;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\Code\VariableNamer;
+use Cwa\ApiBundle\Fixture\Generator\Site\EntityStateReader;
+use Cwa\ApiBundle\Fixture\Generator\Site\SiteSnapshot;
+use Cwa\ApiBundle\Fixture\Generator\StoredFileExport;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\VariableNamer;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\EntityStateReader;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\SiteSnapshot;
-use Silverback\ApiComponentsBundle\Fixture\Generator\StoredFileExport;
 
 /**
  * @internal

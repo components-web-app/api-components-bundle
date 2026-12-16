@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\TwoFactor;
+namespace Cwa\ApiBundle\EventListener\TwoFactor;
 
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorProof;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 final readonly class SessionCookieGuardListener

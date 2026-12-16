@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use Silverback\ApiComponentsBundle\Message\CheckContentHealthMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckContentHealthHandler;
+use Cwa\ApiBundle\Message\CheckContentHealthMessage;
+use Cwa\ApiBundle\MessageHandler\CheckContentHealthHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**

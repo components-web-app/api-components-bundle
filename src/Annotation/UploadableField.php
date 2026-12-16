@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Annotation;
+namespace Cwa\ApiBundle\Annotation;
 
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>

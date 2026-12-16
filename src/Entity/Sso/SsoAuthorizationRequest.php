@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Sso;
+namespace Cwa\ApiBundle\Entity\Sso;
 
+use Cwa\ApiBundle\Repository\Sso\SsoAuthorizationRequestRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
 
 /**
  * @internal

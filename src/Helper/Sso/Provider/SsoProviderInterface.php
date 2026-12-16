@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso\Provider;
+namespace Cwa\ApiBundle\Helper\Sso\Provider;
 
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Exception\ProviderException;
 
 interface SsoProviderInterface
 {

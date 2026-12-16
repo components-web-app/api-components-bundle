@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ComponentMove;
+namespace Cwa\ApiBundle\Helper\ComponentMove;
 
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
-use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
+use Cwa\ApiBundle\Security\ItemReadAccess;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class ComponentMoveAccessChecker

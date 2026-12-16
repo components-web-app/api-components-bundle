@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait;
+namespace Cwa\ApiBundle\Serializer\Normalizer\Trait;
 
 /**
  * @author Daniel West <daniel@silverback.is>

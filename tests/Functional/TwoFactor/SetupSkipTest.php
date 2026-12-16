@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Command\UserResetTwoFactorCommand;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorProof;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
-use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class SetupSkipTest extends FunctionalTestCase

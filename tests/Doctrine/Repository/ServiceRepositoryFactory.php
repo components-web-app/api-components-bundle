@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Doctrine\Repository;
+namespace Cwa\ApiBundle\Tests\Doctrine\Repository;
 
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepositoryInterface;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Repository\RepositoryFactory;
 use Doctrine\Persistence\ObjectRepository;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 
 final class ServiceRepositoryFactory implements RepositoryFactory
 {

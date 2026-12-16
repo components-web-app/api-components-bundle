@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\Command\AuditLogPseudonymCommand;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
+use Cwa\ApiBundle\Tests\Helper\Privacy\PersonalDataHarnessTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\AuditLogPseudonymCommand;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
-use Silverback\ApiComponentsBundle\Tests\Helper\Privacy\PersonalDataHarnessTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 

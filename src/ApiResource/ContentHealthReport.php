@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiResource;
+namespace Cwa\ApiBundle\ApiResource;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Post;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ContentHealthScanStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ContentHealthReportStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Report\ContentHealthReportRecord;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ContentHealthScanStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\ContentHealthReportStateProvider;
+use Cwa\ApiBundle\Entity\Report\ContentHealthReportRecord;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 

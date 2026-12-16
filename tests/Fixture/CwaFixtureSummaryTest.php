@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture;
+namespace Cwa\ApiBundle\Tests\Fixture;
 
+use Cwa\ApiBundle\Fixture\CwaFixtureSummary;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureSummary;
 
 class CwaFixtureSummaryTest extends TestCase
 {

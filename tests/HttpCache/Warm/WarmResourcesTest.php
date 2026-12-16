@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache\Warm;
+namespace Cwa\ApiBundle\Tests\HttpCache\Warm;
 
+use Cwa\ApiBundle\HttpCache\Warm\ModuleRequestHeaders;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
 
 class WarmResourcesTest extends TestCase
 {

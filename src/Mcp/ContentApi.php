@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface as ApiPlatformHttpExceptionInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\Helper\SubRequest\EntityManagers;
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
+use Cwa\ApiBundle\Helper\SubRequest\SubRequests;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\EntityManagers;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequests;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;

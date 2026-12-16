@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Repository\Report;
+namespace Cwa\ApiBundle\Tests\Repository\Report;
 
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Entity\Report\ContentHealthReportRecord;
-use Silverback\ApiComponentsBundle\Repository\Report\ContentHealthReportRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Entity\Report\ContentHealthReportRecord;
+use Cwa\ApiBundle\Repository\Report\ContentHealthReportRepository;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
 class ContentHealthReportRepositoryTest extends ContentHealthDatabaseTestCase
 {

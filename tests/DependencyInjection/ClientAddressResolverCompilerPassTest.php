@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\ClientAddressResolverCompilerPass;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ClientAddressResolverCompilerPass;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 
@@ -45,9 +45,9 @@ final class ClientAddressResolverCompilerPassTest extends TestCase
         }
 
         self::assertSame([
-            'silverback_api_components.client_address_resolver names the service "app.missing", which does not exist.',
-            'silverback_api_components.client_address_resolver names the service "app.other", which does not implement ' . ClientAddressResolverInterface::class . '.',
-            'silverback_api_components.client_address_resolver names the service "app.unknown_class", which does not implement ' . ClientAddressResolverInterface::class . '.',
+            'cwa_api.client_address_resolver names the service "app.missing", which does not exist.',
+            'cwa_api.client_address_resolver names the service "app.other", which does not implement ' . ClientAddressResolverInterface::class . '.',
+            'cwa_api.client_address_resolver names the service "app.unknown_class", which does not implement ' . ClientAddressResolverInterface::class . '.',
         ], $refusals);
     }
 }

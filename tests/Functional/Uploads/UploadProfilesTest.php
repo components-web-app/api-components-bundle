@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
+namespace Cwa\ApiBundle\Tests\Functional\Uploads;
 
+use Cwa\ApiBundle\Exception\UnknownUploadProfileException;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFile;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadedImage;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Validator\Constraints\UploadedFile;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFile;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadedImage;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 

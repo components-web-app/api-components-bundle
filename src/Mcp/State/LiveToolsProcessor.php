@@ -9,27 +9,27 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\State;
+namespace Cwa\ApiBundle\Mcp\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Mcp\ApiResource\MoveComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\PublishComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\ReorderComponentGroup;
+use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveAt;
+use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveUntil;
+use Cwa\ApiBundle\Mcp\ContentApi;
+use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\LiveChanges;
+use Cwa\ApiBundle\Mcp\PublishableComponents;
+use Cwa\ApiBundle\Mcp\ToolRefusedException;
+use Cwa\ApiBundle\Mcp\ToolResponse;
+use Cwa\ApiBundle\Mcp\ToolRunner;
+use Cwa\ApiBundle\Serializer\Normalizer\PublishableNormalizer;
 use Mcp\Schema\Result\CallToolResult;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveUntil;
-use Silverback\ApiComponentsBundle\Mcp\ContentApi;
-use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
-use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
-use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
-use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
-use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
-use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
 
 /**
  * @implements ProcessorInterface<object, CallToolResult>

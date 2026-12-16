@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Entity\Utility\LinkInterface;
+use Cwa\ApiBundle\Entity\Utility\LinkTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
-use Silverback\ApiComponentsBundle\Entity\Utility\LinkTrait;
 
 #[ApiResource(mercure: true)]
 #[ORM\Entity]

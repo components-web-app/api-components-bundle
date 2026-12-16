@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 
 final class RequestedDeletionsTest extends TestCase
 {

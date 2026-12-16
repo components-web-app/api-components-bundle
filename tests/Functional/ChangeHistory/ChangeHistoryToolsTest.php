@@ -9,29 +9,29 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Functional\ChangeHistory;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Tests\Functional\Concurrency\ConcurrencyTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\McpTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\SignInTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CwaFixtureTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Tests\Functional\Concurrency\ConcurrencyTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Mcp\McpTrait;
+use Cwa\ApiBundle\Tests\Functional\Mcp\SignInTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CwaFixtureTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 
 final class ChangeHistoryToolsTest extends FunctionalTestCase
 {

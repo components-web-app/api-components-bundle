@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Repository;
+namespace Cwa\ApiBundle\Tests\Repository;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Repository\Core\LayoutRepository;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
 final class LayoutRepositoryTest extends ContentHealthDatabaseTestCase
 {

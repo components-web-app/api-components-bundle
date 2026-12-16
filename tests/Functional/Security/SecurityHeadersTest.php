@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
+namespace Cwa\ApiBundle\Tests\Functional\Security;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Mcp\SignInTrait;
+use Cwa\ApiBundle\Tests\Functional\Sso\SsoTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithAdminWrite;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\EventSubscriber\PresetSecurityHeadersSubscriber;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\UploadsTrait;
+use Cwa\ApiBundle\Utility\StoredFileDisposition;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Mcp\SignInTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Sso\SsoTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithAdminWrite;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\PresetSecurityHeadersSubscriber;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\UploadsTrait;
-use Silverback\ApiComponentsBundle\Utility\StoredFileDisposition;
 
 final class SecurityHeadersTest extends FunctionalTestCase
 {

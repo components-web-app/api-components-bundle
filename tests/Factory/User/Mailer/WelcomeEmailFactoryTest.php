@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Tests\Factory\User\Mailer;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 
@@ -46,7 +46,7 @@ class WelcomeEmailFactoryTest extends AbstractFinalEmailFactoryTestCase
         $email = (new TemplatedEmail())
             ->to(Address::create('email@address.com'))
             ->subject('subject')
-            ->htmlTemplate('@SilverbackApiComponents/emails/user_welcome.html.twig')
+            ->htmlTemplate('@CwaApi/emails/user_welcome.html.twig')
             ->context(
                 [
                     'website_name' => 'my website',
@@ -72,7 +72,7 @@ class WelcomeEmailFactoryTest extends AbstractFinalEmailFactoryTestCase
         $email = (new TemplatedEmail())
             ->to(Address::create('email@address.com'))
             ->subject('subject')
-            ->htmlTemplate('@SilverbackApiComponents/emails/user_welcome.html.twig')
+            ->htmlTemplate('@CwaApi/emails/user_welcome.html.twig')
             ->context(
                 [
                     'website_name' => 'my website',

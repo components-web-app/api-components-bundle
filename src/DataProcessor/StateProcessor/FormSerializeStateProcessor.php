@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\EventListener\Api\FormApiEventListener;
-use Silverback\ApiComponentsBundle\Factory\Form\FormViewFactory;
-use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
-use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolverInterface;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\EventListener\Api\FormApiEventListener;
+use Cwa\ApiBundle\Factory\Form\FormViewFactory;
+use Cwa\ApiBundle\Helper\Form\FormSubmitHelper;
+use Cwa\ApiBundle\Serializer\SerializeFormatResolverInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Serializer\Encoder\DecoderInterface;

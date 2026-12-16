@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Uid\Uuid;
 use Webauthn\AttestationStatement\AttestationStatementSupportManager;

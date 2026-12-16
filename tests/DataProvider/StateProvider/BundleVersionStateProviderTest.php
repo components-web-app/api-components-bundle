@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\Tests\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Get;
 use Composer\InstalledVersions;
+use Cwa\ApiBundle\ApiResource\BundleVersion;
+use Cwa\ApiBundle\DataProvider\StateProvider\BundleVersionStateProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\BundleVersion;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\BundleVersionStateProvider;
 
 final class BundleVersionStateProviderTest extends TestCase
 {

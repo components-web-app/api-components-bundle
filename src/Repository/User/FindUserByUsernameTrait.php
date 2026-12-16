@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\User;
+namespace Cwa\ApiBundle\Repository\User;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Doctrine\ORM\NonUniqueResultException;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 trait FindUserByUsernameTrait
 {

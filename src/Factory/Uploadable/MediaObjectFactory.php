@@ -9,27 +9,27 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\Uploadable;
+namespace Cwa\ApiBundle\Factory\Uploadable;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Entity\Utility\ImagineFiltersInterface;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Helper\Uploadable\StoredImageSize;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Model\Uploadable\MediaObject;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Persistence\ManagerRegistry;
 use League\Flysystem\Filesystem;
 use League\Flysystem\UnableToGeneratePublicUrl;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Entity\Utility\ImagineFiltersInterface;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\StoredImageSize;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Model\Uploadable\MediaObject;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\UrlHelper;

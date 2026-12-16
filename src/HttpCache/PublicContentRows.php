@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Route\Reachability;
-use Silverback\ApiComponentsBundle\Helper\Route\ReachabilityGraph;
-use Silverback\ApiComponentsBundle\Utility\PublicationDate;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Route\Reachability;
+use Cwa\ApiBundle\Helper\Route\ReachabilityGraph;
+use Cwa\ApiBundle\Utility\PublicationDate;
 
 /**
  * @phpstan-import-type PageRow from PublicContent

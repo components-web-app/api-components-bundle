@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache\Warm;
+namespace Cwa\ApiBundle\Tests\HttpCache\Warm;
 
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;

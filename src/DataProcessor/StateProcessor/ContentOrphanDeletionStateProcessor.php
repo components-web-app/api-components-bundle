@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use Silverback\ApiComponentsBundle\ApiResource\ContentOrphanDeletion;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanDeleter;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckContentHealthHandler;
+use Cwa\ApiBundle\ApiResource\ContentOrphanDeletion;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanDeleter;
+use Cwa\ApiBundle\MessageHandler\CheckContentHealthHandler;
 
 final class ContentOrphanDeletionStateProcessor implements ProcessorInterface
 {

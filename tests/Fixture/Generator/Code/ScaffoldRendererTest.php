@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Code;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Code;
 
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\ScaffoldRenderer;
+use Cwa\ApiBundle\Fixture\Generator\Plan\Assignment;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\GroupPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodKind;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ScaffoldPlan;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ScaffoldRenderer;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\Assignment;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\GroupPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodKind;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ScaffoldPlan;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class ScaffoldRendererTest extends TestCase
 {
@@ -31,8 +31,8 @@ class ScaffoldRendererTest extends TestCase
 
             namespace App\DataFixtures;
 
-            use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-            use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
+            use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+            use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
 
             class SiteScaffold extends AbstractCwaScaffold
             {

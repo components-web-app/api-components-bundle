@@ -9,8 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso\IdToken;
+namespace Cwa\ApiBundle\Helper\Sso\IdToken;
 
+use Cwa\ApiBundle\Exception\ProviderException;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Exception as JwtException;
 use Lcobucci\JWT\Signer\Key\InMemory;
@@ -23,7 +24,6 @@ use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
 
 final readonly class IdTokenValidator
 {

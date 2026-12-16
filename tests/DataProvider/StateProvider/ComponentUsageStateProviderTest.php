@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\Tests\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Metadata\ComponentUsageMetadata;
+use Cwa\ApiBundle\Metadata\Factory\ComponentUsageMetadataFactory;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
-use Silverback\ApiComponentsBundle\Metadata\Factory\ComponentUsageMetadataFactory;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\HttpFoundation\Request;
 
 class ComponentUsageStateProviderTest extends TestCase

@@ -11,8 +11,8 @@
 
 namespace Symfony\Component\Routing\Loader\Configurator;
 
-use Silverback\ApiComponentsBundle\Action\Health\HealthAction;
-use Silverback\ApiComponentsBundle\Action\Health\LivenessAction;
+use Cwa\ApiBundle\Action\Health\HealthAction;
+use Cwa\ApiBundle\Action\Health\LivenessAction;
 
 return static function (RoutingConfigurator $routes): void {
     $routes

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Builder;
+namespace Cwa\ApiBundle\Tests\Fixture\Builder;
 
+use Cwa\ApiBundle\Fixture\Builder\IriLink;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Builder\IriLink;
 
 class IriLinkTest extends TestCase
 {

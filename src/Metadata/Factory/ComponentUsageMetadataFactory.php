@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata\Factory;
+namespace Cwa\ApiBundle\Metadata\Factory;
 
+use Cwa\ApiBundle\DataProvider\PageDataProvider;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentInterface;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocator;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Metadata\ComponentUsageMetadata;
+use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentInterface;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocator;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
 

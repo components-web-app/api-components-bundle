@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Api;
+namespace Cwa\ApiBundle\EventListener\Api;
 
 use ApiPlatform\Metadata\CollectionOperationInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 

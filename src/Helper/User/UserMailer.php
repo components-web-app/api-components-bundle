@@ -9,25 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\User;
+namespace Cwa\ApiBundle\Helper\User;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\MailerTransportException;
+use Cwa\ApiBundle\Exception\UnparseableRequestHeaderException;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UserEnabledEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\VerifyEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
+use Cwa\ApiBundle\Utility\MaskedEmailAddress;
 use Psr\Container\ContainerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\MailerTransportException;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
-use Silverback\ApiComponentsBundle\Utility\MaskedEmailAddress;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\RawMessage;

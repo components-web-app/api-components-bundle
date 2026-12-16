@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Maker;
+namespace Cwa\ApiBundle\Maker;
 
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\VariableNamer;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Fixture\Generator\Code\VariableNamer;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\Generator;

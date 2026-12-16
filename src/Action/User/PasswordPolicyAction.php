@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\User;
+namespace Cwa\ApiBundle\Action\User;
 
-use Silverback\ApiComponentsBundle\Validator\Constraints\PasswordPolicy;
+use Cwa\ApiBundle\Validator\Constraints\PasswordPolicy;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 final readonly class PasswordPolicyAction

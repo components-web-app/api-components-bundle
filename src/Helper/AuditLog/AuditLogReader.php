@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
+namespace Cwa\ApiBundle\Helper\AuditLog;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 /**
  * @phpstan-import-type Row from AuditLogEntryRepository

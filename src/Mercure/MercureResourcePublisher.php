@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mercure;
+namespace Cwa\ApiBundle\Mercure;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
@@ -18,21 +18,21 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\HttpCache\ResourceChangedPropagatorInterface;
+use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
+use Cwa\ApiBundle\MessageHandler\PublishMercureUpdatesHandler;
+use Cwa\ApiBundle\Utility\PublicationDate;
+use Cwa\ApiBundle\Utility\ResourceClassInfoTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\PersistentCollection;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
-use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\PublishMercureUpdatesHandler;
-use Silverback\ApiComponentsBundle\Utility\PublicationDate;
-use Silverback\ApiComponentsBundle\Utility\ResourceClassInfoTrait;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\HttpFoundation\RequestStack;

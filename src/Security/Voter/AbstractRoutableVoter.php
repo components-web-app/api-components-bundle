@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Voter;
+namespace Cwa\ApiBundle\Security\Voter;
 
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**

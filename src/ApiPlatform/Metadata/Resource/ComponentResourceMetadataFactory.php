@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource;
+namespace Cwa\ApiBundle\ApiPlatform\Metadata\Resource;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
@@ -19,12 +19,12 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\State\SerializerContextBuilderInterface;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentInterface;
-use Silverback\ApiComponentsBundle\Metadata\ComponentUsageMetadata;
-use Silverback\ApiComponentsBundle\Model\Component\ComponentMove;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
+use Cwa\ApiBundle\Entity\Core\ComponentInterface;
+use Cwa\ApiBundle\Metadata\ComponentUsageMetadata;
+use Cwa\ApiBundle\Model\Component\ComponentMove;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 

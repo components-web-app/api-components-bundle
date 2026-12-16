@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Security;
+namespace Cwa\ApiBundle\Mcp\SignIn\Security;
 
-use Silverback\ApiComponentsBundle\Security\AssistantAttributes;
+use Cwa\ApiBundle\Security\AssistantAttributes;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
 final class AssistantToken extends PostAuthenticationToken

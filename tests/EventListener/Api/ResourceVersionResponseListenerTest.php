@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Api;
+namespace Cwa\ApiBundle\Tests\EventListener\Api;
 
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\EventListener\Api\ResourceVersionResponseListener;
+use Cwa\ApiBundle\Exception\ResourceVersionConflictException;
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\EventListener\Api\ResourceVersionResponseListener;
-use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;

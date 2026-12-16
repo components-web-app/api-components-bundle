@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Privacy;
+namespace Cwa\ApiBundle\Tests\Helper\Privacy;
 
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\Privacy\PersonalDataExport;
+use Cwa\ApiBundle\Helper\Privacy\PersonalDataInventory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataExport;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataInventory;
 
 #[CoversClass(PersonalDataExport::class)]
 final class PersonalDataExportTest extends TestCase

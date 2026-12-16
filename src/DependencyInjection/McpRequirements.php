@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection;
+namespace Cwa\ApiBundle\DependencyInjection;
 
 use ApiPlatform\Mcp\Capability\Registry\Loader;
 use ApiPlatform\Metadata\McpTool;
@@ -60,7 +60,7 @@ final class McpRequirements
         ]));
 
         if ([] !== $missing) {
-            throw new LogicException(\sprintf('silverback_api_components.mcp.enabled needs %s.', implode(', ', $missing)));
+            throw new LogicException(\sprintf('cwa_api.mcp.enabled needs %s.', implode(', ', $missing)));
         }
     }
 }

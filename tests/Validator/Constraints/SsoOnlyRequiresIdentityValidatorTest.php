@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Helper\Sso\SsoAccounts;
+use Cwa\ApiBundle\Repository\Sso\SsoIdentityRepository;
+use Cwa\ApiBundle\Repository\User\UserRepository;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\Sso\SsoDatabaseTrait;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
+use Cwa\ApiBundle\Validator\Constraints\NewEmailAddress;
+use Cwa\ApiBundle\Validator\Constraints\SsoOnlyRequiresIdentity;
+use Cwa\ApiBundle\Validator\Constraints\SsoOnlyRequiresIdentityValidator;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
-use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\Sso\SsoDatabaseTrait;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
-use Silverback\ApiComponentsBundle\Validator\Constraints\NewEmailAddress;
-use Silverback\ApiComponentsBundle\Validator\Constraints\SsoOnlyRequiresIdentity;
-use Silverback\ApiComponentsBundle\Validator\Constraints\SsoOnlyRequiresIdentityValidator;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Symfony\Component\Validator\ConstraintValidatorInterface;

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
+namespace Cwa\ApiBundle\Tests\Functional\Uploads;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -22,7 +22,7 @@ final class ImagineGenerateTest extends FunctionalTestCase
     use ConsoleTrait;
     use UploadsAreaTrait;
 
-    private const string COMMAND = 'silverback:api-components:imagine:generate';
+    private const string COMMAND = 'cwa:api:imagine:generate';
 
     public function test_the_command_generates_each_missing_variant_with_its_file_info_and_a_second_run_generates_nothing(): void
     {

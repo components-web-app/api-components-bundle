@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Asset;
+namespace Cwa\ApiBundle\Fixture\Asset;
 
 /**
  * @phpstan-type Entry array{name: string, mimeType: string, size: int, fields: list<string>}
@@ -113,6 +113,6 @@ final class FixtureAssetManifest implements \Countable
 
     private static function invalid(string $source): \RuntimeException
     {
-        return new \RuntimeException(\sprintf('The fixture asset manifest %s is not valid. Generate it again with silverback:api-components:generate-fixtures.', $source));
+        return new \RuntimeException(\sprintf('The fixture asset manifest %s is not valid. Generate it again with cwa:api:generate-fixtures.', $source));
     }
 }

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\AttributeReader;
+namespace Cwa\ApiBundle\AttributeReader;
 
-use Silverback\ApiComponentsBundle\Annotation\Uploadable;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\Annotation\Uploadable;
+use Cwa\ApiBundle\Annotation\UploadableField;
 
 /**
  * @author Daniel West <daniel@silveback.is>

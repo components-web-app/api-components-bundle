@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Content;
 
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\MailerTransportException;
+use Cwa\ApiBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
+use Cwa\ApiBundle\Utility\EmailRecipientList;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\MailerTransportException;
-use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
-use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;

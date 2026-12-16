@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
+namespace Cwa\ApiBundle\Tests\Functional\Page;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPageDataVariant;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithVariants;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPageDataVariant;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithVariants;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 
 final class PageDataCollectionAssociationTest extends FunctionalTestCase
 {

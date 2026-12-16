@@ -9,30 +9,30 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use Cwa\ApiBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentCycleDetector;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionIriResolver;
+use Cwa\ApiBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RestrictedComponent;
+use Cwa\ApiBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
+use Cwa\ApiBundle\Validator\Constraints\ComponentPositionValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentCycleDetector;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionIriResolver;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
-use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
-use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RestrictedComponent;
-use Silverback\ApiComponentsBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
-use Silverback\ApiComponentsBundle\Validator\Constraints\ComponentPositionValidator;
 use Symfony\Component\Validator\ConstraintValidatorInterface;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 

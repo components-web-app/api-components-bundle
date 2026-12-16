@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Form\Type\User;
+namespace Cwa\ApiBundle\Form\Type\User;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Entity\User\UserInterface;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Form\AbstractType;
-use Silverback\ApiComponentsBundle\Repository\User\FindUserByUsernameTrait;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\UserInterface;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Form\AbstractType;
+use Cwa\ApiBundle\Repository\User\FindUserByUsernameTrait;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;

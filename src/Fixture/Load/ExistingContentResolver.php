@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Load;
+namespace Cwa\ApiBundle\Fixture\Load;
 
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\Builder\GroupBuilder;
+use Cwa\ApiBundle\Fixture\Builder\LayoutBuilder;
+use Cwa\ApiBundle\Fixture\Builder\PageBuilder;
+use Cwa\ApiBundle\Fixture\CwaFixtureSummary;
+use Cwa\ApiBundle\Helper\Route\RouteGeneratorInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\Builder\GroupBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Builder\LayoutBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageBuilder;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureSummary;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteGeneratorInterface;
 
 /**
  * @internal

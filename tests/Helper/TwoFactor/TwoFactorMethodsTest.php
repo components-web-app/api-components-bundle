@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
+use Cwa\ApiBundle\Helper\TwoFactor\Passkeys;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorMethods;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\TwoFactorMethodsStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorMethods;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 
 #[CoversClass(TwoFactorMethods::class)]
 #[CoversClass(TwoFactorPasskeyRepository::class)]

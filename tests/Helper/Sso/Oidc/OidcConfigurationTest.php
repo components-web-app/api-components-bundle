@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso\Oidc;
+namespace Cwa\ApiBundle\Tests\Helper\Sso\Oidc;
 
+use Cwa\ApiBundle\Helper\Sso\Oidc\OidcConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Sso\Oidc\OidcConfiguration;
 
 final class OidcConfigurationTest extends TestCase
 {

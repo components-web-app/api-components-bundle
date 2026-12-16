@@ -12,23 +12,23 @@
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryAction;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Command\PurgeChangeHistoryCommand;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryPurger;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRestore;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryWriter;
+use Cwa\ApiBundle\Helper\ChangeHistory\FieldAccess;
+use Cwa\ApiBundle\Helper\ChangeHistory\RecordedFields;
+use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
+use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\Events;
-use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryAction;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\PurgeChangeHistoryCommand;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryPurger;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRestore;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryWriter;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\FieldAccess;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RecordedFields;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);

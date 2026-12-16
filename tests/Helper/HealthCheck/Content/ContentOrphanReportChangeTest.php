@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Content;
 
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
 
 class ContentOrphanReportChangeTest extends TestCase
 {

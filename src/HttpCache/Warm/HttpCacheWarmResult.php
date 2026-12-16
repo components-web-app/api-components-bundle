@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache\Warm;
+namespace Cwa\ApiBundle\HttpCache\Warm;
 
 /**
  * @author Daniel West <daniel@silverback.is>

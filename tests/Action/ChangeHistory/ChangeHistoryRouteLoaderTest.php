@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Action\ChangeHistory;
 
+use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryAction;
+use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryAction;
-use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Symfony\Component\DependencyInjection\Config\ContainerParametersResource;
 
 final class ChangeHistoryRouteLoaderTest extends TestCase

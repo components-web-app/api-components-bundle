@@ -9,31 +9,31 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Exception\UnparseableRequestHeaderException;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UserEnabledEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\VerifyEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\EmailTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\JsonTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\LogRecordsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Monolog\Level;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;

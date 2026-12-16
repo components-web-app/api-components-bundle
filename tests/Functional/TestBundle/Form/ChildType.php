@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Form;
 
-use Silverback\ApiComponentsBundle\Form\AbstractType;
+use Cwa\ApiBundle\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;

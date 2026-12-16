@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mercure;
+namespace Cwa\ApiBundle\Tests\Mercure;
 
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
+use Cwa\ApiBundle\Mercure\CallerScopedStateInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
-use Silverback\ApiComponentsBundle\Mercure\CallerScopedStateInterface;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

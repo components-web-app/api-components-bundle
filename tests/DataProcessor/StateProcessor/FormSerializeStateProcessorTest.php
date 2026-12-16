@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Factory\Form\FormViewFactory;
+use Cwa\ApiBundle\Helper\Form\FormSubmitHelper;
+use Cwa\ApiBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Serializer\SerializeFormatResolverInterface;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Factory\Form\FormViewFactory;
-use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
-use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolverInterface;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

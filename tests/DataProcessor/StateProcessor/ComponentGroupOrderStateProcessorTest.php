@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\ApiResource\ComponentGroupOrder;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentGroupOrderStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
+use Cwa\ApiBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Cwa\ApiBundle\Repository\Core\ComponentGroupRepository;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ComponentGroupOrder;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentGroupOrderStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ComponentGroupOrderStateProcessorTest extends TestCase

@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\MessageHandler;
+namespace Cwa\ApiBundle\Tests\MessageHandler;
 
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
+use Cwa\ApiBundle\Message\CheckContentHealthMessage;
+use Cwa\ApiBundle\MessageHandler\CheckContentHealthHandler;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\InMemoryContentHealthReportRepository;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
-use Silverback\ApiComponentsBundle\Message\CheckContentHealthMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckContentHealthHandler;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\InMemoryContentHealthReportRepository;
 
 class CheckContentHealthHandlerTest extends TestCase
 {

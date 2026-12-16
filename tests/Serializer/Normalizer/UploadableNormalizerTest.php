@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\Factory\Uploadable\MediaObjectFactory;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\HttpCache\CwaTagCollector;
+use Cwa\ApiBundle\Serializer\Normalizer\UploadableNormalizer;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadata;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadableChild;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\UploadableNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadata;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadableChild;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 

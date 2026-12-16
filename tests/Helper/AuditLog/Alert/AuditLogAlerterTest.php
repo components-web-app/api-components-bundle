@@ -9,25 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\AuditLog\Alert;
+namespace Cwa\ApiBundle\Tests\Helper\AuditLog\Alert;
 
+use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\AuditLog\WrittenAuditLogEntry;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\WrittenAuditLogEntry;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -199,7 +199,7 @@ final class AuditLogAlerterTest extends TestCase
     {
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../../src/Entity/Security'], true);
         $configuration->enableNativeLazyObjects(true);
-        $configuration->setRepositoryFactory(new \Silverback\ApiComponentsBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
+        $configuration->setRepositoryFactory(new \Cwa\ApiBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
         $entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         $counter = new AttemptCounter(AttemptCounterDatabase::store($entityManager), new NativeClock());
 

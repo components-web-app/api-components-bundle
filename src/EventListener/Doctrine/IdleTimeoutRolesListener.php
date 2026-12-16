@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Doctrine;
+namespace Cwa\ApiBundle\EventListener\Doctrine;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
 use Doctrine\ORM\Event\OnFlushEventArgs;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
 
 final readonly class IdleTimeoutRolesListener
 {

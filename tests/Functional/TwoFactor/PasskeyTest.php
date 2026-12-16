@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
+use Cwa\ApiBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
 
 final class PasskeyTest extends FunctionalTestCase
 {

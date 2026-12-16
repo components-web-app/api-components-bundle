@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mercure;
+namespace Cwa\ApiBundle\Tests\Mercure;
 
+use Cwa\ApiBundle\Mercure\SubscribeUrlPatterns;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Mercure\SubscribeUrlPatterns;
 
 final class SubscribeUrlPatternsTest extends TestCase
 {

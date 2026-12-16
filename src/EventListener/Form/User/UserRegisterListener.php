@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Form\User;
+namespace Cwa\ApiBundle\EventListener\Form\User;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\EventListener\Form\EntityPersistFormListener;
-use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\EventListener\Form\EntityPersistFormListener;
+use Cwa\ApiBundle\Form\Type\User\UserRegisterType;
 
 /**
  * @author Daniel West <daniel@silverback.is>

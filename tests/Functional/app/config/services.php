@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\config;
+namespace Cwa\ApiBundle\Tests\config;
 
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\TestType;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form\TestType;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -35,7 +35,7 @@ return static function (ContainerConfigurator $container) {
         ->public();
 
     $services
-        ->load('Silverback\\ApiComponentsBundle\\Tests\\Functional\\TestBundle\\DataFixtures\\', '../../TestBundle/DataFixtures')
+        ->load('Cwa\\ApiBundle\\Tests\\Functional\\TestBundle\\DataFixtures\\', '../../TestBundle/DataFixtures')
         ->tag('doctrine.fixture.orm');
 
     $services

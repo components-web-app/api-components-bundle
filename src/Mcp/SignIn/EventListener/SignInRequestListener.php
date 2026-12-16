@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener;
+namespace Cwa\ApiBundle\Mcp\SignIn\EventListener;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Mcp\SignIn\Security\SignInChallenge;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;

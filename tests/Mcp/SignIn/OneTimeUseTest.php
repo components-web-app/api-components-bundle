@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+namespace Cwa\ApiBundle\Tests\Mcp\SignIn;
 
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\CredentialType;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\CoversNamespace;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\CredentialType;
 
-#[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
+#[CoversNamespace('Cwa\ApiBundle\Mcp\SignIn')]
 final class OneTimeUseTest extends SignInTestCase
 {
     public function test_two_requests_that_both_loaded_an_unused_credential_cannot_both_use_it(): void

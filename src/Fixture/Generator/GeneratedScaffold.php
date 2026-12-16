@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator;
+namespace Cwa\ApiBundle\Fixture\Generator;
 
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
 
 final readonly class GeneratedScaffold
 {

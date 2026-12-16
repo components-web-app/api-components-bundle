@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Uploadable;
 
+use Cwa\ApiBundle\Helper\Uploadable\StoredImageSize;
 use League\Flysystem\FilesystemOperator;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\StoredImageSize;
 
 final class UploadableFile
 {

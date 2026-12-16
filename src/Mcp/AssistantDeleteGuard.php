@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\UnitOfWork;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final readonly class AssistantDeleteGuard

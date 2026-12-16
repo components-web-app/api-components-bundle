@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Health;
+namespace Cwa\ApiBundle\Tests\Functional\Health;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseException;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseMiddleware;
+use Cwa\ApiBundle\Tests\Functional\Trait\LogRecordsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseException;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
 
 final class HealthTest extends FunctionalTestCase
 {

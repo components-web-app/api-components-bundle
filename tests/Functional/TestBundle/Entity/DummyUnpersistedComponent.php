@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider\UnpersistedComponentStateProvider;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\StateProvider\UnpersistedComponentStateProvider;
 
 /**
  * @author Daniel West <daniel@silverback.is>

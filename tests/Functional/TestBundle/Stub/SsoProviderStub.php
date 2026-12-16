@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Stub;
 
-use Silverback\ApiComponentsBundle\Helper\Sso\Pkce;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GitHubProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GoogleProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Cwa\ApiBundle\Helper\Sso\Pkce;
+use Cwa\ApiBundle\Helper\Sso\Provider\GitHubProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\GoogleProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class SsoProviderStub

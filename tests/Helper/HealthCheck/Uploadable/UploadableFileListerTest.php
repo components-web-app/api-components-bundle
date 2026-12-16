@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Uploadable;
 
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
 use League\Flysystem\Config;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
 
 class UploadableFileListerTest extends TestCase
 {

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\Uploadable;
+namespace Cwa\ApiBundle\Tests\Factory\Uploadable;
 
+use Cwa\ApiBundle\Factory\Uploadable\PublicUrlGenerator;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Factory\Uploadable\PublicUrlGenerator;
 
 class PublicUrlGeneratorTest extends TestCase
 {

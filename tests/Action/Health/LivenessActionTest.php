@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\Health;
+namespace Cwa\ApiBundle\Tests\Action\Health;
 
+use Cwa\ApiBundle\Action\Health\HealthAction;
+use Cwa\ApiBundle\Action\Health\LivenessAction;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\Health\HealthAction;
-use Silverback\ApiComponentsBundle\Action\Health\LivenessAction;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;

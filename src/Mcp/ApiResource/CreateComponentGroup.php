@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\ApiResource;
+namespace Cwa\ApiBundle\Mcp\ApiResource;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
-use Silverback\ApiComponentsBundle\Mcp\State\ContentToolsProcessor;
-use Silverback\ApiComponentsBundle\Mcp\ToolGate;
+use Cwa\ApiBundle\Mcp\State\ContentToolsProcessor;
+use Cwa\ApiBundle\Mcp\ToolGate;
 
 #[ApiResource(
     operations: [],

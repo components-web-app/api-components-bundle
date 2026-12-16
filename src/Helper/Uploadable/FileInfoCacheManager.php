@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Uploadable;
+namespace Cwa\ApiBundle\Helper\Uploadable;
 
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Repository\Core\FileInfoRepository;
 
 /**
  * @internal

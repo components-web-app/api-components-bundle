@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Utility;
+namespace Cwa\ApiBundle\Entity\Utility;
 
+use Cwa\ApiBundle\Entity\Core\Route;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Symfony\Component\Validator\Constraints as Assert;
 
 trait LinkTrait

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
 use ApiPlatform\Serializer\TagCollectorInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ManifestIriFilterTrait;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Serializer\Normalizer\Trait\ManifestIriFilterTrait;
 
 /**
  * @author Daniel West <daniel@silverback.is>

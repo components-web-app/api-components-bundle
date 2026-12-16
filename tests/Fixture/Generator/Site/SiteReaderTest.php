@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Site;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Site;
 
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\Generator\Site\SiteReader;
+use Cwa\ApiBundle\Fixture\Generator\Site\SiteSnapshot;
+use Cwa\ApiBundle\Tests\Fixture\Generator\GeneratorSiteTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\SiteReader;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\SiteSnapshot;
-use Silverback\ApiComponentsBundle\Tests\Fixture\Generator\GeneratorSiteTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 
 class SiteReaderTest extends TestCase
 {

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Content;
 
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Repository\Report\ContentHealthReportRepository;
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Repository\Report\ContentHealthReportRepository;
 
 class InMemoryContentHealthReportRepository extends ContentHealthReportRepository
 {

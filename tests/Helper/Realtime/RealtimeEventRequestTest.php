@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Realtime;
+namespace Cwa\ApiBundle\Tests\Helper\Realtime;
 
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\Helper\Realtime\RealtimeEventRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeEventRequest;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;

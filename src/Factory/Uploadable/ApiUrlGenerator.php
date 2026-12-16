@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\Uploadable;
+namespace Cwa\ApiBundle\Factory\Uploadable;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use League\Flysystem\Filesystem;

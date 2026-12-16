@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\RefreshToken\Storage;
+namespace Cwa\ApiBundle\Tests\RefreshToken\Storage;
 
+use Cwa\ApiBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\Session\SessionDatabaseTrait;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 
 #[CoversClass(DoctrineRefreshTokenStorage::class)]
 #[CoversClass(RefreshTokenRepository::class)]
@@ -46,7 +46,7 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
     public function test_a_ttl_of_zero_from_the_environment_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('silverback_api_components.refresh_token.ttl must be at least 1 second, got 0.');
+        $this->expectExceptionMessage('cwa_api.refresh_token.ttl must be at least 1 second, got 0.');
 
         new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 0, ['class' => 'App\Entity\RefreshToken'], $this->createStub(RefreshTokenRepository::class));
     }

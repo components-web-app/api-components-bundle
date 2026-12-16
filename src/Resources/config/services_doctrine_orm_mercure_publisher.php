@@ -14,15 +14,15 @@
  */
 
 use ApiPlatform\State\SerializerContextBuilderInterface;
-use Silverback\ApiComponentsBundle\ApiPlatform\Api\MercureIriConverter;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
-use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
-use Silverback\ApiComponentsBundle\Mercure\WriterResourceReader;
-use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\PublishMercureUpdatesHandler;
+use Cwa\ApiBundle\ApiPlatform\Api\MercureIriConverter;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
+use Cwa\ApiBundle\Mercure\MercureResourcePublisher;
+use Cwa\ApiBundle\Mercure\WriterResourceReader;
+use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
+use Cwa\ApiBundle\MessageHandler\PublishMercureUpdatesHandler;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -88,7 +88,7 @@ return static function (ContainerConfigurator $configurator) {
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$lastWriteResolver' => new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
         ])
-        ->tag('silverback_api_components.resource_changed_propagator')
+        ->tag('cwa_api.resource_changed_propagator')
         ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE, 'method' => 'onKernelTerminate'])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(MercureResourcePublisher::class, 'silverback.api_components.mercure.resource_publisher');

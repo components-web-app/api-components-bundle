@@ -9,44 +9,44 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection;
+namespace Cwa\ApiBundle\DependencyInjection;
 
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
-use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\EventListener\Api\CacheHeadersEventListener;
-use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogLimits;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryLimits;
-use Silverback\ApiComponentsBundle\Helper\Login\EmailRequestLimiter;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\SessionMaxAge;
-use Silverback\ApiComponentsBundle\Helper\Sso\Oidc\OidcConfiguration;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
-use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
-use Silverback\ApiComponentsBundle\Security\EventListener\LoginThrottleListener;
-use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
-use Silverback\ApiComponentsBundle\Validator\Constraints\PasswordPolicy;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
+use Cwa\ApiBundle\DependencyInjection\Config\EnvPlaceholder;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\EventListener\Api\CacheHeadersEventListener;
+use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogLimits;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryLimits;
+use Cwa\ApiBundle\Helper\Login\EmailRequestLimiter;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\SessionMaxAge;
+use Cwa\ApiBundle\Helper\Sso\Oidc\OidcConfiguration;
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\OidcProvider;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\Imagine\PhpMemoryLimit;
+use Cwa\ApiBundle\Mcp\SignIn\AssistantHost;
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
+use Cwa\ApiBundle\MessageHandler\WarmHttpCacheHandler;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
+use Cwa\ApiBundle\Security\EventListener\LoginThrottleListener;
+use Cwa\ApiBundle\Utility\EmailRecipientList;
+use Cwa\ApiBundle\Validator\Constraints\PasswordPolicy;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
@@ -70,7 +70,7 @@ class Configuration implements ConfigurationInterface
 
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        $treeBuilder = new TreeBuilder('silverback_api_components', 'array', self::nodeBuilder());
+        $treeBuilder = new TreeBuilder('cwa_api', 'array', self::nodeBuilder());
         $rootNode = $treeBuilder->getRootNode();
         $this->addWebsiteNameNode($rootNode);
         $rootNode
@@ -87,7 +87,7 @@ class Configuration implements ConfigurationInterface
                         ->scalarNode('logo')
                             ->info('The Twig path of the logo at the top of every email the bundle sends.')
                             ->cannotBeEmpty()
-                            ->defaultValue('@SilverbackApiComponents/assets/images/email_logo.png')
+                            ->defaultValue('@CwaApi/assets/images/email_logo.png')
                         ->end()
                         ->append(self::positiveIntegerOrNullNode('logo_width', 'The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width.'))
                     ->end()
@@ -125,7 +125,7 @@ class Configuration implements ConfigurationInterface
 
     public function getPrependTreeBuilder(): TreeBuilder
     {
-        $treeBuilder = new TreeBuilder('silverback_api_components');
+        $treeBuilder = new TreeBuilder('cwa_api');
         $rootNode = $treeBuilder->getRootNode();
         $rootNode->ignoreExtraKeys();
         $this->addWebsiteNameNode($rootNode);
@@ -318,7 +318,7 @@ class Configuration implements ConfigurationInterface
                             ->children()
                                 ->arrayNode('notify')
                                     ->addDefaultsIfNotSet()
-                                    ->info('Emails sent by `silverback:api-components:check-content-health` when its result differs from the last stored report. No recipients means no emails.')
+                                    ->info('Emails sent by `cwa:api:check-content-health` when its result differs from the last stored report. No recipients means no emails.')
                                     ->children()
                                         ->variableNode('recipients')
                                             ->info('Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. Quote a name containing a comma.')
@@ -1006,7 +1006,7 @@ class Configuration implements ConfigurationInterface
                     ->end()
                     ->validate()
                         ->ifTrue(static fn (array $v): bool => self::DOCTRINE_REFRESH_TOKEN_STORAGE === $v['handler_id'] && empty($v['options']['class']))
-                        ->thenInvalid('"silverback_api_components.refresh_token.options.class" must name your RefreshToken entity when using the doctrine storage handler.')
+                        ->thenInvalid('"cwa_api.refresh_token.options.class" must name your RefreshToken entity when using the doctrine storage handler.')
                     ->end()
                 ->end()
             ->end();
@@ -1166,7 +1166,7 @@ class Configuration implements ConfigurationInterface
                                     && ($v['verify_on_register'] || $v['verify_on_change'])
                                     && null === $v['email']['default_redirect_path']
                                     && null === $v['email']['redirect_path_query'])
-                                ->thenInvalid('One of "silverback_api_components.user.email_verification.email.default_redirect_path" or "…email.redirect_path_query" must be set to send verification emails.')
+                                ->thenInvalid('One of "cwa_api.user.email_verification.email.default_redirect_path" or "…email.redirect_path_query" must be set to send verification emails.')
                             ->end()
                         ->end()
                         ->arrayNode('new_email_confirmation')

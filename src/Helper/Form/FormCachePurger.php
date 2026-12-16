@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Form;
+namespace Cwa\ApiBundle\Helper\Form;
 
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Event\CommandLogEvent;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Event\CommandLogEvent;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpKernel\CacheClearer\CacheClearerInterface;
 

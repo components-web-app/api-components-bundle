@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\ChangeHistory;
+namespace Cwa\ApiBundle\Repository\ChangeHistory;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryFilters;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryFilters;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 
 /**
  * @phpstan-import-type Change from ChangeHistoryRecorder

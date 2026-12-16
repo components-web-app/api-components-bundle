@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\Security;
+namespace Cwa\ApiBundle\Repository\Security;
 
+use Cwa\ApiBundle\Entity\Security\AttemptCount;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
 
 /**
  * @extends ServiceEntityRepository<AttemptCount>

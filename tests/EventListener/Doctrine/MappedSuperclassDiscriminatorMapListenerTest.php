@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine;
+namespace Cwa\ApiBundle\Tests\EventListener\Doctrine;
 
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Cwa\ApiBundle\Tests\EventListener\Doctrine\Fixtures\AbstractEntityChild;
+use Cwa\ApiBundle\Tests\EventListener\Doctrine\Fixtures\ConcreteChild;
+use Cwa\ApiBundle\Tests\EventListener\Doctrine\Fixtures\DiscriminatorRoot;
+use Cwa\ApiBundle\Tests\EventListener\Doctrine\Fixtures\MappedSuperclassChild;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\AbstractDummyAppComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Doctrine\ORM\Configuration;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine\Fixtures\AbstractEntityChild;
-use Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine\Fixtures\ConcreteChild;
-use Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine\Fixtures\DiscriminatorRoot;
-use Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine\Fixtures\MappedSuperclassChild;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\AbstractDummyAppComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class MappedSuperclassDiscriminatorMapListenerTest extends TestCase
 {

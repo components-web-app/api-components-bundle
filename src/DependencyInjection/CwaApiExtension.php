@@ -9,99 +9,99 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection;
+namespace Cwa\ApiBundle\DependencyInjection;
 
 use Composer\InstalledVersions;
+use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
+use Cwa\ApiBundle\Action\Privacy\UserDeletionAction;
+use Cwa\ApiBundle\Action\Session\SignOutEverywhereAction;
+use Cwa\ApiBundle\Action\Sso\SsoRouteLoader;
+use Cwa\ApiBundle\Action\TwoFactor\StartTotpAction;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Command\ImagineGenerateCommand;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RoutableExtension;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RouteExtension;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Event\FormSuccessEvent;
+use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
+use Cwa\ApiBundle\EventListener\Form\FormSuccessEventListenerInterface;
+use Cwa\ApiBundle\EventListener\Mailer\MessageEventListener;
+use Cwa\ApiBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
+use Cwa\ApiBundle\Factory\Uploadable\MediaObjectFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UserEnabledEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\VerifyEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
+use Cwa\ApiBundle\Factory\User\UserFactory;
+use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Form\FormTypeInterface;
+use Cwa\ApiBundle\Form\Type\User\ChangePasswordType;
+use Cwa\ApiBundle\Form\Type\User\NewEmailAddressType;
+use Cwa\ApiBundle\Form\Type\User\PasswordUpdateType;
+use Cwa\ApiBundle\Form\Type\User\UserRegisterType;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\Sso\IdToken\IdTokenValidator;
+use Cwa\ApiBundle\Helper\Sso\IdToken\JwksProvider;
+use Cwa\ApiBundle\Helper\Sso\Oidc\OidcDiscovery;
+use Cwa\ApiBundle\Helper\Sso\Provider\GitHubProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\GoogleProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\OAuthHttp;
+use Cwa\ApiBundle\Helper\Sso\Provider\OidcProvider;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Helper\Uploadable\ImagineVariantGenerator;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Helper\User\ActiveSuperAdmins;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\HttpCache\ResourceChangedPropagatorInterface;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Imagine\PhpMemoryLimit;
+use Cwa\ApiBundle\Mcp\LiveChanges;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\PublishablePermissions;
+use Cwa\ApiBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Security\UserChecker;
+use Cwa\ApiBundle\Security\Voter\ComponentVoter;
+use Cwa\ApiBundle\Security\Voter\RoutableVoter;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
+use Cwa\ApiBundle\Security\Voter\SiteConfigParameterVoter;
+use Cwa\ApiBundle\Serializer\Normalizer\MetadataNormalizer;
+use Cwa\ApiBundle\Serializer\Normalizer\RouteNormalizer;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
-use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
-use Silverback\ApiComponentsBundle\Action\Session\SignOutEverywhereAction;
-use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
-use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
-use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorBlockedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\TwoFactorResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
-use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Form\FormTypeInterface;
-use Silverback\ApiComponentsBundle\Form\Type\User\ChangePasswordType;
-use Silverback\ApiComponentsBundle\Form\Type\User\NewEmailAddressType;
-use Silverback\ApiComponentsBundle\Form\Type\User\PasswordUpdateType;
-use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\IdTokenValidator;
-use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\JwksProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Oidc\OidcDiscovery;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GitHubProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\GoogleProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OAuthHttp;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
-use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\PublishablePermissions;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
-use Silverback\ApiComponentsBundle\Security\UserChecker;
-use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RoutableVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
 use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
@@ -118,7 +118,7 @@ use Symfony\Component\Security\Http\Event\LogoutEvent;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class SilverbackApiComponentsExtension extends Extension implements PrependExtensionInterface
+class CwaApiExtension extends Extension implements PrependExtensionInterface
 {
     private const array BUILT_IN_COMPONENTS = ['form' => Form::class, 'collection' => Collection::class];
 
@@ -489,10 +489,10 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
     private function loadServiceConfig(ContainerBuilder $container): void
     {
         $container->registerForAutoconfiguration(FormTypeInterface::class)
-            ->addTag('silverback_api_components.form_type');
+            ->addTag('cwa_api.form_type');
 
         $container->registerForAutoconfiguration(ResourceChangedPropagatorInterface::class)
-            ->addTag('silverback_api_components.resource_changed_propagator');
+            ->addTag('cwa_api.resource_changed_propagator');
 
         $container->registerForAutoconfiguration(FormSuccessEventListenerInterface::class)
             ->addTag('kernel.event_listener', ['event' => FormSuccessEvent::class]);
@@ -542,7 +542,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $sso = $config['sso'];
         $isEnabled = Configuration::isSsoEnabled($sso);
         if ($isEnabled && !class_exists(HttpClient::class)) {
-            throw new \LogicException('Sign-in with a provider (silverback_api_components.sso) needs symfony/http-client. Run `composer require symfony/http-client`.');
+            throw new \LogicException('Sign-in with a provider (cwa_api.sso) needs symfony/http-client. Run `composer require symfony/http-client`.');
         }
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_sso.php');
         $id = 'silverback.api_components.sso.';

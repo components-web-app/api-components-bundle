@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Uploadable;
+namespace Cwa\ApiBundle\Helper\Uploadable;
 
 use League\Flysystem\FilesystemOperator;
 

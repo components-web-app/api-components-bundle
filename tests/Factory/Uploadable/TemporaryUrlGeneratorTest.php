@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\Uploadable;
+namespace Cwa\ApiBundle\Tests\Factory\Uploadable;
 
+use Cwa\ApiBundle\Factory\Uploadable\TemporaryUrlGenerator;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Factory\Uploadable\TemporaryUrlGenerator;
 
 class TemporaryUrlGeneratorTest extends TestCase
 {

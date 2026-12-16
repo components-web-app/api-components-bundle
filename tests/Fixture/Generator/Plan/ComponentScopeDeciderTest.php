@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentScopeDecider;
+use Cwa\ApiBundle\Fixture\Generator\Plan\GroupPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodKind;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentScopeDecider;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\GroupPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodKind;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class ComponentScopeDeciderTest extends TestCase
 {

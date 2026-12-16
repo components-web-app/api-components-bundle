@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class UserIdentifiersTest extends FunctionalTestCase
 {

@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
 use ApiPlatform\Mcp\Capability\Registry\Loader;
 use ApiPlatform\Metadata\McpTool;
 use Composer\InstalledVersions;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\McpRequirements;
 use League\OAuth2\Server\AuthorizationServer;
 use Mcp\Server;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\McpRequirements;
 use Symfony\AI\McpBundle\Http\MiddlewareFactory;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -49,7 +49,7 @@ final class McpRequirementsTest extends TestCase
     #[DataProvider('missingRequirements')]
     public function test_what_is_missing_is_named(array $missingClasses, bool $hasPsr17, bool $isBundleRegistered, string $expected, bool $isSignInEnabled = false): void
     {
-        $this->expectExceptionObject(new LogicException('silverback_api_components.mcp.enabled needs ' . $expected . '.'));
+        $this->expectExceptionObject(new LogicException('cwa_api.mcp.enabled needs ' . $expected . '.'));
 
         McpRequirements::assertMet(
             static fn (string $class): bool => !\in_array($class, $missingClasses, true),
@@ -81,7 +81,7 @@ final class McpRequirementsTest extends TestCase
     {
         self::assertSame($isSupported, McpRequirements::supportsApiPlatform($classExists, $version));
         if (!$isSupported) {
-            $this->expectExceptionObject(new LogicException('silverback_api_components.mcp.enabled needs an api-platform/core version that works with the installed mcp/sdk (with mcp/sdk 0.9, from 4.4.8 or 5.0.7, except 5.0.12).'));
+            $this->expectExceptionObject(new LogicException('cwa_api.mcp.enabled needs an api-platform/core version that works with the installed mcp/sdk (with mcp/sdk 0.9, from 4.4.8 or 5.0.7, except 5.0.12).'));
         }
 
         McpRequirements::assertMet($classExists, static fn (): bool => true, true, apiPlatformVersion: $version);
@@ -114,7 +114,7 @@ final class McpRequirementsTest extends TestCase
         $container->removeDefinition(McpCompilerPass::HANDLER_ID);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('silverback_api_components.mcp.enabled needs the MCP support of API Platform.');
+        $this->expectExceptionMessage('cwa_api.mcp.enabled needs the MCP support of API Platform.');
         (new McpCompilerPass())->process($container);
     }
 

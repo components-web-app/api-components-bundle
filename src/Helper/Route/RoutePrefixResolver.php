@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Route;
+namespace Cwa\ApiBundle\Helper\Route;
 
-use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>

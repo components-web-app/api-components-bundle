@@ -9,31 +9,31 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Post;
+use Cwa\ApiBundle\ApiResource\UploadableHealthReport;
+use Cwa\ApiBundle\ApiResource\UploadableOrphanDeletion;
+use Cwa\ApiBundle\Command\CheckUploadableHealthCommand;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\UploadableHealthScanStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\UploadableOrphanDeletionStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\UploadableHealthReportStateProvider;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileNameMatcher;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableOrphanDeleter;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Message\CheckUploadableHealthMessage;
+use Cwa\ApiBundle\MessageHandler\CheckUploadableHealthHandler;
+use Cwa\ApiBundle\Repository\Core\FileInfoRepository;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Uploadable\InMemoryUploadableHealthReportRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\UploadableHealthReport;
-use Silverback\ApiComponentsBundle\ApiResource\UploadableOrphanDeletion;
-use Silverback\ApiComponentsBundle\Command\CheckUploadableHealthCommand;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UploadableHealthScanStateProcessor;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UploadableOrphanDeletionStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadableHealthReportStateProvider;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileNameMatcher;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableOrphanDeleter;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Message\CheckUploadableHealthMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckUploadableHealthHandler;
-use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Uploadable\InMemoryUploadableHealthReportRepository;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -260,7 +260,7 @@ class UploadableHealthServicesTest extends TestCase
 
         self::assertSame(CheckUploadableHealthCommand::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
-        self::assertSame([['command' => 'silverback:api-components:check-uploadable-health'], ['command' => 'silverback:api-components:scan-orphaned-files']], $definition->getTag('console.command'));
+        self::assertSame([['command' => 'cwa:api:check-uploadable-health']], $definition->getTag('console.command'));
         self::assertSame([self::HANDLER_ID], array_map('strval', $definition->getArguments()));
         self::assertSame(self::COMMAND_ID, (string) $container->getAlias(CheckUploadableHealthCommand::class));
     }
@@ -303,7 +303,7 @@ class UploadableHealthServicesTest extends TestCase
         $container->set(self::DETECTOR_ID, $this->detectorReturning([]));
         $command = $container->get(CheckUploadableHealthCommand::class);
 
-        self::assertSame('silverback:api-components:check-uploadable-health', $command->getName());
+        self::assertSame('cwa:api:check-uploadable-health', $command->getName());
         self::assertStringContainsString('never modifies or deletes', $command->getDescription());
     }
 

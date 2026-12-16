@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetPruner;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Fixture\Generator\ScaffoldGenerator;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetPruner;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Fixture\Generator\ScaffoldGenerator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -22,7 +22,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
-    name: 'silverback:api-components:generate-fixtures',
+    name: 'cwa:api:generate-fixtures',
     description: 'Walk the database and output an AbstractCwaScaffold-compatible PHP fixture class',
 )]
 final class GenerateFixturesCommand extends Command
@@ -112,7 +112,7 @@ final class GenerateFixturesCommand extends Command
                     $output->writeln(\sprintf('<info>%d asset(s) no longer in the manifest deleted from the fixture asset store</info>', \count($pruned)));
                 }
             } else {
-                $output->writeln(\sprintf('<comment>Assets no longer in any manifest stay in the store until silverback:api-components:prune-fixture-assets %s is run.</comment>', $manifestPath));
+                $output->writeln(\sprintf('<comment>Assets no longer in any manifest stay in the store until cwa:api:prune-fixture-assets %s is run.</comment>', $manifestPath));
             }
         } elseif ($scaffold->assetCount > 0) {
             $output->writeln(\sprintf('<info>%d stored file(s) exported to %s</info>', $scaffold->assetCount, $assetsDirectory));

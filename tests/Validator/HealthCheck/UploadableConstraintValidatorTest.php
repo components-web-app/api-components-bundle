@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\HealthCheck;
+namespace Cwa\ApiBundle\Tests\Validator\HealthCheck;
 
+use Cwa\ApiBundle\Exception\UnknownUploadProfileException;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFile;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Validator\Constraints\UploadedFile;
+use Cwa\ApiBundle\Validator\Constraints\UploadedFileValidator;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImage;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImageValidator;
+use Cwa\ApiBundle\Validator\HealthCheck\UploadableConstraintValidator;
+use Cwa\ApiBundle\Validator\HealthCheck\UploadableConstraintValidatorFactory;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFile;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
-use Silverback\ApiComponentsBundle\Validator\HealthCheck\UploadableConstraintValidator;
-use Silverback\ApiComponentsBundle\Validator\HealthCheck\UploadableConstraintValidatorFactory;
 use Symfony\Component\HttpFoundation\File\File as FileObject;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\File;

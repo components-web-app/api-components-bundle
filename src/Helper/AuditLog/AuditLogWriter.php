@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
+namespace Cwa\ApiBundle\Helper\AuditLog;
 
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Doctrine\DBAL\Exception as DBALException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 final readonly class AuditLogWriter
 {

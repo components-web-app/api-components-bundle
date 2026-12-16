@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
 final readonly class PublishableComponents

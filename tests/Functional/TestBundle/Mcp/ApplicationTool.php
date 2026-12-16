@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Mcp;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Mcp;
 
 use Mcp\Capability\Attribute\McpTool;
 

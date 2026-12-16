@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Load;
+namespace Cwa\ApiBundle\Fixture\Load;
 
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\Builder\PageBuilder;
+use Cwa\ApiBundle\Fixture\Builder\PageDataBuilder;
+use Cwa\ApiBundle\Fixture\CwaFixtureSummary;
+use Cwa\ApiBundle\Helper\Route\RouteGeneratorInterface;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Utility\RouteName;
 use Doctrine\Persistence\ObjectManager;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageDataBuilder;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureSummary;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteGeneratorInterface;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Utility\RouteName;
 
 /**
  * @internal

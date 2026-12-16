@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ComponentMove;
+namespace Cwa\ApiBundle\Tests\Helper\ComponentMove;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -20,27 +20,27 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\ComponentMove\ComponentMoveAccessChecker;
+use Cwa\ApiBundle\Helper\ComponentMove\ComponentMoveEndpoint;
+use Cwa\ApiBundle\Helper\ComponentMove\ComponentMover;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentCycleDetector;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionPlacer;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
+use Cwa\ApiBundle\Metadata\PageDataPropertyMetadata;
+use Cwa\ApiBundle\Security\ItemReadAccess;
+use Cwa\ApiBundle\Tests\DataProcessor\StateProcessor\ComponentPositionDatabaseTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveAccessChecker;
-use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveEndpoint;
-use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMover;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentCycleDetector;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
-use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
-use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
-use Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor\ComponentPositionDatabaseTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Validator\Constraints\NotBlank;

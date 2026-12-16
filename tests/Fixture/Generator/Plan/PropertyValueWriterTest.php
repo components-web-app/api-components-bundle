@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStore;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\ContentAddressedFileExporter;
+use Cwa\ApiBundle\Fixture\Generator\Plan\NotReproducedReport;
+use Cwa\ApiBundle\Fixture\Generator\Plan\PropertyValueWriter;
+use Cwa\ApiBundle\Fixture\Generator\Site\PropertyValue;
+use Cwa\ApiBundle\Fixture\Generator\StoredFileExport;
+use Cwa\ApiBundle\Fixture\Generator\StoredFileExporter;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStore;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\ContentAddressedFileExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\NotReproducedReport;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\PropertyValueWriter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\PropertyValue;
-use Silverback\ApiComponentsBundle\Fixture\Generator\StoredFileExport;
-use Silverback\ApiComponentsBundle\Fixture\Generator\StoredFileExporter;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\File\File;
 

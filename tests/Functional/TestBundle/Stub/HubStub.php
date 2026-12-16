@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Stub;
 
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\Mercure\Exception\RuntimeException;

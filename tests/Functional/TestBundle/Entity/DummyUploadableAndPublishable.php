@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Publishable]
-#[Silverback\Uploadable]
+#[Cwa\Publishable]
+#[Cwa\Uploadable]
 #[ApiResource]
 #[ORM\Entity]
 class DummyUploadableAndPublishable extends AbstractComponent
@@ -31,6 +31,6 @@ class DummyUploadableAndPublishable extends AbstractComponent
     use PublishableTrait;
     use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local', prefix: 'components/')]
+    #[Cwa\UploadableField(adapter: 'local', prefix: 'components/')]
     public ?File $file = null;
 }

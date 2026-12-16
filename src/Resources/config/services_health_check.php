@@ -10,34 +10,34 @@
  */
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Command\CheckContentHealthCommand;
+use Cwa\ApiBundle\Command\CheckUploadableHealthCommand;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ContentHealthScanStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ContentOrphanDeletionStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\UploadableHealthScanStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\UploadableOrphanDeletionStateProcessor;
+use Cwa\ApiBundle\DataProvider\StateProvider\ContentHealthReportStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\UploadableHealthReportStateProvider;
+use Cwa\ApiBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanDeleter;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileNameMatcher;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableOrphanDeleter;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Message\CheckContentHealthMessage;
+use Cwa\ApiBundle\Message\CheckUploadableHealthMessage;
+use Cwa\ApiBundle\MessageHandler\CheckContentHealthHandler;
+use Cwa\ApiBundle\MessageHandler\CheckUploadableHealthHandler;
+use Cwa\ApiBundle\Repository\Core\FileInfoRepository;
+use Cwa\ApiBundle\Repository\Report\ContentHealthReportRepository;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Command\CheckContentHealthCommand;
-use Silverback\ApiComponentsBundle\Command\CheckUploadableHealthCommand;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ContentHealthScanStateProcessor;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ContentOrphanDeletionStateProcessor;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UploadableHealthScanStateProcessor;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UploadableOrphanDeletionStateProcessor;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ContentHealthReportStateProvider;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadableHealthReportStateProvider;
-use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanDeleter;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileNameMatcher;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableOrphanDeleter;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Message\CheckContentHealthMessage;
-use Silverback\ApiComponentsBundle\Message\CheckUploadableHealthMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckContentHealthHandler;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckUploadableHealthHandler;
-use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Repository\Report\ContentHealthReportRepository;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -157,9 +157,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.message_handler.check_content_health'),
             new Reference('silverback.api_components.health_check.content.notifier'),
         ])
-        ->tag('console.command', ['command' => CheckContentHealthCommand::NAME])
-        ->tag('console.command', ['command' => CheckContentHealthCommand::ALIASES[0]])
-        ->tag('console.command', ['command' => CheckContentHealthCommand::ALIASES[1]]);
+        ->tag('console.command', ['command' => CheckContentHealthCommand::NAME]);
     $services->alias(CheckContentHealthCommand::class, 'silverback.api_components.command.check_content_health');
 
     $services
@@ -276,7 +274,6 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('silverback.api_components.message_handler.check_uploadable_health'),
         ])
-        ->tag('console.command', ['command' => CheckUploadableHealthCommand::NAME])
-        ->tag('console.command', ['command' => CheckUploadableHealthCommand::ALIASES[0]]);
+        ->tag('console.command', ['command' => CheckUploadableHealthCommand::NAME]);
     $services->alias(CheckUploadableHealthCommand::class, 'silverback.api_components.command.check_uploadable_health');
 };

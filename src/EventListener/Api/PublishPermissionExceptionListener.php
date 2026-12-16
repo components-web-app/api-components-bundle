@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Api;
+namespace Cwa\ApiBundle\EventListener\Api;
 
-use Silverback\ApiComponentsBundle\Exception\PublishPermissionRequiredException;
+use Cwa\ApiBundle\Exception\PublishPermissionRequiredException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 

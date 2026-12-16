@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Console;
+namespace Cwa\ApiBundle\EventListener\Console;
 
+use Cwa\ApiBundle\Command\ImagineGenerateCommand;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurgeAll;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;

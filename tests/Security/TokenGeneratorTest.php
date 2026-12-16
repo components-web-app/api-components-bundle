@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Security\TokenGenerator;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Security\TokenGenerator;
 
 class TokenGeneratorTest extends TestCase
 {

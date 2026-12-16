@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\Form;
+namespace Cwa\ApiBundle\Factory\Form;
 
 use ApiPlatform\Metadata\IriConverterInterface;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Model\Form\FormView;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\UrlHelper;
 

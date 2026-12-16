@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Form;
+namespace Cwa\ApiBundle\EventListener\Form;
 
-use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
+use Cwa\ApiBundle\Event\FormSuccessEvent;
 
 interface FormSuccessEventListenerInterface
 {

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command\Fixture;
+namespace Cwa\ApiBundle\Tests\Command\Fixture;
 
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'command_fixture_page_data_with_filters')]

@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryPurger;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class PurgeChangeHistoryCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:purge-change-history';
+    public const string NAME = 'cwa:api:purge-change-history';
 
     public function __construct(private readonly ChangeHistoryPurger $purger)
     {

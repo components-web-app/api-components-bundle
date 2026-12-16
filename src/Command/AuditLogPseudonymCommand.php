@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -21,7 +21,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 final class AuditLogPseudonymCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:audit-log:pseudonym';
+    public const string NAME = 'cwa:api:audit-log:pseudonym';
 
     public function __construct(private readonly UserErasure $erasure)
     {

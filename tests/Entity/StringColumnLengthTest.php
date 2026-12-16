@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Entity;
+namespace Cwa\ApiBundle\Tests\Entity;
 
+use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Entity\Report\ContentHealthReportRecord;
+use Cwa\ApiBundle\Entity\Report\UploadableHealthReportRecord;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\Persistence\Mapping\RuntimeReflectionService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Entity\Report\ContentHealthReportRecord;
-use Silverback\ApiComponentsBundle\Entity\Report\UploadableHealthReportRecord;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Mapping\ClassMetadata as ValidatorClassMetadata;

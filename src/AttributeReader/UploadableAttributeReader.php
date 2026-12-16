@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\AttributeReader;
+namespace Cwa\ApiBundle\AttributeReader;
 
+use Cwa\ApiBundle\Annotation\Uploadable;
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\Entity\Utility\ImagineFiltersInterface;
+use Cwa\ApiBundle\Exception\BadMethodCallException;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\UnsupportedAnnotationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Annotation\Uploadable;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\Entity\Utility\ImagineFiltersInterface;
-use Silverback\ApiComponentsBundle\Exception\BadMethodCallException;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\UnsupportedAnnotationException;
 
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>

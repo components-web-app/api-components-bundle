@@ -3,7 +3,7 @@ security:
         ROLE_ADMIN:       ROLE_USER
         ROLE_SUPER_ADMIN: [ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH]
     password_hashers:
-        Silverback\ApiComponentsBundle\Entity\User\AbstractUser:
+        Cwa\ApiBundle\Entity\User\AbstractUser:
             algorithm: auto
             cost: 4
             time_cost: 3
@@ -11,10 +11,10 @@ security:
     providers:
         database:
             entity:
-                class: Silverback\ApiComponentsBundle\Entity\User\AbstractUser
+                class: Cwa\ApiBundle\Entity\User\AbstractUser
         jwt:
             lexik_jwt:
-                class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User
+                class: Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User
         jwt_database_chain:
             chain:
                 providers: ['jwt', 'database']
@@ -26,7 +26,7 @@ security:
             pattern:  ^/login
             stateless: true
             provider: database
-            user_checker: Silverback\ApiComponentsBundle\Security\UserChecker
+            user_checker: Cwa\ApiBundle\Security\UserChecker
             json_login:
                 check_path: /login
                 success_handler: lexik_jwt_authentication.handler.authentication_success

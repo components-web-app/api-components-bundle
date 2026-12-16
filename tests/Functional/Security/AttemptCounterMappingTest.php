@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
+namespace Cwa\ApiBundle\Tests\Functional\Security;
 
+use Cwa\ApiBundle\Entity\Security\AttemptCount;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Symfony\Component\Clock\NativeClock;
 
 final class AttemptCounterMappingTest extends FunctionalTestCase

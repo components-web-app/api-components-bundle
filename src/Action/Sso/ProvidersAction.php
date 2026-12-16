@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\Sso;
+namespace Cwa\ApiBundle\Action\Sso;
 
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoUrls;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Sso\SsoUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 final readonly class ProvidersAction

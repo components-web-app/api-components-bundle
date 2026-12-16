@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Page;
+namespace Cwa\ApiBundle\Helper\Page;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class TemplatePageDataCounter implements ResetInterface

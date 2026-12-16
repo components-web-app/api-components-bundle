@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Exception\LoginThrottledException;
+use Cwa\ApiBundle\Security\LoginFailureHandler;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\LoginThrottledException;
-use Silverback\ApiComponentsBundle\Security\LoginFailureHandler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;

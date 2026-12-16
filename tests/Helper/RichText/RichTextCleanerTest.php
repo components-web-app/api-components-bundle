@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\RichText;
+namespace Cwa\ApiBundle\Tests\Helper\RichText;
 
+use Cwa\ApiBundle\Exception\RichTextRefusedException;
+use Cwa\ApiBundle\Helper\RichText\AttributeValueSanitizer;
+use Cwa\ApiBundle\Helper\RichText\CleanedInput;
+use Cwa\ApiBundle\Helper\RichText\HeadingIdSanitizer;
+use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\RichTextRefusedException;
-use Silverback\ApiComponentsBundle\Helper\RichText\AttributeValueSanitizer;
-use Silverback\ApiComponentsBundle\Helper\RichText\CleanedInput;
-use Silverback\ApiComponentsBundle\Helper\RichText\HeadingIdSanitizer;
-use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 
 #[CoversClass(RichTextCleaner::class)]
 #[CoversClass(HeadingIdSanitizer::class)]

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
+namespace Cwa\ApiBundle\Mcp\SignIn;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Cwa\ApiBundle\Security\DerivedKey;
 
 final readonly class CsrfTokens
 {

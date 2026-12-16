@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\State;
+namespace Cwa\ApiBundle\Mcp\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\Mcp\ApiResource\ListChanges;
+use Cwa\ApiBundle\Mcp\ApiResource\RestoreVersion;
+use Cwa\ApiBundle\Mcp\ContentApi;
+use Cwa\ApiBundle\Mcp\ToolRefusedException;
+use Cwa\ApiBundle\Mcp\ToolResponse;
+use Cwa\ApiBundle\Mcp\ToolRunner;
 use Mcp\Schema\Result\CallToolResult;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListChanges;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
-use Silverback\ApiComponentsBundle\Mcp\ContentApi;
-use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
-use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
-use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\AttributeReader;
+namespace Cwa\ApiBundle\AttributeReader;
 
-use Silverback\ApiComponentsBundle\Annotation\Publishable;
+use Cwa\ApiBundle\Annotation\Publishable;
 
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>

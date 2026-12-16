@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
+namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
 use ApiPlatform\Test\Client;
 use Symfony\Contracts\HttpClient\ResponseInterface;

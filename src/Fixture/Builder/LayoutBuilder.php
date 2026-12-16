@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Builder;
+namespace Cwa\ApiBundle\Fixture\Builder;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Layout;
 
 final class LayoutBuilder
 {

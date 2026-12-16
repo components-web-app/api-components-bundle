@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+namespace Cwa\ApiBundle\Tests\Mcp\SignIn;
 
+use Cwa\ApiBundle\Mcp\SignIn\ClientMetadata;
+use Cwa\ApiBundle\Mcp\SignIn\ClientMetadataFetcher;
+use Cwa\ApiBundle\Mcp\SignIn\InvalidSignInRequestException;
+use Cwa\ApiBundle\Mcp\SignIn\RedirectUri;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadata;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\InvalidSignInRequestException;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RedirectUri;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

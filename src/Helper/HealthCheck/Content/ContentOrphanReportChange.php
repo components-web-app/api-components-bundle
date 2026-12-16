@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Content;
 
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
 
 final readonly class ContentOrphanReportChange
 {

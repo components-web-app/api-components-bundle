@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
-use Silverback\ApiComponentsBundle\Validator\Constraints\PasswordPolicy;
+use Cwa\ApiBundle\Factory\User\UserFactory;
+use Cwa\ApiBundle\Validator\Constraints\PasswordPolicy;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;
@@ -27,7 +27,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 /**
  * Based on FOSUserBundle: https://github.com/FriendsOfSymfony/FOSUserBundle/blob/master/Command/CreateUserCommand.php.
  */
-#[AsCommand(name: 'silverback:api-components:user:create')]
+#[AsCommand(name: 'cwa:api:user:create')]
 final class UserCreateCommand extends Command
 {
     private UserFactory $userFactory;

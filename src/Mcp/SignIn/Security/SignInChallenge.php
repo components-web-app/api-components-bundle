@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Security;
+namespace Cwa\ApiBundle\Mcp\SignIn\Security;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 

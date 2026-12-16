@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataCollector;
+namespace Cwa\ApiBundle\Tests\DataCollector;
 
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
 
 class CwaCollectorDataTest extends TestCase
 {

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso\IdToken;
+namespace Cwa\ApiBundle\Helper\Sso\IdToken;
 
 final class RsaPublicKey
 {

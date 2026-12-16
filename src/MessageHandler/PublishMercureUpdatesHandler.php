@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\MessageHandler;
+namespace Cwa\ApiBundle\MessageHandler;
 
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
+use Cwa\ApiBundle\Mercure\DraftTopic;
+use Cwa\ApiBundle\Mercure\WriterResourceReader;
+use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
-use Silverback\ApiComponentsBundle\Mercure\DraftTopic;
-use Silverback\ApiComponentsBundle\Mercure\WriterResourceReader;
-use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
 use Symfony\Component\Mercure\Exception\RuntimeException as MercureRuntimeException;
 use Symfony\Component\Mercure\HubRegistry;
 use Symfony\Component\Mercure\Update;

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 
 /**
  * A #[Timestamped] resource that does NOT use TimestampedTrait.
@@ -26,7 +26,7 @@ use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
  *
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[ApiResource]
 #[ORM\Entity]
 class DummyUnguardedTimestamped

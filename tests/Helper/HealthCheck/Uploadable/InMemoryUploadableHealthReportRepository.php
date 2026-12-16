@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Uploadable;
 
-use Silverback\ApiComponentsBundle\ApiResource\UploadableHealthReport;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
+use Cwa\ApiBundle\ApiResource\UploadableHealthReport;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
 
 class InMemoryUploadableHealthReportRepository extends UploadableHealthReportRepository
 {

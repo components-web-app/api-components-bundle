@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use League\Flysystem\StorageAttributes;
 use Psr\Container\ContainerExceptionInterface;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -22,7 +22,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
-    name: 'silverback:api-components:delete-stored-files',
+    name: 'cwa:api:delete-stored-files',
     description: 'Operational tool for deploy jobs: delete every stored file under a location of a filesystem, guarded by --only-if-value and --matching',
 )]
 final class DeleteStoredFilesCommand extends Command

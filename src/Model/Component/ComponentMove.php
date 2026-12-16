@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Model\Component;
+namespace Cwa\ApiBundle\Model\Component;
 
 use Symfony\Component\Serializer\Attribute\Groups;
 

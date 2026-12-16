@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
+namespace Cwa\ApiBundle\Helper\AuditLog;
 
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 final readonly class AuditLogPurger
 {

@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso\Provider;
+namespace Cwa\ApiBundle\Helper\Sso\Provider;
 
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
-use Silverback\ApiComponentsBundle\Helper\Sso\EmailDomain;
-use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\IdTokenValidator;
-use Silverback\ApiComponentsBundle\Helper\Sso\Oidc\OidcDiscovery;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Helper\Sso\EmailDomain;
+use Cwa\ApiBundle\Helper\Sso\IdToken\IdTokenValidator;
+use Cwa\ApiBundle\Helper\Sso\Oidc\OidcDiscovery;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
 
 final readonly class OidcProvider implements SsoProviderInterface
 {

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class TwoFactorSetupSkip implements ResetInterface
@@ -127,7 +127,7 @@ final class TwoFactorSetupSkip implements ResetInterface
         }
         $value = \is_int($days) ? $days : (1 === preg_match('/\A[0-9]+\z/', $days) ? (int) $days : null);
         if (null === $value || $value < 0) {
-            throw new \InvalidArgumentException(\sprintf('silverback_api_components.two_factor.setup_skip_days must be a whole number of days from 0, or empty for a skip that never ends, got "%s".', $days));
+            throw new \InvalidArgumentException(\sprintf('cwa_api.two_factor.setup_skip_days must be a whole number of days from 0, or empty for a skip that never ends, got "%s".', $days));
         }
 
         return $value;

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Doctrine\Orm\Filter\FreeTextQueryFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrFilter;
@@ -24,18 +24,18 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\QueryParameter;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\ApiPlatform\Parameter\InverseSideIriFilter;
+use Cwa\ApiBundle\DataProvider\StateProvider\RouteChildrenStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\RouteStateProvider;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Validator\Constraints\RoutePathCharacters;
+use Cwa\ApiBundle\Validator\Constraints\RoutePathStart;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\ApiPlatform\Parameter\InverseSideIriFilter;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteChildrenStateProvider;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\RouteStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Validator\Constraints\RoutePathCharacters;
-use Silverback\ApiComponentsBundle\Validator\Constraints\RoutePathStart;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -81,7 +81,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Get(requirements: Route::API_REQUIREMENTS, security: Route::API_SECURITY)]
 #[Get(uriTemplate: '/route_redirects/{id}{._format}', name: Route::REDIRECTS_OPERATION_NAME, requirements: Route::API_REQUIREMENTS, normalizationContext: ['groups' => ['Route:redirect:read']], security: Route::API_SECURITY)]
 #[Get(uriTemplate: '/route_children/{id}{._format}', requirements: Route::API_REQUIREMENTS, provider: RouteChildrenStateProvider::class, security: "is_granted('ROLE_CMS_ADMIN')")]
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 class Route
 {
     use IdTrait;

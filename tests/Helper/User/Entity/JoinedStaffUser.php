@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\User\Entity;
+namespace Cwa\ApiBundle\Tests\Helper\User\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 

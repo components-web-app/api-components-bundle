@@ -9,28 +9,28 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Action\TwoFactor;
 
+use Cwa\ApiBundle\Action\TwoFactor\ConfirmTotpAction;
+use Cwa\ApiBundle\Action\TwoFactor\DeletePasskeyAction;
+use Cwa\ApiBundle\Action\TwoFactor\DisableAction;
+use Cwa\ApiBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
+use Cwa\ApiBundle\Action\TwoFactor\RecoveryCodesAction;
+use Cwa\ApiBundle\Action\TwoFactor\RegisterPasskeyAction;
+use Cwa\ApiBundle\Action\TwoFactor\SkipSetupAction;
+use Cwa\ApiBundle\Action\TwoFactor\StartTotpAction;
+use Cwa\ApiBundle\Action\TwoFactor\StatusAction;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\TwoFactor\Passkeys;
+use Cwa\ApiBundle\Helper\TwoFactor\SecondFactor;
+use Cwa\ApiBundle\Helper\TwoFactor\SessionIssuer;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorEnrolment;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSessionResponder;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ConfirmTotpAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\DeletePasskeyAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\DisableAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\RecoveryCodesAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\RegisterPasskeyAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\SkipSetupAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StatusAction;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\Passkeys;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SessionIssuer;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorEnrolment;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSessionResponder;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 

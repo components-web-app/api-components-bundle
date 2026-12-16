@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
+use Cwa\ApiBundle\Imagine\ResidentMemory;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Imagine\ResidentMemory;
 
 class ResidentMemoryTest extends TestCase
 {

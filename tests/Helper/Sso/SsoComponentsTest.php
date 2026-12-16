@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso;
+namespace Cwa\ApiBundle\Tests\Helper\Sso;
 
+use Cwa\ApiBundle\Action\Sso\CallbackAction;
+use Cwa\ApiBundle\Action\Sso\IdentitiesAction;
+use Cwa\ApiBundle\Action\Sso\ProvidersAction;
+use Cwa\ApiBundle\Action\Sso\SsoRouteLoader;
+use Cwa\ApiBundle\Action\Sso\StartAction;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Sso\SsoUrls;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\Sso\CallbackAction;
-use Silverback\ApiComponentsBundle\Action\Sso\IdentitiesAction;
-use Silverback\ApiComponentsBundle\Action\Sso\ProvidersAction;
-use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
-use Silverback\ApiComponentsBundle\Action\Sso\StartAction;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoUrls;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\Config\ContainerParametersResource;
 use Symfony\Component\HttpFoundation\Request;
@@ -106,9 +106,9 @@ final class SsoComponentsTest extends TestCase
      */
     public static function badOrigins(): iterable
     {
-        yield 'no api origin' => [null, 'https://app.example.com', 'silverback_api_components.sso.api_origin must be a scheme and host with an optional port.'];
-        yield 'an api origin with a path' => ['https://api.example.com/x', 'https://app.example.com', 'silverback_api_components.sso.api_origin must be a scheme and host with an optional port.'];
-        yield 'no front-end origin' => ['https://api.example.com', null, 'silverback_api_components.sso.front_end_origin must be a scheme and host with an optional port.'];
+        yield 'no api origin' => [null, 'https://app.example.com', 'cwa_api.sso.api_origin must be a scheme and host with an optional port.'];
+        yield 'an api origin with a path' => ['https://api.example.com/x', 'https://app.example.com', 'cwa_api.sso.api_origin must be a scheme and host with an optional port.'];
+        yield 'no front-end origin' => ['https://api.example.com', null, 'cwa_api.sso.front_end_origin must be a scheme and host with an optional port.'];
     }
 
     #[DataProvider('badOrigins')]

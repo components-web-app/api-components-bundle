@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorReset;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -21,7 +21,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 final class UserResetTwoFactorCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:user:reset-two-factor';
+    public const string NAME = 'cwa:api:user:reset-two-factor';
 
     public function __construct(private readonly UserRepositoryInterface $users, private readonly TwoFactorReset $reset)
     {

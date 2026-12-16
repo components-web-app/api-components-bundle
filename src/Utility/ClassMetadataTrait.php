@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Utility;
+namespace Cwa\ApiBundle\Utility;
 
+use Cwa\ApiBundle\Exception\BadMethodCallException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Exception\BadMethodCallException;
 
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>

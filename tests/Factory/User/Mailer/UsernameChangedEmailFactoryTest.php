@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Tests\Factory\User\Mailer;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 
@@ -46,7 +46,7 @@ class UsernameChangedEmailFactoryTest extends AbstractFinalEmailFactoryTestCase
         $email = (new TemplatedEmail())
             ->to(Address::create('email@address.com'))
             ->subject('subject')
-            ->htmlTemplate('@SilverbackApiComponents/emails/user_username_changed.html.twig')
+            ->htmlTemplate('@CwaApi/emails/user_username_changed.html.twig')
             ->context(
                 [
                     'website_name' => 'my website',

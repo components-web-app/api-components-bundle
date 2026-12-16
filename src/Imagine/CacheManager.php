@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Imagine;
+namespace Cwa\ApiBundle\Imagine;
 
+use Cwa\ApiBundle\Event\ImagineRemoveEvent;
+use Cwa\ApiBundle\Event\ImagineStoreEvent;
 use Liip\ImagineBundle\Binary\BinaryInterface;
 use Liip\ImagineBundle\Imagine\Cache\CacheManager as ImagineCacheManager;
-use Silverback\ApiComponentsBundle\Event\ImagineRemoveEvent;
-use Silverback\ApiComponentsBundle\Event\ImagineStoreEvent;
 
 /**
  * @author Daniel West <daniel@silverback.is>

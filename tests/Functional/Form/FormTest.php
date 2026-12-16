@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Form;
+namespace Cwa\ApiBundle\Tests\Functional\Form;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\NestedType;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\TestRepeatedType;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\TestType;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form\NestedType;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form\TestRepeatedType;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Form\TestType;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 
 final class FormTest extends FunctionalTestCase
 {

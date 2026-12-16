@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\Sso;
+namespace Cwa\ApiBundle\Action\Sso;
 
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
-use Silverback\ApiComponentsBundle\Helper\Sso\AuthorizationRequests;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\SsoProviderInterface;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoLandings;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRequests;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoUrls;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Helper\Sso\AuthorizationRequests;
+use Cwa\ApiBundle\Helper\Sso\Provider\SsoProviderInterface;
+use Cwa\ApiBundle\Helper\Sso\SsoAccounts;
+use Cwa\ApiBundle\Helper\Sso\SsoLandings;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Sso\SsoRateLimiter;
+use Cwa\ApiBundle\Helper\Sso\SsoRequests;
+use Cwa\ApiBundle\Helper\Sso\SsoUrls;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

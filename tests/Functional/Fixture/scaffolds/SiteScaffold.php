@@ -2,14 +2,14 @@
 
 namespace App\DataFixtures;
 
-use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Symfony\Component\HttpFoundation\File\File;
 
 class SiteScaffold extends AbstractCwaScaffold
@@ -83,7 +83,7 @@ class SiteScaffold extends AbstractCwaScaffold
         $gettingStartedDummyHtmlContent = new DummyHtmlContent();
         $gettingStartedDummyHtmlContent->html = <<<'HTML'
             <h3>Getting started</h3><p>Install the bundle, then generate a scaffold from your site:</p><pre><code>composer require silverback/api-components-bundle
-            php bin/console silverback:api-components:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>
+            php bin/console cwa:api:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>
             HTML;
 
         $ticketsOnSaleDummyPublishableComponent = new DummyPublishableComponent();

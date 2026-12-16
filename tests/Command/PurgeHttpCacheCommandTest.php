@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\Command\PurgeHttpCacheCommand;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurgeAll;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\PurgeHttpCacheCommand;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -57,7 +57,7 @@ class PurgeHttpCacheCommandTest extends TestCase
 
         $command = $container->get(self::SERVICE_ID);
         self::assertInstanceOf(PurgeHttpCacheCommand::class, $command);
-        self::assertSame('silverback:api-components:purge-http-cache', $command->getName());
+        self::assertSame('cwa:api:purge-http-cache', $command->getName());
 
         $tester = new CommandTester($command);
         self::assertSame(Command::SUCCESS, $tester->execute(['--all' => true]));

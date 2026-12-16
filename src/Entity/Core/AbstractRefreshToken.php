@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\RefreshToken\RefreshToken;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>

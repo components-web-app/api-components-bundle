@@ -11,18 +11,18 @@
 
 namespace Symfony\Component\Routing\Loader\Configurator;
 
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ConfirmTotpAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\DeletePasskeyAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\DisableAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\RecoveryCodesAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\RegisterPasskeyAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ResetAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\SignInAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\SkipSetupAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StatusAction;
-use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
+use Cwa\ApiBundle\Action\TwoFactor\ConfirmTotpAction;
+use Cwa\ApiBundle\Action\TwoFactor\DeletePasskeyAction;
+use Cwa\ApiBundle\Action\TwoFactor\DisableAction;
+use Cwa\ApiBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
+use Cwa\ApiBundle\Action\TwoFactor\RecoveryCodesAction;
+use Cwa\ApiBundle\Action\TwoFactor\RegisterPasskeyAction;
+use Cwa\ApiBundle\Action\TwoFactor\ResetAction;
+use Cwa\ApiBundle\Action\TwoFactor\SignInAction;
+use Cwa\ApiBundle\Action\TwoFactor\SkipSetupAction;
+use Cwa\ApiBundle\Action\TwoFactor\StartTotpAction;
+use Cwa\ApiBundle\Action\TwoFactor\StatusAction;
+use Cwa\ApiBundle\Security\Http\CrossSiteGuard;
 
 return static function (RoutingConfigurator $routes): void {
     $routes->add('api_components_two_factor_verify', '/2fa/verify')->methods(['POST'])->controller([SignInAction::class, 'verify'])->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);

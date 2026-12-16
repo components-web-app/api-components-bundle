@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Jwt;
+namespace Cwa\ApiBundle\Tests\EventListener\Jwt;
 
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Event\JWTRefreshedEvent;
+use Cwa\ApiBundle\EventListener\Jwt\JWTEventListener;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Security\JWTManager;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTAuthenticatedEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Event\JWTRefreshedEvent;
-use Silverback\ApiComponentsBundle\EventListener\Jwt\JWTEventListener;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -92,7 +92,7 @@ class JWTEventListenerTest extends TestCase
 
         $listener->onJWTRefreshed(new JWTRefreshedEvent('header.payload.signature'));
 
-        $collector = new \Silverback\ApiComponentsBundle\DataCollector\CwaDataCollector($collectorData);
+        $collector = new \Cwa\ApiBundle\DataCollector\CwaDataCollector($collectorData);
         $collector->collect(new Request(), new Response());
 
         self::assertTrue($collector->isJwtRefreshIssued(), 'recordJwtRefreshIssued() must be called during onJWTRefreshed');
@@ -114,7 +114,7 @@ class JWTEventListenerTest extends TestCase
         );
         $listener->onKernelResponse($responseEvent);
 
-        $collector = new \Silverback\ApiComponentsBundle\DataCollector\CwaDataCollector($collectorData);
+        $collector = new \Cwa\ApiBundle\DataCollector\CwaDataCollector($collectorData);
         $collector->collect(new Request(), new Response());
 
         self::assertTrue($collector->isJwtCookiePresent(), 'JWT cookie present must be recorded when request contains the cookie');
@@ -129,7 +129,7 @@ class JWTEventListenerTest extends TestCase
         $responseEvent = $this->makeResponseEvent();
         $listener->onKernelResponse($responseEvent);
 
-        $collector = new \Silverback\ApiComponentsBundle\DataCollector\CwaDataCollector($collectorData);
+        $collector = new \Cwa\ApiBundle\DataCollector\CwaDataCollector($collectorData);
         $collector->collect(new Request(), new Response());
 
         self::assertFalse($collector->isJwtCookiePresent(), 'JWT cookie must NOT be recorded when request has no cookie');

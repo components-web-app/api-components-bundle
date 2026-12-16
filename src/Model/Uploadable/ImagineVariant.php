@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Model\Uploadable;
+namespace Cwa\ApiBundle\Model\Uploadable;
 
 final readonly class ImagineVariant
 {

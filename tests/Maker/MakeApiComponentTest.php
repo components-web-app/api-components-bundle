@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Maker;
+namespace Cwa\ApiBundle\Tests\Maker;
 
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Maker\MakeApiComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Maker\MakeApiComponent;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
@@ -275,7 +275,7 @@ class MakeApiComponentTest extends TestCase
         $useStr = (string) $capturedVars['use_statements'];
         $this->assertStringContainsString('ApiResource', $useStr);
         $this->assertStringContainsString('ORM', $useStr);
-        $this->assertStringContainsString('Silverback', $useStr);
+        $this->assertStringContainsString('Annotation as Cwa;', $useStr);
         $this->assertStringContainsString('AbstractComponent', $useStr);
     }
 

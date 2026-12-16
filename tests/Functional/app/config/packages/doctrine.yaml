@@ -7,5 +7,5 @@ doctrine:
                 is_bundle: false
                 type: attribute
                 dir: '%kernel.project_dir%/../TestBundle/Entity'
-                prefix: 'Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity'
+                prefix: 'Cwa\ApiBundle\Tests\Functional\TestBundle\Entity'
                 alias: TestBundle

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Publishable;
+namespace Cwa\ApiBundle\Helper\Publishable;
 
+use Cwa\ApiBundle\Annotation\Publishable;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Security\PublishablePermissions;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
+use Cwa\ApiBundle\Utility\PublicationDate;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Annotation\Publishable;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Security\PublishablePermissions;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
-use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;

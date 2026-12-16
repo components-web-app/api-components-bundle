@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Entity;
+namespace Cwa\ApiBundle\Mcp\SignIn\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 

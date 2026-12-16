@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\MessageHandler;
+namespace Cwa\ApiBundle\MessageHandler;
 
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmResult;
+use Cwa\ApiBundle\HttpCache\Warm\PublicRoutePaths;
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmResult;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 
 final readonly class WarmHttpCacheHandler
 {

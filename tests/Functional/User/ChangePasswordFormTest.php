@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Form\Type\User\ChangePasswordType;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Form\Type\User\ChangePasswordType;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class ChangePasswordFormTest extends FunctionalTestCase

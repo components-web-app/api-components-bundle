@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Api;
+namespace Cwa\ApiBundle\EventListener\Api;
 
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface as MetadataHttpExceptionInterface;
 use Symfony\Component\HttpFoundation\Response;

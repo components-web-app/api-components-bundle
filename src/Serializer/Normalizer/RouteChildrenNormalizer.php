@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
-use Silverback\ApiComponentsBundle\ApiResource\RouteChildren;
-use Silverback\ApiComponentsBundle\ApiResource\RouteChildrenNode;
+use Cwa\ApiBundle\ApiResource\RouteChildren;
+use Cwa\ApiBundle\ApiResource\RouteChildrenNode;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**

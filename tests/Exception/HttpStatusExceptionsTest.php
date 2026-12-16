@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Exception;
+namespace Cwa\ApiBundle\Tests\Exception;
 
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
+use Cwa\ApiBundle\Exception\ApiPlatformAuthenticationException;
+use Cwa\ApiBundle\Exception\DisallowedRequestOriginException;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\Exception\UnparseableRequestHeaderException;
+use Cwa\ApiBundle\Exception\UserDisabledException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
-use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
 
 final class HttpStatusExceptionsTest extends TestCase
 {

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso;
+namespace Cwa\ApiBundle\Tests\Helper\Sso;
 
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\ProviderIdentity;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\SsoProviderInterface;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Helper\Sso\Provider\ProviderIdentity;
+use Cwa\ApiBundle\Helper\Sso\Provider\SsoProviderInterface;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
 
 final class FakeSsoProvider implements SsoProviderInterface
 {

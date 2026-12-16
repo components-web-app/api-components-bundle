@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Resources\config;
+namespace Cwa\ApiBundle\Resources\config;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Maker\MakeApiComponent;
+use Cwa\ApiBundle\Maker\MakeCwaScaffold;
+use Cwa\ApiBundle\Maker\MakePageData;
+use Cwa\ApiBundle\Maker\MakeRenameComponent;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Maker\MakeApiComponent;
-use Silverback\ApiComponentsBundle\Maker\MakeCwaScaffold;
-use Silverback\ApiComponentsBundle\Maker\MakePageData;
-use Silverback\ApiComponentsBundle\Maker\MakeRenameComponent;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;

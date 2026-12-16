@@ -1,12 +1,12 @@
 [
     {
-        "location": "Silverback\\ApiComponentsBundle\\Tests\\Serializer\\PersistedNormalizerTest::setUp",
-        "message": "The \"ApiPlatform\\Metadata\\Util\\ClassInfoTrait\" trait is considered internal. It may change without further notice. You should not use it from \"Silverback\\ApiComponentsBundle\\Serializer\\Normalizer\\PersistedNormalizer\".",
+        "location": "Cwa\\ApiBundle\\Tests\\Serializer\\PersistedNormalizerTest::setUp",
+        "message": "The \"ApiPlatform\\Metadata\\Util\\ClassInfoTrait\" trait is considered internal. It may change without further notice. You should not use it from \"Cwa\\ApiBundle\\Serializer\\Normalizer\\PersistedNormalizer\".",
         "count": 1
     },
     {
-        "location": "Silverback\\ApiComponentsBundle\\Tests\\Validator\\Constraints\\NewEmailAddressValidatorTest::setUp",
-        "message": "The \"ApiPlatform\\Metadata\\Util\\ClassInfoTrait\" trait is considered internal. It may change without further notice. You should not use it from \"Silverback\\ApiComponentsBundle\\Utility\\ClassMetadataTrait\".",
+        "location": "Cwa\\ApiBundle\\Tests\\Validator\\Constraints\\NewEmailAddressValidatorTest::setUp",
+        "message": "The \"ApiPlatform\\Metadata\\Util\\ClassInfoTrait\" trait is considered internal. It may change without further notice. You should not use it from \"Cwa\\ApiBundle\\Utility\\ClassMetadataTrait\".",
         "count": 1
     }
 ]

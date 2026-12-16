@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Utility;
+namespace Cwa\ApiBundle\Entity\Utility;
 
 /**
  * @author Daniel West <daniel@silverback.is>

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator\Code;
+namespace Cwa\ApiBundle\Fixture\Generator\Code;
 
 use Cocur\Slugify\Slugify;
 

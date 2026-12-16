@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\User;
+namespace Cwa\ApiBundle\Tests\Helper\User;
 
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Helper\User\UserWriteNotifier;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 class UserWriteNotifierTest extends TestCase
 {

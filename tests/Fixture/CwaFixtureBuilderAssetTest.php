@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture;
+namespace Cwa\ApiBundle\Tests\Fixture;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetLoader;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\Route\RouteGeneratorInterface;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetLoader;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteGeneratorInterface;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -118,14 +118,14 @@ class CwaFixtureBuilderAssetTest extends TestCase
 
     private function scaffold(CwaFixtureBuilder $builder): object
     {
-        $namespace = 'Silverback\\ApiComponentsBundle\\Tests\\Fixture\\Generated' . bin2hex(random_bytes(6));
+        $namespace = 'Cwa\\ApiBundle\\Tests\\Fixture\\Generated' . bin2hex(random_bytes(6));
         $code = <<<PHP
             <?php
 
             namespace {$namespace};
 
-            use Silverback\\ApiComponentsBundle\\Fixture\\AbstractCwaScaffold;
-            use Silverback\\ApiComponentsBundle\\Fixture\\CwaFixtureBuilder;
+            use Cwa\\ApiBundle\\Fixture\\AbstractCwaScaffold;
+            use Cwa\\ApiBundle\\Fixture\\CwaFixtureBuilder;
 
             class AssetScaffold extends AbstractCwaScaffold
             {

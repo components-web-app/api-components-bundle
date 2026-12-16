@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\Command\PurgeRenderedHtmlCommand;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\PurgeRenderedHtmlCommand;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -44,7 +44,7 @@ class PurgeRenderedHtmlCommandTest extends TestCase
 
         $command = $container->get(self::SERVICE_ID);
         self::assertInstanceOf(PurgeRenderedHtmlCommand::class, $command);
-        self::assertSame('silverback:api-components:purge-rendered-html', $command->getName());
+        self::assertSame('cwa:api:purge-rendered-html', $command->getName());
 
         $tester = new CommandTester($command);
         self::assertSame(Command::SUCCESS, $tester->execute([]));

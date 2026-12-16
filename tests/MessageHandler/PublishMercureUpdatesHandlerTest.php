@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\MessageHandler;
+namespace Cwa\ApiBundle\Tests\MessageHandler;
 
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
+use Cwa\ApiBundle\Mercure\WriterResourceReader;
+use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
+use Cwa\ApiBundle\MessageHandler\PublishMercureUpdatesHandler;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
-use Silverback\ApiComponentsBundle\Mercure\WriterResourceReader;
-use Silverback\ApiComponentsBundle\Message\PublishMercureUpdatesMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\PublishMercureUpdatesHandler;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;

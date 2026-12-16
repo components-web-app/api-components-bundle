@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
 
 /**
@@ -26,8 +26,8 @@ use Symfony\Component\HttpFoundation\File\File;
  *
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Publishable]
-#[Silverback\Uploadable]
+#[Cwa\Publishable]
+#[Cwa\Uploadable]
 #[ApiResource]
 #[ORM\Entity]
 class DummyUploadableRequiredOnPublish extends AbstractComponent
@@ -37,9 +37,9 @@ class DummyUploadableRequiredOnPublish extends AbstractComponent
 
     public ?string $previewFilename = null;
 
-    #[Silverback\UploadableField(adapter: 'local', requiredOnPublish: true, requiredOnPublishMessage: 'You must upload a file before publishing.')]
+    #[Cwa\UploadableField(adapter: 'local', requiredOnPublish: true, requiredOnPublishMessage: 'You must upload a file before publishing.')]
     public ?File $file = null;
 
-    #[Silverback\UploadableField(adapter: 'local', property: 'previewFilename', requiredOnPublish: true)]
+    #[Cwa\UploadableField(adapter: 'local', property: 'previewFilename', requiredOnPublish: true)]
     public ?File $preview = null;
 }

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata\Factory;
+namespace Cwa\ApiBundle\Metadata\Factory;
 
-use Silverback\ApiComponentsBundle\Exception\PageDataNotFoundException;
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
+use Cwa\ApiBundle\Exception\PageDataNotFoundException;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
 
 /**
  * @author Daniel West <daniel@silverback.is>

@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer;
+namespace Cwa\ApiBundle\Tests\Serializer;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\Helper\Realtime\RealtimeUserResolver;
+use Cwa\ApiBundle\Serializer\Normalizer\PersistedNormalizer;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadata;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataInterface;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\PersistedNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadata;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataInterface;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -158,7 +158,7 @@ class PersistedNormalizerTest extends TestCase
                 [
                     'PERSISTED_NORMALIZER_ALREADY_CALLED' => [spl_object_id($dummyComponent)],
                     'default_context_param' => 'default_value',
-                    'silverback_api_components_bundle_metadata' => ['persisted' => true],
+                    'cwa_api_bundle_metadata' => ['persisted' => true],
                 ]
             )
             ->willReturn('anything');
@@ -176,7 +176,7 @@ class PersistedNormalizerTest extends TestCase
             ->with($dummyComponent)
             ->willReturn($resourceMetadata);
 
-        $result = $this->apiNormalizer->normalize($dummyComponent, $format, ['default_context_param' => 'default_value', 'silverback_api_components_bundle_metadata' => ['persisted' => true]]);
+        $result = $this->apiNormalizer->normalize($dummyComponent, $format, ['default_context_param' => 'default_value', 'cwa_api_bundle_metadata' => ['persisted' => true]]);
         self::assertTrue($resourceMetadata->getPersisted());
         self::assertEquals('anything', $result);
     }
@@ -194,7 +194,7 @@ class PersistedNormalizerTest extends TestCase
                 $format,
                 [
                     'PERSISTED_NORMALIZER_ALREADY_CALLED' => [spl_object_id($dummyComponent)],
-                    'silverback_api_components_bundle_metadata' => ['persisted' => false],
+                    'cwa_api_bundle_metadata' => ['persisted' => false],
                 ]
             )
             ->willReturn('anything');
@@ -205,7 +205,7 @@ class PersistedNormalizerTest extends TestCase
             ->with($dummyComponent)
             ->willReturn(false);
 
-        $result = $this->apiNormalizer->normalize($dummyComponent, $format, ['silverback_api_components_bundle_metadata' => ['persisted' => false]]);
+        $result = $this->apiNormalizer->normalize($dummyComponent, $format, ['cwa_api_bundle_metadata' => ['persisted' => false]]);
         self::assertEquals('anything', $result);
     }
 

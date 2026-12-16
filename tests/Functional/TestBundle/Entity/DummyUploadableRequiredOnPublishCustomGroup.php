@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
 
-#[Silverback\Publishable(validationGroups: ['custom_publish_group'])]
-#[Silverback\Uploadable]
+#[Cwa\Publishable(validationGroups: ['custom_publish_group'])]
+#[Cwa\Uploadable]
 #[ApiResource]
 #[ORM\Entity]
 class DummyUploadableRequiredOnPublishCustomGroup extends AbstractComponent
@@ -28,6 +28,6 @@ class DummyUploadableRequiredOnPublishCustomGroup extends AbstractComponent
     use PublishableTrait;
     use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local', requiredOnPublish: true)]
+    #[Cwa\UploadableField(adapter: 'local', requiredOnPublish: true)]
     public ?File $file = null;
 }

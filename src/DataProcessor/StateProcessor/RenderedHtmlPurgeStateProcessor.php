@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
 
 /**
  * @implements ProcessorInterface<mixed, null>

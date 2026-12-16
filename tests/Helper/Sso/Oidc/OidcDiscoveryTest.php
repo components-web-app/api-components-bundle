@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso\Oidc;
+namespace Cwa\ApiBundle\Tests\Helper\Sso\Oidc;
 
+use Cwa\ApiBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Helper\Sso\Oidc\OidcConfiguration;
+use Cwa\ApiBundle\Helper\Sso\Oidc\OidcDiscovery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
-use Silverback\ApiComponentsBundle\Helper\Sso\Oidc\OidcConfiguration;
-use Silverback\ApiComponentsBundle\Helper\Sso\Oidc\OidcDiscovery;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

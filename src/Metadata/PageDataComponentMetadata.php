@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata;
+namespace Cwa\ApiBundle\Metadata;
 
 use Doctrine\Common\Collections\ArrayCollection;
 

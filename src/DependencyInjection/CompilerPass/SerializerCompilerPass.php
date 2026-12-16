@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\DependencyInjection\CompilerPass;
 
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\PublishableLoader;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\TimestampedLoader;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\UploadableLoader;
+use Cwa\ApiBundle\Serializer\MappingLoader\CwaResourceLoader;
+use Cwa\ApiBundle\Serializer\MappingLoader\PublishableLoader;
+use Cwa\ApiBundle\Serializer\MappingLoader\TimestampedLoader;
+use Cwa\ApiBundle\Serializer\MappingLoader\UploadableLoader;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;

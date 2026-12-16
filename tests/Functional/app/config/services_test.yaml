@@ -3,41 +3,41 @@ services:
         autowire: true
         autoconfigure: true
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseMiddleware:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\UnreachableDatabaseMiddleware:
         tags:
             - { name: doctrine.middleware }
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\RejectedDeleteMiddleware:
         tags:
             - { name: doctrine.middleware }
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware:
         tags:
             - { name: doctrine.middleware }
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\BeforeTransactionCallback:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\BeforeTransactionCallback:
         tags:
             - { name: doctrine.middleware }
 
     app.counting_filesystem_adapter.in_memory:
-        class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter
+        class: Cwa\ApiBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter
         decorates: League\Flysystem\InMemory\InMemoryFilesystemAdapter
         arguments: ['@.inner']
 
     app.counting_filesystem_adapter.local:
-        class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter
+        class: Cwa\ApiBundle\Tests\Functional\TestBundle\Flysystem\CountingFilesystemAdapter
         decorates: League\Flysystem\Local\LocalFilesystemAdapter
         arguments: ['@.inner']
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\StateProvider\UnpersistedComponentStateProvider:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider\UnpersistedComponentStateProvider:
         tags: [ 'api_platform.state_provider' ]
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\StateProvider\PageByReferenceStateProvider:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider\PageByReferenceStateProvider:
         decorates: api_platform.doctrine.orm.state.item_provider
         arguments: ['@.inner', '@doctrine']
 
     app.imagine.cache.resolver.local:
-        class: Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver
+        class: Cwa\ApiBundle\Imagine\FlysystemCacheResolver
         arguments:
             $filesystem: "@api_components.filesystem.in_memory"
             $rootUrl: '%router.request_context.scheme%://%router.request_context.host%'
@@ -56,25 +56,25 @@ services:
         public: true
 
     mercure.hub.default:
-        class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub
+        class: Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub
         arguments:
             $factory: '@mercure.hub.default.jwt.factory.default_claims'
 
     mercure.hub.cwa_realtime:
-        class: Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub
+        class: Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub
         arguments:
             $factory: '@mercure.hub.cwa_realtime.jwt.factory.default_claims'
             
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient:
         arguments:
             $kernel: '@kernel'
 
     silverback.api_components.http_cache.warmer:
-        class: Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer
+        class: Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer
         autowire: false
         autoconfigure: false
         arguments:
-            - '@Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient'
+            - '@Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient'
             - '@silverback.api_components.http_cache.warm_resources'
             - '@clock'
 
@@ -83,20 +83,20 @@ services:
 #    ->tag('kernel.reset', ['method' => 'reset'])        
 
     # Test service to provide responses to the mock http client
-    Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback: ~
+    Cwa\ApiBundle\Tests\Functional\MockClientCallback: ~
     silverback.api_components.security.breach_check_client: '@http_client'
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\TemplatedEmailMessageEventSubscriber:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\EventSubscriber\TemplatedEmailMessageEventSubscriber:
         tags:
             - { name: kernel.event_subscriber }
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\PresetSecurityHeadersSubscriber:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\EventSubscriber\PresetSecurityHeadersSubscriber:
         tags:
             - { name: kernel.event_subscriber }
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\EventSubscriber\HubStubRequestSubscriber:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\EventSubscriber\HubStubRequestSubscriber:
         tags:
             - { name: kernel.event_subscriber }
 
-    Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer:
+    Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer:
         decorates: mailer.mailer
         arguments: ['@.inner']

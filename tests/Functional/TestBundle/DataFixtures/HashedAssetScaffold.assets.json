@@ -5,7 +5,7 @@
             "mimeType": "image/png",
             "size": 3467,
             "fields": [
-                "Silverback\\ApiComponentsBundle\\Tests\\Functional\\TestBundle\\Entity\\DummyUploadableAndPublishable::file"
+                "Cwa\\ApiBundle\\Tests\\Functional\\TestBundle\\Entity\\DummyUploadableAndPublishable::file"
             ]
         }
     }

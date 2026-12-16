@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Code;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Code;
 
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
 
 class PhpValueExporterTest extends TestCase
 {
-    private const string GETTING_STARTED = "<h3>Getting started</h3><p>Install the bundle, then generate a scaffold from your site:</p><pre><code>composer require silverback/api-components-bundle\nphp bin/console silverback:api-components:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>";
+    private const string GETTING_STARTED = "<h3>Getting started</h3><p>Install the bundle, then generate a scaffold from your site:</p><pre><code>composer require silverback/api-components-bundle\nphp bin/console cwa:api:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>";
 
     /**
      * @return iterable<string, array{mixed}>
@@ -200,7 +200,7 @@ class PhpValueExporterTest extends TestCase
         self::assertSame(
             "<<<'HTML'\n"
             . "    <h3>Getting started</h3><p>Install the bundle, then generate a scaffold from your site:</p><pre><code>composer require silverback/api-components-bundle\n"
-            . "    php bin/console silverback:api-components:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>\n"
+            . "    php bin/console cwa:api:generate-fixtures --output=src/DataFixtures/SiteScaffold.php</code></pre>\n"
             . '    HTML',
             (new PhpValueExporter())->export(self::GETTING_STARTED),
         );

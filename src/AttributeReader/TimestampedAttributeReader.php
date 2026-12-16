@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\AttributeReader;
+namespace Cwa\ApiBundle\AttributeReader;
 
-use Silverback\ApiComponentsBundle\Annotation\Timestamped;
+use Cwa\ApiBundle\Annotation\Timestamped;
 
 /**
  * @author Daniel West <daniel@silverback.is>

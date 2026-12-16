@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\MessageHandler;
+namespace Cwa\ApiBundle\MessageHandler;
 
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
-use Silverback\ApiComponentsBundle\Message\CheckContentHealthMessage;
-use Silverback\ApiComponentsBundle\Repository\Report\ContentHealthReportRepository;
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
+use Cwa\ApiBundle\Message\CheckContentHealthMessage;
+use Cwa\ApiBundle\Repository\Report\ContentHealthReportRepository;
 
 final class CheckContentHealthHandler
 {

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso\Oidc;
+namespace Cwa\ApiBundle\Helper\Sso\Oidc;
 
 final readonly class OidcConfiguration
 {

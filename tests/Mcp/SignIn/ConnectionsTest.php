@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+namespace Cwa\ApiBundle\Tests\Mcp\SignIn;
 
+use Cwa\ApiBundle\Command\PurgeAssistantConnectionsCommand;
+use Cwa\ApiBundle\Mcp\SignIn\AuthorizationRequests;
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\CredentialType;
+use Cwa\ApiBundle\Mcp\SignIn\EventListener\AccountChangeListener;
 use PHPUnit\Framework\Attributes\CoversNamespace;
-use Silverback\ApiComponentsBundle\Command\PurgeAssistantConnectionsCommand;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\CredentialType;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\AccountChangeListener;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
-#[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
+#[CoversNamespace('Cwa\ApiBundle\Mcp\SignIn')]
 final class ConnectionsTest extends SignInTestCase
 {
     public function test_a_request_is_found_only_by_its_browser_and_until_it_expires(): void
