@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.69](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.68...2.0.0-alpha.69) - 2026-12-16
+
 ### Breaking
 - The bundle's normalizers and denormalizers no longer share priorities -499 and -498: each has its own priority between -500 and -390, in the order they ran before, so an application normalizer registered in that range may now run in a different order relative to them; give it a priority outside the range to keep its place ([#769](https://github.com/components-web-app/api-components-bundle/pull/769))
 - The bundle's item read rule (`read_component` for a component, `read_routable` for a page or page data, after the load) applies to every operation, including one with its own `security`, which is ANDed with it; `RoutableResourceMetadataCollectionFactory` is removed, so `routable_security` is the read gate only and no longer applies to creating a page or page data, which the content write security alone decides: a site that set its own `routable_security` to restrict creation must express that in the publish permission instead. The rule is turned off only by `extraProperties: [Security\ItemReadAccess::OPT_OUT_EXTRA_PROPERTY => false]` on an operation or `#[ApiResource]`. `read_routable` of page data now needs `read_route` of its own route, so a manifest by UUID, a `path` header and a `/move` out of page data behind `route_security` are refused as its item read is. `RouteRepository::findByPageData()` is removed ([#771](https://github.com/components-web-app/api-components-bundle/pull/771))
