@@ -24,6 +24,10 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Helper\ComponentMove\ComponentMoveAccessChecker;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
+use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
+use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 class ComponentMoveAccessCheckerTest extends TestCase
@@ -33,6 +37,11 @@ class ComponentMoveAccessCheckerTest extends TestCase
 
     /** @var list<string> */
     private array $denied = [];
+
+    /** @var list<array{string, object}> */
+    private array $read = [];
+
+    private bool $readable = true;
 
     public function test_the_security_of_the_item_operation_with_the_method_is_checked_with_the_object(): void
     {
@@ -85,6 +94,35 @@ class ComponentMoveAccessCheckerTest extends TestCase
         $this->checker()->denyUnlessGranted(ComponentPosition::class, 'PATCH', new ComponentPosition());
     }
 
+    public function test_the_item_read_rule_is_checked_on_the_object_after_the_operation_security(): void
+    {
+        $pageData = new PageData();
+
+        $this->checker()->denyUnlessGranted(ComponentPosition::class, 'PATCH', $pageData);
+
+        self::assertSame([[AbstractRoutableVoter::READ_ROUTABLE, $pageData]], $this->read);
+        self::assertSame('patch', $this->checked[0][1]);
+    }
+
+    public function test_page_data_the_caller_may_not_read_is_refused_although_the_operation_security_grants(): void
+    {
+        $this->readable = false;
+
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage('Page access denied.');
+
+        $this->checker()->denyUnlessGranted(ComponentPosition::class, 'PATCH', new PageData());
+    }
+
+    public function test_an_operation_opted_out_of_the_item_read_rule_does_not_apply_it(): void
+    {
+        $this->readable = false;
+
+        $this->checker()->denyUnlessGranted(ComponentPosition::class, 'DELETE', new PageData());
+
+        self::assertSame([], $this->read);
+    }
+
     public function test_a_resource_with_no_operation_for_the_method_denies_access(): void
     {
         $this->expectException(AccessDeniedException::class);
@@ -101,7 +139,7 @@ class ComponentMoveAccessCheckerTest extends TestCase
             'item' => new Get(uriTemplate: '/positions/{id}', uriVariables: ['id'], security: 'get'),
             'post' => new Post(uriTemplate: '/positions', security: 'post'),
             'patch' => new Patch(uriTemplate: '/positions/{id}', uriVariables: ['id'], security: 'patch', securityPostDenormalize: 'patch_post_denormalize'),
-            'delete' => new Delete(uriTemplate: '/positions/{id}', uriVariables: ['id'], security: 'delete'),
+            'delete' => new Delete(uriTemplate: '/positions/{id}', uriVariables: ['id'], security: 'delete', extraProperties: [ItemReadAccess::OPT_OUT_EXTRA_PROPERTY => false]),
         ]);
         $factory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $factory->method('create')->willReturn(new ResourceMetadataCollection(ComponentPosition::class, [
@@ -115,6 +153,13 @@ class ComponentMoveAccessCheckerTest extends TestCase
             return !\in_array($expression, $this->denied, true);
         });
 
-        return new ComponentMoveAccessChecker($factory, $accessChecker);
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturnCallback(function (string $attribute, object $subject): bool {
+            $this->read[] = [$attribute, $subject];
+
+            return $this->readable;
+        });
+
+        return new ComponentMoveAccessChecker($factory, $accessChecker, new ItemReadAccess($authorizationChecker));
     }
 }
