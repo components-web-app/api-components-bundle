@@ -521,7 +521,7 @@ class UploadableFileManagerTest extends TestCase
             return '/media/cache/' . $filter . '/' . $path;
         });
 
-        $this->createFileManager($filesystem, null, $cacheControl, new ImagineFilterGenerator($filterService, $liipCacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null))->storeFilesMetadata($object);
+        $this->createFileManager($filesystem, null, $cacheControl, new ImagineFilterGenerator($filterService, $liipCacheManager, $cacheControl, new PhpMemoryLimit(), 'liip_imagine.gd', null))->storeFilesMetadata($object);
 
         self::assertSame(['thumbnail' => 'public, max-age=600', 'square' => 'public, max-age=600'], $generated);
     }
@@ -687,7 +687,7 @@ class UploadableFileManagerTest extends TestCase
             return '/media/cache/' . $filter . '/' . $path;
         });
 
-        $this->createFileManager($filesystem, filterGenerator: new ImagineFilterGenerator($filterService, $liipCacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null))->storeFilesMetadata($resource);
+        $this->createFileManager($filesystem, filterGenerator: new ImagineFilterGenerator($filterService, $liipCacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null))->storeFilesMetadata($resource);
 
         self::assertSame(['thumbnail:photo-aaaaaaaa.png'], $generated);
     }
@@ -733,7 +733,7 @@ class UploadableFileManagerTest extends TestCase
         $liipCacheManager = $this->createStub(CacheManager::class);
         $liipCacheManager->method('isStored')->willReturn(true);
 
-        $this->createFileManager($filesystem, filterGenerator: new ImagineFilterGenerator($filterService, $liipCacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null))->storeFilesMetadata($resource);
+        $this->createFileManager($filesystem, filterGenerator: new ImagineFilterGenerator($filterService, $liipCacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null))->storeFilesMetadata($resource);
     }
 
     /**
@@ -762,7 +762,7 @@ class UploadableFileManagerTest extends TestCase
         $originalLimit = (string) \ini_get('memory_limit');
         self::setMemoryLimit(self::megabytesAboveUsage(64));
         try {
-            $this->createFileManager($filesystem, filterGenerator: new ImagineFilterGenerator($filterService, $liipCacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null, $logger))->storeFilesMetadata($resource);
+            $this->createFileManager($filesystem, filterGenerator: new ImagineFilterGenerator($filterService, $liipCacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null, $logger))->storeFilesMetadata($resource);
         } finally {
             ini_set('memory_limit', $originalLimit);
         }

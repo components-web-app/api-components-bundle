@@ -148,21 +148,25 @@ final class StoredFileMetadataRewriter
             array_push($filters, ...$object->getImagineFilters($fileProperty, null));
         }
         $this->cacheControl->registerVariantSource($path, $field);
-        foreach (array_unique($filters) as $filter) {
-            try {
-                $content = $this->imagineCacheManager->readStored($path, $filter);
-                if (null === $content) {
+        try {
+            foreach (array_unique($filters) as $filter) {
+                try {
+                    $content = $this->imagineCacheManager->readStored($path, $filter);
+                    if (null === $content) {
+                        continue;
+                    }
+                    if (!$dryRun) {
+                        $this->imagineCacheManager->store(new Binary($content, self::mimeTypeOf($content)), $path, $filter);
+                    }
+                } catch (FilesystemException $exception) {
+                    $this->failed($path, $filter, $exception);
+                    yield $result($filter, StoredFileMetadataStatus::Failed);
                     continue;
                 }
-                if (!$dryRun) {
-                    $this->imagineCacheManager->store(new Binary($content, self::mimeTypeOf($content)), $path, $filter);
-                }
-            } catch (FilesystemException $exception) {
-                $this->failed($path, $filter, $exception);
-                yield $result($filter, StoredFileMetadataStatus::Failed);
-                continue;
+                yield $result($filter, $dryRun ? StoredFileMetadataStatus::Pending : StoredFileMetadataStatus::Updated);
             }
-            yield $result($filter, $dryRun ? StoredFileMetadataStatus::Pending : StoredFileMetadataStatus::Updated);
+        } finally {
+            $this->cacheControl->unregisterVariantSource($path);
         }
     }
 

@@ -131,6 +131,7 @@ class StoredFileMetadataRewriterTest extends OrphanedResourceDatabaseTestCase
         self::assertSame(['cacheControl' => 'public, max-age=60', 'contentDisposition' => 'inline'], $config->get('metadata'));
         self::assertSame('image/png', $config->get('mimetype'));
         self::assertSame('public', $config->get('visibility'));
+        self::assertSame(self::IMAGINE, $this->cacheControl->forVariantOf('preview-1a2b3c4d.png'));
     }
 
     public function test_the_filters_of_the_object_are_rewritten_and_a_variant_that_is_not_stored_is_left_alone_unreported(): void

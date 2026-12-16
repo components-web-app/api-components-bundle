@@ -89,7 +89,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'warm limit' => [[...$warm, 'limit'], $int, '5', 5, self::WARM_HANDLER, '$limit'];
         yield 'optional warm limit' => [[...$warm, 'limit'], '%env(default::int:CWA_CONFIG_TEST)%', '5', 5, self::WARM_HANDLER, '$limit'];
         yield 'warm requests per connection' => [[...$warm, 'requests_per_connection'], $int, '5', 5, self::WARM_HANDLER, '$requestsPerConnection'];
-        yield 'imagine memory limit' => [['imagine', 'memory_limit'], $string, '512M', '512M', ImagineFilterGenerator::class, 4];
+        yield 'imagine memory limit' => [['imagine', 'memory_limit'], $string, '512M', '512M', ImagineFilterGenerator::class, '$memoryLimitCeiling'];
         yield 'upload cache control' => [['uploadable', 'cache_control', 'original'], $string, 'public', 'public', UploadableCacheControl::class, '$original'];
         yield 'uploaded image pixels' => [['uploadable', 'image_max_pixels'], $int, '5', 5, UploadLimits::class, '$imageMaxPixels'];
         yield 'uploaded image size' => [['uploadable', 'image_max_size'], $string, '20M', '20M', UploadLimits::class, '$imageMaxSize'];

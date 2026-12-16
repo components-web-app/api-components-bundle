@@ -240,7 +240,7 @@ class MediaObjectFactoryImagineTest extends TestCase
         $cacheManager->method('isStored')->willReturn(true);
         $cacheManager->method('resolve')->willReturnCallback(static fn (string $path, string $filter): string => '/media/cache/' . $filter . '/' . $path);
 
-        return new ImagineFilterGenerator($this->createStub(FilterService::class), $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null);
+        return new ImagineFilterGenerator($this->createStub(FilterService::class), $cacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null);
     }
 
     private function readableFilterGenerator(Filesystem $cache): ImagineFilterGenerator
@@ -253,7 +253,7 @@ class MediaObjectFactoryImagineTest extends TestCase
         );
         $cacheManager->addResolver('default', new FlysystemCacheResolver($cache, '/'));
 
-        return new ImagineFilterGenerator($this->createStub(FilterService::class), $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null);
+        return new ImagineFilterGenerator($this->createStub(FilterService::class), $cacheManager, new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null);
     }
 
     private function png(int $width, int $height): string
@@ -303,17 +303,16 @@ class MediaObjectFactoryImagineTest extends TestCase
             $this->createStub(FilesystemFactory::class),
             new UrlHelper(new RequestStack()),
             new ServiceLocator(['api' => static fn () => $apiGenerator]),
-            $filterGenerator ?? $this->unstoredFilterGenerator($filterService, $logger),
-            $cacheControl,
+            $filterGenerator ?? $this->unstoredFilterGenerator($filterService, $logger, $cacheControl),
         );
     }
 
-    private function unstoredFilterGenerator(FilterService $filterService, ?LoggerInterface $logger): ImagineFilterGenerator
+    private function unstoredFilterGenerator(FilterService $filterService, ?LoggerInterface $logger, ?UploadableCacheControl $cacheControl): ImagineFilterGenerator
     {
         $cacheManager = $this->createStub(CacheManager::class);
         $cacheManager->method('isStored')->willReturn(false);
         $cacheManager->method('resolve')->willReturnCallback(static fn (string $path, string $filter): string => '/media/cache/' . $filter . '/' . $path);
 
-        return new ImagineFilterGenerator($filterService, $cacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null, $logger);
+        return new ImagineFilterGenerator($filterService, $cacheManager, $cacheControl ?? new UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null, $logger);
     }
 }

@@ -89,6 +89,18 @@ class UploadableCacheControlTest extends TestCase
         self::assertSame(self::IMAGINE, $cacheControl->forVariantOf('other-1a2b3c4d.png'));
     }
 
+    public function test_unregistering_a_source_forgets_only_that_source(): void
+    {
+        $cacheControl = $this->cacheControl(self::ORIGINAL, self::IMAGINE);
+        $cacheControl->registerVariantSource('photo-1a2b3c4d.png', new UploadableField(adapter: 'gcs', imagineCacheControl: false));
+        $cacheControl->registerVariantSource('logo-1a2b3c4d.png', new UploadableField(adapter: 'gcs', imagineCacheControl: false));
+
+        $cacheControl->unregisterVariantSource('photo-1a2b3c4d.png');
+
+        self::assertSame(self::IMAGINE, $cacheControl->forVariantOf('photo-1a2b3c4d.png'));
+        self::assertNull($cacheControl->forVariantOf('logo-1a2b3c4d.png'));
+    }
+
     public function test_reset_forgets_the_registered_variant_sources(): void
     {
         $cacheControl = $this->cacheControl();

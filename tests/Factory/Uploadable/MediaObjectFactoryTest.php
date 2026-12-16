@@ -365,6 +365,6 @@ class MediaObjectFactoryTest extends TestCase
 
     private function filterGenerator(CacheManager $imagineCacheManager): ImagineFilterGenerator
     {
-        return new ImagineFilterGenerator($this->createStub(FilterService::class), $imagineCacheManager, new PhpMemoryLimit(), 'liip_imagine.gd', null);
+        return new ImagineFilterGenerator($this->createStub(FilterService::class), $imagineCacheManager, new \Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl(new FilesystemFactory(new ServiceLocator([])), null, null), new PhpMemoryLimit(), 'liip_imagine.gd', null);
     }
 }

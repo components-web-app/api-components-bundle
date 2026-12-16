@@ -50,6 +50,11 @@ final class UploadableCacheControl implements ResetInterface
         $this->variantSources[$path] = $this->forImagine($field);
     }
 
+    public function unregisterVariantSource(string $path): void
+    {
+        unset($this->variantSources[$path]);
+    }
+
     public function forVariantOf(string $path): ?string
     {
         return \array_key_exists($path, $this->variantSources) ? $this->variantSources[$path] : $this->imagine;
