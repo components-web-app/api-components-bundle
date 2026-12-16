@@ -140,9 +140,11 @@
         "ext-pdo_mysql": "To use MySQL 8.0 or above, or MariaDB 10.10 or above",
         "ext-pdo_pgsql": "To use PostgreSQL 12 or above",
         "ext-pdo_sqlite": "To use SQLite 3.8.3 or above",
+        "doctrine/doctrine-fixtures-bundle": "To load AbstractCwaScaffold fixtures (doctrine:fixtures:load), ^4.3",
         "league/oauth2-server": "For assistants to sign in to the experimental MCP tools (silverback_api_components.mcp.sign_in), ^9.5",
         "mcp/sdk": "For the experimental MCP tools (silverback_api_components.mcp), ^0.9",
         "nyholm/psr7": "For the experimental MCP tools, or another PSR-17 implementation",
+        "symfony/maker-bundle": "For make:api-component, make:page-data, make:cwa-scaffold and make:rename-component, ^1.68",
         "symfony/mcp-bundle": "For the experimental MCP tools, ^0.15",
         "symfony/object-mapper": "For the experimental MCP tools"
     }
