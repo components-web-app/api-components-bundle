@@ -41,6 +41,6 @@ final class PageUiComponentNormalizer implements DenormalizerInterface, Denormal
 
     public function getSupportedTypes(?string $format): array
     {
-        return ['object' => false];
+        return [Page::class => false];
     }
 }

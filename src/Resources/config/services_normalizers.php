@@ -78,7 +78,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(IriConverterInterface::class),
             ]
         )
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -480]);
     $services->alias(AbstractResourceNormalizer::class, 'silverback.api_components.serializer.normalizer.abstract_resource');
 
     $services
@@ -89,7 +89,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(ResourceMetadataProvider::class),
             new Reference(CollectionQueryParameters::class),
         ])
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -481]);
     $services->alias(CollectionNormalizer::class, 'silverback.api_components.serializer.normalizer.collection');
 
     $services
@@ -100,14 +100,14 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference('silverback.api_components.helper.listed_component_positions'),
         ])
-        ->tag('serializer.normalizer', ['priority' => -498]);
+        ->tag('serializer.normalizer', ['priority' => -470]);
     $services->alias(ComponentGroupNormalizer::class, 'silverback.api_components.serializer.normalizer.component_group');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.layout_manifest')
         ->class(LayoutManifestNormalizer::class)
         ->autoconfigure(false)
-        ->tag('serializer.normalizer', ['priority' => -498]);
+        ->tag('serializer.normalizer', ['priority' => -471]);
     $services->alias(LayoutManifestNormalizer::class, 'silverback.api_components.serializer.normalizer.layout_manifest');
 
     $services
@@ -124,7 +124,7 @@ return static function (ContainerConfigurator $configurator) {
             '$responseExpiry' => new Reference(ResponseExpiry::class),
             '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -482]);
     $services->alias(ComponentPositionNormalizer::class, 'silverback.api_components.serializer.normalizer.component_position');
 
     $services
@@ -137,7 +137,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.api_components.serializer.normalizer.data_uri.inner'),
             ]
         )
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -483]);
     $services->alias(DataUriNormalizer::class, 'silverback.api_components.serializer.normalizer.data_uri');
 
     $services
@@ -149,7 +149,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(RouteLiveResolver::class),
             '$responseExpiry' => new Reference(ResponseExpiry::class),
         ])
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -484]);
     $services->alias(LinkNormalizer::class, 'silverback.api_components.serializer.normalizer.link');
 
     $services
@@ -177,7 +177,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
             ]
         )
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -485]);
     $services->alias(PersistedNormalizer::class, 'silverback.api_components.serializer.normalizer.persisted');
 
     $services
@@ -209,21 +209,21 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('silverback.metadata_factory.page_data'),
                 new Reference(ResourceMetadataProvider::class),
             ]
-        )->tag('serializer.normalizer', ['priority' => -499]);
+        )->tag('serializer.normalizer', ['priority' => -486]);
     $services->alias(PageDataNormalizer::class, 'silverback.api_components.serializer.normalizer.page_data');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.resource_manifest')
         ->class(ResourceManifestNormalizer::class)
         ->autoconfigure(false)
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -487]);
     $services->alias(ResourceManifestNormalizer::class, 'silverback.api_components.serializer.normalizer.resource_manifest');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.route_children')
         ->class(RouteChildrenNormalizer::class)
         ->autoconfigure(false)
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -488]);
     $services->alias(RouteChildrenNormalizer::class, 'silverback.api_components.serializer.normalizer.route_children');
 
     $services
@@ -237,7 +237,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
         ])
         ->autoconfigure(false)
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -489]);
     $services->alias(RouteNormalizer::class, 'silverback.api_components.serializer.normalizer.route');
 
     $services
@@ -249,14 +249,14 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(PublishableStatusChecker::class),
             new Reference(ResourceMetadataProvider::class),
         ])
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -490]);
     $services->alias(TemplatePageNormalizer::class, 'silverback.api_components.serializer.normalizer.template_page');
 
     $services
         ->set('silverback.api_components.serializer.normalizer.page_ui_component')
         ->class(PageUiComponentNormalizer::class)
         ->autoconfigure(false)
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -491]);
     $services->alias(PageUiComponentNormalizer::class, 'silverback.api_components.serializer.normalizer.page_ui_component');
 
     $services
@@ -264,7 +264,7 @@ return static function (ContainerConfigurator $configurator) {
         ->class(EmbeddedRouteDenormalizer::class)
         ->autoconfigure(false)
         ->args([new Reference(RouteRepository::class)])
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -492]);
     $services->alias(EmbeddedRouteDenormalizer::class, 'silverback.api_components.serializer.normalizer.embedded_route');
 
     $services
@@ -304,7 +304,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(TimestampedDataPersister::class),
             ]
         )
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -493]);
     $services->alias(TimestampedNormalizer::class, 'silverback.api_components.serializer.normalizer.timestamped');
 
     $services
@@ -319,7 +319,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(ResourceMetadataProvider::class),
             ]
         )
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -494]);
     $services->alias(UploadableNormalizer::class, 'silverback.api_components.serializer.normalizer.uploadable');
 
     $services
@@ -340,6 +340,6 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->arg('$publishableStatusChecker', new Reference(PublishableStatusChecker::class))
         ->arg('$currentSessionEnd', new Reference('silverback.api_components.session.current_session_end'))
-        ->tag('serializer.normalizer', ['priority' => -499]);
+        ->tag('serializer.normalizer', ['priority' => -495]);
     $services->alias(UserNormalizer::class, 'silverback.api_components.serializer.normalizer.user');
 };

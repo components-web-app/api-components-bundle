@@ -20,6 +20,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Annotation\UploadableField;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\RichTextDenormalizer;
@@ -101,7 +103,7 @@ final class RichTextDenormalizerTest extends TestCase
     public function test_only_component_and_page_data_documents_not_yet_cleaned_at_their_path_are_supported(mixed $data, string $type, array $context, bool $expected): void
     {
         self::assertSame($expected, $this->denormalizer()->supportsDenormalization($data, $type, 'jsonld', $context));
-        self::assertSame(['object' => false], $this->denormalizer()->getSupportedTypes('jsonld'));
+        self::assertSame([AbstractComponent::class => false, AbstractPageData::class => false], $this->denormalizer()->getSupportedTypes('jsonld'));
     }
 
     public function test_every_value_is_cleaned_in_order_except_associations_and_upload_fields(): void
