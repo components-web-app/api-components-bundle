@@ -34,8 +34,8 @@ use Cwa\ApiBundle\Security\PublishablePermissions;
 final readonly class ContentWriteSecurityResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
     public const string OPT_OUT_EXTRA_PROPERTY = 'publishable_permission';
-    public const string PUBLISH_ONLY_EXTRA_PROPERTY = 'silverback_publish_only';
-    public const string DRAFT_PERMISSION_EXTRA_PROPERTY = 'silverback_draft_permission';
+    public const string PUBLISH_ONLY_EXTRA_PROPERTY = 'cwa_api_publish_only';
+    public const string DRAFT_PERMISSION_EXTRA_PROPERTY = 'cwa_api_draft_permission';
 
     private const array CONTENT_CLASSES = [
         Page::class,

@@ -213,7 +213,7 @@ class JWTClearTokenListenerTest extends TestCase
         $metadataFactory->method('create')->willReturn(new ResourceMetadataCollection(User::class, [
             (new ApiResource())->withOperations(new Operations([
                 'user_get' => new Get(name: 'user_get'),
-                'user_me' => new Get(name: 'user_me', extraProperties: ['silverback_me' => true]),
+                'user_me' => new Get(name: 'user_me', extraProperties: ['cwa_api_me' => true]),
             ])),
         ]));
 

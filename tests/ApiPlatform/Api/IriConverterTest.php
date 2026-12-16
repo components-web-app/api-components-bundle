@@ -67,7 +67,7 @@ class IriConverterTest extends TestCase
         $metadataFactory->method('create')->willReturn(new ResourceMetadataCollection(Layout::class, [
             (new ApiResource())->withOperations(new Operations([
                 'user_collection' => new GetCollection(name: 'user_collection', class: Layout::class),
-                'user_me' => new Get(name: 'user_me', class: Layout::class, extraProperties: ['silverback_me' => true]),
+                'user_me' => new Get(name: 'user_me', class: Layout::class, extraProperties: ['cwa_api_me' => true]),
                 'user_get' => $itemOperation,
             ])),
         ]));
@@ -80,12 +80,12 @@ class IriConverterTest extends TestCase
 
         $converter = new IriConverter($decorated, $metadataFactory);
 
-        self::assertSame('/users/abc', $converter->getIriFromResource(new Layout(), UrlGeneratorInterface::ABS_PATH, new Get(class: Layout::class, extraProperties: ['silverback_me' => true])));
+        self::assertSame('/users/abc', $converter->getIriFromResource(new Layout(), UrlGeneratorInterface::ABS_PATH, new Get(class: Layout::class, extraProperties: ['cwa_api_me' => true])));
     }
 
     public function test_the_me_operation_is_kept_when_the_resource_has_no_item_operation(): void
     {
-        $meOperation = new Get(class: Layout::class, extraProperties: ['silverback_me' => true]);
+        $meOperation = new Get(class: Layout::class, extraProperties: ['cwa_api_me' => true]);
         $metadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $metadataFactory->method('create')->willReturn(new ResourceMetadataCollection(Layout::class, [
             (new ApiResource())->withOperations(new Operations([

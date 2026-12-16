@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class DownloadStateProvider implements ProviderInterface
 {
-    public const string OPERATION_EXTRA_PROPERTY = 'silverback_download';
+    public const string OPERATION_EXTRA_PROPERTY = 'cwa_api_download';
 
     /**
      * @param ProviderInterface<object> $decorated

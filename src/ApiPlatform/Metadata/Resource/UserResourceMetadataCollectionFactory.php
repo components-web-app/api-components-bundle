@@ -33,7 +33,7 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
 {
     public const string OPT_OUT_EXTRA_PROPERTY = 'user_admin_security';
 
-    private const string ME_EXTRA_PROPERTY = 'silverback_me';
+    private const string ME_EXTRA_PROPERTY = 'cwa_api_me';
     private const string ME_OPERATION_NAME = '_api_me';
     private const string SELF = '(user and object.getId() == user.getId())';
 

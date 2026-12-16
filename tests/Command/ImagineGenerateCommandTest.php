@@ -376,7 +376,7 @@ class ImagineGenerateCommandTest extends ContentHealthDatabaseTestCase
     public function test_without_libvips_installed_the_run_goes_ahead(): void
     {
         $this->persistImage('one-1a2b3c4d.png');
-        $tester = new CommandTester($this->command('Silverback\\Missing\\Vips\\Config'));
+        $tester = new CommandTester($this->command('Cwa\\Missing\\Vips\\Config'));
 
         self::assertSame(Command::SUCCESS, $tester->execute([]));
         self::assertCount(3, $this->generated);

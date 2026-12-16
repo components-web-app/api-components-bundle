@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class UploadStateProvider implements ProviderInterface
 {
-    public const string OPERATION_EXTRA_PROPERTY = 'silverback_upload';
+    public const string OPERATION_EXTRA_PROPERTY = 'cwa_api_upload';
 
     /**
      * @param ProviderInterface<object> $decorated
