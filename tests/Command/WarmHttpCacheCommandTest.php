@@ -38,7 +38,7 @@ class WarmHttpCacheCommandTest extends TestCase
 {
     use PublishableDatabaseTrait;
 
-    private const string SERVICE_ID = 'silverback.api_components.command.warm_http_cache';
+    private const string SERVICE_ID = 'cwa_api.command.warm_http_cache';
 
     /** @var list<array{url: string, headers: array<string, list<string>>}> */
     private array $requests = [];
@@ -65,22 +65,22 @@ class WarmHttpCacheCommandTest extends TestCase
         self::assertSame(WarmHttpCacheCommand::class, $command->getClass());
         self::assertTrue($command->hasTag('console.command'));
         self::assertSame(self::SERVICE_ID, (string) $container->getAlias(WarmHttpCacheCommand::class));
-        self::assertSame(['silverback.api_components.http_cache.public_route_paths', 'silverback.api_components.http_cache.warmer'], array_map('strval', $command->getArguments()));
+        self::assertSame(['cwa_api.http_cache.public_route_paths', 'cwa_api.http_cache.warmer'], array_map('strval', $command->getArguments()));
 
-        $warmer = $container->getDefinition('silverback.api_components.http_cache.warmer');
+        $warmer = $container->getDefinition('cwa_api.http_cache.warmer');
         self::assertSame(HttpCacheWarmer::class, $warmer->getClass());
-        self::assertSame(['http_client', 'silverback.api_components.http_cache.warm_resources', 'clock'], array_map('strval', $warmer->getArguments()));
-        self::assertSame('silverback.api_components.http_cache.warmer', (string) $container->getAlias(HttpCacheWarmer::class));
+        self::assertSame(['http_client', 'cwa_api.http_cache.warm_resources', 'clock'], array_map('strval', $warmer->getArguments()));
+        self::assertSame('cwa_api.http_cache.warmer', (string) $container->getAlias(HttpCacheWarmer::class));
 
-        $resources = $container->getDefinition('silverback.api_components.http_cache.warm_resources');
+        $resources = $container->getDefinition('cwa_api.http_cache.warm_resources');
         self::assertSame(WarmResources::class, $resources->getClass());
         self::assertSame(['api_platform.iri_converter', 'router'], array_map('strval', $resources->getArguments()));
-        self::assertSame('silverback.api_components.http_cache.warm_resources', (string) $container->getAlias(WarmResources::class));
+        self::assertSame('cwa_api.http_cache.warm_resources', (string) $container->getAlias(WarmResources::class));
 
-        $paths = $container->getDefinition('silverback.api_components.http_cache.public_route_paths');
+        $paths = $container->getDefinition('cwa_api.http_cache.public_route_paths');
         self::assertSame(PublicRoutePaths::class, $paths->getClass());
-        self::assertSame(['silverback.doctrine.repository.route', 'silverback.api_components.doctrine.orm.extension.route'], array_map('strval', $paths->getArguments()));
-        self::assertSame('silverback.api_components.http_cache.public_route_paths', (string) $container->getAlias(PublicRoutePaths::class));
+        self::assertSame(['cwa_api.doctrine.repository.route', 'cwa_api.doctrine.orm.extension.route'], array_map('strval', $paths->getArguments()));
+        self::assertSame('cwa_api.http_cache.public_route_paths', (string) $container->getAlias(PublicRoutePaths::class));
     }
 
     public function test_the_command_is_named(): void

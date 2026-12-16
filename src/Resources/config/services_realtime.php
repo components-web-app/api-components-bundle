@@ -24,49 +24,49 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.helper.realtime.user_resolver')
+        ->set('cwa_api.helper.realtime.user_resolver')
         ->class(RealtimeUserResolver::class)
         ->autoconfigure(false)
         ->args([
             new Reference('security.token_storage'),
             new Reference(IriConverterInterface::class),
         ]);
-    $services->alias(RealtimeUserResolver::class, 'silverback.api_components.helper.realtime.user_resolver');
+    $services->alias(RealtimeUserResolver::class, 'cwa_api.helper.realtime.user_resolver');
 
     $services
-        ->set('silverback.api_components.helper.realtime.last_write_resolver')
+        ->set('cwa_api.helper.realtime.last_write_resolver')
         ->class(LastWriteResolver::class)
         ->autoconfigure(false)
         ->args([
             new Reference('request_stack'),
-            new Reference('silverback.api_components.helper.realtime.user_resolver'),
+            new Reference('cwa_api.helper.realtime.user_resolver'),
             new Reference('clock'),
         ]);
-    $services->alias(LastWriteResolver::class, 'silverback.api_components.helper.realtime.last_write_resolver');
+    $services->alias(LastWriteResolver::class, 'cwa_api.helper.realtime.last_write_resolver');
 
     $services
-        ->set('silverback.api_components.realtime.rate_limiter_storage')
+        ->set('cwa_api.realtime.rate_limiter_storage')
         ->class(CacheStorage::class)
         ->autoconfigure(false)
-        ->args([new Reference('silverback.api_components.realtime.rate_limiter_cache')]);
+        ->args([new Reference('cwa_api.realtime.rate_limiter_cache')]);
 
     $services
-        ->set('silverback.api_components.realtime.client_rate_limiter')
+        ->set('cwa_api.realtime.client_rate_limiter')
         ->class(RateLimiterFactory::class)
         ->autoconfigure(false)
         ->args([
             RealtimeEventStateProcessor::CLIENT_RATE_LIMITER_CONFIG,
-            new Reference('silverback.api_components.realtime.rate_limiter_storage'),
+            new Reference('cwa_api.realtime.rate_limiter_storage'),
             null,
         ]);
 
     $services
-        ->set('silverback.api_components.realtime.user_rate_limiter')
+        ->set('cwa_api.realtime.user_rate_limiter')
         ->class(RateLimiterFactory::class)
         ->autoconfigure(false)
         ->args([
             RealtimeEventStateProcessor::USER_RATE_LIMITER_CONFIG,
-            new Reference('silverback.api_components.realtime.rate_limiter_storage'),
+            new Reference('cwa_api.realtime.rate_limiter_storage'),
             null,
         ]);
 
@@ -76,12 +76,12 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             '$mercureAuthorization' => new Reference(MercureAuthorization::class),
             '$hub' => new Reference(RealtimeEventStateProcessor::HUB_ID),
-            '$clientRateLimiterFactory' => new Reference('silverback.api_components.realtime.client_rate_limiter'),
-            '$userRateLimiterFactory' => new Reference('silverback.api_components.realtime.user_rate_limiter'),
-            '$userResolver' => new Reference('silverback.api_components.helper.realtime.user_resolver'),
+            '$clientRateLimiterFactory' => new Reference('cwa_api.realtime.client_rate_limiter'),
+            '$userRateLimiterFactory' => new Reference('cwa_api.realtime.user_rate_limiter'),
+            '$userResolver' => new Reference('cwa_api.helper.realtime.user_resolver'),
             '$clock' => new Reference('clock'),
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.realtime_event', RealtimeEventStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.realtime_event', RealtimeEventStateProcessor::class);
 };

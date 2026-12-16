@@ -12,5 +12,5 @@
 namespace Symfony\Component\Routing\Loader\Configurator;
 
 return static function (RoutingConfigurator $routes): void {
-    $routes->import('silverback.api_components.change_history.route_loader::load', 'service');
+    $routes->import('cwa_api.change_history.route_loader::load', 'service');
 };

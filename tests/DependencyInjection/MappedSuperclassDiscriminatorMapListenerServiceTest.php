@@ -24,7 +24,7 @@ class MappedSuperclassDiscriminatorMapListenerServiceTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services.php');
 
-        $definition = $container->getDefinition('silverback.api_components.doctrine.event_listener.mapped_superclass_discriminator_map');
+        $definition = $container->getDefinition('cwa_api.doctrine.event_listener.mapped_superclass_discriminator_map');
 
         self::assertSame(MappedSuperclassDiscriminatorMapListener::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
@@ -33,7 +33,7 @@ class MappedSuperclassDiscriminatorMapListenerServiceTest extends TestCase
             $definition->getTag('doctrine.event_listener')
         );
         self::assertSame(
-            'silverback.api_components.doctrine.event_listener.mapped_superclass_discriminator_map',
+            'cwa_api.doctrine.event_listener.mapped_superclass_discriminator_map',
             (string) $container->getAlias(MappedSuperclassDiscriminatorMapListener::class)
         );
     }

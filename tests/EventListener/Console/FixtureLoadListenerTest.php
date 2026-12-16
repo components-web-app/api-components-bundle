@@ -249,7 +249,7 @@ class FixtureLoadListenerTest extends TestCase
         $container = new ContainerBuilder();
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config'));
         $loader->load('services.php');
-        $id = 'silverback.api_components.event_listener.console.fixture_load';
+        $id = 'cwa_api.event_listener.console.fixture_load';
 
         $definition = $container->getDefinition($id);
         self::assertSame(FixtureLoadListener::class, $definition->getClass());
@@ -260,13 +260,13 @@ class FixtureLoadListenerTest extends TestCase
         ], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
         self::assertEquals([
-            '$httpCachePurgeAll' => new Reference('silverback.api_components.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$httpCachePurgeAll' => new Reference('cwa_api.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$imagineEnabled' => false,
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ], $definition->getArguments());
         self::assertSame($id, (string) $container->getAlias(FixtureLoadListener::class));
 
-        $propagation = $container->getDefinition('silverback.api_components.event_listener.doctrine.propagate_updates_listener')->getArguments();
+        $propagation = $container->getDefinition('cwa_api.event_listener.doctrine.propagate_updates_listener')->getArguments();
         self::assertEquals(new Reference($id), $propagation[7]);
     }
 }

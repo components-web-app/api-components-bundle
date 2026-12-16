@@ -25,26 +25,26 @@ use Symfony\Component\DependencyInjection\Reference;
 return static function (ContainerConfigurator $container): void {
     $services = $container->services();
 
-    $services->set('silverback.api_components.maker.make_api_component', MakeApiComponent::class)
+    $services->set('cwa_api.maker.make_api_component', MakeApiComponent::class)
         ->tag('maker.command')
         ->public();
 
-    $services->alias(MakeApiComponent::class, 'silverback.api_components.maker.make_api_component');
+    $services->alias(MakeApiComponent::class, 'cwa_api.maker.make_api_component');
 
-    $services->set('silverback.api_components.maker.make_page_data', MakePageData::class)
+    $services->set('cwa_api.maker.make_page_data', MakePageData::class)
         ->tag('maker.command')
         ->public();
 
-    $services->alias(MakePageData::class, 'silverback.api_components.maker.make_page_data');
+    $services->alias(MakePageData::class, 'cwa_api.maker.make_page_data');
 
-    $services->set('silverback.api_components.maker.make_cwa_scaffold', MakeCwaScaffold::class)
+    $services->set('cwa_api.maker.make_cwa_scaffold', MakeCwaScaffold::class)
         ->args([new Reference(PublishableAttributeReader::class)])
         ->tag('maker.command')
         ->public();
 
-    $services->alias(MakeCwaScaffold::class, 'silverback.api_components.maker.make_cwa_scaffold');
+    $services->alias(MakeCwaScaffold::class, 'cwa_api.maker.make_cwa_scaffold');
 
-    $services->set('silverback.api_components.maker.make_rename_component', MakeRenameComponent::class)
+    $services->set('cwa_api.maker.make_rename_component', MakeRenameComponent::class)
         ->args([
             new Reference(IriConverterInterface::class),
             new Reference(ManagerRegistry::class),
@@ -53,5 +53,5 @@ return static function (ContainerConfigurator $container): void {
         ->tag('maker.command')
         ->public();
 
-    $services->alias(MakeRenameComponent::class, 'silverback.api_components.maker.make_rename_component');
+    $services->alias(MakeRenameComponent::class, 'cwa_api.maker.make_rename_component');
 };

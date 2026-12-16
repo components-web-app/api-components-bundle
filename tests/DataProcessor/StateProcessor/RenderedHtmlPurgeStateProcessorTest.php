@@ -23,7 +23,7 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 class RenderedHtmlPurgeStateProcessorTest extends TestCase
 {
-    private const string PURGER_ID = 'silverback.api_components.http_cache.purger';
+    private const string PURGER_ID = 'cwa_api.http_cache.purger';
 
     public function test_the_processor_keeps_its_class_name_as_its_service_id_and_is_tagged_as_a_state_processor(): void
     {
@@ -33,7 +33,7 @@ class RenderedHtmlPurgeStateProcessorTest extends TestCase
         self::assertTrue($container->getDefinition(RenderedHtmlPurgeStateProcessor::class)->hasTag('api_platform.state_processor'));
         self::assertSame(
             RenderedHtmlPurgeStateProcessor::class,
-            (string) $container->getAlias('silverback.api_components.api_platform.state_processor.rendered_html_purge')
+            (string) $container->getAlias('cwa_api.api_platform.state_processor.rendered_html_purge')
         );
     }
 

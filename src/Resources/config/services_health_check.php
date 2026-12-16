@@ -49,83 +49,83 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.repository.content_health_report')
+        ->set('cwa_api.repository.content_health_report')
         ->class(ContentHealthReportRepository::class)
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
         ])
         ->tag('doctrine.repository_service');
-    $services->alias(ContentHealthReportRepository::class, 'silverback.api_components.repository.content_health_report');
-    $services->alias('silverback.api_components.health_check.content.report_store', 'silverback.api_components.repository.content_health_report');
+    $services->alias(ContentHealthReportRepository::class, 'cwa_api.repository.content_health_report');
+    $services->alias('cwa_api.health_check.content.report_store', 'cwa_api.repository.content_health_report');
 
     $services
-        ->set('silverback.api_components.health_check.content.orphan_scanner')
+        ->set('cwa_api.health_check.content.orphan_scanner')
         ->class(ContentOrphanScanner::class)
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-            new Reference('silverback.api_components.attribute_reader.publishable'),
+            new Reference('cwa_api.attribute_reader.publishable'),
             new Reference(IriConverterInterface::class),
-            new Reference('silverback.api_components.helper.component_relations'),
+            new Reference('cwa_api.helper.component_relations'),
         ]);
-    $services->alias(ContentOrphanScanner::class, 'silverback.api_components.health_check.content.orphan_scanner');
+    $services->alias(ContentOrphanScanner::class, 'cwa_api.health_check.content.orphan_scanner');
 
     $services
-        ->set('silverback.api_components.message_handler.check_content_health')
+        ->set('cwa_api.message_handler.check_content_health')
         ->class(CheckContentHealthHandler::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.health_check.content.orphan_scanner'),
-            new Reference('silverback.api_components.repository.content_health_report'),
+            new Reference('cwa_api.health_check.content.orphan_scanner'),
+            new Reference('cwa_api.repository.content_health_report'),
         ])
         ->tag('messenger.message_handler', ['handles' => CheckContentHealthMessage::class]);
-    $services->alias(CheckContentHealthHandler::class, 'silverback.api_components.message_handler.check_content_health');
+    $services->alias(CheckContentHealthHandler::class, 'cwa_api.message_handler.check_content_health');
 
     $services
         ->set(ContentHealthScanStateProcessor::class)
         ->args([
             new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference('silverback.api_components.message_handler.check_content_health'),
+            new Reference('cwa_api.message_handler.check_content_health'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.content_health_scan', ContentHealthScanStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.content_health_scan', ContentHealthScanStateProcessor::class);
 
     $services
         ->set(ContentHealthReportStateProvider::class)
         ->args([
-            new Reference('silverback.api_components.repository.content_health_report'),
+            new Reference('cwa_api.repository.content_health_report'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.content_health_report', ContentHealthReportStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.content_health_report', ContentHealthReportStateProvider::class);
 
     $services
-        ->set('silverback.api_components.health_check.content.deleter')
+        ->set('cwa_api.health_check.content.deleter')
         ->class(ContentOrphanDeleter::class)
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
-            new Reference('silverback.api_components.health_check.content.orphan_scanner'),
-            new Reference('silverback.helper.orphaned_resource_helper'),
+            new Reference('cwa_api.health_check.content.orphan_scanner'),
+            new Reference('cwa_api.helper.orphaned_resource_helper'),
             new Reference(IriConverterInterface::class),
-            new Reference('silverback.api_components.change_history.requested_deletions', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            new Reference('cwa_api.change_history.requested_deletions', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(ContentOrphanDeleter::class, 'silverback.api_components.health_check.content.deleter');
+    $services->alias(ContentOrphanDeleter::class, 'cwa_api.health_check.content.deleter');
 
     $services
         ->set(ContentOrphanDeletionStateProcessor::class)
         ->args([
-            new Reference('silverback.api_components.health_check.content.deleter'),
-            new Reference('silverback.api_components.message_handler.check_content_health'),
+            new Reference('cwa_api.health_check.content.deleter'),
+            new Reference('cwa_api.message_handler.check_content_health'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.content_orphan_deletion', ContentOrphanDeletionStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.content_orphan_deletion', ContentOrphanDeletionStateProcessor::class);
 
     $services
-        ->set('silverback.api_components.factory.health_check.content_orphans_changed_email')
+        ->set('cwa_api.factory.health_check.content_orphans_changed_email')
         ->class(ContentOrphansChangedEmailFactory::class)
         ->autoconfigure(false)
         ->args([
@@ -133,147 +133,147 @@ return static function (ContainerConfigurator $configurator) {
             '$subject' => 'Orphaned resources changed on {{ website_name }}',
             '$context' => [],
         ]);
-    $services->alias(ContentOrphansChangedEmailFactory::class, 'silverback.api_components.factory.health_check.content_orphans_changed_email');
+    $services->alias(ContentOrphansChangedEmailFactory::class, 'cwa_api.factory.health_check.content_orphans_changed_email');
 
     $services
-        ->set('silverback.api_components.health_check.content.notifier')
+        ->set('cwa_api.health_check.content.notifier')
         ->class(ContentOrphanNotifier::class)
         ->autoconfigure(false)
         ->args([
             '$mailer' => new Reference(MailerInterface::class),
-            '$emailFactory' => new Reference('silverback.api_components.factory.health_check.content_orphans_changed_email'),
+            '$emailFactory' => new Reference('cwa_api.factory.health_check.content_orphans_changed_email'),
             '$urlResolver' => new Reference(RefererUrlResolver::class),
             '$recipients' => [],
             '$adminPagePath' => '/_cwa/orphaned',
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(ContentOrphanNotifier::class, 'silverback.api_components.health_check.content.notifier');
+    $services->alias(ContentOrphanNotifier::class, 'cwa_api.health_check.content.notifier');
 
     $services
-        ->set('silverback.api_components.command.check_content_health')
+        ->set('cwa_api.command.check_content_health')
         ->class(CheckContentHealthCommand::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.message_handler.check_content_health'),
-            new Reference('silverback.api_components.health_check.content.notifier'),
+            new Reference('cwa_api.message_handler.check_content_health'),
+            new Reference('cwa_api.health_check.content.notifier'),
         ])
         ->tag('console.command', ['command' => CheckContentHealthCommand::NAME]);
-    $services->alias(CheckContentHealthCommand::class, 'silverback.api_components.command.check_content_health');
+    $services->alias(CheckContentHealthCommand::class, 'cwa_api.command.check_content_health');
 
     $services
-        ->set('silverback.api_components.repository.uploadable_health_report')
+        ->set('cwa_api.repository.uploadable_health_report')
         ->class(UploadableHealthReportRepository::class)
         ->autoconfigure(false)
         ->args([
             new Reference(ManagerRegistry::class),
         ])
         ->tag('doctrine.repository_service');
-    $services->alias(UploadableHealthReportRepository::class, 'silverback.api_components.repository.uploadable_health_report');
-    $services->alias('silverback.api_components.health_check.uploadable.report_store', 'silverback.api_components.repository.uploadable_health_report');
+    $services->alias(UploadableHealthReportRepository::class, 'cwa_api.repository.uploadable_health_report');
+    $services->alias('cwa_api.health_check.uploadable.report_store', 'cwa_api.repository.uploadable_health_report');
 
     $services
-        ->set('silverback.api_components.health_check.uploadable.lister')
+        ->set('cwa_api.health_check.uploadable.lister')
         ->class(UploadableFileLister::class)
         ->autoconfigure(false);
-    $services->alias(UploadableFileLister::class, 'silverback.api_components.health_check.uploadable.lister');
+    $services->alias(UploadableFileLister::class, 'cwa_api.health_check.uploadable.lister');
 
     $services
-        ->set('silverback.api_components.health_check.uploadable.name_matcher')
+        ->set('cwa_api.health_check.uploadable.name_matcher')
         ->class(UploadableFileNameMatcher::class)
         ->autoconfigure(false);
-    $services->alias(UploadableFileNameMatcher::class, 'silverback.api_components.health_check.uploadable.name_matcher');
+    $services->alias(UploadableFileNameMatcher::class, 'cwa_api.health_check.uploadable.name_matcher');
 
     $services
-        ->set('silverback.api_components.health_check.uploadable.constraint_scanner')
+        ->set('cwa_api.health_check.uploadable.constraint_scanner')
         ->class(UploadableConstraintScanner::class)
         ->autoconfigure(false)
         ->args([
             '$metadataFactory' => new Reference('validator'),
-            '$limits' => new Reference('silverback.api_components.helper.upload_limits'),
+            '$limits' => new Reference('cwa_api.helper.upload_limits'),
             '$compositeValidatorFactory' => new Reference('validator.validator_factory', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(UploadableConstraintScanner::class, 'silverback.api_components.health_check.uploadable.constraint_scanner');
+    $services->alias(UploadableConstraintScanner::class, 'cwa_api.health_check.uploadable.constraint_scanner');
 
     $services
-        ->set('silverback.api_components.health_check.uploadable.checker')
+        ->set('cwa_api.health_check.uploadable.checker')
         ->class(UploadableHealthChecker::class)
         ->autoconfigure(false)
         ->args([
             '$registry' => new Reference(ManagerRegistry::class),
-            '$uploadableAttributeReader' => new Reference('silverback.api_components.attribute_reader.uploadable'),
-            '$publishableAttributeReader' => new Reference('silverback.api_components.attribute_reader.publishable'),
+            '$uploadableAttributeReader' => new Reference('cwa_api.attribute_reader.uploadable'),
+            '$publishableAttributeReader' => new Reference('cwa_api.attribute_reader.publishable'),
             '$filesystemProvider' => new Reference(FilesystemProvider::class),
             '$iriConverter' => new Reference(IriConverterInterface::class),
-            '$lister' => new Reference('silverback.api_components.health_check.uploadable.lister'),
-            '$nameMatcher' => new Reference('silverback.api_components.health_check.uploadable.name_matcher'),
+            '$lister' => new Reference('cwa_api.health_check.uploadable.lister'),
+            '$nameMatcher' => new Reference('cwa_api.health_check.uploadable.name_matcher'),
             '$fileInfoRepository' => new Reference(FileInfoRepository::class),
             '$cacheResolvers' => tagged_iterator('liip_imagine.cache.resolver'),
             '$excludedPaths' => [],
             '$minimumAge' => 3600,
-            '$constraintChecker' => new Reference('silverback.api_components.health_check.uploadable.constraint_scanner'),
+            '$constraintChecker' => new Reference('cwa_api.health_check.uploadable.constraint_scanner'),
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(UploadableHealthChecker::class, 'silverback.api_components.health_check.uploadable.checker');
+    $services->alias(UploadableHealthChecker::class, 'cwa_api.health_check.uploadable.checker');
 
     $services
-        ->set('silverback.api_components.health_check.uploadable.deleter')
+        ->set('cwa_api.health_check.uploadable.deleter')
         ->class(UploadableOrphanDeleter::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.health_check.uploadable.checker'),
+            new Reference('cwa_api.health_check.uploadable.checker'),
             new Reference(UploadableFileManager::class),
             new Reference(FilesystemProvider::class),
-            new Reference('silverback.api_components.repository.uploadable_health_report'),
+            new Reference('cwa_api.repository.uploadable_health_report'),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(UploadableOrphanDeleter::class, 'silverback.api_components.health_check.uploadable.deleter');
+    $services->alias(UploadableOrphanDeleter::class, 'cwa_api.health_check.uploadable.deleter');
 
     $services
-        ->set('silverback.api_components.message_handler.check_uploadable_health')
+        ->set('cwa_api.message_handler.check_uploadable_health')
         ->class(CheckUploadableHealthHandler::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.health_check.uploadable.checker'),
-            new Reference('silverback.api_components.repository.uploadable_health_report'),
+            new Reference('cwa_api.health_check.uploadable.checker'),
+            new Reference('cwa_api.repository.uploadable_health_report'),
         ])
         ->tag('messenger.message_handler', ['handles' => CheckUploadableHealthMessage::class]);
-    $services->alias(CheckUploadableHealthHandler::class, 'silverback.api_components.message_handler.check_uploadable_health');
+    $services->alias(CheckUploadableHealthHandler::class, 'cwa_api.message_handler.check_uploadable_health');
 
     $services
         ->set(UploadableHealthScanStateProcessor::class)
         ->args([
             new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference('silverback.api_components.message_handler.check_uploadable_health'),
+            new Reference('cwa_api.message_handler.check_uploadable_health'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.uploadable_health_scan', UploadableHealthScanStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.uploadable_health_scan', UploadableHealthScanStateProcessor::class);
 
     $services
         ->set(UploadableHealthReportStateProvider::class)
         ->args([
-            new Reference('silverback.api_components.repository.uploadable_health_report'),
+            new Reference('cwa_api.repository.uploadable_health_report'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.uploadable_health_report', UploadableHealthReportStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.uploadable_health_report', UploadableHealthReportStateProvider::class);
 
     $services
         ->set(UploadableOrphanDeletionStateProcessor::class)
         ->args([
-            new Reference('silverback.api_components.health_check.uploadable.deleter'),
+            new Reference('cwa_api.health_check.uploadable.deleter'),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.uploadable_orphan_deletion', UploadableOrphanDeletionStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.uploadable_orphan_deletion', UploadableOrphanDeletionStateProcessor::class);
 
     $services
-        ->set('silverback.api_components.command.check_uploadable_health')
+        ->set('cwa_api.command.check_uploadable_health')
         ->class(CheckUploadableHealthCommand::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.message_handler.check_uploadable_health'),
+            new Reference('cwa_api.message_handler.check_uploadable_health'),
         ])
         ->tag('console.command', ['command' => CheckUploadableHealthCommand::NAME]);
-    $services->alias(CheckUploadableHealthCommand::class, 'silverback.api_components.command.check_uploadable_health');
+    $services->alias(CheckUploadableHealthCommand::class, 'cwa_api.command.check_uploadable_health');
 };

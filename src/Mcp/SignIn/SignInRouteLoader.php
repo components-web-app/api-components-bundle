@@ -22,7 +22,7 @@ use Symfony\Component\Routing\RouteCollection;
 
 final readonly class SignInRouteLoader
 {
-    public const string ENABLED_PARAMETER = 'silverback.api_components.mcp.sign_in.enabled';
+    public const string ENABLED_PARAMETER = 'cwa_api.mcp.sign_in.enabled';
     public const string ROUTE_ATTRIBUTE = '_cwa_assistant_sign_in';
     public const string AUTHORIZE = 'api_components_assistant_authorize';
     public const string AUTHORIZE_PATH = '/_/assistant_oauth/authorize';

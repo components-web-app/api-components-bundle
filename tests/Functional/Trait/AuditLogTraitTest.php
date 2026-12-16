@@ -23,7 +23,7 @@ final class AuditLogTraitTest extends FunctionalTestCase
     {
         static::bootKernel();
         self::deleteAuditRows();
-        $writer = static::getContainer()->get('silverback.api_components.audit_log.writer');
+        $writer = static::getContainer()->get('cwa_api.audit_log.writer');
         $writer->write(new AuditLogRecord(AuditLog::SIGN_IN));
         $writer->write(new AuditLogRecord(AuditLog::SIGN_OUT));
 

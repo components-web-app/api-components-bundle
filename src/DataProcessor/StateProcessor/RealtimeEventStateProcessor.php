@@ -34,7 +34,7 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExcep
  */
 final class RealtimeEventStateProcessor implements ProcessorInterface
 {
-    public const string HUB_ID = 'silverback.api_components.realtime.hub';
+    public const string HUB_ID = 'cwa_api.realtime.hub';
     public const string TYPE = 'CwaRealtimeEvent';
     public const int VERSION = 1;
     public const int LIFETIME_SECONDS = 180;
@@ -50,7 +50,7 @@ final class RealtimeEventStateProcessor implements ProcessorInterface
         'limit' => 60,
         'rate' => ['interval' => '1 second', 'amount' => 30],
     ];
-    public const string RATE_LIMITER_POOL = 'silverback.api_components.realtime.rate_limiter_cache';
+    public const string RATE_LIMITER_POOL = 'cwa_api.realtime.rate_limiter_cache';
     public const string TOO_MANY_REQUESTS_MESSAGE = 'Too many real-time events from this user.';
 
     public function __construct(

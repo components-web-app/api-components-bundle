@@ -59,7 +59,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();
-    $id = 'silverback.api_components.two_factor.';
+    $id = 'cwa_api.two_factor.';
     $logger = service('logger')->nullOnInvalid();
     $alias = static function (string $class, string $serviceId) use ($services): void {
         $services->alias($class, $serviceId);
@@ -72,22 +72,43 @@ return static function (ContainerConfigurator $configurator): void {
     $alias(SignedTokens::class, $id . 'signed_tokens');
     $services->set($id . 'totp', TotpAuthenticator::class)->args([service('clock')]);
     $services->set(TwoFactorRecoveryCodeRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
-    $alias('silverback.api_components.repository.two_factor_recovery_code', TwoFactorRecoveryCodeRepository::class);
+    $alias('cwa_api.repository.two_factor_recovery_code', TwoFactorRecoveryCodeRepository::class);
     $services->set(TwoFactorPasskeyRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
-    $alias('silverback.api_components.repository.two_factor_passkey', TwoFactorPasskeyRepository::class);
-    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service('silverback.api_components.repository.two_factor_recovery_code'), service('silverback.api_components.repository.two_factor_passkey'), service($id . 'secret_box'), service('clock'), param('kernel.secret')]);
+    $alias('cwa_api.repository.two_factor_passkey', TwoFactorPasskeyRepository::class);
+    $services->set($id . 'store', TwoFactorStore::class)->args([service('doctrine.orm.entity_manager'), service('cwa_api.repository.two_factor_recovery_code'), service('cwa_api.repository.two_factor_passkey'), service($id . 'secret_box'), service('clock'), param('kernel.secret')]);
     $alias(TwoFactorStore::class, $id . 'store');
     $services->set($id . 'setup_skip', TwoFactorSetupSkip::class)
-        ->args([service('doctrine'), service('clock'), TwoFactorSetupSkip::DEFAULT_DAYS, false])
+        ->args([
+            '$registry' => service('doctrine'),
+            '$clock' => service('clock'),
+            '$configuredDays' => abstract_arg('two_factor.setup_skip_days'),
+            '$deadlineEnforced' => abstract_arg('two_factor.enforce_setup_deadline'),
+        ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $alias(TwoFactorSetupSkip::class, $id . 'setup_skip');
-    $services->set($id . 'policy', TwoFactorPolicy::class)->args([service('security.role_hierarchy'), [], true, 30, false, true, service($id . 'setup_skip')]);
+    $services->set($id . 'policy', TwoFactorPolicy::class)->args([
+        '$roleHierarchy' => service('security.role_hierarchy'),
+        '$requiredRoles' => abstract_arg('two_factor.required_roles'),
+        '$trustedDeviceEnabled' => abstract_arg('two_factor.trusted_device.enabled'),
+        '$trustedDeviceDays' => abstract_arg('two_factor.trusted_device.lifetime_days'),
+        '$trustedDeviceForRequiredRoles' => abstract_arg('two_factor.trusted_device.required_roles'),
+        '$enforceRequiredRoles' => abstract_arg('two_factor.enforce_required_roles'),
+        '$setupSkip' => service($id . 'setup_skip'),
+    ]);
     $alias(TwoFactorPolicy::class, $id . 'policy');
-    $services->set($id . 'passkeys', Passkeys::class)->args([null, '', [], service($id . 'signed_tokens'), service($id . 'store'), service('clock'), null]);
+    $services->set($id . 'passkeys', Passkeys::class)->args([
+        '$rpId' => abstract_arg('two_factor.passkeys.rp_id'),
+        '$rpName' => abstract_arg('website_name'),
+        '$allowedOrigins' => abstract_arg('two_factor.passkeys.allowed_origins'),
+        '$tokens' => service($id . 'signed_tokens'),
+        '$store' => service($id . 'store'),
+        '$clock' => service('clock'),
+        '$defaultOrigin' => abstract_arg('user.email_links.default_origin'),
+    ]);
     $services->set($id . 'code_limiter', FailedCodeLimiter::class)->args([
-        '$limiter' => service('silverback.api_components.security.attempt_limiter'),
+        '$limiter' => service('cwa_api.security.attempt_limiter'),
         '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
-        '$attempts' => service('silverback.api_components.repository.attempt_count'),
+        '$attempts' => service('cwa_api.repository.attempt_count'),
     ]);
     $services->set($id . 'second_factor', SecondFactor::class)->args([
         service($id . 'store'),
@@ -95,43 +116,43 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'passkeys'),
         service($id . 'code_limiter'),
         $logger,
-        service('silverback.api_components.helper.user.mailer'),
-        service('silverback.api_components.audit_log'),
+        service('cwa_api.helper.user.mailer'),
+        service('cwa_api.audit_log'),
     ]);
     $alias(SecondFactor::class, $id . 'second_factor');
     $services->set($id . 'methods', TwoFactorMethods::class)
-        ->args([service('silverback.api_components.repository.two_factor_passkey'), service('silverback.api_components.repository.two_factor_recovery_code'), service($id . 'store'), service($id . 'passkeys')])
+        ->args([service('cwa_api.repository.two_factor_passkey'), service('cwa_api.repository.two_factor_recovery_code'), service($id . 'store'), service($id . 'passkeys')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $alias(TwoFactorMethods::class, $id . 'methods');
-    $services->set('silverback.api_components.api_platform.state_provider.two_factor_methods', TwoFactorMethodsStateProvider::class)
+    $services->set('cwa_api.api_platform.state_provider.two_factor_methods', TwoFactorMethodsStateProvider::class)
         ->autoconfigure(false)
         ->decorate('api_platform.state_provider.read', null, -75)
-        ->args([service('silverback.api_components.api_platform.state_provider.two_factor_methods.inner'), service($id . 'methods')]);
-    $alias(TwoFactorMethodsStateProvider::class, 'silverback.api_components.api_platform.state_provider.two_factor_methods');
+        ->args([service('cwa_api.api_platform.state_provider.two_factor_methods.inner'), service($id . 'methods')]);
+    $alias(TwoFactorMethodsStateProvider::class, 'cwa_api.api_platform.state_provider.two_factor_methods');
     $services->set($id . 'password_limiter', PasswordAttemptLimiter::class)->args([
-        '$limiter' => service('silverback.api_components.security.attempt_limiter'),
+        '$limiter' => service('cwa_api.security.attempt_limiter'),
         '$keyPrefix' => AccountRequests::PASSWORD_KEY_PREFIX,
     ]);
     $services->set($id . 'requests', AccountRequests::class)->args([
-        service('security.token_storage'),
-        service('doctrine.orm.entity_manager'),
-        service('security.user_password_hasher'),
-        service($id . 'password_limiter'),
-        '',
-        service('silverback.api_components.sso.proof'),
+        '$tokenStorage' => service('security.token_storage'),
+        '$entityManager' => service('doctrine.orm.entity_manager'),
+        '$passwordHasher' => service('security.user_password_hasher'),
+        '$passwordLimiter' => service($id . 'password_limiter'),
+        '$userClass' => abstract_arg('user.class_name'),
+        '$ssoProof' => service('cwa_api.sso.proof'),
     ]);
     $services->set($id . 'cookies', TwoFactorCookies::class)->args([
-        service($id . 'signed_tokens'),
-        service('router'),
-        service('lexik_jwt_authentication.cookie_provider.api_component'),
-        service('clock'),
+        '$tokens' => service($id . 'signed_tokens'),
+        '$urlGenerator' => service('router'),
+        '$jwtCookieProvider' => service('cwa_api.jwt_cookie_provider'),
+        '$clock' => service('clock'),
     ]);
     $alias(TwoFactorCookies::class, $id . 'cookies');
     $services->set($id . 'session_issuer', SessionIssuer::class)->args([
-        service($id . 'authentication_success_handler.inner'),
-        service($id . 'proof'),
-        service('silverback.api_components.refresh_token.storage.doctrine'),
-        service('security.token_storage'),
+        '$handler' => service($id . 'authentication_success_handler.inner'),
+        '$proof' => service($id . 'proof'),
+        '$refreshTokens' => service('cwa_api.refresh_token.storage'),
+        '$tokenStorage' => service('security.token_storage'),
     ]);
     $services->set($id . 'authentication_success_handler', TwoFactorAuthenticationSuccessHandler::class)
         ->decorate('lexik_jwt_authentication.handler.authentication_success')
@@ -151,14 +172,14 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'reset', TwoFactorReset::class)->args([
         service($id . 'store'),
         service($id . 'session_issuer'),
-        service('silverback.api_components.helper.user.mailer'),
+        service('cwa_api.helper.user.mailer'),
         service($id . 'code_limiter'),
         $logger,
     ]);
     $services->set($id . 'limit_exception_listener', AttemptLimitExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => KernelEvents::EXCEPTION, 'method' => 'onKernelException', 'priority' => 10]);
     $services->set($id . 'session_cookie_guard', SessionCookieGuardListener::class)
-        ->args([service('lexik_jwt_authentication.cookie_provider.api_component'), service($id . 'requests')])
+        ->args(['$cookieProvider' => service('cwa_api.jwt_cookie_provider'), '$requests' => service($id . 'requests')])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse', 'priority' => -20]);
     $services->set($id . 'cross_site_listener', CrossSiteRequestListener::class)
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 30]);
@@ -200,7 +221,7 @@ return static function (ContainerConfigurator $configurator): void {
         '$store' => service($id . 'store'),
         '$policy' => service($id . 'policy'),
         '$logger' => $logger,
-        '$auditLog' => service('silverback.api_components.audit_log'),
+        '$auditLog' => service('cwa_api.audit_log'),
     ])->tag('controller.service_arguments');
     $services->set(StartTotpAction::class)->args([
         '$enrolment' => service($id . 'enrolment'),

@@ -77,14 +77,14 @@ class ConsoleOutputListenerTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services.php');
 
-        $listeners = $container->getDefinition('silverback.api_components.event_listener.console.console_output')->getTag('kernel.event_listener');
+        $listeners = $container->getDefinition('cwa_api.event_listener.console.console_output')->getTag('kernel.event_listener');
         self::assertSame([
             ['event' => ConsoleEvents::COMMAND, 'method' => 'onConsoleCommand'],
             ['event' => ConsoleEvents::TERMINATE, 'method' => 'onConsoleTerminate'],
         ], $listeners);
 
-        $arguments = $container->getDefinition('silverback.api_components.fixture.cwa_fixture_builder')->getArguments();
+        $arguments = $container->getDefinition('cwa_api.fixture.cwa_fixture_builder')->getArguments();
         self::assertEquals(new Reference('logger', ContainerBuilder::NULL_ON_INVALID_REFERENCE), $arguments[5]);
-        self::assertEquals(new Reference('silverback.api_components.event_listener.console.console_output'), $arguments[6]);
+        self::assertEquals(new Reference('cwa_api.event_listener.console.console_output'), $arguments[6]);
     }
 }

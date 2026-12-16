@@ -12,5 +12,5 @@
 namespace Symfony\Component\Routing\Loader\Configurator;
 
 return static function (RoutingConfigurator $routes): void {
-    $routes->import('silverback.api_components.mcp.sign_in.route_loader::loadDiscovery', 'service');
+    $routes->import('cwa_api.mcp.sign_in.route_loader::loadDiscovery', 'service');
 };

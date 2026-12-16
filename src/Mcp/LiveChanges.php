@@ -18,7 +18,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class LiveChanges
 {
-    public const string PARAMETER = 'silverback.api_components.mcp.sign_in.live_changes';
+    public const string PARAMETER = 'cwa_api.mcp.sign_in.live_changes';
     public const string PERMISSION = 'content:live';
 
     public function __construct(

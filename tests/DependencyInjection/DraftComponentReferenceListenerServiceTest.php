@@ -26,15 +26,15 @@ class DraftComponentReferenceListenerServiceTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services.php');
 
-        $definition = $container->getDefinition('silverback.api_components.doctrine.event_listener.draft_component_reference');
+        $definition = $container->getDefinition('cwa_api.doctrine.event_listener.draft_component_reference');
 
         self::assertSame(DraftComponentReferenceListener::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertEquals([new Reference(PublishableAttributeReader::class)], $definition->getArguments());
         self::assertSame([['event' => 'onFlush', 'priority' => 100]], $definition->getTag('doctrine.event_listener'));
-        self::assertSame([['event' => 'onFlush'], ['event' => 'postFlush']], $container->getDefinition('silverback.api_components.event_listener.doctrine.propagate_updates_listener')->getTag('doctrine.event_listener'));
+        self::assertSame([['event' => 'onFlush'], ['event' => 'postFlush']], $container->getDefinition('cwa_api.event_listener.doctrine.propagate_updates_listener')->getTag('doctrine.event_listener'));
         self::assertSame(
-            'silverback.api_components.doctrine.event_listener.draft_component_reference',
+            'cwa_api.doctrine.event_listener.draft_component_reference',
             (string) $container->getAlias(DraftComponentReferenceListener::class)
         );
     }

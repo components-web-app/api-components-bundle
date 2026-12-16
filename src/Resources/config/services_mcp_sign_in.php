@@ -46,7 +46,7 @@ use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
-    $id = 'silverback.api_components.mcp.sign_in.';
+    $id = 'cwa_api.mcp.sign_in.';
 
     $services->set($id . 'urls', SignInUrls::class)->args([service('router'), '$apiOrigin' => null, '$frontEndOrigin' => null, '$connectPath' => null]);
     $services->set($id . 'allowed_hosts', AllowedHosts::class)->args([service('doctrine.orm.entity_manager'), '$builtIn' => []]);
@@ -58,7 +58,7 @@ return static function (ContainerConfigurator $configurator) {
         service(UserChecker::class),
         service('security.role_hierarchy'),
         service($id . 'urls'),
-        service('silverback.api_components.audit_log'),
+        service('cwa_api.audit_log'),
     ]);
     $services->set($id . 'csrf_tokens', CsrfTokens::class)->args([param('kernel.secret')]);
 
@@ -109,18 +109,20 @@ return static function (ContainerConfigurator $configurator) {
         service('router'),
         service($id . 'live_changes_grant'),
     ])->tag('controller.service_arguments');
-    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args(['$limiter' => service('silverback.api_components.security.attempt_limiter')]);
+    $services->set($id . 'password_attempt_limiter', PasswordAttemptLimiter::class)->args([
+        '$limiter' => service('cwa_api.security.attempt_limiter'),
+    ]);
     $services->set($id . 'live_changes_grant', LiveChangesGrant::class)->args([
         service(PublishableStatusChecker::class),
         service('security.user_password_hasher'),
         service($id . 'password_attempt_limiter'),
         param(LiveChanges::PARAMETER),
         service(StepUp::class),
-        service('silverback.api_components.sso.proof'),
+        service('cwa_api.sso.proof'),
     ]);
 
     $services->set($id . 'challenge', SignInChallenge::class)->args([service($id . 'urls')]);
-    $services->set($id . 'authenticator', AssistantAuthenticator::class)->args([service($id . 'connections'), service($id . 'challenge'), service('silverback.api_components.two_factor.policy')]);
+    $services->set($id . 'authenticator', AssistantAuthenticator::class)->args([service($id . 'connections'), service($id . 'challenge'), service('cwa_api.two_factor.policy')]);
     $services->set($id . 'request_listener', SignInRequestListener::class)
         ->args([service('security.token_storage'), service('security.authorization_checker'), service($id . 'challenge')])
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 5])
@@ -129,7 +131,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service_locator(['connections' => service($id . 'connections')])])
         ->tag('doctrine.event_listener', ['event' => Events::postUpdate]);
 
-    $services->set('silverback.api_components.command.purge_assistant_connections', PurgeAssistantConnectionsCommand::class)
+    $services->set('cwa_api.command.purge_assistant_connections', PurgeAssistantConnectionsCommand::class)
         ->args([service($id . 'connections')])
         ->tag('console.command', ['command' => PurgeAssistantConnectionsCommand::NAME]);
 };

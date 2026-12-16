@@ -333,14 +333,14 @@ class AnonymousResourceReaderTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
 
-        $definition = $container->getDefinition('silverback.api_components.mercure.anonymous_resource_reader');
+        $definition = $container->getDefinition('cwa_api.mercure.anonymous_resource_reader');
         $arguments = $definition->getArguments();
 
         self::assertSame(AnonymousResourceReader::class, $definition->getClass());
         self::assertSame(SubRequestKernel::class, (string) $arguments['$subRequestKernel']);
         self::assertSame('security.token_storage', (string) $arguments['$tokenStorage']);
         self::assertInstanceOf(TaggedIteratorArgument::class, $arguments['$callerScopedStates']);
-        self::assertSame('silverback.api_components.caller_scoped_state', $arguments['$callerScopedStates']->getTag());
+        self::assertSame('cwa_api.caller_scoped_state', $arguments['$callerScopedStates']->getTag());
     }
 
     public function test_the_services_holding_caller_dependent_memos_are_isolated(): void
@@ -348,12 +348,12 @@ class AnonymousResourceReaderTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services.php');
 
-        $tagged = array_keys($container->findTaggedServiceIds('silverback.api_components.caller_scoped_state'));
+        $tagged = array_keys($container->findTaggedServiceIds('cwa_api.caller_scoped_state'));
         sort($tagged);
 
         self::assertSame([
-            'silverback.api_components.helper.route.reachability_resolver',
-            'silverback.api_components.serializer.resource_metadata_provider',
+            'cwa_api.helper.route.reachability_resolver',
+            'cwa_api.serializer.resource_metadata_provider',
         ], $tagged);
     }
 }

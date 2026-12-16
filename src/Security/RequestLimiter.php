@@ -17,7 +17,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 final readonly class RequestLimiter
 {
-    public const string POOL = 'silverback.api_components.security.rate_limiter_cache';
+    public const string POOL = 'cwa_api.security.rate_limiter_cache';
     public const array AUTHORIZE = ['id' => 'cwa_assistant_authorize', 'policy' => 'token_bucket', 'limit' => 20, 'rate' => ['interval' => '1 minute', 'amount' => 20]];
     public const array TOKEN = ['id' => 'cwa_assistant_token', 'policy' => 'token_bucket', 'limit' => 120, 'rate' => ['interval' => '1 minute', 'amount' => 120]];
 

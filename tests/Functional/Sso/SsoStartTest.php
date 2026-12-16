@@ -157,7 +157,7 @@ final class SsoStartTest extends FunctionalTestCase
     public function test_starts_are_limited_per_network(): void
     {
         $client = self::ssoClient();
-        $counter = static::getContainer()->get('silverback.api_components.security.attempt_counter');
+        $counter = static::getContainer()->get('cwa_api.security.attempt_counter');
         $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', '2001:db8:aaaa:bbbb::1');
         for ($i = 0; $i < SsoRateLimiter::LIMIT; ++$i) {
             $counter->consume(SsoRateLimiter::KEY_PREFIX . '20010db8aaaabbbb', SsoRateLimiter::LIMIT, SsoRateLimiter::WINDOW_SECONDS);

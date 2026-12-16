@@ -58,7 +58,7 @@ class LivenessActionTest extends TestCase
         self::assertTrue($definition->isPublic());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([], $definition->getArguments());
-        self::assertSame(LivenessAction::class, (string) $container->getAlias('silverback.api_components.action.health_live'));
+        self::assertSame(LivenessAction::class, (string) $container->getAlias('cwa_api.action.health_live'));
     }
 
     public function test_the_route_answers_only_get_at_the_bundle_liveness_path(): void

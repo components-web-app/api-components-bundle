@@ -470,12 +470,12 @@ class RealtimeEventStateProcessorTest extends TestCase
 
         self::assertTrue($definition->hasTag('api_platform.state_processor'));
         self::assertFalse($definition->isAutoconfigured());
-        self::assertSame(RealtimeEventStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.realtime_event'));
+        self::assertSame(RealtimeEventStateProcessor::class, (string) $container->getAlias('cwa_api.api_platform.state_processor.realtime_event'));
         self::assertSame(MercureAuthorization::class, (string) $definition->getArgument('$mercureAuthorization'));
         self::assertSame(RealtimeEventStateProcessor::HUB_ID, (string) $definition->getArgument('$hub'));
-        self::assertSame('silverback.api_components.realtime.client_rate_limiter', (string) $definition->getArgument('$clientRateLimiterFactory'));
-        self::assertSame('silverback.api_components.realtime.user_rate_limiter', (string) $definition->getArgument('$userRateLimiterFactory'));
-        self::assertSame('silverback.api_components.helper.realtime.user_resolver', (string) $definition->getArgument('$userResolver'));
+        self::assertSame('cwa_api.realtime.client_rate_limiter', (string) $definition->getArgument('$clientRateLimiterFactory'));
+        self::assertSame('cwa_api.realtime.user_rate_limiter', (string) $definition->getArgument('$userRateLimiterFactory'));
+        self::assertSame('cwa_api.helper.realtime.user_resolver', (string) $definition->getArgument('$userResolver'));
         self::assertSame('clock', (string) $definition->getArgument('$clock'));
         self::assertSame('logger', (string) $definition->getArgument('$logger'));
         self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $definition->getArgument('$logger')->getInvalidBehavior());
@@ -486,32 +486,32 @@ class RealtimeEventStateProcessorTest extends TestCase
         $container = $this->loadContainer();
 
         foreach (['client' => RealtimeEventStateProcessor::CLIENT_RATE_LIMITER_CONFIG, 'user' => RealtimeEventStateProcessor::USER_RATE_LIMITER_CONFIG] as $scope => $config) {
-            $factory = $container->getDefinition('silverback.api_components.realtime.' . $scope . '_rate_limiter');
+            $factory = $container->getDefinition('cwa_api.realtime.' . $scope . '_rate_limiter');
             self::assertSame(RateLimiterFactory::class, $factory->getClass());
             self::assertFalse($factory->isAutoconfigured());
-            self::assertSame([$config, 'silverback.api_components.realtime.rate_limiter_storage', null], array_map(static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument, $factory->getArguments()));
+            self::assertSame([$config, 'cwa_api.realtime.rate_limiter_storage', null], array_map(static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument, $factory->getArguments()));
         }
 
-        $storage = $container->getDefinition('silverback.api_components.realtime.rate_limiter_storage');
+        $storage = $container->getDefinition('cwa_api.realtime.rate_limiter_storage');
         self::assertSame(CacheStorage::class, $storage->getClass());
-        self::assertSame('silverback.api_components.realtime.rate_limiter_cache', (string) $storage->getArgument(0));
+        self::assertSame('cwa_api.realtime.rate_limiter_cache', (string) $storage->getArgument(0));
 
-        self::assertFalse($container->has('silverback.api_components.realtime.rate_limiter_cache'));
+        self::assertFalse($container->has('cwa_api.realtime.rate_limiter_cache'));
     }
 
     public function test_the_realtime_helpers_read_the_token_and_the_current_request(): void
     {
         $container = $this->loadContainer();
 
-        $userResolver = $container->getDefinition('silverback.api_components.helper.realtime.user_resolver');
+        $userResolver = $container->getDefinition('cwa_api.helper.realtime.user_resolver');
         self::assertSame(RealtimeUserResolver::class, $userResolver->getClass());
         self::assertSame(['security.token_storage', IriConverterInterface::class], array_map('strval', $userResolver->getArguments()));
-        self::assertSame('silverback.api_components.helper.realtime.user_resolver', (string) $container->getAlias(RealtimeUserResolver::class));
+        self::assertSame('cwa_api.helper.realtime.user_resolver', (string) $container->getAlias(RealtimeUserResolver::class));
 
-        $lastWriteResolver = $container->getDefinition('silverback.api_components.helper.realtime.last_write_resolver');
+        $lastWriteResolver = $container->getDefinition('cwa_api.helper.realtime.last_write_resolver');
         self::assertSame(LastWriteResolver::class, $lastWriteResolver->getClass());
-        self::assertSame(['request_stack', 'silverback.api_components.helper.realtime.user_resolver', 'clock'], array_map('strval', $lastWriteResolver->getArguments()));
-        self::assertSame('silverback.api_components.helper.realtime.last_write_resolver', (string) $container->getAlias(LastWriteResolver::class));
+        self::assertSame(['request_stack', 'cwa_api.helper.realtime.user_resolver', 'clock'], array_map('strval', $lastWriteResolver->getArguments()));
+        self::assertSame('cwa_api.helper.realtime.last_write_resolver', (string) $container->getAlias(LastWriteResolver::class));
     }
 
     public function test_the_persisted_normalizer_records_the_last_write(): void
@@ -519,7 +519,7 @@ class RealtimeEventStateProcessorTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services_normalizers.php');
 
-        self::assertSame('silverback.api_components.helper.realtime.last_write_resolver', (string) $container->getDefinition('silverback.api_components.serializer.normalizer.persisted')->getArgument(3));
+        self::assertSame('cwa_api.helper.realtime.last_write_resolver', (string) $container->getDefinition('cwa_api.serializer.normalizer.persisted')->getArgument(3));
     }
 
     private function loadContainer(): ContainerBuilder

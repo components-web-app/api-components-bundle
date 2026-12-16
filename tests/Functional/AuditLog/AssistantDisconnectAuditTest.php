@@ -115,7 +115,7 @@ final class AssistantDisconnectAuditTest extends FunctionalTestCase
         $store->enable($managed);
         self::connect($client);
 
-        static::getContainer()->get('silverback.api_components.two_factor.reset')->reset(self::getEntityManager()->find(User::class, $user->getId()), 'console');
+        static::getContainer()->get('cwa_api.two_factor.reset')->reset(self::getEntityManager()->find(User::class, $user->getId()), 'console');
 
         self::assertSame([Connections::REASON_TWO_FACTOR_CHANGED, Connections::REASON_TWO_FACTOR_CHANGED], array_column(self::auditRows(AuditLog::ASSISTANT_DISCONNECTED), 'reason'));
         self::assertSame(0, self::countEntities(AssistantConnection::class));

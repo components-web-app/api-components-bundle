@@ -17,7 +17,7 @@ use Symfony\Component\Routing\RouteCollection;
 
 final readonly class SsoRouteLoader
 {
-    public const string ENABLED_PARAMETER = 'silverback.api_components.sso.enabled';
+    public const string ENABLED_PARAMETER = 'cwa_api.sso.enabled';
     public const string PROVIDERS = 'api_components_sso_providers';
     public const string PROVIDERS_PATH = '/sso/providers';
     public const string START = 'api_components_sso_start';

@@ -39,67 +39,75 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();
-    $id = 'silverback.api_components.sso.';
+    $id = 'cwa_api.sso.';
     $logger = service('logger')->nullOnInvalid();
 
-    $services->set($id . 'route_loader', SsoRouteLoader::class)->args([false])->tag('routing.route_loader');
-    $services->set($id . 'providers', SsoProviders::class)->args([[]]);
+    $services->set($id . 'route_loader', SsoRouteLoader::class)->args([
+        '$isEnabled' => abstract_arg('whether a provider is enabled'),
+    ])->tag('routing.route_loader');
+    $services->set($id . 'providers', SsoProviders::class)->args(['$providers' => []]);
     $services->alias(SsoProviders::class, $id . 'providers');
-    $services->set($id . 'urls', SsoUrls::class)->args([service('router'), null, null, '/login', '/']);
+    $services->set($id . 'urls', SsoUrls::class)->args([
+        '$urlGenerator' => service('router'),
+        '$apiOrigin' => abstract_arg('sso.api_origin'),
+        '$frontEndOrigin' => abstract_arg('sso.front_end_origin'),
+        '$loginPath' => abstract_arg('sso.login_path'),
+        '$defaultRedirectPath' => abstract_arg('sso.default_redirect_path'),
+    ]);
     $services->set(SsoIdentityRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
-    $services->alias('silverback.api_components.repository.sso_identity', SsoIdentityRepository::class);
+    $services->alias('cwa_api.repository.sso_identity', SsoIdentityRepository::class);
     $services->set(SsoAuthorizationRequestRepository::class)->args([service('doctrine')])->tag('doctrine.repository_service');
-    $services->alias('silverback.api_components.repository.sso_authorization_request', SsoAuthorizationRequestRepository::class);
+    $services->alias('cwa_api.repository.sso_authorization_request', SsoAuthorizationRequestRepository::class);
     $services->set($id . 'accounts', SsoAccounts::class)->args([
         service('doctrine'),
-        service('silverback.api_components.repository.sso_identity'),
+        service('cwa_api.repository.sso_identity'),
         service(UserRepositoryInterface::class),
         service('security.role_hierarchy'),
         service('clock'),
     ]);
     $services->alias(SsoAccounts::class, $id . 'accounts');
     $services->set($id . 'user_providers', SsoUserProviders::class)
-        ->args([service('silverback.api_components.repository.sso_identity')])
+        ->args([service('cwa_api.repository.sso_identity')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(SsoUserProviders::class, $id . 'user_providers');
-    $services->set('silverback.api_components.api_platform.state_provider.sso_providers', SsoProvidersStateProvider::class)
+    $services->set('cwa_api.api_platform.state_provider.sso_providers', SsoProvidersStateProvider::class)
         ->autoconfigure(false)
         ->decorate('api_platform.state_provider.read', null, -76)
-        ->args([service('silverback.api_components.api_platform.state_provider.sso_providers.inner'), service($id . 'user_providers')]);
-    $services->alias(SsoProvidersStateProvider::class, 'silverback.api_components.api_platform.state_provider.sso_providers');
-    $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('silverback.api_components.repository.sso_authorization_request'), service('clock'), param('kernel.secret')]);
+        ->args([service('cwa_api.api_platform.state_provider.sso_providers.inner'), service($id . 'user_providers')]);
+    $services->alias(SsoProvidersStateProvider::class, 'cwa_api.api_platform.state_provider.sso_providers');
+    $services->set($id . 'authorization_requests', AuthorizationRequests::class)->args([service('cwa_api.repository.sso_authorization_request'), service('clock'), param('kernel.secret')]);
     $services->set($id . 'proof', SsoProof::class)->args([
-        service('silverback.api_components.two_factor.signed_tokens'),
-        service('router'),
-        service('lexik_jwt_authentication.cookie_provider.api_component'),
-        service('clock'),
-        service('request_stack'),
+        '$tokens' => service('cwa_api.two_factor.signed_tokens'),
+        '$urlGenerator' => service('router'),
+        '$jwtCookieProvider' => service('cwa_api.jwt_cookie_provider'),
+        '$clock' => service('clock'),
+        '$requests' => service('request_stack'),
     ]);
     $services->alias(SsoProof::class, $id . 'proof');
     $services->set($id . 'state_cookie', StateCookie::class)->args([
-        service($id . 'urls'),
-        service('lexik_jwt_authentication.cookie_provider.api_component'),
-        service('clock'),
+        '$urls' => service($id . 'urls'),
+        '$jwtCookieProvider' => service('cwa_api.jwt_cookie_provider'),
+        '$clock' => service('clock'),
     ]);
     $services->set($id . 'rate_limiter', SsoRateLimiter::class)->args([
-        '$limiter' => service('silverback.api_components.security.attempt_limiter'),
+        '$limiter' => service('cwa_api.security.attempt_limiter'),
         '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
     ]);
     $services->set($id . 'session_starter', SsoSessionStarter::class)->args([
         service('lexik_jwt_authentication.handler.authentication_success'),
         service('security.token_storage'),
-        service('silverback.api_components.security.user_checker'),
+        service('cwa_api.security.user_checker'),
     ]);
     $services->set($id . 'sso_only_listener', SsoOnlyListener::class)
-        ->args([service('silverback.api_components.refresh_token.storage.doctrine'), service(UserPasswordHasherInterface::class)])
+        ->args(['$refreshTokens' => service('cwa_api.refresh_token.storage'), '$passwordHasher' => service(UserPasswordHasherInterface::class)])
         ->tag('doctrine.event_listener', ['event' => Events::onFlush])
         ->tag('doctrine.event_listener', ['event' => Events::postUpdate]);
     $services->set($id . 'password_login_listener', PasswordLoginListener::class)
         ->tag('kernel.event_listener', ['event' => CheckPassportEvent::class, 'priority' => PasswordLoginListener::PRIORITY]);
-    $services->set('silverback.api_components.validator.sso_only_requires_identity', SsoOnlyRequiresIdentityValidator::class)
+    $services->set('cwa_api.validator.sso_only_requires_identity', SsoOnlyRequiresIdentityValidator::class)
         ->args([service('doctrine'), service($id . 'accounts')])
         ->tag('validator.constraint_validator');
-    $services->alias(SsoOnlyRequiresIdentityValidator::class, 'silverback.api_components.validator.sso_only_requires_identity');
+    $services->alias(SsoOnlyRequiresIdentityValidator::class, 'cwa_api.validator.sso_only_requires_identity');
 
     $services->set(ProvidersAction::class)->args([service($id . 'providers'), service($id . 'urls')])->tag('controller.service_arguments');
     $services->set(StartAction::class)->args([
@@ -108,8 +116,8 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'state_cookie'),
         service($id . 'urls'),
         service($id . 'rate_limiter'),
-        service('silverback.api_components.two_factor.requests'),
-        service('silverback.api_components.two_factor.step_up'),
+        service('cwa_api.two_factor.requests'),
+        service('cwa_api.two_factor.step_up'),
         service($id . 'accounts'),
     ])->tag('controller.service_arguments');
     $services->set(CallbackAction::class)->args([
@@ -120,21 +128,21 @@ return static function (ContainerConfigurator $configurator): void {
         service($id . 'rate_limiter'),
         service($id . 'accounts'),
         service($id . 'session_starter'),
-        service('silverback.api_components.two_factor.requests'),
+        service('cwa_api.two_factor.requests'),
         service('doctrine.orm.entity_manager'),
-        service('silverback.api_components.helper.user.mailer'),
+        service('cwa_api.helper.user.mailer'),
         service($id . 'proof'),
         $logger,
-        service('silverback.api_components.audit_log'),
+        service('cwa_api.audit_log'),
     ])->tag('controller.service_arguments');
     $services->set(IdentitiesAction::class)->args([
-        service('silverback.api_components.two_factor.requests'),
+        service('cwa_api.two_factor.requests'),
         service($id . 'accounts'),
         service('doctrine.orm.entity_manager'),
-        service('silverback.api_components.helper.user.mailer'),
-        service('silverback.api_components.two_factor.step_up'),
+        service('cwa_api.helper.user.mailer'),
+        service('cwa_api.two_factor.step_up'),
         service($id . 'providers'),
         $logger,
-        service('silverback.api_components.audit_log'),
+        service('cwa_api.audit_log'),
     ])->tag('controller.service_arguments');
 };

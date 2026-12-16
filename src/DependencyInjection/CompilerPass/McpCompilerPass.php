@@ -18,10 +18,10 @@ use Symfony\Component\DependencyInjection\Reference;
 
 final class McpCompilerPass implements CompilerPassInterface
 {
-    public const string TOOLS_ID = 'silverback.api_components.mcp.tools';
+    public const string TOOLS_ID = 'cwa_api.mcp.tools';
     public const string HANDLER_ID = 'api_platform.mcp.handler';
     public const string SERVER = 'cwa';
-    public const string DNS_REBINDING_HOSTS_ID = 'silverback.api_components.mcp.dns_rebinding_hosts';
+    public const string DNS_REBINDING_HOSTS_ID = 'cwa_api.mcp.dns_rebinding_hosts';
     private const string MIDDLEWARE_FACTORY_ID = 'mcp.server.' . self::SERVER . '.middleware_factory';
 
     public function process(ContainerBuilder $container): void

@@ -59,7 +59,7 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
     public function test_an_entry_is_listed_read_and_restored_only_by_a_reader_granted_its_own_class_publishable_permission(): void
     {
         $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
-        $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
+        $writer = static::getContainer()->get('cwa_api.change_history.writer');
         $author = ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null];
         foreach ([DummyHtmlContent::class => '/component/dummy_html_contents/x', DummyPublishableWithSecurityGroups::class => '/component/dummy_publishable_with_security_groups/x'] as $class => $iri) {
             $writer->write([['resourceIri' => $iri, 'resourceClass' => $class, 'kind' => 'update', 'label' => null, 'before' => ['reference' => 'a'], 'after' => ['reference' => 'b']]], $author, false);
@@ -81,7 +81,7 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
 
     private static function entryId(string $iri): string
     {
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('cwa_api.repository.change_history_entry')->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ?', $columns['id'], $table, $columns['resourceIri']), [$iri]));
     }

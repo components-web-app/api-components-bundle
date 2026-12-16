@@ -118,12 +118,12 @@ class PublishMercureUpdatesHandlerTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
 
-        $definition = $container->getDefinition('silverback.api_components.message_handler.publish_mercure_updates');
+        $definition = $container->getDefinition('cwa_api.message_handler.publish_mercure_updates');
 
         self::assertSame(PublishMercureUpdatesHandler::class, $definition->getClass());
         self::assertSame([['handles' => PublishMercureUpdatesMessage::class]], $definition->getTag('messenger.message_handler'));
         self::assertSame(HubRegistry::class, (string) $definition->getArgument('$hubRegistry'));
-        self::assertSame('silverback.api_components.mercure.anonymous_resource_reader', (string) $definition->getArgument('$anonymousResourceReader'));
-        self::assertSame('silverback.api_components.mercure.writer_resource_reader', (string) $definition->getArgument('$writerResourceReader'));
+        self::assertSame('cwa_api.mercure.anonymous_resource_reader', (string) $definition->getArgument('$anonymousResourceReader'));
+        self::assertSame('cwa_api.mercure.writer_resource_reader', (string) $definition->getArgument('$writerResourceReader'));
     }
 }

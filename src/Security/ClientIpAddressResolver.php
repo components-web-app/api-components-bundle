@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 final readonly class ClientIpAddressResolver implements ClientAddressResolverInterface
 {
-    public const string SERVICE_ID = 'silverback.api_components.security.client_ip_address_resolver';
+    public const string SERVICE_ID = 'cwa_api.security.client_ip_address_resolver';
 
     public function resolve(Request $request): ?string
     {

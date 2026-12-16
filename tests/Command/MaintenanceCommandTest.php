@@ -32,8 +32,8 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 #[AllowMockObjectsWithoutExpectations]
 final class MaintenanceCommandTest extends TestCase
 {
-    private const string SERVICE_ID = 'silverback.api_components.command.maintenance';
-    private const string PURGER_ID = 'silverback.api_components.http_cache.purger';
+    private const string SERVICE_ID = 'cwa_api.command.maintenance';
+    private const string PURGER_ID = 'cwa_api.http_cache.purger';
     private const array RESOURCE_TAGS = ['/_/site_config_parameters', '/_/site_config_parameters/maintenanceModeEnabled'];
 
     private EntityManagerInterface&MockObject $manager;

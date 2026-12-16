@@ -34,17 +34,17 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.mercure.anonymous_resource_reader')
+        ->set('cwa_api.mercure.anonymous_resource_reader')
         ->class(AnonymousResourceReader::class)
         ->args([
             '$subRequestKernel' => new Reference(SubRequestKernel::class),
             '$tokenStorage' => new Reference('security.token_storage'),
-            '$callerScopedStates' => new TaggedIteratorArgument('silverback.api_components.caller_scoped_state'),
+            '$callerScopedStates' => new TaggedIteratorArgument('cwa_api.caller_scoped_state'),
         ]);
-    $services->alias(AnonymousResourceReader::class, 'silverback.api_components.mercure.anonymous_resource_reader');
+    $services->alias(AnonymousResourceReader::class, 'cwa_api.mercure.anonymous_resource_reader');
 
     $services
-        ->set('silverback.api_components.mercure.writer_resource_reader')
+        ->set('cwa_api.mercure.writer_resource_reader')
         ->class(WriterResourceReader::class)
         ->args([
             '$serializer' => new Reference('serializer'),
@@ -52,33 +52,33 @@ return static function (ContainerConfigurator $configurator) {
             '$resourceMetadataFactory' => new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             '$registry' => new Reference('doctrine'),
             '$tokenStorage' => new Reference('security.token_storage'),
-            '$callerScopedStates' => new TaggedIteratorArgument('silverback.api_components.caller_scoped_state'),
+            '$callerScopedStates' => new TaggedIteratorArgument('cwa_api.caller_scoped_state'),
             '$formats' => '%api_platform.formats%',
         ]);
-    $services->alias(WriterResourceReader::class, 'silverback.api_components.mercure.writer_resource_reader');
+    $services->alias(WriterResourceReader::class, 'cwa_api.mercure.writer_resource_reader');
 
     $services
-        ->set('silverback.api_components.message_handler.publish_mercure_updates')
+        ->set('cwa_api.message_handler.publish_mercure_updates')
         ->class(PublishMercureUpdatesHandler::class)
         ->args([
             '$hubRegistry' => new Reference(HubRegistry::class),
-            '$anonymousResourceReader' => new Reference('silverback.api_components.mercure.anonymous_resource_reader'),
-            '$writerResourceReader' => new Reference('silverback.api_components.mercure.writer_resource_reader'),
+            '$anonymousResourceReader' => new Reference('cwa_api.mercure.anonymous_resource_reader'),
+            '$writerResourceReader' => new Reference('cwa_api.mercure.writer_resource_reader'),
             '$formats' => '%api_platform.formats%',
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('messenger.message_handler', ['handles' => PublishMercureUpdatesMessage::class]);
-    $services->alias(PublishMercureUpdatesHandler::class, 'silverback.api_components.message_handler.publish_mercure_updates');
+    $services->alias(PublishMercureUpdatesHandler::class, 'cwa_api.message_handler.publish_mercure_updates');
 
     $services
-        ->set('silverback.api_components.mercure.resource_publisher')
+        ->set('cwa_api.mercure.resource_publisher')
         ->class(MercureResourcePublisher::class)
         ->args([
             '$iriConverter' => new Reference(MercureIriConverter::class),
             '$requestStack' => new Reference('request_stack'),
             '$publishableStatusChecker' => new Reference(PublishableStatusChecker::class),
             '$registry' => new Reference('doctrine'),
-            '$publishUpdatesHandler' => new Reference('silverback.api_components.message_handler.publish_mercure_updates'),
+            '$publishUpdatesHandler' => new Reference('cwa_api.message_handler.publish_mercure_updates'),
             '$resourceMetadataFactory' => new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             '$resourceClassResolver' => new Reference('api_platform.resource_class_resolver'),
             '$messageBus' => new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -86,10 +86,10 @@ return static function (ContainerConfigurator $configurator) {
             '$tokenStorage' => new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            '$lastWriteResolver' => new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
+            '$lastWriteResolver' => new Reference('cwa_api.helper.realtime.last_write_resolver'),
         ])
         ->tag('cwa_api.resource_changed_propagator')
         ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE, 'method' => 'onKernelTerminate'])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(MercureResourcePublisher::class, 'silverback.api_components.mercure.resource_publisher');
+    $services->alias(MercureResourcePublisher::class, 'cwa_api.mercure.resource_publisher');
 };

@@ -23,8 +23,8 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 class PurgeRenderedHtmlCommandTest extends TestCase
 {
-    private const string SERVICE_ID = 'silverback.api_components.command.purge_rendered_html';
-    private const string PURGER_ID = 'silverback.api_components.http_cache.purger';
+    private const string SERVICE_ID = 'cwa_api.command.purge_rendered_html';
+    private const string PURGER_ID = 'cwa_api.http_cache.purger';
 
     public function test_the_command_is_registered_as_a_console_command_under_its_service_id(): void
     {

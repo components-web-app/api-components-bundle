@@ -15,7 +15,7 @@ use League\Flysystem\Filesystem;
 
 interface UploadableUrlGeneratorInterface
 {
-    public const TAG = 'silverback.api_components.uploadable.url_generator';
+    public const TAG = 'cwa_api.uploadable.url_generator';
 
     public function generateUrl(object $object, string $fileProperty, Filesystem $filesystem, string $path): string;
 }

@@ -27,7 +27,7 @@ final class SessionLivenessTest extends FunctionalTestCase
         $user = self::createUser(['ROLE_USER']);
         $jwt = self::createToken($user);
         self::assertSame(200, self::meWith($client, $jwt));
-        static::getContainer()->get('silverback.api_components.refresh_token.storage.doctrine')->expireAll(self::getEntityManager()->find(User::class, $user->getId()));
+        static::getContainer()->get('cwa_api.refresh_token.storage.doctrine')->expireAll(self::getEntityManager()->find(User::class, $user->getId()));
         static::rebootKernel();
 
         self::assertSame(401, self::meWith($client, $jwt));

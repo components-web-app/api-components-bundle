@@ -38,7 +38,7 @@ class WarmHttpCacheHandlerTest extends TestCase
 {
     use PublishableDatabaseTrait;
 
-    private const string SERVICE_ID = 'silverback.api_components.message_handler.warm_http_cache';
+    private const string SERVICE_ID = 'cwa_api.message_handler.warm_http_cache';
 
     /** @var list<array{url: string, headers: array<string, list<string>>}> */
     private array $requests = [];
@@ -63,8 +63,8 @@ class WarmHttpCacheHandlerTest extends TestCase
         self::assertSame(WarmHttpCacheHandler::class, $definition->getClass());
         self::assertSame([['handles' => WarmHttpCacheMessage::class]], $definition->getTag('messenger.message_handler'));
         self::assertSame(self::SERVICE_ID, (string) $container->getAlias(WarmHttpCacheHandler::class));
-        self::assertSame('silverback.api_components.http_cache.public_route_paths', (string) $definition->getArgument('$publicRoutePaths'));
-        self::assertSame('silverback.api_components.http_cache.warmer', (string) $definition->getArgument('$httpCacheWarmer'));
+        self::assertSame('cwa_api.http_cache.public_route_paths', (string) $definition->getArgument('$publicRoutePaths'));
+        self::assertSame('cwa_api.http_cache.warmer', (string) $definition->getArgument('$httpCacheWarmer'));
         self::assertSame('logger', (string) $definition->getArgument('$logger'));
     }
 

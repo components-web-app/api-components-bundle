@@ -66,7 +66,7 @@ class Configuration implements ConfigurationInterface
     public const array SCHEDULED_EXPIRY_RESOURCE_CLASSES = [Route::class, RoutableInterface::class, ResourceManifest::class];
     public const array PURGE_RENDERED_HTML_CLASSES = [SiteConfigParameter::class];
 
-    private const string DOCTRINE_REFRESH_TOKEN_STORAGE = 'silverback.api_components.refresh_token.storage.doctrine';
+    private const string DOCTRINE_REFRESH_TOKEN_STORAGE = 'cwa_api.refresh_token.storage.doctrine';
 
     public function getConfigTreeBuilder(): TreeBuilder
     {

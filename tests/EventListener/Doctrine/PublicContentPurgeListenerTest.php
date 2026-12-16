@@ -70,9 +70,9 @@ class PublicContentPurgeListenerTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services_doctrine_orm_http_cache_purger.php');
 
-        $definition = $container->getDefinition('silverback.api_components.event_listener.doctrine.public_content_purge');
+        $definition = $container->getDefinition('cwa_api.event_listener.doctrine.public_content_purge');
         self::assertSame(PublicContentPurgeListener::class, $definition->getClass());
-        self::assertSame(['silverback.api_components.http_cache.public_content_purger', 'silverback.api_components.event_listener.console.fixture_load'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['cwa_api.http_cache.public_content_purger', 'cwa_api.event_listener.console.fixture_load'], array_map('strval', $definition->getArguments()));
         self::assertSame([['event' => Events::onFlush], ['event' => Events::postFlush, 'priority' => 10]], $definition->getTag('doctrine.event_listener'));
         self::assertSame(10, PublicContentPurgeListener::POST_FLUSH_PRIORITY);
     }

@@ -49,8 +49,8 @@ class DeleteStoredFilesCommandTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services.php');
 
-        self::assertTrue($container->getDefinition('silverback.api_components.command.delete_stored_files')->hasTag('console.command'));
-        self::assertSame('silverback.api_components.command.delete_stored_files', (string) $container->getAlias(DeleteStoredFilesCommand::class));
+        self::assertTrue($container->getDefinition('cwa_api.command.delete_stored_files')->hasTag('console.command'));
+        self::assertSame('cwa_api.command.delete_stored_files', (string) $container->getAlias(DeleteStoredFilesCommand::class));
     }
 
     public function test_it_deletes_every_file_under_the_path_and_nothing_outside_it(): void

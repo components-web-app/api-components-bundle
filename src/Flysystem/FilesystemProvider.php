@@ -21,8 +21,8 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
  */
 class FilesystemProvider
 {
-    public const FILESYSTEM_ADAPTER_TAG = 'silverback.api_components.filesystem_adapter';
-    public const FILESYSTEM_TAG = 'silverback.api_components.filesystem';
+    public const FILESYSTEM_ADAPTER_TAG = 'cwa_api.filesystem_adapter';
+    public const FILESYSTEM_TAG = 'cwa_api.filesystem';
 
     public function __construct(private readonly ServiceLocator $filesystems)
     {

@@ -20,7 +20,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class JwksProvider
 {
-    public const string POOL = 'silverback.api_components.sso.jwks_cache';
+    public const string POOL = 'cwa_api.sso.jwks_cache';
     public const int LIFETIME = 3600;
     public const int REFETCH_INTERVAL = 300;
     public const int TIMEOUT = 10;

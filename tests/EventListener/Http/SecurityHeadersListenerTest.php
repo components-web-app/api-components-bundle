@@ -154,7 +154,7 @@ final class SecurityHeadersListenerTest extends TestCase
     {
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services.php');
-        $definition = $container->getDefinition('silverback.api_components.event_listener.http.security_headers');
+        $definition = $container->getDefinition('cwa_api.event_listener.http.security_headers');
 
         self::assertSame(SecurityHeadersListener::class, $definition->getClass());
         self::assertSame([['event' => ResponseEvent::class, 'priority' => -200, 'method' => 'onKernelResponse']], $definition->getTag('kernel.event_listener'));

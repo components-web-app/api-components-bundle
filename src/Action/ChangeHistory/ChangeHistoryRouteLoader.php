@@ -17,7 +17,7 @@ use Symfony\Component\Routing\RouteCollection;
 
 final readonly class ChangeHistoryRouteLoader
 {
-    public const string ENABLED_PARAMETER = 'silverback.api_components.change_history.enabled';
+    public const string ENABLED_PARAMETER = 'cwa_api.change_history.enabled';
     public const string LIST = 'api_components_change_history';
     public const string ENTRY = 'api_components_change_history_entry';
     public const string RESTORE = 'api_components_change_history_restore';

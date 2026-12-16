@@ -25,9 +25,9 @@ final class EntryRepositoriesTest extends FunctionalTestCase
         $container = static::getContainer();
         $entityManager = static::getEntityManager();
 
-        self::assertSame($container->get('silverback.api_components.repository.audit_log_entry'), $entityManager->getRepository(AuditLogEntry::class));
+        self::assertSame($container->get('cwa_api.repository.audit_log_entry'), $entityManager->getRepository(AuditLogEntry::class));
         self::assertInstanceOf(AuditLogEntryRepository::class, $entityManager->getRepository(AuditLogEntry::class));
-        self::assertSame($container->get('silverback.api_components.repository.change_history_entry'), $entityManager->getRepository(ChangeHistoryEntry::class));
+        self::assertSame($container->get('cwa_api.repository.change_history_entry'), $entityManager->getRepository(ChangeHistoryEntry::class));
         self::assertInstanceOf(ChangeHistoryEntryRepository::class, $entityManager->getRepository(ChangeHistoryEntry::class));
     }
 }

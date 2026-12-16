@@ -328,8 +328,8 @@ final class RealtimeEventTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertNoMercureUpdatePublished();
-        self::assertSame(20, self::remainingTokens('silverback.api_components.realtime.client_rate_limiter', RealtimeEventStateProcessor::clientRateLimiterKey(self::iriOf($admin), self::CLIENT_ID)));
-        self::assertSame(60, self::remainingTokens('silverback.api_components.realtime.user_rate_limiter', self::iriOf($admin)));
+        self::assertSame(20, self::remainingTokens('cwa_api.realtime.client_rate_limiter', RealtimeEventStateProcessor::clientRateLimiterKey(self::iriOf($admin), self::CLIENT_ID)));
+        self::assertSame(60, self::remainingTokens('cwa_api.realtime.user_rate_limiter', self::iriOf($admin)));
     }
 
     public function test_a_cross_site_json_event_is_accepted_and_published(): void
@@ -354,7 +354,7 @@ final class RealtimeEventTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(202);
         self::assertCount(1, self::mercureUpdates());
-        self::assertSame(19, self::remainingTokens('silverback.api_components.realtime.client_rate_limiter', RealtimeEventStateProcessor::clientRateLimiterKey(self::iriOf($admin), self::CLIENT_ID)));
+        self::assertSame(19, self::remainingTokens('cwa_api.realtime.client_rate_limiter', RealtimeEventStateProcessor::clientRateLimiterKey(self::iriOf($admin), self::CLIENT_ID)));
     }
 
     public function test_a_publish_the_hub_refuses_is_logged_and_still_accepted(): void
@@ -431,12 +431,12 @@ final class RealtimeEventTest extends FunctionalTestCase
 
     private static function drainClientRateLimit(string $userIri, string $clientId, int $bursts): void
     {
-        self::drainRateLimit('silverback.api_components.realtime.client_rate_limiter', RealtimeEventStateProcessor::clientRateLimiterKey($userIri, $clientId), 20, $bursts);
+        self::drainRateLimit('cwa_api.realtime.client_rate_limiter', RealtimeEventStateProcessor::clientRateLimiterKey($userIri, $clientId), 20, $bursts);
     }
 
     private static function drainUserRateLimit(string $userIri, int $bursts): void
     {
-        self::drainRateLimit('silverback.api_components.realtime.user_rate_limiter', $userIri, 60, $bursts);
+        self::drainRateLimit('cwa_api.realtime.user_rate_limiter', $userIri, 60, $bursts);
     }
 
     private static function remainingTokens(string $limiterId, string $key): int

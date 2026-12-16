@@ -23,7 +23,7 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 final class AccessTokenRefreshCompilerPass implements CompilerPassInterface
 {
-    public const string CHECKER_ID = 'silverback.api_components.security.access_token_refresh_checker';
+    public const string CHECKER_ID = 'cwa_api.security.access_token_refresh_checker';
     private const string ENCODER_ID = 'lexik_jwt_authentication.encoder';
     private const string PROVIDER_ID = 'lexik_jwt_authentication.jws_provider.lcobucci';
 
