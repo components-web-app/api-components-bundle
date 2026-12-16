@@ -13,7 +13,6 @@ namespace Silverback\ApiComponentsBundle\Helper\Privacy;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
@@ -25,6 +24,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**
@@ -41,7 +41,7 @@ final readonly class PersonalDataExport
         private RoleHierarchyInterface $roleHierarchy,
         private IdleTimeout $idleTimeout,
         private ?string $refreshTokenClass = null,
-        private bool $changeHistoryEnabled = false,
+        private ?ChangeHistoryEntryRepository $changeHistory = null,
         private ?Connections $connections = null,
         private ?AllowedHosts $allowedHosts = null,
         private int $limit = self::LIMIT,
@@ -226,13 +226,10 @@ final readonly class PersonalDataExport
      */
     private function changeHistory(AbstractUser $user): array
     {
-        if (!$this->changeHistoryEnabled) {
+        if (null === $this->changeHistory) {
             return [];
         }
-        $rows = $this->entityManager->createQuery(\sprintf('SELECT e.resourceIri, e.resourceClass, e.kind, e.label, e.username, e.agentId, e.agentName, e.changeCount, e.createdAt, e.modifiedAt FROM %s e WHERE e.user = :user ORDER BY e.sequence DESC, e.id DESC', ChangeHistoryEntry::class))
-            ->setParameter('user', $user)
-            ->setMaxResults($this->limit + 1)
-            ->getArrayResult();
+        $rows = $this->changeHistory->findByUser($user, $this->limit + 1);
 
         return array_map(static fn (array $row): array => [
             'resource' => $row['resourceIri'],

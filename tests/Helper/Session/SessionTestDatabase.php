@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
@@ -78,7 +79,7 @@ final class SessionTestDatabase
 
     public static function auditLog(EntityManager $entityManager, TokenStorageInterface $tokenStorage, RequestStack $requestStack, ClockInterface $clock, IriConverterInterface $iriConverter): AuditLog
     {
-        return new AuditLog(new AuditLogWriter(AttemptCounterDatabase::registry($entityManager), $clock), $tokenStorage, $requestStack, new ClientIpAddressResolver(), $iriConverter, bin2hex(random_bytes(16)));
+        return new AuditLog(new AuditLogWriter(new AuditLogEntryRepository(AttemptCounterDatabase::registry($entityManager)), $clock), $tokenStorage, $requestStack, new ClientIpAddressResolver(), $iriConverter, bin2hex(random_bytes(16)));
     }
 
     public static function userIri(object $resource): string

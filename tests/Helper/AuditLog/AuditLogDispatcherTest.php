@@ -57,7 +57,7 @@ final class AuditLogDispatcherTest extends TestCase
     public function test_the_writer_returns_the_stored_entry_cut_to_its_columns_and_whether_a_transaction_was_open(): void
     {
         $written = $this->writer()->write(new AuditLogRecord(AuditLog::SIGN_IN, userAgent: str_repeat('a', 300), roles: [['A'], ['B']]));
-        [$connection] = $this->writer()->table();
+        [$connection] = $this->store()->table();
         $connection->beginTransaction();
         $inside = $this->writer()->write(new AuditLogRecord(AuditLog::SIGN_OUT));
         $connection->commit();
@@ -69,7 +69,7 @@ final class AuditLogDispatcherTest extends TestCase
 
     public function test_a_write_that_fails_returns_nothing(): void
     {
-        [$connection, $table] = $this->writer()->table();
+        [$connection, $table] = $this->store()->table();
         $connection->executeStatement('DROP TABLE ' . $table);
 
         self::assertNull($this->writer()->write(new AuditLogRecord(AuditLog::SIGN_IN)));
@@ -79,8 +79,8 @@ final class AuditLogDispatcherTest extends TestCase
     {
         $written = $this->writer()->write(new AuditLogRecord(AuditLog::SIGN_IN));
 
-        self::assertSame([], $this->writer()->existingIds([]));
-        self::assertSame([$written?->id], $this->writer()->existingIds([(string) $written?->id, 'f0000000-0000-4000-8000-000000000000']));
+        self::assertSame([], $this->store()->existingIds([]));
+        self::assertSame([$written?->id], $this->store()->existingIds([(string) $written?->id, 'f0000000-0000-4000-8000-000000000000']));
     }
 
     public function test_the_entry_forwarded_is_the_entry_the_list_returns(): void
@@ -140,7 +140,7 @@ final class AuditLogDispatcherTest extends TestCase
     public function test_an_entry_written_in_a_transaction_is_forwarded_only_if_it_was_committed(): void
     {
         $dispatcher = $this->dispatcher();
-        [$connection] = $this->writer()->table();
+        [$connection] = $this->store()->table();
         $dispatcher->queue($this->written(AuditLog::USER_CREATED));
         $connection->beginTransaction();
         $dispatcher->queue($this->written(AuditLog::USER_DELETED));
@@ -158,11 +158,11 @@ final class AuditLogDispatcherTest extends TestCase
     {
         $dispatcher = $this->dispatcher();
         $dispatcher->queue($this->written(AuditLog::USER_CREATED));
-        [$connection] = $this->writer()->table();
+        [$connection] = $this->store()->table();
         $connection->beginTransaction();
         $dispatcher->queue($this->written(AuditLog::USER_DELETED));
         $connection->commit();
-        [, $table] = $this->writer()->table();
+        [, $table] = $this->store()->table();
         $connection->executeStatement('DROP TABLE ' . $table);
 
         $dispatcher->dispatch();
@@ -214,7 +214,7 @@ final class AuditLogDispatcherTest extends TestCase
         $alertMailer = new AuditLogAlertMailer($mailer ?? $this->createStub(MailerInterface::class), new AuditLogAlertEmailFactory(new Environment(new ArrayLoader())), new RefererUrlResolver(new RequestStack()), $this->createStub(UserRepositoryInterface::class), $roleHierarchy, ['ops@example.com']);
 
         return new AuditLogDispatcher(
-            $this->writer(),
+            $this->store(),
             $this->reader(),
             new AuditLogForwarder(new Logger(AuditLogForwarder::CHANNEL, [$this->forwarded])),
             new AuditLogAlerter(AttemptCounterDatabase::inMemoryCounter(), $roleHierarchy, $alertMailer),

@@ -191,11 +191,11 @@ final class AuditLogRecordTest extends TestCase
                 $this->contexts[] = $context;
             }
         };
-        [$connection, $table] = $this->writer()->table();
+        [$connection, $table] = $this->store()->table();
         $connection->executeStatement('DROP TABLE ' . $table);
 
-        new AuditLogWriter($this->registry, $this->clock)->write(new AuditLogRecord(AuditLog::SIGN_OUT));
-        new AuditLogWriter($this->registry, $this->clock, $logger)->write(new AuditLogRecord(AuditLog::SIGN_IN));
+        new AuditLogWriter($this->store(), $this->clock)->write(new AuditLogRecord(AuditLog::SIGN_OUT));
+        new AuditLogWriter($this->store(), $this->clock, $logger)->write(new AuditLogRecord(AuditLog::SIGN_IN));
 
         self::assertCount(1, $logger->contexts);
         self::assertSame('sign_in', $logger->contexts[0]['event']);
@@ -252,7 +252,7 @@ final class AuditLogRecordTest extends TestCase
 
     public function test_the_purge_command_describes_what_it_deletes(): void
     {
-        $command = new PurgeAuditLogCommand(new AuditLogPurger($this->writer(), $this->clock, 365, 90));
+        $command = new PurgeAuditLogCommand(new AuditLogPurger($this->store(), $this->clock, 365, 90));
 
         self::assertSame('Deletes audit log entries older than audit_log.max_age_days and clears client addresses older than audit_log.client_address_max_age_days.', $command->getDescription());
     }

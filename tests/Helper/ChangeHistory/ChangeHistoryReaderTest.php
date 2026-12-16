@@ -342,7 +342,7 @@ final class ChangeHistoryReaderTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
 
-        return new ChangeHistoryReader($this->writer(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker($roles));
+        return new ChangeHistoryReader($this->repository(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker($roles));
     }
 
     private function user(string $username = 'editor'): User

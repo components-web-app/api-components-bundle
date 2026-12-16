@@ -23,6 +23,8 @@ use Silverback\ApiComponentsBundle\Helper\Privacy\ErasedUser;
 use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataInventory;
 use Silverback\ApiComponentsBundle\Helper\Privacy\UserDeleter;
 use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
@@ -30,6 +32,8 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 #[CoversClass(ErasedUser::class)]
 #[CoversClass(UserDeletionListener::class)]
 #[CoversClass(UserDeleter::class)]
+#[CoversClass(AuditLogEntryRepository::class)]
+#[CoversClass(ChangeHistoryEntryRepository::class)]
 final class UserErasureTest extends TestCase
 {
     use PersonalDataHarnessTrait;

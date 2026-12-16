@@ -103,6 +103,6 @@ final class ChangeHistoryPurgerTest extends TestCase
 
     private function purger(mixed $maxAgeDays, mixed $maxEntries): ChangeHistoryPurger
     {
-        return new ChangeHistoryPurger($this->writer(), $this->clock, $maxAgeDays, $maxEntries);
+        return new ChangeHistoryPurger($this->repository(), $this->clock, $maxAgeDays, $maxEntries);
     }
 }

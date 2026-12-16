@@ -15,6 +15,7 @@ use Doctrine\DBAL\Exception as DBALException;
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class AuditLogDispatcher implements ResetInterface
@@ -23,7 +24,7 @@ final class AuditLogDispatcher implements ResetInterface
     private array $queue = [];
 
     public function __construct(
-        private readonly AuditLogWriter $writer,
+        private readonly AuditLogEntryRepository $store,
         private readonly AuditLogReader $reader,
         private readonly AuditLogForwarder $forwarder,
         private readonly AuditLogAlerter $alerter,
@@ -45,7 +46,7 @@ final class AuditLogDispatcher implements ResetInterface
         }
         $inTransaction = array_values(array_map(static fn (WrittenAuditLogEntry $entry): string => $entry->id, array_filter($queue, static fn (WrittenAuditLogEntry $entry): bool => $entry->inTransaction)));
         try {
-            $existing = $this->writer->existingIds($inTransaction);
+            $existing = $this->store->existingIds($inTransaction);
         } catch (DBALException $exception) {
             $this->logger?->error('The audit log entries written inside a transaction were not forwarded, because whether they were committed could not be read: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
             $existing = [];

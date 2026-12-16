@@ -28,6 +28,7 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RequestedDeletions;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
@@ -51,8 +52,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'snapshots', Snapshots::class)
         ->args([service('doctrine'), service(IriConverterInterface::class), service($id . 'recorded_fields')]);
 
+    $services->set(ChangeHistoryEntryRepository::class)
+        ->args([service('doctrine')])
+        ->tag('doctrine.repository_service');
+    $services->alias('silverback.api_components.repository.change_history_entry', ChangeHistoryEntryRepository::class);
+
     $services->set($id . 'writer', ChangeHistoryWriter::class)
-        ->args([service('doctrine'), service('clock'), service('logger')->nullOnInvalid()]);
+        ->args([service('silverback.api_components.repository.change_history_entry'), service('clock'), service('logger')->nullOnInvalid()]);
 
     $services->set($id . 'recorder', ChangeHistoryRecorder::class)
         ->args([
@@ -72,7 +78,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service($id . 'recorded_fields'), service('security.authorization_checker')]);
 
     $services->set($id . 'reader', ChangeHistoryReader::class)
-        ->args([service($id . 'writer'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class)]);
+        ->args([service('silverback.api_components.repository.change_history_entry'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class)]);
 
     $services->set($id . 'restore', ChangeHistoryRestore::class)
         ->args([
@@ -100,7 +106,7 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('controller.service_arguments');
 
     $services->set($id . 'purger', ChangeHistoryPurger::class)
-        ->args([service($id . 'writer'), service('clock'), null, null]);
+        ->args([service('silverback.api_components.repository.change_history_entry'), service('clock'), null, null]);
 
     $services->set('silverback.api_components.command.purge_change_history', PurgeChangeHistoryCommand::class)
         ->args([service($id . 'purger')])

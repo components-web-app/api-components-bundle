@@ -27,6 +27,7 @@ use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedAuditListener;
@@ -45,8 +46,12 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
     $id = 'silverback.api_components.audit_log.';
 
+    $services->set(AuditLogEntryRepository::class)
+        ->args([service('doctrine')])
+        ->tag('doctrine.repository_service');
+    $services->alias('silverback.api_components.repository.audit_log_entry', AuditLogEntryRepository::class);
     $services->set($id . 'writer', AuditLogWriter::class)
-        ->args([service('doctrine'), service('clock'), service('logger')->nullOnInvalid()]);
+        ->args([service('silverback.api_components.repository.audit_log_entry'), service('clock'), service('logger')->nullOnInvalid()]);
     $services->set('silverback.api_components.audit_log', AuditLog::class)
         ->args([
             service($id . 'writer'),
@@ -85,7 +90,7 @@ return static function (ContainerConfigurator $configurator) {
         ]);
     $services->set($id . 'dispatcher', AuditLogDispatcher::class)
         ->args([
-            service($id . 'writer'),
+            service('silverback.api_components.repository.audit_log_entry'),
             service($id . 'reader'),
             service($id . 'forwarder'),
             service($id . 'alerter'),
@@ -98,9 +103,9 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(AuditLogDispatcher::class, $id . 'dispatcher');
     $services->set($id . 'reader', AuditLogReader::class)
-        ->args([service($id . 'writer'), service(IriConverterInterface::class), null]);
+        ->args([service('silverback.api_components.repository.audit_log_entry'), service(IriConverterInterface::class), null]);
     $services->set($id . 'purger', AuditLogPurger::class)
-        ->args([service($id . 'writer'), service('clock'), null, null]);
+        ->args([service('silverback.api_components.repository.audit_log_entry'), service('clock'), null, null]);
     $services->set('silverback.api_components.command.purge_audit_log', PurgeAuditLogCommand::class)
         ->args([service($id . 'purger')])
         ->tag('console.command', ['command' => PurgeAuditLogCommand::NAME]);

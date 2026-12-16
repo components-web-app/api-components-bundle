@@ -97,7 +97,7 @@ return static function (ContainerConfigurator $configurator): void {
             service('security.role_hierarchy'),
             service($id . 'idle_timeout'),
             null,
-            false,
+            service('silverback.api_components.repository.change_history_entry')->nullOnInvalid(),
             service('silverback.api_components.mcp.sign_in.connections')->nullOnInvalid(),
             service('silverback.api_components.mcp.sign_in.allowed_hosts')->nullOnInvalid(),
         ]);
@@ -119,13 +119,12 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set('silverback.api_components.privacy.erasure', UserErasure::class)
         ->args([
-            service('doctrine.orm.entity_manager'),
-            service('silverback.api_components.audit_log.writer'),
+            service('silverback.api_components.repository.audit_log_entry'),
             service('silverback.api_components.audit_log'),
             service('api_platform.iri_converter'),
             null,
             param('kernel.secret'),
-            false,
+            service('silverback.api_components.repository.change_history_entry')->nullOnInvalid(),
         ]);
     $services->alias(UserErasure::class, 'silverback.api_components.privacy.erasure');
 

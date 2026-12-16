@@ -55,7 +55,7 @@ final class AuditLogServicesTest extends TestCase
             ['event' => WorkerMessageFailedEvent::class, 'method' => 'dispatch'],
         ], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
-        self::assertSame([self::ID . 'writer', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['silverback.api_components.repository.audit_log_entry', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getAlias(AuditLogDispatcher::class));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getDefinition('silverback.api_components.audit_log')->getArgument(6));
     }

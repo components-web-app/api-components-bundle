@@ -276,7 +276,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
 
     private static function ageEntries(int $minutes): void
     {
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.change_history.writer')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
         foreach ($connection->fetchAllAssociative(\sprintf('SELECT %s, %s FROM %s', $columns['id'], $columns['modifiedAt'], $table)) as $row) {
             $connection->update($table, [$columns['modifiedAt'] => new \DateTimeImmutable($row[$columns['modifiedAt']])->modify(\sprintf('-%d minutes', $minutes))], [$columns['id'] => $row[$columns['id']]], [$columns['modifiedAt'] => 'datetime_immutable']);
         }
