@@ -12,11 +12,9 @@
 namespace Silverback\ApiComponentsBundle\Repository\Core;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 
 /**
@@ -57,25 +55,6 @@ class RouteRepository extends ServiceEntityRepository
         }
 
         return null;
-    }
-
-    /**
-     * @return Route[]
-     */
-    public function findByPageData(AbstractPageData $pageData): array
-    {
-        $queryBuilder = $this->createQueryBuilder('route');
-        $queryBuilder
-            ->leftJoin(
-                'route.pageData',
-                'pageData',
-                Join::WITH,
-                $queryBuilder->expr()->eq('route', 'pageData.route')
-            )
-            ->andWhere($queryBuilder->expr()->eq('pageData', ':page_data'))
-            ->setParameter('page_data', $pageData);
-
-        return $queryBuilder->getQuery()->getResult();
     }
 
     public function findNextScheduledChange(\DateTimeInterface $after): ?\DateTimeImmutable

@@ -12,13 +12,11 @@
 namespace Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource;
 
 use ApiPlatform\Metadata\ApiResource;
-use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
-use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -48,17 +46,9 @@ final class RoutableResourceMetadataCollectionFactory implements ResourceMetadat
             $operations = $resourceMetadatum->getOperations();
             if ($operations) {
                 foreach ($operations as $i => $operation) {
-                    if ($operation->getSecurity()) {
-                        $newOperations[$i] = $operation;
-                        continue;
-                    }
-
-                    if (HttpOperation::METHOD_POST === $operation->getMethod()) {
-                        if ($this->securityStr) {
-                            $operation = $operation->withSecurity($this->securityStr);
-                        }
-                    } elseif (!$operation instanceof CollectionOperationInterface) {
-                        $operation = $operation->withSecurity(\sprintf("is_granted('%s', object)", AbstractRoutableVoter::READ_ROUTABLE));
+                    if ($this->securityStr && HttpOperation::METHOD_POST === $operation->getMethod()) {
+                        $security = $operation->getSecurity();
+                        $operation = $operation->withSecurity($security ? \sprintf('(%s) and (%s)', $security, $this->securityStr) : $this->securityStr);
                     }
 
                     $newOperations[$i] = $operation;

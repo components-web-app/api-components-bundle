@@ -246,6 +246,7 @@ use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Silverback\ApiComponentsBundle\Security\EventListener\LogoutListener;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
 use Silverback\ApiComponentsBundle\Security\JWTManager;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
@@ -591,6 +592,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             new Reference('api_platform.security.resource_access_checker'),
+            new Reference(ItemReadAccess::class),
         ]);
     $services->alias(ComponentMoveAccessChecker::class, 'silverback.api_components.helper.component_move_access_checker');
 
@@ -693,8 +695,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args(
             [
                 new Reference('silverback.api_components.api_platform.state_provider.deny_access.inner'),
-                new Reference(Security::class),
-                new Reference('silverback.doctrine.repository.route'),
+                new Reference(ItemReadAccess::class),
             ]
         );
     $services->alias(DenyAccessStateProvider::class, 'silverback.api_components.api_platform.state_provider.deny_access');
@@ -1866,9 +1867,16 @@ return static function (ContainerConfigurator $configurator) {
             '$securityStr' => '',
             '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
             '$reachabilityResolver' => new Reference(RouteReachabilityResolver::class),
+            '$authorizationChecker' => new Reference(AuthorizationCheckerInterface::class),
         ])
         ->tag('security.voter');
     $services->alias(RoutableVoter::class, 'silverback.api_components.security.voter.routable');
+
+    $services
+        ->set('silverback.api_components.security.item_read_access')
+        ->class(ItemReadAccess::class)
+        ->args([new Reference(AuthorizationCheckerInterface::class)]);
+    $services->alias(ItemReadAccess::class, 'silverback.api_components.security.item_read_access');
 
     $services
         ->set('silverback.api_components.security.voter.resource_manifest')

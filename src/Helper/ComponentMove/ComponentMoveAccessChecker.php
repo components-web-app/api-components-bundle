@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class ComponentMoveAccessChecker
@@ -22,6 +23,7 @@ final class ComponentMoveAccessChecker
     public function __construct(
         private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory,
         private readonly ResourceAccessCheckerInterface $resourceAccessChecker,
+        private readonly ItemReadAccess $itemReadAccess,
     ) {
     }
 
@@ -30,7 +32,9 @@ final class ComponentMoveAccessChecker
      */
     public function denyUnlessGranted(string $resourceClass, string $method, ?object $object): void
     {
-        $this->denyUnlessExpressionGranted($resourceClass, $this->operation($resourceClass, $method)->getSecurity(), $object, $object);
+        $operation = $this->operation($resourceClass, $method);
+        $this->denyUnlessExpressionGranted($resourceClass, $operation->getSecurity(), $object, $object);
+        $this->itemReadAccess->denyUnlessGranted($operation, $object);
     }
 
     /**
