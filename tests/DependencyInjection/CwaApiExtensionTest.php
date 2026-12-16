@@ -42,12 +42,17 @@ use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Cwa\ApiBundle\Factory\User\UserFactory;
 use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
 use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
 use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
 use Cwa\ApiBundle\Helper\Page\PageUiComponentPrefixer;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\Sso\IdToken\JwksProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\GitHubProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\GoogleProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
 use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
 use Cwa\ApiBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
@@ -877,6 +882,113 @@ class CwaApiExtensionTest extends TestCase
         $action = $container->getDefinition('cwa_api.security.password_policy_action');
         self::assertSame([16, false], [$action->getArgument('$minLength'), $action->getArgument('$notCompromised')]);
         self::assertSame('App\\Entity\\User', $container->getDefinition('cwa_api.security.unknown_user_timing_listener')->getArgument('$userClass'));
+    }
+
+    public function test_every_enabled_provider_is_wired_by_name_to_the_shared_http_client_and_id_token_validator(): void
+    {
+        [$container] = $this->load([
+            'sso' => [
+                'api_origin' => 'https://api.a.test',
+                'front_end_origin' => 'https://www.a.test',
+                'google' => ['enabled' => true, 'client_id' => 'g-id', 'client_secret' => 'g-secret', 'allowed_domains' => ['B.test', 'b.test', 'C.test']],
+                'microsoft' => ['enabled' => true, 'client_id' => 'm-id', 'client_secret' => 'm-secret', 'tenant' => 'organizations', 'allowed_tenants' => ['AAAAAAAA-1111-4111-8111-111111111111', 'aaaaaaaa-1111-4111-8111-111111111111', 'bbbbbbbb-1111-4111-8111-111111111111'], 'allowed_domains' => ['B.test']],
+                'github' => ['enabled' => true, 'client_id' => 'h-id', 'client_secret' => 'h-secret'],
+                'oidc' => ['okta' => ['label' => 'Company', 'issuer' => 'https://idp.a.test', 'client_id' => 'o-id', 'client_secret' => 'o-secret', 'scopes' => ['openid', 'openid', 'email'], 'allowed_domains' => ['D.test', 'd.test', 'E.test']]],
+            ],
+            'user' => ['class_name' => 'App\Entity\User', 'email_links' => ['default_origin' => 'https://default.a.test']],
+        ] + self::minimalConfig());
+        $id = 'cwa_api.sso.';
+
+        self::assertTrue($container->getDefinition($id . 'route_loader')->getArgument('$isEnabled'));
+        self::assertSame('https://www.a.test', $container->getDefinition($id . 'urls')->getArgument('$frontEndOrigin'));
+        self::assertSame('http_client', (string) $container->getAlias($id . 'http_client'));
+        self::assertEquals(['$client' => new Reference($id . 'http_client')], $container->getDefinition($id . 'http')->getArguments());
+        self::assertEquals(['$client' => new Reference($id . 'http_client'), '$cache' => new Reference(JwksProvider::POOL), '$clock' => new Reference('clock')], $container->getDefinition($id . 'jwks')->getArguments());
+        self::assertEquals(['$jwks' => new Reference($id . 'jwks'), '$clock' => new Reference('clock')], $container->getDefinition($id . 'id_tokens')->getArguments());
+        self::assertEquals(['$client' => new Reference($id . 'http_client'), '$cache' => new Reference(JwksProvider::POOL), '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)], $container->getDefinition($id . 'oidc_discovery')->getArguments());
+
+        $google = $container->getDefinition($id . 'provider.google');
+        self::assertSame(GoogleProvider::class, $google->getClass());
+        self::assertEquals(['$http' => new Reference($id . 'http'), '$idTokens' => new Reference($id . 'id_tokens'), '$clientId' => 'g-id', '$clientSecret' => 'g-secret', '$allowedDomains' => ['b.test', 'c.test']], $google->getArguments());
+        $microsoft = $container->getDefinition($id . 'provider.microsoft');
+        self::assertSame(MicrosoftProvider::class, $microsoft->getClass());
+        self::assertEquals(['$http' => new Reference($id . 'http'), '$idTokens' => new Reference($id . 'id_tokens'), '$clientId' => 'm-id', '$clientSecret' => 'm-secret', '$tenant' => 'organizations', '$allowedTenants' => ['aaaaaaaa-1111-4111-8111-111111111111', 'bbbbbbbb-1111-4111-8111-111111111111'], '$allowedDomains' => ['b.test']], $microsoft->getArguments());
+        $github = $container->getDefinition($id . 'provider.github');
+        self::assertSame(GitHubProvider::class, $github->getClass());
+        self::assertEquals(['$http' => new Reference($id . 'http'), '$clientId' => 'h-id', '$clientSecret' => 'h-secret'], $github->getArguments());
+        $okta = $container->getDefinition($id . 'provider.oidc.okta');
+        self::assertSame(['openid', 'email'], $okta->getArgument('$scopes'));
+        self::assertSame(['d.test', 'e.test'], $okta->getArgument('$allowedDomains'));
+        self::assertSame(
+            [$id . 'provider.google', $id . 'provider.microsoft', $id . 'provider.github', $id . 'provider.oidc.okta'],
+            array_map(strval(...), $container->getDefinition($id . 'providers')->getArgument('$providers')),
+        );
+    }
+
+    public function test_the_sso_front_end_origin_defaults_to_the_email_links_default_origin(): void
+    {
+        [$container] = $this->load([
+            'sso' => ['api_origin' => 'https://api.a.test', 'github' => ['enabled' => true, 'client_id' => 'h-id', 'client_secret' => 'h-secret']],
+            'user' => ['class_name' => 'App\Entity\User', 'email_links' => ['default_origin' => 'https://default.a.test']],
+        ] + self::minimalConfig());
+
+        self::assertSame('https://default.a.test', $container->getDefinition('cwa_api.sso.urls')->getArgument('$frontEndOrigin'));
+    }
+
+    public function test_with_no_provider_enabled_the_sso_routes_are_off_and_no_provider_is_wired(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertFalse($container->getDefinition('cwa_api.sso.route_loader')->getArgument('$isEnabled'));
+        self::assertSame([], $container->getDefinition('cwa_api.sso.providers')->getArgument('$providers'));
+        self::assertFalse($container->hasDefinition('cwa_api.sso.http'));
+    }
+
+    public function test_the_audit_log_alerter_gets_only_the_alert_rules(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertSame(AuditLogAlerter::RULES, array_keys($container->getDefinition('cwa_api.audit_log.alerter')->getArgument('$rules')));
+    }
+
+    public function test_the_idle_timeout_roles_reach_their_service_once_each_as_a_list(): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['idle_timeout'] = ['roles' => ['ROLE_A', 'ROLE_A', 'ROLE_B']];
+
+        [$container] = $this->load($config);
+
+        self::assertSame(['ROLE_A', 'ROLE_B'], $container->getDefinition('cwa_api.session.idle_timeout')->getArgument('$roles'));
+    }
+
+    public function test_the_route_security_reaches_the_public_content_reader(): void
+    {
+        $config = self::minimalConfig();
+        $config['route_security'] = [['route' => '/members*', 'security' => "is_granted('ROLE_USER')"]];
+
+        [$container] = $this->load($config);
+
+        self::assertSame($config['route_security'], $container->getDefinition('cwa_api.http_cache.public_content_reader')->getArgument('$routeSecurity'));
+    }
+
+    public function test_the_change_history_routes_are_loaded_and_its_reader_resolves_users_of_the_configured_class(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        $loader = $container->getDefinition('cwa_api.change_history.route_loader');
+        self::assertTrue($loader->getArgument('$isEnabled'));
+        self::assertTrue($loader->hasTag('routing.route_loader'));
+        self::assertSame('App\Entity\User', $container->getDefinition('cwa_api.change_history.reader')->getArgument('$userClass'));
+    }
+
+    public function test_the_assistant_sign_in_routes_are_loaded_and_its_built_in_hosts_reach_it_once_each_as_a_list(): void
+    {
+        [$container] = $this->load(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.example.com', 'sign_in' => ['enabled' => true, 'built_in_hosts' => ['a.example.com', 'a.example.com', 'b.example.com']]]] + self::minimalConfig());
+
+        $loader = $container->getDefinition('cwa_api.mcp.sign_in.route_loader');
+        self::assertTrue($loader->getArgument('$isEnabled'));
+        self::assertTrue($loader->hasTag('routing.route_loader'));
+        self::assertSame(['a.example.com', 'b.example.com'], $container->getDefinition('cwa_api.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'));
     }
 
     public function test_the_two_factor_configuration_reaches_its_services(): void
