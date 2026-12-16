@@ -69,11 +69,6 @@ final class StoredFileStandIn extends UploadedFile
      */
     private static function handle()
     {
-        $handle = tmpfile();
-        if (false === $handle) {
-            throw new \RuntimeException('A temporary file could not be created to check a stored file.');
-        }
-
-        return $handle;
+        return tmpfile() ?: throw new \RuntimeException('A temporary file could not be created to check a stored file.');
     }
 }
