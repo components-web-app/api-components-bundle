@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
+namespace Cwa\ApiBundle\Tests\Functional\Sso;
 
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Helper\Sso\Pkce;
+use Cwa\ApiBundle\Helper\Sso\SsoRateLimiter;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Helper\Sso\Pkce;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 
 final class SsoStartTest extends FunctionalTestCase
 {

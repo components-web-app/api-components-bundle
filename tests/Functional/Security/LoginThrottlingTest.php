@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
+namespace Cwa\ApiBundle\Tests\Functional\Security;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class LoginThrottlingTest extends FunctionalTestCase

@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp;
+namespace Cwa\ApiBundle\Tests\Mcp;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Mcp\Serializer\NonContentNormalizer;
+use Cwa\ApiBundle\Mcp\ToolRequest;
+use Cwa\ApiBundle\Mercure\MercureResourcePublisher;
+use Cwa\ApiBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Model\Uploadable\MediaObject;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadata;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Mcp\Serializer\NonContentNormalizer;
-use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
-use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
-use Silverback\ApiComponentsBundle\Model\Uploadable\MediaObject;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadata;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\User\InMemoryUser;

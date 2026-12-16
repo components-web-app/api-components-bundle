@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\SubRequest;
+namespace Cwa\ApiBundle\Helper\SubRequest;
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

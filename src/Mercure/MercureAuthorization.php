@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mercure;
+namespace Cwa\ApiBundle\Mercure;
 
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Realtime\ApiResource\RealtimeEvent;
+use Cwa\ApiBundle\Utility\MercureCookieDomain;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
-use Silverback\ApiComponentsBundle\Utility\MercureCookieDomain;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RequestStack;

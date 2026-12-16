@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Load;
+namespace Cwa\ApiBundle\Tests\Fixture\Load;
 
+use Cwa\ApiBundle\Fixture\CwaFixtureSummary;
+use Cwa\ApiBundle\Fixture\Load\FixtureLoadLog;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureSummary;
-use Silverback\ApiComponentsBundle\Fixture\Load\FixtureLoadLog;
 
 class FixtureLoadLogTest extends TestCase
 {

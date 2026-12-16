@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Uploadable;
 
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Validator\HealthCheck\UploadableConstraintValidatorFactory;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Validator\HealthCheck\UploadableConstraintValidatorFactory;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\ConstraintValidatorFactoryInterface;

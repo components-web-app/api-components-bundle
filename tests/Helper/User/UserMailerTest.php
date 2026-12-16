@@ -9,8 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\User;
+namespace Cwa\ApiBundle\Tests\Helper\User;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\DisallowedRequestOriginException;
+use Cwa\ApiBundle\Exception\MailerTransportException;
+use Cwa\ApiBundle\Factory\User\Mailer\AbstractUserEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UserEnabledEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\VerifyEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
+use Cwa\ApiBundle\Helper\User\UserMailer;
 use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
@@ -20,21 +35,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
-use Silverback\ApiComponentsBundle\Exception\MailerTransportException;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\AbstractUserEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountLinkedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\SsoAccountUnlinkedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UsernameChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Mailer\Exception\TransportException;

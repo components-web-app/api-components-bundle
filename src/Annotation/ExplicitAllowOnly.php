@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Annotation;
+namespace Cwa\ApiBundle\Annotation;
 
 /**
  * Marks a component TYPE as opt-in only: it may be placed in a ComponentGroup ONLY when that group's

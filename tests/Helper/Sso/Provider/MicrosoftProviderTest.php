@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso\Provider;
+namespace Cwa\ApiBundle\Tests\Helper\Sso\Provider;
 
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\MicrosoftProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 
 final class MicrosoftProviderTest extends TestCase
 {

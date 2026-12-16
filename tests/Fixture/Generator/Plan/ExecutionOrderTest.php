@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Fixture\Generator\Plan\ExecutionOrder;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodKind;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ExecutionOrder;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodKind;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
 
 class ExecutionOrderTest extends TestCase
 {

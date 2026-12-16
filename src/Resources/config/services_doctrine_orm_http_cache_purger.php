@@ -13,28 +13,28 @@
  * @author Daniel West <daniel@silverback.is>
  */
 
+use Cwa\ApiBundle\Command\MaintenanceCommand;
+use Cwa\ApiBundle\Command\PurgeHttpCacheCommand;
+use Cwa\ApiBundle\Command\PurgeRenderedHtmlCommand;
+use Cwa\ApiBundle\Command\WarmHttpCacheCommand;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RenderedHtmlPurgeStateProcessor;
+use Cwa\ApiBundle\EventListener\Doctrine\PublicContentPurgeListener;
+use Cwa\ApiBundle\HttpCache\CwaTagCollector;
+use Cwa\ApiBundle\HttpCache\HttpCachePurgeAll;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\HttpCache\HttpCacheTags;
+use Cwa\ApiBundle\HttpCache\ManifestKeyResolver;
+use Cwa\ApiBundle\HttpCache\PublicContentPurger;
+use Cwa\ApiBundle\HttpCache\PublicContentReader;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer;
+use Cwa\ApiBundle\HttpCache\Warm\PublicRoutePaths;
+use Cwa\ApiBundle\HttpCache\Warm\WarmResources;
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
+use Cwa\ApiBundle\MessageHandler\WarmHttpCacheHandler;
 use Doctrine\ORM\Events as DoctrineEvents;
-use Silverback\ApiComponentsBundle\Command\MaintenanceCommand;
-use Silverback\ApiComponentsBundle\Command\PurgeHttpCacheCommand;
-use Silverback\ApiComponentsBundle\Command\PurgeRenderedHtmlCommand;
-use Silverback\ApiComponentsBundle\Command\WarmHttpCacheCommand;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RenderedHtmlPurgeStateProcessor;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublicContentPurgeListener;
-use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
-use Silverback\ApiComponentsBundle\HttpCache\ManifestKeyResolver;
-use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
-use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\WarmResources;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -79,7 +79,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
-        ->tag('silverback_api_components.resource_changed_propagator')
+        ->tag('cwa_api.resource_changed_propagator')
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(HttpCachePurger::class, 'silverback.api_components.http_cache.purger');
 

@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Session;
+namespace Cwa\ApiBundle\Tests\Functional\Session;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 

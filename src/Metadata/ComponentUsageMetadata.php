@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata;
+namespace Cwa\ApiBundle\Metadata;
 
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocations;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocations;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Groups;
 

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator\Constraints;
+namespace Cwa\ApiBundle\Validator\Constraints;
 
 use Symfony\Component\Validator\Constraint;
 

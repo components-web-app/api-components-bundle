@@ -9,31 +9,31 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\State;
+namespace Cwa\ApiBundle\Mcp\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Mcp\ApiResource\AddComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\CreateComponentGroup;
+use Cwa\ApiBundle\Mcp\ApiResource\CreatePage;
+use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
+use Cwa\ApiBundle\Mcp\ComponentFields;
+use Cwa\ApiBundle\Mcp\ContentApi;
+use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\HiddenContentChecker;
+use Cwa\ApiBundle\Mcp\InputCleaner;
+use Cwa\ApiBundle\Mcp\LiveChanges;
+use Cwa\ApiBundle\Mcp\PublishableComponents;
+use Cwa\ApiBundle\Mcp\ToolRefusedException;
+use Cwa\ApiBundle\Mcp\ToolResponse;
+use Cwa\ApiBundle\Mcp\ToolRunner;
 use Mcp\Schema\Result\CallToolResult;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
-use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
-use Silverback\ApiComponentsBundle\Mcp\ContentApi;
-use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
-use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
-use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
-use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
-use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
-use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
-use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
-use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
 use PHPUnit\Framework\TestCase;
 
@@ -34,7 +34,7 @@ final class ChangeHistoryWithoutMcpTest extends TestCase
             $files = is_dir($root . '/' . $source) ? new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $source, \FilesystemIterator::SKIP_DOTS)) : [new \SplFileInfo($root . '/' . $source)];
             foreach ($files as $file) {
                 self::assertFileExists($file->getPathname());
-                if (1 === preg_match('/ApiComponentsBundle\\\\Mcp\\\\|api_components\.mcp\./', (string) file_get_contents($file->getPathname()))) {
+                if (1 === preg_match('/ApiBundle\\\\Mcp\\\\|api_components\.mcp\./', (string) file_get_contents($file->getPathname()))) {
                     $mentions[] = substr($file->getPathname(), \strlen($root) + 1);
                 }
             }

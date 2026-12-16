@@ -9,32 +9,32 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Action\TwoFactor;
 
+use Cwa\ApiBundle\Action\TwoFactor\ConfirmTotpAction;
+use Cwa\ApiBundle\Action\TwoFactor\DeletePasskeyAction;
+use Cwa\ApiBundle\Action\TwoFactor\DisableAction;
+use Cwa\ApiBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
+use Cwa\ApiBundle\Action\TwoFactor\RecoveryCodesAction;
+use Cwa\ApiBundle\Action\TwoFactor\RegisterPasskeyAction;
+use Cwa\ApiBundle\Action\TwoFactor\SkipSetupAction;
+use Cwa\ApiBundle\Action\TwoFactor\StartTotpAction;
+use Cwa\ApiBundle\Action\TwoFactor\StatusAction;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\EventListener\TwoFactor\TwoFactorSessionListener;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorEnrolment;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorManageResponses;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSessionResponder;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ConfirmTotpAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\DeletePasskeyAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\DisableAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\PasskeyCreationOptionsAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\RecoveryCodesAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\RegisterPasskeyAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\SkipSetupAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StatusAction;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\EventListener\TwoFactor\TwoFactorSessionListener;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorEnrolment;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorManageResponses;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSessionResponder;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\SoftwareAuthenticator;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Event\RequestEvent;

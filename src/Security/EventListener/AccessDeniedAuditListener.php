@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\EventListener;
+namespace Cwa\ApiBundle\Security\EventListener;
 
+use Cwa\ApiBundle\Exception\SessionEndedException;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Publishable\DraftWriteGuard;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Doctrine\DBAL\Exception as DBALException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\ExpiredTokenException;
-use Silverback\ApiComponentsBundle\Exception\SessionEndedException;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;

@@ -45,7 +45,7 @@
       "description": "An explanation about the purpose of this instance.",
       "default": "",
       "examples": [
-        "Silverback\\ApiComponentsBundle\\Tests\\Functional\\TestBundle\\Form\\TestType"
+        "Cwa\\ApiBundle\\Tests\\Functional\\TestBundle\\Form\\TestType"
       ]
     },
     "formView": {

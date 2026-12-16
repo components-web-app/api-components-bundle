@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Component;
+namespace Cwa\ApiBundle\Tests\Functional\Component;
 
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 
 final class ComponentGroupAllowedComponentUiTest extends FunctionalTestCase
 {
@@ -90,7 +90,7 @@ final class ComponentGroupAllowedComponentUiTest extends FunctionalTestCase
     {
         yield 'a list instead of an object' => ['[{"ui": ["X"]}]'];
         yield 'a key that is not an IRI' => ['{"dummy": {"ui": ["X"]}}'];
-        yield 'a key that is the class name of a component' => ['{"Silverback\\\\ApiComponentsBundle\\\\Tests\\\\Functional\\\\TestBundle\\\\Entity\\\\DummyComponent": {"ui": ["X"]}}'];
+        yield 'a key that is the class name of a component' => ['{"Cwa\\\\ApiBundle\\\\Tests\\\\Functional\\\\TestBundle\\\\Entity\\\\DummyComponent": {"ui": ["X"]}}'];
         yield 'a key that is the collection IRI of a resource that is not a component' => ['{"/_/pages": {"ui": ["X"]}}'];
         yield 'a key that is an item IRI of a component' => ['{"/component/dummy_components/abc": {"ui": ["X"]}}'];
         yield 'a value that is a string' => ['{"/component/dummy_components": "X"}'];

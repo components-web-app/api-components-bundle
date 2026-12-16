@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
+use Cwa\ApiBundle\Security\DerivedKey;
 
 final readonly class SecretBox
 {

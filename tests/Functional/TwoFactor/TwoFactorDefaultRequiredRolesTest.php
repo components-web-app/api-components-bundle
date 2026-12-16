@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Functional\TwoFactor;
 
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class TwoFactorDefaultRequiredRolesTest extends FunctionalTestCase

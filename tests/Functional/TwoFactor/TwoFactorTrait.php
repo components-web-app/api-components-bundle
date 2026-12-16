@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Functional\TwoFactor;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Cwa\ApiBundle\Helper\TwoFactor\TotpAuthenticator;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;

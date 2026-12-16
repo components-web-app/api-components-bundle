@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\HttpCache;
+namespace Cwa\ApiBundle\Tests\Functional\HttpCache;
 
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\HttpCache\Warm\ModuleRequestHeaders;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 
 final class WarmHttpCacheTest extends FunctionalTestCase
 {
     use ConsoleTrait;
     use SiteTrait;
 
-    private const string COMMAND = 'silverback:api-components:warm-http-cache';
+    private const string COMMAND = 'cwa:api:warm-http-cache';
 
     public function test_every_request_for_a_page_data_route_with_a_dynamic_position_succeeds_the_position_carrying_its_depths_path(): void
     {

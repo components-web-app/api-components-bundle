@@ -9,28 +9,28 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\Sso;
+namespace Cwa\ApiBundle\Action\Sso;
 
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\ProviderException;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Sso\AuthorizationRequests;
+use Cwa\ApiBundle\Helper\Sso\PendingAuthorization;
+use Cwa\ApiBundle\Helper\Sso\Provider\ProviderIdentity;
+use Cwa\ApiBundle\Helper\Sso\Provider\SsoProviderInterface;
+use Cwa\ApiBundle\Helper\Sso\SsoAccounts;
+use Cwa\ApiBundle\Helper\Sso\SsoLandings;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Sso\SsoRateLimiter;
+use Cwa\ApiBundle\Helper\Sso\SsoSessionStarter;
+use Cwa\ApiBundle\Helper\Sso\SsoUrls;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Sso\AuthorizationRequests;
-use Silverback\ApiComponentsBundle\Helper\Sso\PendingAuthorization;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\ProviderIdentity;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\SsoProviderInterface;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoAccounts;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoLandings;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoSessionStarter;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoUrls;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

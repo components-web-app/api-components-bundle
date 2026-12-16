@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
 #[ORM\MappedSuperclass]
 abstract class AbstractDummyAppComponent extends AbstractComponent

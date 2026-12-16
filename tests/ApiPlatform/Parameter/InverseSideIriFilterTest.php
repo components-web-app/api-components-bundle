@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\ApiPlatform\Parameter;
+namespace Cwa\ApiBundle\Tests\ApiPlatform\Parameter;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\State\ParameterProvider\IriConverterParameterProvider;
+use Cwa\ApiBundle\ApiPlatform\Parameter\InverseSideIriFilter;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiPlatform\Parameter\InverseSideIriFilter;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 
 final class InverseSideIriFilterTest extends TestCase
 {

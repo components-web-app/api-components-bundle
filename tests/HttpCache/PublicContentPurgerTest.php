@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
+namespace Cwa\ApiBundle\Tests\HttpCache;
 
 use ApiPlatform\HttpCache\PurgerInterface;
 use ApiPlatform\Metadata\CollectionOperationInterface;
@@ -18,26 +18,26 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\HttpCache\HttpCacheTags;
+use Cwa\ApiBundle\HttpCache\PublicContentPurger;
+use Cwa\ApiBundle\HttpCache\PublicContentReader;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyRelationHolder;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\PersistentCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
-use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
-use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyRelationHolder;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 

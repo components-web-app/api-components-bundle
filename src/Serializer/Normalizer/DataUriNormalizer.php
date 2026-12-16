@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
-use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
+use Cwa\ApiBundle\Model\Uploadable\UploadedDataUriFile;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;

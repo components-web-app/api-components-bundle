@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\ExplicitAllowOnly]
+#[Cwa\ExplicitAllowOnly]
 #[ApiResource]
 #[ORM\Entity]
 class RestrictedComponent extends AbstractComponent

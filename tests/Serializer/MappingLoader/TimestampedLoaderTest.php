@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\MappingLoader;
+namespace Cwa\ApiBundle\Tests\Serializer\MappingLoader;
 
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Serializer\MappingLoader\TimestampedLoader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\TimestampedLoader;
 use Symfony\Component\Serializer\Mapping\AttributeMetadata;
 use Symfony\Component\Serializer\Mapping\ClassMetadata;
 
@@ -94,14 +94,14 @@ class TimestampedLoaderTest extends TestCase
     }
 }
 
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 class TimestampedLoaderFixture
 {
     public ?\DateTimeImmutable $createdAt = null;
     public ?\DateTime $modifiedAt = null;
 }
 
-#[Silverback\Timestamped(createdAtField: 'customCreatedAt', modifiedAtField: 'customModifiedAt')]
+#[Cwa\Timestamped(createdAtField: 'customCreatedAt', modifiedAtField: 'customModifiedAt')]
 class CustomTimestampedLoaderFixture
 {
     public ?\DateTimeImmutable $customCreatedAt = null;

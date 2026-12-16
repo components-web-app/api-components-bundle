@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\SubRequest;
+namespace Cwa\ApiBundle\Tests\Helper\SubRequest;
 
+use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\SubRequestKernel;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;

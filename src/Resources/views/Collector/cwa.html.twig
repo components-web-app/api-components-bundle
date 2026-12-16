@@ -2,7 +2,7 @@
 
 {% block toolbar %}
     {% set icon %}
-        {{ include('@SilverbackApiComponents/Collector/cwa_icon.svg') }}
+        {{ include('@CwaApi/Collector/cwa_icon.svg') }}
         {% set mercure_count = collector.publishedTopicsCount %}
         <span class="sf-toolbar-value">CWA</span>
         {% if mercure_count > 0 %}
@@ -67,7 +67,7 @@
 
 {% block menu %}
     <span class="label">
-        <span class="icon">{{ include('@SilverbackApiComponents/Collector/cwa_icon.svg') }}</span>
+        <span class="icon">{{ include('@CwaApi/Collector/cwa_icon.svg') }}</span>
         <strong>CWA</strong>
     </span>
 {% endblock %}

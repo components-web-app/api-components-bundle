@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmResult;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\ModuleRequestHeaders;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
-use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmResult;
+use Cwa\ApiBundle\HttpCache\Warm\ModuleRequestHeaders;
+use Cwa\ApiBundle\HttpCache\Warm\PublicRoutePaths;
+use Cwa\ApiBundle\MessageHandler\WarmHttpCacheHandler;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'silverback:api-components:warm-http-cache', description: 'Requests the API responses server-side rendering fetches for the public routes, anonymously and with its headers, so the HTTP cache stores them under the same keys')]
+#[AsCommand(name: 'cwa:api:warm-http-cache', description: 'Requests the API responses server-side rendering fetches for the public routes, anonymously and with its headers, so the HTTP cache stores them under the same keys')]
 final class WarmHttpCacheCommand extends Command
 {
     private const int SLOWEST = 5;

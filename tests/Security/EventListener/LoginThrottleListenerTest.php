@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security\EventListener;
+namespace Cwa\ApiBundle\Tests\Security\EventListener;
 
+use Cwa\ApiBundle\Exception\LoginThrottledException;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Security\AttemptLimiter;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
+use Cwa\ApiBundle\Security\EventListener\LoginThrottleListener;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Exception\LoginThrottledException;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
-use Silverback\ApiComponentsBundle\Security\EventListener\LoginThrottleListener;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;

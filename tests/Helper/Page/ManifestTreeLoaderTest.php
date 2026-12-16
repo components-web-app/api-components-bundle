@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Page;
+namespace Cwa\ApiBundle\Tests\Helper\Page;
 
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Page\ManifestTreeLoader;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
 class ManifestTreeLoaderTest extends ContentHealthDatabaseTestCase
 {

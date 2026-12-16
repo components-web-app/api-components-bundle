@@ -9,10 +9,27 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Content;
 
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Cwa\ApiBundle\EventListener\Doctrine\PublishableListener;
+use Cwa\ApiBundle\EventListener\Doctrine\TimestampedListener;
+use Cwa\ApiBundle\EventListener\Doctrine\UploadableListener;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Logging\Middleware;
 use Doctrine\DBAL\Types\Type;
@@ -24,23 +41,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanScanner;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 
 abstract class ContentHealthDatabaseTestCase extends TestCase
 {

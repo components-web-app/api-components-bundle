@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use Silverback\ApiComponentsBundle\Action\Uploadable\DownloadAction;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Action\Uploadable\DownloadAction;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
 use Symfony\Component\HttpFoundation\Request;
 
 /**

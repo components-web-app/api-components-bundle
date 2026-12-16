@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\StateProvider;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\Entity\Core\Page;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
 
 final class PageByReferenceStateProvider implements ProviderInterface
 {

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestampedComponent;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestampedComponent;
 
 final class TimestampsTest extends FunctionalTestCase
 {

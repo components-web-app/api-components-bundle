@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
+namespace Cwa\ApiBundle\Tests\Functional\Mercure;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\PublishableTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use Symfony\Component\Mercure\Update;
 
 final class MercureWriteFlowTest extends FunctionalTestCase

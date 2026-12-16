@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso;
+namespace Cwa\ApiBundle\Helper\Sso;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Security\EventListener\SignInAuditListener;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Security\EventListener\SignInAuditListener;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;

@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Exception\UnresolvableRelationException;
+use Cwa\ApiBundle\Serializer\Normalizer\UnresolvableRelationDenormalizer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Exception\UnresolvableRelationException;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\UnresolvableRelationDenormalizer;
 use Symfony\Component\Serializer\Exception\LogicException;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;

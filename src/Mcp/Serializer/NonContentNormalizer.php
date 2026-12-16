@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\Serializer;
+namespace Cwa\ApiBundle\Mcp\Serializer;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Cwa\ApiBundle\Mcp\ContentClasses;
+use Cwa\ApiBundle\Mcp\ToolRequest;
+use Cwa\ApiBundle\Mercure\MercureResourcePublisher;
+use Cwa\ApiBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Model\Uploadable\MediaObject;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Mcp\ContentClasses;
-use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
-use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
-use Silverback\ApiComponentsBundle\Model\Uploadable\MediaObject;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;

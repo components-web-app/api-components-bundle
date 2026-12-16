@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mercure;
+namespace Cwa\ApiBundle\Tests\Mercure;
 
 final readonly class GrantedUrlPattern
 {

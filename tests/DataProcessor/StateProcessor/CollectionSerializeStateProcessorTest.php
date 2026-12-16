@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
@@ -20,14 +20,14 @@ use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Helper\Collection\CollectionPopulator;
+use Cwa\ApiBundle\Helper\Collection\GetCollectionOperationFinder;
+use Cwa\ApiBundle\Serializer\SerializeFormatResolver;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
-use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
-use Silverback\ApiComponentsBundle\Helper\Collection\GetCollectionOperationFinder;
-use Silverback\ApiComponentsBundle\Serializer\SerializeFormatResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\RouterInterface;

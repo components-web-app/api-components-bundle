@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper;
+namespace Cwa\ApiBundle\Tests\Helper;
 
+use Cwa\ApiBundle\Exception\DisallowedRequestOriginException;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\UnparseableRequestHeaderException;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 

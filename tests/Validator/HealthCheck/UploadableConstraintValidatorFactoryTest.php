@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\HealthCheck;
+namespace Cwa\ApiBundle\Tests\Validator\HealthCheck;
 
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFile;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Validator\Constraints\UploadedFile;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImage;
+use Cwa\ApiBundle\Validator\HealthCheck\SkippedConstraintValidator;
+use Cwa\ApiBundle\Validator\HealthCheck\UploadableConstraintValidator;
+use Cwa\ApiBundle\Validator\HealthCheck\UploadableConstraintValidatorFactory;
 use League\Flysystem\FilesystemOperator;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFile;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
-use Silverback\ApiComponentsBundle\Validator\HealthCheck\SkippedConstraintValidator;
-use Silverback\ApiComponentsBundle\Validator\HealthCheck\UploadableConstraintValidator;
-use Silverback\ApiComponentsBundle\Validator\HealthCheck\UploadableConstraintValidatorFactory;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\NotBlank;

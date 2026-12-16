@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Doctrine\Orm\Filter\IriFilter;
@@ -21,13 +21,13 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
+use Cwa\ApiBundle\Entity\Utility\VersionedTrait;
+use Cwa\ApiBundle\Repository\Core\CollaborationStateRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\VersionedInterface;
-use Silverback\ApiComponentsBundle\Entity\Utility\VersionedTrait;
-use Silverback\ApiComponentsBundle\Repository\Core\CollaborationStateRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 

@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Api;
+namespace Cwa\ApiBundle\EventListener\Api;
 
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
 use ApiPlatform\Validator\ValidatorInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
+use Cwa\ApiBundle\Validator\PublishableValidator;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
-use Silverback\ApiComponentsBundle\Validator\PublishableValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 

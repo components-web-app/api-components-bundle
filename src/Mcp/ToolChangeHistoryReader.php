@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReaderInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReaderInterface;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;

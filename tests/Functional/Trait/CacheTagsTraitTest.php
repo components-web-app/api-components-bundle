@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
+namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use PHPUnit\Framework\AssertionFailedError;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 final class CacheTagsTraitTest extends FunctionalTestCase

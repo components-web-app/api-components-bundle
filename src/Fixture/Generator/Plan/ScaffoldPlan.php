@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Fixture\Generator\Plan;
 
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
 
 /**
  * @internal

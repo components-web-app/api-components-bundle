@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Session;
+namespace Cwa\ApiBundle\Tests\Functional\Session;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Exception\SessionEndedException;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\SignOutEverywhere;
+use Cwa\ApiBundle\Security\EventListener\SessionLivenessListener;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Exception\SessionEndedException;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\SignOutEverywhere;
-use Silverback\ApiComponentsBundle\Security\EventListener\SessionLivenessListener;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class IdleTimeoutTest extends FunctionalTestCase

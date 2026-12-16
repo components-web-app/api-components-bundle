@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\TemplatePageNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Page\TemplatePageDataCounter;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\HttpCache\CwaTagCollector;
+use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
+use Cwa\ApiBundle\Serializer\Normalizer\TemplatePageNormalizer;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mercure;
+namespace Cwa\ApiBundle\Mercure;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\IriConverterInterface;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException as RouteNotFoundException;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Exception\InvalidArgumentException as RouteNotFoundException;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Symfony\Component\Mercure\Jwt\TokenProviderInterface;

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Email;
+namespace Cwa\ApiBundle\Tests\Functional\Email;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\HealthCheck\ContentHealthTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\HealthCheck\ContentHealthTrait;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Part\DataPart;
 

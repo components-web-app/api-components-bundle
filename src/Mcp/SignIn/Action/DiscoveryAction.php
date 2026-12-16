@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
+namespace Cwa\ApiBundle\Mcp\SignIn\Action;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 

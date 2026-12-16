@@ -9,8 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Page;
+namespace Cwa\ApiBundle\Tests\Helper\Page;
 
+use Cwa\ApiBundle\Command\PrefixPageUiComponentsCommand;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Page\PageUiComponentPrefixer;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
+use Cwa\ApiBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManager;
@@ -19,11 +24,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
-use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class PageUiComponentPrefixerTest extends TestCase

@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
+use Cwa\ApiBundle\Helper\Uploadable\ImagineVariantGenerator;
+use Cwa\ApiBundle\Imagine\PhpMemoryLimit;
+use Cwa\ApiBundle\Imagine\ResidentMemory;
+use Cwa\ApiBundle\Model\Uploadable\ImagineVariantStatus;
 use Liip\ImagineBundle\Imagine\Filter\FilterConfiguration;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
-use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
-use Silverback\ApiComponentsBundle\Imagine\ResidentMemory;
-use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariantStatus;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,7 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: self::NAME)]
 final class ImagineGenerateCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:imagine:generate';
+    public const string NAME = 'cwa:api:imagine:generate';
     public const int INCOMPLETE = 3;
 
     public function __construct(

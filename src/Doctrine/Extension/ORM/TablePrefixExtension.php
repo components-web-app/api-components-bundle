@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Doctrine\Extension\ORM;
+namespace Cwa\ApiBundle\Doctrine\Extension\ORM;
 
 use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -39,7 +39,7 @@ final class TablePrefixExtension
             return false;
         }
 
-        if (!str_starts_with($reflectionClass->getNamespaceName(), 'Silverback\ApiComponentsBundle\\')) {
+        if (!str_starts_with($reflectionClass->getNamespaceName(), 'Cwa\ApiBundle\\')) {
             return false;
         }
 

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\HttpCache;
+namespace Cwa\ApiBundle\Tests\Functional\HttpCache;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyResourceWithFilters;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyVisitorDependentResource;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyResourceWithFilters;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyVisitorDependentResource;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 final class ExtensionResourceCacheTest extends FunctionalTestCase

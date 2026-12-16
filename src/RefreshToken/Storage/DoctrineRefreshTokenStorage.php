@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\RefreshToken\Storage;
+namespace Cwa\ApiBundle\RefreshToken\Storage;
 
+use Cwa\ApiBundle\RefreshToken\RefreshToken;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\RefreshToken\RefreshToken;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -33,11 +33,11 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
         $this->ttl = $ttl;
 
         if ($ttl < 1) {
-            throw new \InvalidArgumentException(\sprintf('silverback_api_components.refresh_token.ttl must be at least 1 second, got %d.', $ttl));
+            throw new \InvalidArgumentException(\sprintf('cwa_api.refresh_token.ttl must be at least 1 second, got %d.', $ttl));
         }
 
         if (!isset($options['class'])) {
-            throw new \InvalidArgumentException('You must specify silverback_api_components.refresh.token.options.class option.');
+            throw new \InvalidArgumentException('You must specify cwa_api.refresh.token.options.class option.');
         }
 
         $this->className = $options['class'];

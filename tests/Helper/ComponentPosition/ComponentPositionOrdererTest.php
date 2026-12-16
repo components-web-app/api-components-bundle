@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ComponentPosition;
+namespace Cwa\ApiBundle\Tests\Helper\ComponentPosition;
 
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 
 class ComponentPositionOrdererTest extends TestCase
 {

@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\Sso;
+namespace Cwa\ApiBundle\Tests\Action\Sso;
 
+use Cwa\ApiBundle\Action\Sso\IdentitiesAction;
+use Cwa\ApiBundle\Action\Sso\ProvidersAction;
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Helper\Sso\Pkce;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\Sso\SsoProviders;
+use Cwa\ApiBundle\Helper\Sso\SsoRateLimiter;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Helper\Sso\FakeSsoProvider;
+use Cwa\ApiBundle\Tests\Helper\Sso\SsoHarnessTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\Sso\IdentitiesAction;
-use Silverback\ApiComponentsBundle\Action\Sso\ProvidersAction;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Helper\Sso\Pkce;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProviders;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Helper\Sso\FakeSsoProvider;
-use Silverback\ApiComponentsBundle\Tests\Helper\Sso\SsoHarnessTrait;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;

@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+namespace Cwa\ApiBundle\Tests\Mcp\SignIn;
 
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\CredentialType;
+use Cwa\ApiBundle\Mcp\SignIn\OAuth\Client;
+use Cwa\ApiBundle\Mcp\SignIn\OAuth\OAuthStorage;
+use Cwa\ApiBundle\Mcp\SignIn\OAuth\UnusedSigningKey;
 use PHPUnit\Framework\Attributes\CoversNamespace;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\CredentialType;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\Client;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\OAuthStorage;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\UnusedSigningKey;
 
-#[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
+#[CoversNamespace('Cwa\ApiBundle\Mcp\SignIn')]
 final class AssistantOAuthServerTest extends SignInTestCase
 {
     public function test_a_code_lasts_a_minute_and_tokens_have_their_lifetimes(): void

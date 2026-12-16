@@ -9,8 +9,27 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Uploadable;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFileNameMatcher;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
+use Cwa\ApiBundle\Repository\Core\FileInfoRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadablePublicUrl;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithPublishedConstraints;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImage;
 use League\Flysystem\Config;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\Filesystem;
@@ -19,25 +38,6 @@ use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Liip\ImagineBundle\Imagine\Cache\Resolver\ResolverInterface;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileLister;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFileNameMatcher;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
-use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadablePublicUrl;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithConstraints;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithPublishedConstraints;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Validator\Mapping\Factory\MetadataFactoryInterface;
 use Symfony\Component\Validator\Mapping\MetadataInterface;

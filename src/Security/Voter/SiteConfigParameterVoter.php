@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Voter;
+namespace Cwa\ApiBundle\Security\Voter;
 
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;

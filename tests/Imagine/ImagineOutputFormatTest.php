@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
+use Cwa\ApiBundle\Imagine\ImagineOutputFormat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Imagine\ImagineOutputFormat;
 
 class ImagineOutputFormatTest extends TestCase
 {

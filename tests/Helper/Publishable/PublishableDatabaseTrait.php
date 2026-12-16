@@ -9,8 +9,26 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Publishable;
+namespace Cwa\ApiBundle\Tests\Helper\Publishable;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Cwa\ApiBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Cwa\ApiBundle\EventListener\Doctrine\PublishableListener;
+use Cwa\ApiBundle\EventListener\Doctrine\TimestampedListener;
+use Cwa\ApiBundle\EventListener\Doctrine\UploadableListener;
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\Publishable\PublishableDraftMerger;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManager;
@@ -19,24 +37,6 @@ use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublishableListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\TimestampedListener;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableDraftMerger;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 

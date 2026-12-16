@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\TwoFactor;
+namespace Cwa\ApiBundle\Entity\TwoFactor;
 
 interface TwoFactorEntityInterface
 {

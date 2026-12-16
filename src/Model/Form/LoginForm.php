@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Model\Form;
+namespace Cwa\ApiBundle\Model\Form;
 
 /**
  * @author Daniel West <daniel@silverback.is>

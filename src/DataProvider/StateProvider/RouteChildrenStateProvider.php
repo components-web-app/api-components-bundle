@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\ApiResource\RouteChildren;
+use Cwa\ApiBundle\ApiResource\RouteChildrenNode;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\ApiResource\RouteChildren;
-use Silverback\ApiComponentsBundle\ApiResource\RouteChildrenNode;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 
 /**
  * @author Daniel West <daniel@silverback.is>

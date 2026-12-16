@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\EventListener;
+namespace Cwa\ApiBundle\Security\EventListener;
 
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\EventListener\Api\ApiEventListenerTrait;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Lexik\Bundle\JWTAuthenticationBundle\Response\JWTAuthenticationFailureResponse;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\EventListener\Api\ApiEventListenerTrait;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 class AccessDeniedListener

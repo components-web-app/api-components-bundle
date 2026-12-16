@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM;
+namespace Cwa\ApiBundle\Tests\Doctrine\Extension\ORM;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RouteExtension;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteAncestorGateResolver;
+use Cwa\ApiBundle\Helper\Route\RouteLiveResolver;
+use Cwa\ApiBundle\HttpCache\ResponseExpiry;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
-use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;

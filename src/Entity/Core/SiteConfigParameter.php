@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
@@ -19,12 +19,12 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use Cwa\ApiBundle\Repository\Core\SiteConfigParameterRepository;
+use Cwa\ApiBundle\Security\Voter\SiteConfigParameterVoter;
+use Cwa\ApiBundle\Validator\Constraints\IdleTimeoutRolesSiteSettingValue;
+use Cwa\ApiBundle\Validator\Constraints\IdleTimeoutSiteSettingValue;
+use Cwa\ApiBundle\Validator\Constraints\TwoFactorSetupSkipSiteSettingValue;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
-use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
-use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutRolesSiteSettingValue;
-use Silverback\ApiComponentsBundle\Validator\Constraints\IdleTimeoutSiteSettingValue;
-use Silverback\ApiComponentsBundle\Validator\Constraints\TwoFactorSetupSkipSiteSettingValue;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

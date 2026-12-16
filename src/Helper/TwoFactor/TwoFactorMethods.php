@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class TwoFactorMethods implements ResetInterface

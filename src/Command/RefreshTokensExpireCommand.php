@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\NonUniqueResultException;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\InvalidOptionException;
@@ -28,7 +28,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * @author Vincent Chalamon <vincent@les-tilleuls.coop>
  */
-#[AsCommand(name: 'silverback:api-components:refresh-tokens:expire')]
+#[AsCommand(name: 'cwa:api:refresh-tokens:expire')]
 final class RefreshTokensExpireCommand extends Command
 {
     private const FIELDS = ['username', 'emailAddress'];

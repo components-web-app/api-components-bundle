@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Security\AttemptLimit;
+use Cwa\ApiBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Security\AttemptLimit;
-use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Symfony\Component\Clock\MockClock;
 
 #[CoversClass(AttemptCounter::class)]

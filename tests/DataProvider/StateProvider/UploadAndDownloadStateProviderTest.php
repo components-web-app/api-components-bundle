@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\Tests\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\Action\Uploadable\DownloadAction;
+use Cwa\ApiBundle\Action\Uploadable\UploadAction;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\DataProvider\StateProvider\DownloadStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\UploadStateProvider;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\Uploadable\DownloadAction;
-use Silverback\ApiComponentsBundle\Action\Uploadable\UploadAction;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 

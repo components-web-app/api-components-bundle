@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Maker;
+namespace Cwa\ApiBundle\Tests\Maker;
 
+use Cwa\ApiBundle\Maker\MakePageData;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Maker\MakePageData;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\Generator;

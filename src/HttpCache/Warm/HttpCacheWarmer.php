@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache\Warm;
+namespace Cwa\ApiBundle\HttpCache\Warm;
 
 use Psr\Clock\ClockInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;

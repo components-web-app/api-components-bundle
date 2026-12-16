@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Helper\Route\RouteCascadePlanner;
+use Cwa\ApiBundle\Helper\Route\RouteMovePlanner;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteCascadePlanner;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteMovePlanner;
 
 /**
  * @implements ProcessorInterface<mixed, mixed>

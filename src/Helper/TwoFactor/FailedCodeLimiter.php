@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
-use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
+use Cwa\ApiBundle\Security\AttemptLimiter;
+use Cwa\ApiBundle\Security\AttemptPolicy;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class FailedCodeLimiter

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\Report;
+namespace Cwa\ApiBundle\Repository\Report;
 
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Entity\Report\ContentHealthReportRecord;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Entity\Report\ContentHealthReportRecord;
 
 /**
  * @internal

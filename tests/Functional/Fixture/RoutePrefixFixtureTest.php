@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\AnnouncementPageData;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\AnnouncementUpdatePageData;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\AnnouncementPageData;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\AnnouncementUpdatePageData;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 
 final class RoutePrefixFixtureTest extends FunctionalTestCase
 {

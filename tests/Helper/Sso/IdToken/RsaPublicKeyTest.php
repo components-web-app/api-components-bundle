@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso\IdToken;
+namespace Cwa\ApiBundle\Tests\Helper\Sso\IdToken;
 
+use Cwa\ApiBundle\Helper\Sso\IdToken\RsaPublicKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\RsaPublicKey;
 
 final class RsaPublicKeyTest extends TestCase
 {

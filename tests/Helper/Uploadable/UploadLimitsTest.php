@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\Uploadable;
 
+use Cwa\ApiBundle\Exception\ExceptionInterface;
+use Cwa\ApiBundle\Exception\UnknownUploadProfileException;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\ExceptionInterface;
-use Silverback\ApiComponentsBundle\Exception\UnknownUploadProfileException;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
 
 class UploadLimitsTest extends TestCase
 {
@@ -40,7 +40,7 @@ class UploadLimitsTest extends TestCase
         } catch (UnknownUploadProfileException $exception) {
             self::assertInstanceOf(\LogicException::class, $exception);
             self::assertInstanceOf(ExceptionInterface::class, $exception);
-            self::assertSame('The upload profile "Document" is not configured. Add it under silverback_api_components.uploadable.profiles, or name a configured profile.', $exception->getMessage());
+            self::assertSame('The upload profile "Document" is not configured. Add it under cwa_api.uploadable.profiles, or name a configured profile.', $exception->getMessage());
         }
         $this->expectException(UnknownUploadProfileException::class);
         (new UploadLimits(null, null, []))->profile('document');

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\RefreshToken\Storage;
+namespace Cwa\ApiBundle\Tests\RefreshToken\Storage;
 
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 
 final class LiveSessionTest extends TestCase
 {

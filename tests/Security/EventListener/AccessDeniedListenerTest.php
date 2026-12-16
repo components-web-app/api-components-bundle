@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security\EventListener;
+namespace Cwa\ApiBundle\Tests\Security\EventListener;
 
 use ApiPlatform\Metadata\Get;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Security\EventListener\AccessDeniedListener;
 use Lexik\Bundle\JWTAuthenticationBundle\Response\JWTAuthenticationFailureResponse;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Security\EventListener\AccessDeniedListener;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

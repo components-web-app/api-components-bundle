@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security;
+namespace Cwa\ApiBundle\Security;
 
-use Silverback\ApiComponentsBundle\Annotation\Publishable;
+use Cwa\ApiBundle\Annotation\Publishable;
 
 final readonly class PublishablePermissions
 {

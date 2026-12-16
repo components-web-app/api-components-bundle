@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Event\CommandLogEvent;
-use Silverback\ApiComponentsBundle\Helper\Form\FormCachePurger;
+use Cwa\ApiBundle\Event\CommandLogEvent;
+use Cwa\ApiBundle\Helper\Form\FormCachePurger;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -22,7 +22,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[AsCommand(name: 'silverback:api-components:form-cache-purge', description: 'Purges the varnish cache for forms. Sets the `modified` timestamp to the file last modified date')]
+#[AsCommand(name: 'cwa:api:form-cache-purge', description: 'Purges the varnish cache for forms. Sets the `modified` timestamp to the file last modified date')]
 final class FormCachePurgeCommand extends Command
 {
     private FormCachePurger $formCachePurger;

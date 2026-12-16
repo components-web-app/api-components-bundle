@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Entity\Core;
+namespace Cwa\ApiBundle\Tests\Entity\Core;
 
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ComponentGroup::class)]
 class ComponentGroupTest extends TestCase

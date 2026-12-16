@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\DataFixtures;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\DataFixtures;
 
+use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+use Cwa\ApiBundle\Fixture\Builder\PageBuilder;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
-use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageBuilder;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class AppendScaffold extends AbstractCwaScaffold implements FixtureGroupInterface
 {

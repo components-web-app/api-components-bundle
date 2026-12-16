@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;

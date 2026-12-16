@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\ResourceMetadata;
+namespace Cwa\ApiBundle\Serializer\ResourceMetadata;
 
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 interface ResourceMetadataInterface

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator;
+namespace Cwa\ApiBundle\Validator;
 
 use ApiPlatform\Validator\ValidatorInterface;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 
 /**
  * Builds and add validation group for published resources.

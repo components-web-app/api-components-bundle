@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryLimits;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryLimits;
 
 final class ChangeHistoryLimitsTest extends TestCase
 {
@@ -37,16 +37,16 @@ final class ChangeHistoryLimitsTest extends TestCase
      */
     public static function invalidLimits(): iterable
     {
-        yield 'no days' => [0, 100, 'silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got 0.'];
-        yield 'too many days' => [61, 100, 'silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got 61.'];
-        yield 'days that are not a number' => ['thirty', 100, "silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got 'thirty'."];
-        yield 'negative days' => ['-1', 100, "silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got '-1'."];
-        yield 'days as a float' => [1.5, 100, 'silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got 1.5.'];
-        yield 'days as a list' => [[1], 100, 'silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got array.'];
-        yield 'too few entries' => [1, 99, 'silverback_api_components.change_history.max_entries must be an integer from 100 to 50000; got 99.'];
-        yield 'too many entries' => [1, 50001, 'silverback_api_components.change_history.max_entries must be an integer from 100 to 50000; got 50001.'];
-        yield 'entries with a trailing space' => [1, '100 ', "silverback_api_components.change_history.max_entries must be an integer from 100 to 50000; got '100 '."];
-        yield 'entries with a leading line' => [1, "x\n100", "silverback_api_components.change_history.max_entries must be an integer from 100 to 50000; got 'x\n100'."];
+        yield 'no days' => [0, 100, 'cwa_api.change_history.max_age_days must be an integer from 1 to 60; got 0.'];
+        yield 'too many days' => [61, 100, 'cwa_api.change_history.max_age_days must be an integer from 1 to 60; got 61.'];
+        yield 'days that are not a number' => ['thirty', 100, "cwa_api.change_history.max_age_days must be an integer from 1 to 60; got 'thirty'."];
+        yield 'negative days' => ['-1', 100, "cwa_api.change_history.max_age_days must be an integer from 1 to 60; got '-1'."];
+        yield 'days as a float' => [1.5, 100, 'cwa_api.change_history.max_age_days must be an integer from 1 to 60; got 1.5.'];
+        yield 'days as a list' => [[1], 100, 'cwa_api.change_history.max_age_days must be an integer from 1 to 60; got array.'];
+        yield 'too few entries' => [1, 99, 'cwa_api.change_history.max_entries must be an integer from 100 to 50000; got 99.'];
+        yield 'too many entries' => [1, 50001, 'cwa_api.change_history.max_entries must be an integer from 100 to 50000; got 50001.'];
+        yield 'entries with a trailing space' => [1, '100 ', "cwa_api.change_history.max_entries must be an integer from 100 to 50000; got '100 '."];
+        yield 'entries with a leading line' => [1, "x\n100", "cwa_api.change_history.max_entries must be an integer from 100 to 50000; got 'x\n100'."];
     }
 
     #[DataProvider('invalidLimits')]

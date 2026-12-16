@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Privacy;
+namespace Cwa\ApiBundle\Helper\Privacy;
 
-use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
-use Silverback\ApiComponentsBundle\Entity\AuditLog\AuditLogEntry;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
-use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
+use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
+use Cwa\ApiBundle\Entity\Security\AttemptCount;
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantCredential;
 
 final class PersonalDataInventory
 {
@@ -41,9 +41,9 @@ final class PersonalDataInventory
 
     private const string ACCOUNT = 'Until the account is deleted.';
     private const string WITH_ACCOUNT = 'Deleted with the account.';
-    private const string AUDIT = 'audit_log.max_age_days (365 days by default), then deleted by silverback:api-components:purge-audit-log; after the account is deleted, kept pseudonymised until then for security and the establishment, exercise or defence of legal claims (GDPR Art. 17(3)(e) and Recital 49).';
+    private const string AUDIT = 'audit_log.max_age_days (365 days by default), then deleted by cwa:api:purge-audit-log; after the account is deleted, kept pseudonymised until then for security and the establishment, exercise or defence of legal claims (GDPR Art. 17(3)(e) and Recital 49).';
     private const string HISTORY = 'change_history.max_age_days (30 days by default); the user link is cleared when the account is deleted.';
-    private const string ASSISTANT_REQUEST = 'Minutes, until it expires; deleted by silverback:api-components:purge-assistant-connections.';
+    private const string ASSISTANT_REQUEST = 'Minutes, until it expires; deleted by cwa:api:purge-assistant-connections.';
     private const string ASSISTANT_CONNECTION = 'Until the assistant is disconnected or the account is deleted.';
     private const string SSO_REQUEST = 'Minutes, until it expires; deleted when the next sign-in starts.';
 
@@ -146,11 +146,11 @@ final class PersonalDataInventory
             'host' => ['An assistant host the user allowed.', 'Until removed or the account is deleted.', 'assistantAllowedHosts[]', self::DELETED],
         ],
         AssistantCredential::class => [
-            'hash' => ['Hash of an access or refresh token.', 'Until it expires; deleted by silverback:api-components:purge-assistant-connections.', self::NEVER, self::DELETED],
-            'connection' => ['The connection the token belongs to.', 'Until it expires; deleted by silverback:api-components:purge-assistant-connections.', self::NEVER, self::DELETED],
-            'type' => ['Access or refresh token.', 'Until it expires; deleted by silverback:api-components:purge-assistant-connections.', self::NEVER, self::DELETED],
-            'usedAt' => ['Stops a refresh token being used twice.', 'Until it expires; deleted by silverback:api-components:purge-assistant-connections.', self::NEVER, self::DELETED],
-            'expiresAt' => ['When the token expires.', 'Until it expires; deleted by silverback:api-components:purge-assistant-connections.', self::NEVER, self::DELETED],
+            'hash' => ['Hash of an access or refresh token.', 'Until it expires; deleted by cwa:api:purge-assistant-connections.', self::NEVER, self::DELETED],
+            'connection' => ['The connection the token belongs to.', 'Until it expires; deleted by cwa:api:purge-assistant-connections.', self::NEVER, self::DELETED],
+            'type' => ['Access or refresh token.', 'Until it expires; deleted by cwa:api:purge-assistant-connections.', self::NEVER, self::DELETED],
+            'usedAt' => ['Stops a refresh token being used twice.', 'Until it expires; deleted by cwa:api:purge-assistant-connections.', self::NEVER, self::DELETED],
+            'expiresAt' => ['When the token expires.', 'Until it expires; deleted by cwa:api:purge-assistant-connections.', self::NEVER, self::DELETED],
         ],
         AssistantAuthorizationRequest::class => [
             'id' => ['Identifies the sign-in request.', self::ASSISTANT_REQUEST, self::NEVER, self::KEPT_REQUEST],

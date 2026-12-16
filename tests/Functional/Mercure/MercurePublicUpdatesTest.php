@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Mercure;
+namespace Cwa\ApiBundle\Tests\Functional\Mercure;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\PublishableTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\HubStub;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheTagsTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
 use Symfony\Component\Mercure\Update;
 
 final class MercurePublicUpdatesTest extends FunctionalTestCase

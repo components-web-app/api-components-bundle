@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Content;
 
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Exception\MailerTransportException;
+use Cwa\ApiBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Exception\MailerTransportException;
-use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -145,7 +145,7 @@ class ContentOrphanNotifierTest extends TestCase
         self::assertInstanceOf(TemplatedEmail::class, $email);
         self::assertSame(self::RECIPIENTS, array_map(static fn ($address) => $address->getAddress(), $email->getTo()));
         self::assertSame('Orphaned resources changed on Test Website', $email->getSubject());
-        self::assertSame('@SilverbackApiComponents/emails/content_orphans_changed.html.twig', $email->getHtmlTemplate());
+        self::assertSame('@CwaApi/emails/content_orphans_changed.html.twig', $email->getHtmlTemplate());
         $context = $email->getContext();
         self::assertSame('Test Website', $context['website_name']);
         self::assertSame(['componentGroups' => 1, 'componentPositions' => 0, 'components' => 2], $context['counts']);

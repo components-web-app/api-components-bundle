@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Exception;
+namespace Cwa\ApiBundle\Exception;
 
 final class ProviderException extends \RuntimeException
 {

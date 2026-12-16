@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Uploadable;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\ApiResource\UploadableHealthReport;
+use Cwa\ApiBundle\ApiResource\UploadableOrphanDeletion;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\ApiResource\UploadableHealthReport;
-use Silverback\ApiComponentsBundle\ApiResource\UploadableOrphanDeletion;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
 
 /**
  * @internal

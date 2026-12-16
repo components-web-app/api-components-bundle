@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
+namespace Cwa\ApiBundle\Mcp\SignIn\Action;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Mcp\SignIn\OAuth\AssistantOAuthServer;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 

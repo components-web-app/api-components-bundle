@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\Core;
+namespace Cwa\ApiBundle\Repository\Core;
 
+use Cwa\ApiBundle\Entity\Core\Layout;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 
 /**
  * @author Daniel West <daniel@silverback.is>

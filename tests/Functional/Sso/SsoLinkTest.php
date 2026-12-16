@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
+namespace Cwa\ApiBundle\Tests\Functional\Sso;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Action\Sso\IdentitiesAction;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoRateLimiter;
-use Silverback\ApiComponentsBundle\Helper\Sso\StateCookie;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CacheControlTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
+use Cwa\ApiBundle\Action\Sso\IdentitiesAction;
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\Sso\SsoRateLimiter;
+use Cwa\ApiBundle\Helper\Sso\StateCookie;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CacheControlTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\EmailTrait;
+use Cwa\ApiBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 
 final class SsoLinkTest extends FunctionalTestCase
 {

@@ -9,36 +9,36 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\Plan\Assignment;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentPlacer;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\GroupPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\GroupPlanner;
+use Cwa\ApiBundle\Fixture\Generator\Plan\IriValueLinker;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodKind;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\NotReproducedReport;
+use Cwa\ApiBundle\Fixture\Generator\Plan\PropertyValueWriter;
+use Cwa\ApiBundle\Fixture\Generator\Site\PropertyValue;
+use Cwa\ApiBundle\Fixture\Generator\Site\SiteSnapshot;
+use Cwa\ApiBundle\Tests\Command\Fixture\PageDataWithFilters;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelated;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithRoute;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\Assignment;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentPlacer;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\GroupPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\GroupPlanner;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\IriValueLinker;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodKind;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\NotReproducedReport;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\PropertyValueWriter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\PropertyValue;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\SiteSnapshot;
-use Silverback\ApiComponentsBundle\Tests\Command\Fixture\PageDataWithFilters;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelated;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithRoute;
 
 class ComponentPlacerTest extends TestCase
 {

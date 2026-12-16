@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Repository\Report;
+namespace Cwa\ApiBundle\Tests\Repository\Report;
 
+use Cwa\ApiBundle\ApiResource\UploadableHealthReport;
+use Cwa\ApiBundle\Entity\Report\UploadableHealthReportRecord;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\ApiResource\UploadableHealthReport;
-use Silverback\ApiComponentsBundle\Entity\Report\UploadableHealthReportRecord;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
 class UploadableHealthReportRepositoryTest extends ContentHealthDatabaseTestCase
 {

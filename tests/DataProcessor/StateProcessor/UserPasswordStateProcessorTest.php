@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\GraphQl\Mutation;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\UserPasswordStateProcessor;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UserPasswordStateProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 

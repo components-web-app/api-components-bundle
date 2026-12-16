@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
+namespace Cwa\ApiBundle\Tests\Functional\Page;
 
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\UploadsTrait;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\UploadsTrait;
 
 trait ImagePageSiteTrait
 {

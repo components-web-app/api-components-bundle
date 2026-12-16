@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Form\Type\User;
+namespace Cwa\ApiBundle\Tests\Form\Type\User;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Form\Type\User\ChangePasswordType;
+use Cwa\ApiBundle\Form\Type\User\NewEmailAddressType;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Tests\Command\InMemoryUserRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Form\Type\User\ChangePasswordType;
-use Silverback\ApiComponentsBundle\Form\Type\User\NewEmailAddressType;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\OptionsResolver\OptionsResolver;

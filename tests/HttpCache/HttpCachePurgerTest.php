@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
+namespace Cwa\ApiBundle\Tests\HttpCache;
 
 use ApiPlatform\HttpCache\PurgerInterface;
 use ApiPlatform\HttpCache\SouinPurger;
@@ -18,21 +18,21 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Cwa\ApiBundle\ApiPlatform\Api\IriConverter;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\CwaTagCollector;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
+use Cwa\ApiBundle\HttpCache\HttpCacheTags;
+use Cwa\ApiBundle\HttpCache\ManifestKeyResolver;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\ApiPlatform\Api\IriConverter;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
-use Silverback\ApiComponentsBundle\HttpCache\ManifestKeyResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
@@ -17,16 +17,16 @@ use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\State\Pagination\Pagination;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Helper\Collection\CollectionQueryParameters;
+use Cwa\ApiBundle\Helper\Collection\GetCollectionOperationFinder;
+use Cwa\ApiBundle\Serializer\Normalizer\CollectionNormalizer;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceCollectionMetadata;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
-use Silverback\ApiComponentsBundle\Helper\Collection\CollectionQueryParameters;
-use Silverback\ApiComponentsBundle\Helper\Collection\GetCollectionOperationFinder;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\CollectionNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceCollectionMetadata;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\RequestContext;

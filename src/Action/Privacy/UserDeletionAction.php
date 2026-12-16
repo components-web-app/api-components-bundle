@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\Privacy;
+namespace Cwa\ApiBundle\Action\Privacy;
 
+use Cwa\ApiBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Privacy\ErasedUser;
+use Cwa\ApiBundle\Helper\Privacy\PrivacyStepUp;
+use Cwa\ApiBundle\Helper\Privacy\UserDeleter;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\Voter\UserManagementVoter;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Cookie\JWTCookieProvider;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Privacy\ErasedUser;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PrivacyStepUp;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserDeleter;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

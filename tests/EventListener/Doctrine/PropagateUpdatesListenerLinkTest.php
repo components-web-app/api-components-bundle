@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine;
+namespace Cwa\ApiBundle\Tests\EventListener\Doctrine;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Cwa\ApiBundle\DataProvider\PageDataProvider;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\EventListener\Doctrine\PropagateUpdatesListener;
+use Cwa\ApiBundle\Helper\Link\LinkHolders;
+use Cwa\ApiBundle\HttpCache\ResourceChangedPropagatorInterface;
+use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\PropagateUpdatesListener;
-use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
-use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
 final class PropagateUpdatesListenerLinkTest extends ContentHealthDatabaseTestCase
 {

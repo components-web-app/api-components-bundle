@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso;
+namespace Cwa\ApiBundle\Helper\Sso;
 
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\TwoFactor\SecretBox;
+use Cwa\ApiBundle\Repository\Sso\SsoAuthorizationRequestRepository;
+use Cwa\ApiBundle\Security\DerivedKey;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
-use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class AuthorizationRequests
 {

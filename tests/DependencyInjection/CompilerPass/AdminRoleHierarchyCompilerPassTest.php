@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\Tests\DependencyInjection\CompilerPass;
 
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\AdminRoleHierarchyCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CwaApiExtension;
+use Cwa\ApiBundle\Security\AdminRoles;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AdminRoleHierarchyCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Bundle\SecurityBundle\DependencyInjection\MainConfiguration;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -125,9 +125,9 @@ class AdminRoleHierarchyCompilerPassTest extends TestCase
             }
         });
         $container->prependExtensionConfig('security', ['role_hierarchy' => ['ROLE_ADMIN' => ['ROLE_SHOP_ACCOUNTS']]]);
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         self::assertSame([['role_hierarchy' => AdminRoles::HIERARCHY], ['role_hierarchy' => ['ROLE_ADMIN' => ['ROLE_SHOP_ACCOUNTS']]]], $container->getExtensionConfig('security'));
     }
@@ -135,9 +135,9 @@ class AdminRoleHierarchyCompilerPassTest extends TestCase
     public function test_the_extension_prepends_nothing_for_security_bundle_when_it_is_not_registered(): void
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         self::assertSame([], $container->getExtensionConfig('security'));
     }

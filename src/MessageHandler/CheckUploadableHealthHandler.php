@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\MessageHandler;
+namespace Cwa\ApiBundle\MessageHandler;
 
-use Silverback\ApiComponentsBundle\ApiResource\UploadableHealthReport;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
-use Silverback\ApiComponentsBundle\Message\CheckUploadableHealthMessage;
-use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
+use Cwa\ApiBundle\ApiResource\UploadableHealthReport;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
+use Cwa\ApiBundle\Message\CheckUploadableHealthMessage;
+use Cwa\ApiBundle\Repository\Report\UploadableHealthReportRepository;
 
 final class CheckUploadableHealthHandler
 {

@@ -9,26 +9,26 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Route;
+namespace Cwa\ApiBundle\Tests\Helper\Route;
 
 use ApiPlatform\Validator\Exception\ValidationException;
 use Cocur\Slugify\Slugify;
+use Cwa\ApiBundle\Annotation\RoutePrefix;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\UnroutedParentException;
+use Cwa\ApiBundle\Helper\Route\RouteGenerator;
+use Cwa\ApiBundle\Helper\Route\RoutePrefixResolver;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\RoutePrefix;
-use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\UnroutedParentException;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteGenerator;
-use Silverback\ApiComponentsBundle\Helper\Route\RoutePrefixResolver;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 

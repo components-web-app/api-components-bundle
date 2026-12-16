@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\AuditLog\Alert;
+namespace Cwa\ApiBundle\Tests\Helper\AuditLog\Alert;
 
+use Cwa\ApiBundle\Exception\MailerTransportException;
+use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlert;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\MailerTransportException;
-use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlert;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mailer\Envelope;

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Load;
+namespace Cwa\ApiBundle\Fixture\Load;
 
+use Cwa\ApiBundle\Fixture\CwaFixtureSummary;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureSummary;
 
 /**
  * @internal

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\MockClientCallback;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
 
 final class LoadWithoutPropagationTest extends FunctionalTestCase
 {
@@ -28,7 +28,7 @@ final class LoadWithoutPropagationTest extends FunctionalTestCase
         self::assertSame(0, self::countFileInfoRows('thumbnail'));
         self::assertSame(0, self::countFileInfoRows());
         $this->assertCommandOutputContains('The configured HTTP cache purger cannot purge the whole cache, so nothing was purged');
-        $this->assertCommandOutputContains('Run silverback:api-components:imagine:generate to generate the image variants');
+        $this->assertCommandOutputContains('Run cwa:api:imagine:generate to generate the image variants');
     }
 
     public function test_an_append_load_without_images_publishes_no_mercure_update_and_sends_no_per_write_purge(): void

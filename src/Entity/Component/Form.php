@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Component;
+namespace Cwa\ApiBundle\Entity\Component;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
@@ -19,21 +19,21 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\DataProvider\StateProvider\FormStateProvider;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Validator\Constraints as AcbAssert;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\FormStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
-use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Mapping\ClassMetadata;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[ORM\Entity]
 #[ApiResource(
     provider: FormStateProvider::class,

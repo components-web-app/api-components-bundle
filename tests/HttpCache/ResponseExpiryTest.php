@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
+namespace Cwa\ApiBundle\Tests\HttpCache;
 
+use Cwa\ApiBundle\HttpCache\ResponseExpiry;
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 

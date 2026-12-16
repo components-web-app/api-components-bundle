@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM;
+namespace Cwa\ApiBundle\Tests\Doctrine\Extension\ORM;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RoutableExtension;
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteAncestorGateResolver;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
-use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 
 class RoutableExtensionTest extends TestCase
 {

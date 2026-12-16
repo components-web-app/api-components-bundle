@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso\IdToken;
+namespace Cwa\ApiBundle\Helper\Sso\IdToken;
 
+use Cwa\ApiBundle\Exception\ProviderException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Exception\ProviderException;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 

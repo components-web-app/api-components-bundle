@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\Imagine;
+namespace Cwa\ApiBundle\EventListener\Imagine;
 
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Event\ImagineRemoveEvent;
-use Silverback\ApiComponentsBundle\Event\ImagineStoreEvent;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Event\ImagineRemoveEvent;
+use Cwa\ApiBundle\Event\ImagineStoreEvent;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
 
 final class ImagineEventListener
 {

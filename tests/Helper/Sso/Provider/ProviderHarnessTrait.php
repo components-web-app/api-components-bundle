@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso\Provider;
+namespace Cwa\ApiBundle\Tests\Helper\Sso\Provider;
 
-use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\IdTokenValidator;
-use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\JwksProvider;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OAuthHttp;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
+use Cwa\ApiBundle\Helper\Sso\IdToken\IdTokenValidator;
+use Cwa\ApiBundle\Helper\Sso\IdToken\JwksProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\OAuthHttp;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\User;
+namespace Cwa\ApiBundle\Repository\User;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Symfony\Bridge\Doctrine\Security\User\UserLoaderInterface;
 
 /**

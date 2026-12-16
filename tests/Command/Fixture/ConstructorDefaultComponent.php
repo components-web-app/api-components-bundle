@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command\Fixture;
+namespace Cwa\ApiBundle\Tests\Command\Fixture;
 
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'command_fixture_constructor_default_component')]

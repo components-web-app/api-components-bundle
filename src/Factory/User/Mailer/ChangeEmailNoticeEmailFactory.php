@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Factory\User\Mailer;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Utility\MaskedEmailAddress;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Utility\MaskedEmailAddress;
 use Symfony\Component\Mime\RawMessage;
 
 final class ChangeEmailNoticeEmailFactory extends AbstractUserEmailFactory

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Http;
+namespace Cwa\ApiBundle\Security\Http;
 
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 

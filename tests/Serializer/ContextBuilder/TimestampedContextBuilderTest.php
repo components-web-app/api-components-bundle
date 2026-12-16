@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\ContextBuilder;
+namespace Cwa\ApiBundle\Tests\Serializer\ContextBuilder;
 
 use ApiPlatform\State\SerializerContextBuilderInterface;
+use Cwa\ApiBundle\Serializer\ContextBuilder\TimestampedContextBuilder;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Serializer\ContextBuilder\TimestampedContextBuilder;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyTimestamped;
 use Symfony\Component\HttpFoundation\Request;
 
 class TimestampedContextBuilderTest extends TestCase

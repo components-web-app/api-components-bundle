@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\TwoFactor;
+namespace Cwa\ApiBundle\Repository\TwoFactor;
 
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 /**
  * @extends ServiceEntityRepository<TwoFactorPasskey>

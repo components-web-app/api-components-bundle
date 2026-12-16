@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Realtime;
+namespace Cwa\ApiBundle\Helper\Realtime;
 
 use ApiPlatform\Validator\Exception\ValidationException;
-use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
+use Cwa\ApiBundle\Security\Http\CrossSiteGuard;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;

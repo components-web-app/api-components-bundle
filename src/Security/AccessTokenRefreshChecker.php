@@ -9,8 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security;
+namespace Cwa\ApiBundle\Security;
 
+use Cwa\ApiBundle\Exception\UnsupportedAccessTokenConfigurationException;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Exception as JwtException;
 use Lcobucci\JWT\Signer;
@@ -21,7 +22,6 @@ use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\KeyLoader\KeyLoaderInterface;
-use Silverback\ApiComponentsBundle\Exception\UnsupportedAccessTokenConfigurationException;
 
 /**
  * @author Daniel West <daniel@silverback.is>

@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\UiTrait;
+use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
+use Cwa\ApiBundle\Entity\Utility\VersionedTrait;
+use Cwa\ApiBundle\Validator\Constraints as AcbAssert;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UiTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\VersionedInterface;
-use Silverback\ApiComponentsBundle\Entity\Utility\VersionedTrait;
-use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 /**

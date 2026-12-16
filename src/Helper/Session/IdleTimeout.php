@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Session;
+namespace Cwa\ApiBundle\Helper\Session;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -99,7 +99,7 @@ final readonly class IdleTimeout
         }
         $value = \is_int($minutes) ? $minutes : (1 === preg_match('/\A[0-9]+\z/', $minutes) ? (int) $minutes : null);
         if (null === $value || $value < self::MIN_MINUTES || $value > self::MAX_MINUTES) {
-            throw new \InvalidArgumentException(\sprintf('silverback_api_components.user.idle_timeout.default_minutes must be a whole number of minutes from %d to %d, or empty for none, got "%s".', self::MIN_MINUTES, self::MAX_MINUTES, $minutes));
+            throw new \InvalidArgumentException(\sprintf('cwa_api.user.idle_timeout.default_minutes must be a whole number of minutes from %d to %d, or empty for none, got "%s".', self::MIN_MINUTES, self::MAX_MINUTES, $minutes));
         }
 
         return $value;

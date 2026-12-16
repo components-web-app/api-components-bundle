@@ -9,30 +9,30 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Form;
+namespace Cwa\ApiBundle\Tests\EventListener\Form;
 
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Event\FormSuccessEvent;
+use Cwa\ApiBundle\EventListener\Form\EntityPersistFormListener;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Helper\TwoFactor\AccountChangeFactor;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Helper\User\UserWriteNotifier;
+use Cwa\ApiBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
-use Silverback\ApiComponentsBundle\EventListener\Form\EntityPersistFormListener;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Helper\User\UserWriteNotifier;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;

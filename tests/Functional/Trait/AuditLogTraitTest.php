@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
+namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 
 final class AuditLogTraitTest extends FunctionalTestCase
 {

@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Route;
+namespace Cwa\ApiBundle\Helper\Route;
 
+use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Mercure\CallerScopedStateInterface;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Mercure\CallerScopedStateInterface;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**

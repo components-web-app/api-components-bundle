@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\LogRecordsTrait;
 use Monolog\Level;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\LogRecordsTrait;
 
 final class AppendTest extends FunctionalTestCase
 {

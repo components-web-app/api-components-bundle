@@ -9,8 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\Command\MaintenanceCommand;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurger;
 use Doctrine\DBAL\Driver\PDO\Exception as PDOException;
 use Doctrine\DBAL\Exception\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,10 +23,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\MaintenanceCommand;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -48,10 +48,10 @@ final class MaintenanceCommandTest extends TestCase
         $container = $this->loadContainer();
         $definition = $container->getDefinition(self::SERVICE_ID);
 
-        self::assertSame([['command' => 'silverback:api-components:maintenance']], $definition->getTag('console.command'));
+        self::assertSame([['command' => 'cwa:api:maintenance']], $definition->getTag('console.command'));
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(self::SERVICE_ID, (string) $container->getAlias(MaintenanceCommand::class));
-        self::assertSame('silverback:api-components:maintenance', MaintenanceCommand::NAME);
+        self::assertSame('cwa:api:maintenance', MaintenanceCommand::NAME);
     }
 
     public function test_the_command_built_from_its_service_definition_turns_maintenance_on_and_purges(): void

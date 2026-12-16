@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Route;
+namespace Cwa\ApiBundle\Helper\Route;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Doctrine\ORM\QueryBuilder;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 
 /**
  * @author Daniel West <daniel@silverback.is>

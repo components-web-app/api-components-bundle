@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator;
+namespace Cwa\ApiBundle\Fixture\Generator;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStore;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\Code\ScaffoldRenderer;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ScaffoldPlanner;
+use Cwa\ApiBundle\Fixture\Generator\Site\EntityStateReader;
+use Cwa\ApiBundle\Fixture\Generator\Site\SiteReader;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\TimestampedAttributeReader;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStore;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ScaffoldRenderer;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ScaffoldPlanner;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\EntityStateReader;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\SiteReader;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 
 final readonly class ScaffoldGenerator
 {

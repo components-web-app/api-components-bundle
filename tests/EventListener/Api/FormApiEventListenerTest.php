@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Api;
+namespace Cwa\ApiBundle\Tests\EventListener\Api;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\EventListener\Api\FormApiEventListener;
+use Cwa\ApiBundle\Model\Form\FormView;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\EventListener\Api\FormApiEventListener;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Code;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Code;
 
 enum ExportedSize: string
 {

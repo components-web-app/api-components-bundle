@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
 use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\Driver\Connection;

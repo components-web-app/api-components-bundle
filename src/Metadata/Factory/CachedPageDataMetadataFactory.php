@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata\Factory;
+namespace Cwa\ApiBundle\Metadata\Factory;
 
+use Cwa\ApiBundle\Cache\CachedTrait;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
 use Psr\Cache\CacheItemPoolInterface;
-use Silverback\ApiComponentsBundle\Cache\CachedTrait;
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 
 /**
  * @author Daniel West <daniel@silverback.is>

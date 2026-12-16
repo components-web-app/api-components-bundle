@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
 trait MemoryLimitAboveUsageTrait
 {

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Page\TemplatePageDataCounter;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 
 /**
  * @implements ProviderInterface<object>

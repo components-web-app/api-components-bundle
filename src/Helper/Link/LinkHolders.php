@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Link;
+namespace Cwa\ApiBundle\Helper\Link;
 
+use Cwa\ApiBundle\Entity\Utility\LinkInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
 
 final readonly class LinkHolders
 {

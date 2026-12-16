@@ -9,76 +9,76 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
+use Cwa\ApiBundle\Action\TwoFactor\StartTotpAction;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Command\ImagineGenerateCommand;
+use Cwa\ApiBundle\Command\PrefixPageUiComponentsCommand;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CwaApiExtension;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RoutableExtension;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RouteExtension;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\RoutableInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
+use Cwa\ApiBundle\EventListener\Mailer\MessageEventListener;
+use Cwa\ApiBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
+use Cwa\ApiBundle\Factory\Uploadable\MediaObjectFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\PasswordResetEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\UserEnabledEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\VerifyEmailFactory;
+use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
+use Cwa\ApiBundle\Factory\User\UserFactory;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
+use Cwa\ApiBundle\Helper\Page\PageUiComponentPrefixer;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Helper\Uploadable\ImagineVariantGenerator;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Imagine\PhpMemoryLimit;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\UserChecker;
+use Cwa\ApiBundle\Security\Voter\ComponentVoter;
+use Cwa\ApiBundle\Security\Voter\RoutableVoter;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
+use Cwa\ApiBundle\Security\Voter\SiteConfigParameterVoter;
+use Cwa\ApiBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
+use Cwa\ApiBundle\Serializer\Normalizer\MetadataNormalizer;
+use Cwa\ApiBundle\Serializer\Normalizer\PageUiComponentNormalizer;
+use Cwa\ApiBundle\Serializer\Normalizer\RouteNormalizer;
+use Cwa\ApiBundle\Validator\Constraints\UploadedFileValidator;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImageValidator;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
-use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordChangedEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\PasswordResetEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\UserEnabledEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\VerifyEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
-use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
-use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\ImagineVariantGenerator;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\UserChecker;
-use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RoutableVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\SiteConfigParameterVoter;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\EmbeddedRouteDenormalizer;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\PageUiComponentNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\RouteNormalizer;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFileValidator;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImageValidator;
 use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
 use Symfony\Bundle\MercureBundle\DependencyInjection\MercureExtension;
 use Symfony\Bundle\MercureBundle\EventListener\ClearSubscriberCookieOnLogoutListener;
@@ -103,8 +103,8 @@ use Symfony\Component\Mercure\HubRegistry;
  *
  * @author Daniel West <daniel@silverback.is>
  */
-#[CoversClass(SilverbackApiComponentsExtension::class)]
-class SilverbackApiComponentsExtensionTest extends TestCase
+#[CoversClass(CwaApiExtension::class)]
+class CwaApiExtensionTest extends TestCase
 {
     /**
      * `refresh_token.handler_id` deliberately avoids the doctrine storage: that branch reads
@@ -140,9 +140,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_the_bundle_leaves_api_platforms_exception_statuses_to_api_platform_and_the_application(): void
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         self::assertSame([], array_column($container->getExtensionConfig('api_platform'), 'exception_to_status'));
     }
@@ -150,9 +150,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_doctrine_resolves_the_abstract_user_to_the_configured_user_class(): void
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         self::assertSame([['dbal' => ['types' => ['uuid' => UuidType::class]], 'orm' => ['resolve_target_entities' => [AbstractUser::class => 'App\Entity\User']]]], $container->getExtensionConfig('doctrine'));
     }
@@ -167,12 +167,12 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_the_mercure_bundle_leaves_the_subscriber_cookie_to_this_bundle_on_logout(): void
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
+        (new CwaApiExtension())->prepend($container);
         self::assertSame([], $container->getExtensionConfig('mercure'));
 
         $container->registerExtension(new MercureExtension());
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
         self::assertSame(class_exists(ClearSubscriberCookieOnLogoutListener::class) ? [['clear_cookie_on_logout' => false]] : [], $container->getExtensionConfig('mercure'));
     }
 
@@ -188,9 +188,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         $container->setParameter('kernel.bundles', []);
         $container->registerExtension(new MercureExtension());
         $container->loadFromExtension('mercure', ['hubs' => ['default' => self::APPLICATION_HUB, 'other' => ['url' => 'https://other.example.com/.well-known/mercure', 'jwt' => ['value' => 'other']]]]);
-        $container->prependExtensionConfig('silverback_api_components', $bundleConfig + self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', $bundleConfig + self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         return $container;
     }
@@ -199,7 +199,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     {
         $container = self::mercureContainer();
 
-        self::assertSame(['realtime' => ['hub' => 'cwa_realtime']], $container->getExtensionConfig('silverback_api_components')[0]);
+        self::assertSame(['realtime' => ['hub' => 'cwa_realtime']], $container->getExtensionConfig('cwa_api')[0]);
         self::assertSame(['base_uri' => '%env(MERCURE_URL)%', 'timeout' => 1, 'max_duration' => 1, 'retry_failed' => false], $container->getExtensionConfig('framework')[0]['http_client']['scoped_clients']['cwa_realtime.mercure_client']);
 
         (new MercureExtension())->load($container->getExtensionConfig('mercure'), $container);
@@ -256,9 +256,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_the_bundle_leaves_use_symfony_listeners_to_api_platform_and_the_application(): void
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         $enabled = array_column($container->getExtensionConfig('api_platform'), 'use_symfony_listeners');
 
@@ -289,9 +289,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     private static function apiPlatformMappingPaths(array $config): array
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', $config);
+        $container->prependExtensionConfig('cwa_api', $config);
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         return array_map('realpath', array_merge(...array_column(array_column($container->getExtensionConfig('api_platform'), 'mapping'), 'paths')));
     }
@@ -348,9 +348,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     private static function frameworkPoolAdapters(array $applicationConfig): array
     {
         $container = new ContainerBuilder();
-        $container->prependExtensionConfig('silverback_api_components', self::minimalConfig());
+        $container->prependExtensionConfig('cwa_api', self::minimalConfig());
 
-        (new SilverbackApiComponentsExtension())->prepend($container);
+        (new CwaApiExtension())->prepend($container);
 
         $pools = (new Processor())->processConfiguration(new FrameworkConfiguration(false), [...$container->getExtensionConfig('framework'), $applicationConfig])['cache']['pools'];
 
@@ -376,7 +376,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         });
 
         try {
-            (new SilverbackApiComponentsExtension())->load([$config], $container);
+            (new CwaApiExtension())->load([$config], $container);
         } finally {
             restore_error_handler();
         }
@@ -538,7 +538,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         [$container] = $this->load(self::minimalConfig());
 
         $command = $container->findDefinition(PrefixPageUiComponentsCommand::class);
-        self::assertSame([['command' => 'silverback:api-components:prefix-page-ui-components']], $command->getTag('console.command'));
+        self::assertSame([['command' => 'cwa:api:prefix-page-ui-components']], $command->getTag('console.command'));
         self::assertEquals([new Reference(PageUiComponentPrefixer::class)], $command->getArguments());
         $prefixer = $container->findDefinition(PageUiComponentPrefixer::class);
         self::assertSame(PageUiComponentPrefixer::class, $prefixer->getClass());
@@ -824,7 +824,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame('Please confirm your new email address', $this->argument($container, ChangeEmailConfirmationEmailFactory::class, '$subject'));
         self::assertSame('Welcome to {{ website_name }}', $this->argument($container, WelcomeEmailFactory::class, '$subject'));
         self::assertTrue($this->argument($container, WelcomeEmailFactory::class, '$enabled'));
-        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, UserMailer::class, '$context'));
+        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@CwaApi/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, UserMailer::class, '$context'));
 
         self::assertTrue($this->argument($container, PasswordResetEmailFactory::class, '$enabled'));
         self::assertTrue($this->argument($container, ChangeEmailConfirmationEmailFactory::class, '$enabled'));
@@ -1042,7 +1042,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame([], $this->argument($container, ContentOrphanNotifier::class, '$recipients'));
         self::assertSame('/_cwa/orphaned', $this->argument($container, ContentOrphanNotifier::class, '$adminPagePath'));
         self::assertSame('Orphaned resources changed on {{ website_name }}', $this->argument($container, ContentOrphansChangedEmailFactory::class, '$subject'));
-        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, ContentOrphansChangedEmailFactory::class, '$context'));
+        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@CwaApi/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, ContentOrphansChangedEmailFactory::class, '$context'));
     }
 
     public function test_orphaned_resource_notification_configuration_reaches_the_notifier(): void

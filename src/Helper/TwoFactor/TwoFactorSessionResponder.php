@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Security\EventListener\SignInAuditListener;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Security\EventListener\SignInAuditListener;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 

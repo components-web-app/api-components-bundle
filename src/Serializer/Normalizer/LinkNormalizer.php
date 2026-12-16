@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Serializer\Normalizer;
 
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Entity\Utility\LinkInterface;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
-use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Utility\LinkInterface;
+use Cwa\ApiBundle\Helper\Route\RouteLiveResolver;
+use Cwa\ApiBundle\HttpCache\ResponseExpiry;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
+use Cwa\ApiBundle\Serializer\Normalizer\Trait\ObjectStackTrait;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;

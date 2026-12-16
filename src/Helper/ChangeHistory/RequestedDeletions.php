@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Helper\ChangeHistory;
 
 use Symfony\Contracts\Service\ResetInterface;
 

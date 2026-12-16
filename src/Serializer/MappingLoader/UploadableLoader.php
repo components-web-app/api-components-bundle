@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\MappingLoader;
+namespace Cwa\ApiBundle\Serializer\MappingLoader;
 
-use Silverback\ApiComponentsBundle\Annotation\Uploadable;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Annotation\Uploadable;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
 use Symfony\Component\Serializer\Mapping\Loader\LoaderInterface;
 

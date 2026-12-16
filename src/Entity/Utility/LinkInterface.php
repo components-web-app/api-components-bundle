@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Utility;
+namespace Cwa\ApiBundle\Entity\Utility;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\Route;
 
 interface LinkInterface
 {

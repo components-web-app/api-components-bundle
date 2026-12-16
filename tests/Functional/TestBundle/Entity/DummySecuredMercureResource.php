@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 
 /**
  * A mercure-enabled resource with ROLE_ADMIN security, used to test secure_subscriptions.

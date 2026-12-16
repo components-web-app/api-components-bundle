@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
+use Cwa\ApiBundle\Entity\Core\FileInfo;
+use Cwa\ApiBundle\Event\ImagineStoreEvent;
+use Cwa\ApiBundle\EventListener\Imagine\ImagineEventListener;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Imagine\CacheManager;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
+use Cwa\ApiBundle\Repository\Core\FileInfoRepository;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Liip\ImagineBundle\Imagine\Cache\SignerInterface;
 use Liip\ImagineBundle\Imagine\Filter\FilterConfiguration;
 use Liip\ImagineBundle\Model\Binary;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
-use Silverback\ApiComponentsBundle\Event\ImagineStoreEvent;
-use Silverback\ApiComponentsBundle\EventListener\Imagine\ImagineEventListener;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Imagine\CacheManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
-use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\RouterInterface;
 

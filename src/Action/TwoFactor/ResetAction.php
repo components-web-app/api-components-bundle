@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\TwoFactor;
+namespace Cwa\ApiBundle\Action\TwoFactor;
 
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorReset;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\Voter\UserManagementVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Symfony\Component\Console\Command\Command;
 
 final class GenerateFixturesOptionsTest extends FunctionalTestCase
@@ -57,7 +57,7 @@ final class GenerateFixturesOptionsTest extends FunctionalTestCase
     {
         $output = $this->outputDirectory . '/' . ($options['--output'] ?? 'GeneratedScaffold.php');
 
-        $tester = self::runConsoleCommand('silverback:api-components:generate-fixtures', ['--output' => $output] + $options);
+        $tester = self::runConsoleCommand('cwa:api:generate-fixtures', ['--output' => $output] + $options);
 
         self::assertSame($status, $tester->getStatusCode());
         self::assertStringContainsString($message, $tester->getDisplay());

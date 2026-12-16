@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\User;
+namespace Cwa\ApiBundle\Helper\User;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final readonly class CurrentUserMatcher

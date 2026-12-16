@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\AuditLog\Forwarding;
+namespace Cwa\ApiBundle\Tests\Helper\AuditLog\Forwarding;
 
+use Cwa\ApiBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
 
 final class AuditLogForwarderTest extends TestCase
 {

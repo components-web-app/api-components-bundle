@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Route;
+namespace Cwa\ApiBundle\Tests\Helper\Route;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use Cwa\ApiBundle\Helper\Route\RouteAncestorGateResolver;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 
 class RouteAncestorGateResolverTest extends TestCase
 {

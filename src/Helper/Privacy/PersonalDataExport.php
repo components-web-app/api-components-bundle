@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Privacy;
+namespace Cwa\ApiBundle\Helper\Privacy;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Mcp\SignIn\AllowedHosts;
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**

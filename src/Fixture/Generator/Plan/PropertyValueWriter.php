@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
+use Cwa\ApiBundle\Fixture\Generator\Code\PhpValueExporter;
+use Cwa\ApiBundle\Fixture\Generator\Site\EntityStateReader;
+use Cwa\ApiBundle\Fixture\Generator\Site\PropertyValue;
+use Cwa\ApiBundle\Fixture\Generator\StoredFileExport;
 use League\Flysystem\FilesystemException;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\PhpValueExporter;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\EntityStateReader;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\PropertyValue;
-use Silverback\ApiComponentsBundle\Fixture\Generator\StoredFileExport;
 
 /**
  * @internal

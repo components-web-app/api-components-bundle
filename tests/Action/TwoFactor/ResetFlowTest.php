@@ -9,25 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Action\TwoFactor;
 
+use Cwa\ApiBundle\Action\TwoFactor\ResetAction;
+use Cwa\ApiBundle\Command\UserResetTwoFactorCommand;
+use Cwa\ApiBundle\EventListener\TwoFactor\PasswordChangeListener;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorReset;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\Voter\UserManagementVoter;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\NonUniqueResultException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ResetAction;
-use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
-use Silverback\ApiComponentsBundle\EventListener\TwoFactor\PasswordChangeListener;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorReset;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\Voter\UserManagementVoter;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -196,7 +196,7 @@ final class ResetFlowTest extends TestCase
         self::assertSame($stamp + 1, $this->reloadedStamp($user));
     }
 
-    private function reloadedStamp(\Silverback\ApiComponentsBundle\Entity\User\AbstractUser $user): int
+    private function reloadedStamp(\Cwa\ApiBundle\Entity\User\AbstractUser $user): int
     {
         $this->entityManager->clear();
 

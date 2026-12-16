@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
+use Cwa\ApiBundle\Validator\Constraints as AcbAssert;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
-use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -27,7 +27,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: ComponentPositionRepository::class)]
 #[ORM\Table(name: 'component_position')]
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[ApiResource(mercure: true, order: ['sortValue' => 'ASC', 'id' => 'ASC'])]
 #[AcbAssert\ComponentPosition]
 #[Assert\Expression(

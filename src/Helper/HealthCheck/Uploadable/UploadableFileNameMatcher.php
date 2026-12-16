@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Uploadable;
 
 final class UploadableFileNameMatcher
 {

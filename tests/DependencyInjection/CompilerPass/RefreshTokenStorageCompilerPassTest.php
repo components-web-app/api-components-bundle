@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\Tests\DependencyInjection\CompilerPass;
 
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 #[CoversClass(RefreshTokenStorageCompilerPass::class)]

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Route;
+namespace Cwa\ApiBundle\Tests\Helper\Route;
 
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Route\EntityReachabilityGraph;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Route\EntityReachabilityGraph;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 
 #[CoversClass(EntityReachabilityGraph::class)]
 final class EntityReachabilityGraphTest extends TestCase

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Asset;
+namespace Cwa\ApiBundle\Fixture\Asset;
 
 use League\Flysystem\FilesystemException;
 

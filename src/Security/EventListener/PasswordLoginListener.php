@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\EventListener;
+namespace Cwa\ApiBundle\Security\EventListener;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;

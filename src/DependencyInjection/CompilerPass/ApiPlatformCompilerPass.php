@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\DependencyInjection\CompilerPass;
 
-use Silverback\ApiComponentsBundle\Helper\Collection\CollectionPopulator;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Helper\Collection\CollectionPopulator;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;

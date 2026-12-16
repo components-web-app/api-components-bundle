@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\Sso\SsoProof;
+use Cwa\ApiBundle\Helper\TwoFactor\AccountChangeFactor;
+use Cwa\ApiBundle\Helper\TwoFactor\StepUp;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Command\InMemoryUserRepository;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
+use Cwa\ApiBundle\Validator\Constraints\AccountChangeStepUp;
+use Cwa\ApiBundle\Validator\Constraints\AccountChangeStepUpValidator;
+use Cwa\ApiBundle\Validator\Constraints\UserPasswordValidator as BundleUserPasswordValidator;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\Sso\SsoProof;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\AccountChangeFactor;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\StepUp;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUp;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AccountChangeStepUpValidator;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UserPasswordValidator as BundleUserPasswordValidator;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;

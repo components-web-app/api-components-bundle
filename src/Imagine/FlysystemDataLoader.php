@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Imagine;
+namespace Cwa\ApiBundle\Imagine;
 
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use Liip\ImagineBundle\Binary\Loader\LoaderInterface;
 use Liip\ImagineBundle\Exception\Binary\Loader\NotLoadableException;
 use Liip\ImagineBundle\Model\Binary;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Symfony\Component\Mime\MimeTypes;
 
 /**

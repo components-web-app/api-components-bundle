@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
+use Cwa\ApiBundle\DependencyInjection\RealtimeHubCopy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DependencyInjection\RealtimeHubCopy;
 
 class RealtimeHubCopyTest extends TestCase
 {

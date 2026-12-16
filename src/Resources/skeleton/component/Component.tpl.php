@@ -3,11 +3,11 @@
 namespace <?php echo $namespace; ?>;
 
 <?php echo $use_statements; ?>
-<?php if ($timestamped) { ?>#[Silverback\Timestamped]
+<?php if ($timestamped) { ?>#[Cwa\Timestamped]
 <?php } ?>
-<?php if ($publishable) { ?>#[Silverback\Publishable]
+<?php if ($publishable) { ?>#[Cwa\Publishable]
 <?php } ?>
-<?php if ($uploadable) { ?>#[Silverback\Uploadable]
+<?php if ($uploadable) { ?>#[Cwa\Uploadable]
 <?php } ?>#[ApiResource(mercure: true)]
 #[ORM\Entity]
 class <?php echo $class_name; ?> extends AbstractComponent
@@ -18,7 +18,7 @@ class <?php echo $class_name; ?> extends AbstractComponent
 <?php } ?>
 <?php if ($uploadable) { ?>    use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 <?php } ?>
 }

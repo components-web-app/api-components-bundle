@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Validator\Constraints;
+namespace Cwa\ApiBundle\Tests\Validator\Constraints;
 
+use Cwa\ApiBundle\Tests\Command\InMemoryUserRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Validator\Constraints\AssignableRoles;
+use Cwa\ApiBundle\Validator\Constraints\UniqueUserIdentifiers;
+use Cwa\ApiBundle\Validator\Constraints\UniqueUserIdentifiersValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\UnitOfWork;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Command\InMemoryUserRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AssignableRoles;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UniqueUserIdentifiers;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UniqueUserIdentifiersValidator;
 use Symfony\Component\Validator\ConstraintValidatorInterface;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;

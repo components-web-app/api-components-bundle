@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Model\Uploadable;
+namespace Cwa\ApiBundle\Tests\Model\Uploadable;
 
+use Cwa\ApiBundle\Model\Uploadable\DataUriFile;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Model\Uploadable\DataUriFile;
 
 class DataUriFileTest extends TestCase
 {

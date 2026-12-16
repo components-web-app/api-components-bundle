@@ -1,4 +1,4 @@
-{% extends "@SilverbackApiComponents/emails/_template.html.twig" %}
+{% extends "@CwaApi/emails/_template.html.twig" %}
 
 {% block content %}
     <h1 class="text-center">Your Username Has Been Changed</h1>
@@ -7,5 +7,5 @@
 
     <p>Hello {{ user.username }},</p>
     <p>The username of your {{ website_name }} account has been changed to {{ user.username }}. If this was not you please get in touch to restore access to your account.</p>
-    {% include "@SilverbackApiComponents/emails/_signature.html.twig" %}
+    {% include "@CwaApi/emails/_signature.html.twig" %}
 {% endblock %}

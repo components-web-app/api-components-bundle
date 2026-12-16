@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\Uploadable;
+namespace Cwa\ApiBundle\Tests\Factory\Uploadable;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Factory\Uploadable\ApiUrlGenerator;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Factory\Uploadable\ApiUrlGenerator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\UrlHelper;

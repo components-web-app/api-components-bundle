@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Flysystem;
+namespace Cwa\ApiBundle\Flysystem;
 
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemAdapter;

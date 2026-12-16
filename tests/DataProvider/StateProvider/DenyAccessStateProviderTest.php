@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\Tests\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\State\ProviderInterface;
+use Cwa\ApiBundle\DataProvider\StateProvider\DenyAccessStateProvider;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Security\ItemReadAccess;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DenyAccessStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Security\ItemReadAccess;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 

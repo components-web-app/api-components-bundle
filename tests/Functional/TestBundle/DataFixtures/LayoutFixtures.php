@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\DataFixtures;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\DataFixtures;
 
+use Cwa\ApiBundle\Entity\Core\Layout;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 
 /**
  * @author Daniel West <daniel@silverback.is>

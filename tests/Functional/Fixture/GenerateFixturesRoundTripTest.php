@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 
 final class GenerateFixturesRoundTripTest extends FunctionalTestCase
 {

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator;
+namespace Cwa\ApiBundle\Fixture\Generator;
 
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
 use League\Flysystem\FilesystemException;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
 
 /**
  * @internal

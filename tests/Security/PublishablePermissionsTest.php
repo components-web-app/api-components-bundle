@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Annotation\Publishable;
+use Cwa\ApiBundle\Security\PublishablePermissions;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\Publishable;
-use Silverback\ApiComponentsBundle\Security\PublishablePermissions;
 
 final class PublishablePermissionsTest extends TestCase
 {

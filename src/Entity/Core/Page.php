@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Doctrine\Orm\Filter\FreeTextQueryFilter;
@@ -19,12 +19,12 @@ use ApiPlatform\Doctrine\Orm\Filter\SortFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\QueryParameter;
+use Cwa\ApiBundle\ApiPlatform\Parameter\BooleanQueryValue;
+use Cwa\ApiBundle\Entity\Utility\UiTrait;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\ApiPlatform\Parameter\BooleanQueryValue;
-use Silverback\ApiComponentsBundle\Entity\Utility\UiTrait;
-use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Mapping\ClassMetadata;

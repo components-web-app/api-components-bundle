@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security\Voter;
+namespace Cwa\ApiBundle\Tests\Security\Voter;
 
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteLiveResolver;
+use Cwa\ApiBundle\HttpCache\ResponseExpiry;
+use Cwa\ApiBundle\Security\Voter\ComponentVoter;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
-use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
-use Silverback\ApiComponentsBundle\Security\Voter\ComponentVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;

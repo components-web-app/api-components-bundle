@@ -11,28 +11,28 @@
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use Cwa\ApiBundle\Action\Privacy\PersonalDataExportAction;
+use Cwa\ApiBundle\Action\Privacy\UserDeletionAction;
+use Cwa\ApiBundle\Action\Session\SignOutEverywhereAction;
+use Cwa\ApiBundle\Command\AuditLogPseudonymCommand;
+use Cwa\ApiBundle\Command\UserForgetCommand;
+use Cwa\ApiBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
+use Cwa\ApiBundle\EventListener\Privacy\UserDeletionListener;
+use Cwa\ApiBundle\Helper\Privacy\PersonalDataExport;
+use Cwa\ApiBundle\Helper\Privacy\PrivacyStepUp;
+use Cwa\ApiBundle\Helper\Privacy\UserDeleter;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
+use Cwa\ApiBundle\Helper\Session\CurrentSessionEnd;
+use Cwa\ApiBundle\Helper\Session\IdleSessionGuard;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\IdleTimeoutSiteSetting;
+use Cwa\ApiBundle\Helper\Session\SessionMaxAge;
+use Cwa\ApiBundle\Helper\Session\SignOutEverywhere;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Security\EventListener\SessionLivenessListener;
+use Cwa\ApiBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
 use Doctrine\ORM\Events as DoctrineEvents;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
-use Silverback\ApiComponentsBundle\Action\Privacy\PersonalDataExportAction;
-use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
-use Silverback\ApiComponentsBundle\Action\Session\SignOutEverywhereAction;
-use Silverback\ApiComponentsBundle\Command\AuditLogPseudonymCommand;
-use Silverback\ApiComponentsBundle\Command\UserForgetCommand;
-use Silverback\ApiComponentsBundle\EventListener\Doctrine\IdleTimeoutRolesListener;
-use Silverback\ApiComponentsBundle\EventListener\Privacy\UserDeletionListener;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataExport;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PrivacyStepUp;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserDeleter;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
-use Silverback\ApiComponentsBundle\Helper\Session\CurrentSessionEnd;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleSessionGuard;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
-use Silverback\ApiComponentsBundle\Helper\Session\SessionMaxAge;
-use Silverback\ApiComponentsBundle\Helper\Session\SignOutEverywhere;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Security\EventListener\SessionLivenessListener;
-use Silverback\ApiComponentsBundle\Validator\Constraints\AllowedIdleTimeoutValidator;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();

@@ -9,33 +9,33 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+namespace Cwa\ApiBundle\Tests\Mcp\SignIn;
 
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Cwa\ApiBundle\Mcp\SignIn\Action\AuthorizationRequestAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\AuthorizeAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\ConnectionsAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\DiscoveryAction;
+use Cwa\ApiBundle\Mcp\SignIn\Action\SignedInAdmin;
+use Cwa\ApiBundle\Mcp\SignIn\Action\TokenAction;
+use Cwa\ApiBundle\Mcp\SignIn\ClientMetadataFetcher;
+use Cwa\ApiBundle\Mcp\SignIn\CsrfTokens;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\EventListener\SignInRequestListener;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantAuthenticator;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Mcp\SignIn\Security\SignInChallenge;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
+use Cwa\ApiBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizationRequestAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\AuthorizeAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\ConnectionsAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\DiscoveryAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\SignedInAdmin;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Action\TokenAction;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\CsrfTokens;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener\SignInRequestListener;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantAuthenticator;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\SignInChallenge;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -63,7 +63,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
-#[CoversNamespace('Silverback\ApiComponentsBundle\Mcp\SignIn')]
+#[CoversNamespace('Cwa\ApiBundle\Mcp\SignIn')]
 final class SignInHttpTest extends SignInTestCase
 {
     private const string UUID_REQUIREMENT = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
@@ -505,11 +505,11 @@ final class SignInHttpTest extends SignInTestCase
                 (new SignInUrls(self::router(), $origin, null, '/x'))->endpoint();
                 self::fail();
             } catch (InvalidArgumentException $exception) {
-                self::assertSame('silverback_api_components.mcp.api_origin must be a scheme and host with an optional port.', $exception->getMessage());
+                self::assertSame('cwa_api.mcp.api_origin must be a scheme and host with an optional port.', $exception->getMessage());
             }
         }
 
-        $this->expectExceptionMessage('silverback_api_components.mcp.front_end_origin must be');
+        $this->expectExceptionMessage('cwa_api.mcp.front_end_origin must be');
         (new SignInUrls(self::router(), 'https://api.example.com', null, '/x'))->connect('a');
     }
 

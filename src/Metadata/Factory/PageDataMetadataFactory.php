@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata\Factory;
+namespace Cwa\ApiBundle\Metadata\Factory;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\PageDataInterface;
+use Cwa\ApiBundle\Exception\PageDataNotFoundException;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
+use Cwa\ApiBundle\Metadata\PageDataPropertyMetadata;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\PageDataInterface;
-use Silverback\ApiComponentsBundle\Exception\PageDataNotFoundException;
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
-use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 
 /**
  * @author Daniel West <daniel@silverback.is>

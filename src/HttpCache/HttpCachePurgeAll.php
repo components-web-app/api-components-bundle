@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
 use ApiPlatform\HttpCache\PurgerInterface;
 use ApiPlatform\HttpCache\SouinPurger;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 

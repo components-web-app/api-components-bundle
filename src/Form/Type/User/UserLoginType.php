@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Form\Type\User;
+namespace Cwa\ApiBundle\Form\Type\User;
 
-use Silverback\ApiComponentsBundle\Form\AbstractType;
-use Silverback\ApiComponentsBundle\Helper\Form\FormSubmitHelper;
-use Silverback\ApiComponentsBundle\Model\Form\LoginForm;
+use Cwa\ApiBundle\Form\AbstractType;
+use Cwa\ApiBundle\Helper\Form\FormSubmitHelper;
+use Cwa\ApiBundle\Model\Form\LoginForm;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;

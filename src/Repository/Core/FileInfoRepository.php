@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\Core;
+namespace Cwa\ApiBundle\Repository\Core;
 
+use Cwa\ApiBundle\Entity\Core\FileInfo;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 
 /**
  * @author Daniel West <daniel@silverback.is>

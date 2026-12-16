@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\State;
+namespace Cwa\ApiBundle\Mcp\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Mcp\ApiResource\GetResource;
+use Cwa\ApiBundle\Mcp\ApiResource\ListPages;
+use Cwa\ApiBundle\Mcp\ApiResource\ListRoutes;
+use Cwa\ApiBundle\Mcp\ContentApi;
+use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\ToolResponse;
+use Cwa\ApiBundle\Mcp\ToolRunner;
 use Mcp\Schema\Result\CallToolResult;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
-use Silverback\ApiComponentsBundle\Mcp\ContentApi;
-use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
-use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
-use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 
 /**
  * @implements ProcessorInterface<object, CallToolResult>

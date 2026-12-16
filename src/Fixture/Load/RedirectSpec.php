@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Load;
+namespace Cwa\ApiBundle\Fixture\Load;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Builder\PageDataBuilder;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Fixture\Builder\PageBuilder;
+use Cwa\ApiBundle\Fixture\Builder\PageDataBuilder;
 
 /**
  * @internal

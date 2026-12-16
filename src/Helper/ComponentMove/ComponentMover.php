@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\ComponentMove;
+namespace Cwa\ApiBundle\Helper\ComponentMove;
 
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentCycleDetector;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionPlacer;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Utility\ClassMetadataTrait;
+use Cwa\ApiBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentCycleDetector;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
-use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
-use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
-use Silverback\ApiComponentsBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\ConstraintViolationList;

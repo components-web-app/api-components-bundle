@@ -9,27 +9,27 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\AuditLog;
+namespace Cwa\ApiBundle\Tests\Helper\AuditLog;
 
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Command\PurgeAuditLogCommand;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogLimits;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogPurger;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogWriter;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Command\PurgeAuditLogCommand;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogFilters;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogLimits;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogPurger;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -238,7 +238,7 @@ final class AuditLogRecordTest extends TestCase
     public function test_a_limit_that_is_not_a_whole_number_of_days_in_bounds_is_refused(mixed $days, string $got): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(\sprintf('silverback_api_components.audit_log.max_age_days must be an integer from 1 to 3650; got %s.', $got));
+        $this->expectExceptionMessage(\sprintf('cwa_api.audit_log.max_age_days must be an integer from 1 to 3650; got %s.', $got));
 
         new AuditLogLimits($days, 90);
     }

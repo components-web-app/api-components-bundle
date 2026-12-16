@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
+namespace Cwa\ApiBundle\Tests\HttpCache;
 
 use ApiPlatform\HttpCache\SouinPurger;
 use ApiPlatform\HttpCache\VarnishXKeyPurger;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurgeAll;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpClient\ScopingHttpClient;

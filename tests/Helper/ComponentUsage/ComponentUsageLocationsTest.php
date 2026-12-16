@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ComponentUsage;
+namespace Cwa\ApiBundle\Tests\Helper\ComponentUsage;
 
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocations;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentUsageLocations;
 
 class ComponentUsageLocationsTest extends TestCase
 {

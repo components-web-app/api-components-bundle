@@ -9,8 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\OAuth;
+namespace Cwa\ApiBundle\Mcp\SignIn\OAuth;
 
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
+use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Security\DerivedKey;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
@@ -19,10 +23,6 @@ use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final class AssistantOAuthServer
 {

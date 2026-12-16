@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\MessageHandler;
+namespace Cwa\ApiBundle\Tests\MessageHandler;
 
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\RouteExtension;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteAncestorGateResolver;
+use Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer;
+use Cwa\ApiBundle\HttpCache\Warm\PublicRoutePaths;
+use Cwa\ApiBundle\Message\WarmHttpCacheMessage;
+use Cwa\ApiBundle\MessageHandler\WarmHttpCacheHandler;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
+use Cwa\ApiBundle\Tests\HttpCache\Warm\TestWarmResources;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
-use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
-use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
-use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
-use Silverback\ApiComponentsBundle\Tests\HttpCache\Warm\TestWarmResources;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

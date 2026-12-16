@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\HealthCheck;
+namespace Cwa\ApiBundle\Factory\HealthCheck;
 
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
-use Silverback\ApiComponentsBundle\Security\TokenGenerator;
-use Silverback\ApiComponentsBundle\Utility\EmailSubject;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanReportChange;
+use Cwa\ApiBundle\Security\TokenGenerator;
+use Cwa\ApiBundle\Utility\EmailSubject;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 use Twig\Environment;
@@ -21,7 +21,7 @@ use Twig\Environment;
 final class ContentOrphansChangedEmailFactory
 {
     public const string MESSAGE_ID_PREFIX = 'orc';
-    public const string TEMPLATE = '@SilverbackApiComponents/emails/content_orphans_changed.html.twig';
+    public const string TEMPLATE = '@CwaApi/emails/content_orphans_changed.html.twig';
 
     /**
      * @param array<string, mixed> $context

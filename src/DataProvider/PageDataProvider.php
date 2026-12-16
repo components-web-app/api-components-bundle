@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider;
+namespace Cwa\ApiBundle\DataProvider;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Metadata\PageDataComponentMetadata;
+use Cwa\ApiBundle\Metadata\PageDataPropertyMetadata;
+use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
+use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
+use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Security\Voter\AbstractRoutableVoter;
+use Cwa\ApiBundle\Security\Voter\RouteVoter;
 use Doctrine\Common\Collections\ArrayCollection;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
-use Silverback\ApiComponentsBundle\Metadata\PageDataComponentMetadata;
-use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
-use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
-use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
-use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
-use Silverback\ApiComponentsBundle\Security\Voter\RouteVoter;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;

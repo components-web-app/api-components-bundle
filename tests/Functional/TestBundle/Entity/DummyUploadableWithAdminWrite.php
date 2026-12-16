@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Patch;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 #[ApiResource(operations: [
     new Get(),
     new Patch(security: "is_granted('ROLE_ADMIN')", securityMessage: 'Only an admin may write this resource.'),
@@ -31,6 +31,6 @@ class DummyUploadableWithAdminWrite
     use IdTrait;
     use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 }

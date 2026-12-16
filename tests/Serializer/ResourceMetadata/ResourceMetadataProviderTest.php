@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\ResourceMetadata;
+namespace Cwa\ApiBundle\Tests\Serializer\ResourceMetadata;
 
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Contracts\Service\ResetInterface;

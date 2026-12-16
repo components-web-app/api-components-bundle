@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\UserDisabledException;
+use Cwa\ApiBundle\Exception\UserEmailAddressUnverified;
+use Cwa\ApiBundle\Security\UserChecker;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\UnsupportedUser;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
-use Silverback\ApiComponentsBundle\Exception\UserEmailAddressUnverified;
-use Silverback\ApiComponentsBundle\Security\UserChecker;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\UnsupportedUser;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 
 class UserCheckerTest extends TestCase

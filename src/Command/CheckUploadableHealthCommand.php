@@ -9,19 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\MessageHandler\CheckUploadableHealthHandler;
+use Cwa\ApiBundle\MessageHandler\CheckUploadableHealthHandler;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: self::NAME, aliases: self::ALIASES)]
+#[AsCommand(name: self::NAME)]
 final class CheckUploadableHealthCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:check-uploadable-health';
-    public const array ALIASES = ['silverback:api-components:scan-orphaned-files'];
+    public const string NAME = 'cwa:api:check-uploadable-health';
 
     public function __construct(private readonly CheckUploadableHealthHandler $scanner)
     {

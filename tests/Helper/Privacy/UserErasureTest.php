@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Privacy;
+namespace Cwa\ApiBundle\Tests\Helper\Privacy;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
+use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\EventListener\Privacy\UserDeletionListener;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\Privacy\ErasedUser;
+use Cwa\ApiBundle\Helper\Privacy\PersonalDataInventory;
+use Cwa\ApiBundle\Helper\Privacy\UserDeleter;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\EventListener\Privacy\UserDeletionListener;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\Privacy\ErasedUser;
-use Silverback\ApiComponentsBundle\Helper\Privacy\PersonalDataInventory;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserDeleter;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 #[CoversClass(UserErasure::class)]
 #[CoversClass(ErasedUser::class)]

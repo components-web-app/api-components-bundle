@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp\SignIn;
+namespace Cwa\ApiBundle\Tests\Mcp\SignIn;
 
+use Cwa\ApiBundle\Mcp\SignIn\AssistantHost;
+use Cwa\ApiBundle\Mcp\SignIn\RedirectUri;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AssistantHost;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RedirectUri;
 
 #[CoversClass(RedirectUri::class)]
 #[CoversClass(AssistantHost::class)]

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Tests\Factory\User\Mailer;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 
@@ -99,7 +99,7 @@ class ChangeEmailVerificationEmailFactoryTest extends AbstractFinalEmailFactoryT
         $email = (new TemplatedEmail())
             ->to(Address::create('new@address.com'))
             ->subject('subject')
-            ->htmlTemplate('@SilverbackApiComponents/emails/user_change_email_confirmation.html.twig')
+            ->htmlTemplate('@CwaApi/emails/user_change_email_confirmation.html.twig')
             ->context(
                 [
                     'website_name' => 'my website',

@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Functional\TwoFactor;
 
+use Cwa\ApiBundle\Command\UserResetTwoFactorCommand;
+use Cwa\ApiBundle\Entity\Security\AttemptCount;
+use Cwa\ApiBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Cwa\ApiBundle\Helper\TwoFactor\SignedTokens;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\EmailTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
-use Silverback\ApiComponentsBundle\Command\UserResetTwoFactorCommand;
-use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SignedTokens;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\CookieTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\EmailTrait;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class TwoFactorSignInTest extends FunctionalTestCase

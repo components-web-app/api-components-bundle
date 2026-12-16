@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\Uploadable;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Filesystem;
 use League\Flysystem\GoogleCloudStorage\GoogleCloudStorageAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 require_once __DIR__ . '/../../Flysystem/cloud_adapter_stubs.php';

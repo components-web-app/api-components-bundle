@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use Silverback\ApiComponentsBundle\ApiResource\ComponentGroupOrder;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ListedComponentPositions;
-use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
+use Cwa\ApiBundle\ApiResource\ComponentGroupOrder;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
+use Cwa\ApiBundle\Helper\ComponentPosition\ListedComponentPositions;
+use Cwa\ApiBundle\Repository\Core\ComponentGroupRepository;
 use Symfony\Component\HttpFoundation\Request;
 
 /**

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Fixture;
+namespace Cwa\ApiBundle\Tests\Functional\Fixture;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 
 final class AssetStoreTest extends FunctionalTestCase
 {
@@ -66,7 +66,7 @@ final class AssetStoreTest extends FunctionalTestCase
         $this->assertGeneratedFixturesContain("\$cwa->asset('");
         $this->assertAssetStoreHoldsExactlyTheManifestAssets(1);
         $this->assertUploadableComponentHasAStoredFileWithTheSameContentAs('image.png');
-        $this->assertCommandOutputContains('silverback:api-components:prune-fixture-assets');
+        $this->assertCommandOutputContains('cwa:api:prune-fixture-assets');
 
         $this->generateSiteAgainIntoTheSameAssetStore();
 

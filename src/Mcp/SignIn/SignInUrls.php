@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn;
+namespace Cwa\ApiBundle\Mcp\SignIn;
 
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Mcp\ToolGate;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Mcp\ToolGate;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -83,6 +83,6 @@ final readonly class SignInUrls
 
     private static function origin(?string $origin, string $option): string
     {
-        return RefererUrlResolver::normaliseOrigin((string) $origin) ?? throw new InvalidArgumentException(\sprintf('silverback_api_components.%s must be a scheme and host with an optional port.', $option));
+        return RefererUrlResolver::normaliseOrigin((string) $origin) ?? throw new InvalidArgumentException(\sprintf('cwa_api.%s must be a scheme and host with an optional port.', $option));
     }
 }

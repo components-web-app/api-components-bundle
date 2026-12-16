@@ -10,7 +10,7 @@
  */
 
 namespace League\Flysystem\GoogleCloudStorage {
-    use Silverback\ApiComponentsBundle\Tests\Flysystem\RecordingFilesystemAdapter;
+    use Cwa\ApiBundle\Tests\Flysystem\RecordingFilesystemAdapter;
 
     if (!class_exists(GoogleCloudStorageAdapter::class)) {
         class GoogleCloudStorageAdapter extends RecordingFilesystemAdapter
@@ -20,7 +20,7 @@ namespace League\Flysystem\GoogleCloudStorage {
 }
 
 namespace League\Flysystem\AwsS3V3 {
-    use Silverback\ApiComponentsBundle\Tests\Flysystem\RecordingFilesystemAdapter;
+    use Cwa\ApiBundle\Tests\Flysystem\RecordingFilesystemAdapter;
 
     if (!class_exists(AwsS3V3Adapter::class)) {
         class AwsS3V3Adapter extends RecordingFilesystemAdapter
@@ -30,7 +30,7 @@ namespace League\Flysystem\AwsS3V3 {
 }
 
 namespace League\Flysystem\AsyncAwsS3 {
-    use Silverback\ApiComponentsBundle\Tests\Flysystem\RecordingFilesystemAdapter;
+    use Cwa\ApiBundle\Tests\Flysystem\RecordingFilesystemAdapter;
 
     if (!class_exists(AsyncAwsS3Adapter::class)) {
         class AsyncAwsS3Adapter extends RecordingFilesystemAdapter

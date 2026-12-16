@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata\Factory;
+namespace Cwa\ApiBundle\Metadata\Factory;
 
 /**
  * @author Daniel West <daniel@silverback.is>

@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mercure;
+namespace Cwa\ApiBundle\Tests\Mercure;
 
+use Cwa\ApiBundle\Mercure\DraftTopic;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Mercure\DraftTopic;
 
 class DraftTopicTest extends TestCase
 {

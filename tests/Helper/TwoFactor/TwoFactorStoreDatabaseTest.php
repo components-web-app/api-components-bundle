@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
+use Cwa\ApiBundle\Helper\TwoFactor\SecretBox;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
+use Cwa\ApiBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecretBox;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
-use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\MockClock;
 
 final class TwoFactorStoreDatabaseTest extends TestCase

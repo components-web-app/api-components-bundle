@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\ResourceMetadata;
+namespace Cwa\ApiBundle\Serializer\ResourceMetadata;
 
 use Symfony\Component\Serializer\Attribute\Groups;
 

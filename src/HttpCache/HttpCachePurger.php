@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
 use ApiPlatform\HttpCache\PurgerInterface;
 use ApiPlatform\Metadata\Exception\RuntimeException;
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
 use Doctrine\ORM\PersistentCollection;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 
 class HttpCachePurger implements ResourceChangedPropagatorInterface

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Cache;
+namespace Cwa\ApiBundle\Cache;
 
 use Psr\Cache\CacheException;
 use Psr\Cache\CacheItemPoolInterface;

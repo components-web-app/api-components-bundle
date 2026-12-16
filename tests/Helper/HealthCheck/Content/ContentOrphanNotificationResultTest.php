@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Tests\Helper\HealthCheck\Content;
 
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
 
 class ContentOrphanNotificationResultTest extends TestCase
 {

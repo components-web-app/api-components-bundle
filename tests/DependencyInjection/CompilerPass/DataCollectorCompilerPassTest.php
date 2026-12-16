@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\Tests\DependencyInjection\CompilerPass;
 
+use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\DataCollector\CwaDataCollector;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\DataCollectorCompilerPass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\DataCollector\CwaDataCollector;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DataCollectorCompilerPass;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Compiler\ResolveInvalidReferencesPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

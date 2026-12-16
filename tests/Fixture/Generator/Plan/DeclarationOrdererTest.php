@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Plan;
 
+use Cwa\ApiBundle\Fixture\Generator\Plan\Assignment;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ComponentPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\DeclarationOrderer;
+use Cwa\ApiBundle\Fixture\Generator\Plan\ExecutionOrder;
+use Cwa\ApiBundle\Fixture\Generator\Plan\GroupPlan;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodKind;
+use Cwa\ApiBundle\Fixture\Generator\Plan\MethodPlan;
+use Cwa\ApiBundle\Fixture\Generator\Site\PropertyValue;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\Assignment;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ComponentPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\DeclarationOrderer;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\ExecutionOrder;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\GroupPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodKind;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Plan\MethodPlan;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\PropertyValue;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class DeclarationOrdererTest extends TestCase
 {

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
+use Cwa\ApiBundle\Serializer\Normalizer\MetadataNormalizer;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadata;
+use Cwa\ApiBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadableChild;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\MetadataNormalizer;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadata;
-use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyIntegerIdUploadableChild;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 class MetadataNormalizerTest extends TestCase

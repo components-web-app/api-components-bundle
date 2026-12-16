@@ -1,2 +1,0 @@
-silverback_api_components:
-    resource: "@SilverbackApiComponentsBundle/Resources/config/routing/all.php"

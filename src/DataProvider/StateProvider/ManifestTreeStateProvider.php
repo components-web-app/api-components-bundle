@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\Helper\Page\ManifestTreeLoader;
 
 /**
  * @implements ProviderInterface<object>

@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 #[ApiResource]
 #[ORM\Entity]
 class DummyUploadableWithConstraints
@@ -27,7 +27,7 @@ class DummyUploadableWithConstraints
     use IdTrait;
     use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     #[Assert\File(mimeTypes: ['image/png', 'image/svg+xml'])]
     #[Assert\When(
         expression: 'value !== null && value.getMimeType() !== "image/svg+xml"',

@@ -9,26 +9,26 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Repository\AuditLog;
+namespace Cwa\ApiBundle\Tests\Repository\AuditLog;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Command\PurgeAuditLogCommand;
+use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogLimits;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogPurger;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogWriter;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Helper\AuditLog\AuditLogDatabaseTrait;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Command\PurgeAuditLogCommand;
-use Silverback\ApiComponentsBundle\Entity\AuditLog\AuditLogEntry;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogFilters;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogLimits;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogPurger;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Helper\AuditLog\AuditLogDatabaseTrait;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Request;
@@ -344,7 +344,7 @@ final class AuditLogEntryRepositoryTest extends TestCase
             $this->purger('365', '0')->purge();
             self::fail('The purge ran with no days.');
         } catch (\InvalidArgumentException $exception) {
-            self::assertSame('silverback_api_components.audit_log.client_address_max_age_days must be an integer from 1 to 3650; got 0.', $exception->getMessage());
+            self::assertSame('cwa_api.audit_log.client_address_max_age_days must be an integer from 1 to 3650; got 0.', $exception->getMessage());
         }
         self::assertCount(1, $this->rows());
     }

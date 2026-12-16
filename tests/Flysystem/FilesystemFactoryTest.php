@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Flysystem;
+namespace Cwa\ApiBundle\Tests\Flysystem;
 
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class FilesystemFactoryTest extends TestCase

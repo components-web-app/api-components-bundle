@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Action\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Action\TwoFactor;
 
+use Cwa\ApiBundle\Action\TwoFactor\SignInAction;
+use Cwa\ApiBundle\Helper\TwoFactor\SecondFactor;
+use Cwa\ApiBundle\Helper\TwoFactor\SessionIssuer;
+use Cwa\ApiBundle\Helper\TwoFactor\TotpAuthenticator;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorCookies;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
+use Cwa\ApiBundle\Security\Http\AccountRequests;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Security\TwoFactorAuthenticationSuccessHandler;
+use Cwa\ApiBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\SignInAction;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SecondFactor;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\SessionIssuer;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
-use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Security\TwoFactorAuthenticationSuccessHandler;
-use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -312,7 +312,7 @@ final class SignInFlowTest extends TestCase
         return new SignInAction($this->cookies, $this->requests, $this->secondFactor, $this->passkeys, $this->sessions, $policy ?? $this->policy);
     }
 
-    private static function token(\Silverback\ApiComponentsBundle\Entity\User\AbstractUser $user): PostAuthenticationToken
+    private static function token(\Cwa\ApiBundle\Entity\User\AbstractUser $user): PostAuthenticationToken
     {
         return new PostAuthenticationToken($user, 'login', $user->getRoles());
     }

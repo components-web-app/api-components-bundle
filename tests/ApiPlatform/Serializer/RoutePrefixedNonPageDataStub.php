@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\ApiPlatform\Serializer;
+namespace Cwa\ApiBundle\Tests\ApiPlatform\Serializer;
 
-use Silverback\ApiComponentsBundle\Annotation\RoutePrefix;
+use Cwa\ApiBundle\Annotation\RoutePrefix;
 
 #[RoutePrefix('/not-page-data')]
 final class RoutePrefixedNonPageDataStub

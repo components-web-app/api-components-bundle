@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM;
+namespace Cwa\ApiBundle\Tests\Doctrine\Extension\ORM;
 
 use Doctrine\DBAL\Tools\DsnParser;
 

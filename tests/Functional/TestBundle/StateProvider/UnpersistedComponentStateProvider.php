@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\StateProvider;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUnpersistedComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUnpersistedComponent;
 
 class UnpersistedComponentStateProvider implements ProviderInterface
 {

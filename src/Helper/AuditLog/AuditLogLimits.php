@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
+namespace Cwa\ApiBundle\Helper\AuditLog;
 
 final readonly class AuditLogLimits
 {
@@ -33,7 +33,7 @@ final readonly class AuditLogLimits
             $value = (int) $value;
         }
         if (!\is_int($value) || $value < self::MIN_AGE_DAYS || $value > self::MAX_AGE_DAYS) {
-            throw new \InvalidArgumentException(\sprintf('silverback_api_components.audit_log.%s must be an integer from %d to %d; got %s.', $name, self::MIN_AGE_DAYS, self::MAX_AGE_DAYS, \is_scalar($value) ? var_export($value, true) : get_debug_type($value)));
+            throw new \InvalidArgumentException(\sprintf('cwa_api.audit_log.%s must be an integer from %d to %d; got %s.', $name, self::MIN_AGE_DAYS, self::MAX_AGE_DAYS, \is_scalar($value) ? var_export($value, true) : get_debug_type($value)));
         }
 
         return $value;

@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator;
 
+use Cwa\ApiBundle\Fixture\Generator\StoredFileExporter;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Generator\StoredFileExporter;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class StoredFileExporterTest extends TestCase

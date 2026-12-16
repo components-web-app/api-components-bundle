@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
+namespace Cwa\ApiBundle\Tests\Helper\Session;
 
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\IdleTimeoutSiteSetting;
+use Cwa\ApiBundle\Repository\Core\SiteConfigParameterRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
-use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 
 final class IdleTimeoutSiteSettingTest extends TestCase
 {

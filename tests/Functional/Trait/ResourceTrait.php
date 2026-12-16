@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Trait;
+namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
-use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
+use Cwa\ApiBundle\Helper\Timestamped\TimestampedDataPersister;
 
 trait ResourceTrait
 {

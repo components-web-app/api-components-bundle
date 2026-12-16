@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\SubRequest;
+namespace Cwa\ApiBundle\Helper\SubRequest;
 
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
 use Symfony\Component\HttpFoundation\Request;
 
 final class SubRequests

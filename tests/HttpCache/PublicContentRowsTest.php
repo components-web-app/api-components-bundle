@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
+namespace Cwa\ApiBundle\Tests\HttpCache;
 
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Route\Reachability;
+use Cwa\ApiBundle\HttpCache\PublicContentRows;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Route\Reachability;
-use Silverback\ApiComponentsBundle\HttpCache\PublicContentRows;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 
 #[CoversClass(PublicContentRows::class)]
 final class PublicContentRowsTest extends TestCase

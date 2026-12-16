@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Utility;
+namespace Cwa\ApiBundle\Tests\Utility;
 
+use Cwa\ApiBundle\Utility\ClassInfoTrait;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Utility\ClassInfoTrait;
 
 class ClassInfoTraitTest extends TestCase
 {

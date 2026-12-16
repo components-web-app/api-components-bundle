@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Maker;
+namespace Cwa\ApiBundle\Maker;
 
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\Generator;
@@ -75,7 +75,7 @@ final class MakeApiComponent extends AbstractMaker
         $useStatements = new UseStatementGenerator([
             'ApiPlatform\\Metadata\\ApiResource',
             ['Doctrine\\ORM\\Mapping' => 'ORM'],
-            ['Silverback\\ApiComponentsBundle\\Annotation' => 'Silverback'],
+            ['Cwa\\ApiBundle\\Annotation' => 'Cwa'],
             AbstractComponent::class,
         ]);
 

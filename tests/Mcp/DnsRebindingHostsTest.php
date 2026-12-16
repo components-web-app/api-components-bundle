@@ -9,8 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Mcp;
+namespace Cwa\ApiBundle\Tests\Mcp;
 
+use Cwa\ApiBundle\Mcp\DnsRebindingHosts;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
@@ -21,7 +22,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Silverback\ApiComponentsBundle\Mcp\DnsRebindingHosts;
 
 #[CoversClass(DnsRebindingHosts::class)]
 final class DnsRebindingHostsTest extends TestCase

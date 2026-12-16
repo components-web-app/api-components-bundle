@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\SubRequest;
+namespace Cwa\ApiBundle\Tests\Helper\SubRequest;
 
+use Cwa\ApiBundle\Helper\SubRequest\EntityManagers;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\SubRequest\EntityManagers;
 
 #[CoversClass(EntityManagers::class)]
 final class EntityManagersTest extends TestCase

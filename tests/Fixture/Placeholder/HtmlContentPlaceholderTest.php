@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Placeholder;
+namespace Cwa\ApiBundle\Tests\Fixture\Placeholder;
 
+use Cwa\ApiBundle\Fixture\Placeholder\HtmlContentPlaceholder;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Placeholder\HtmlContentPlaceholder;
 
 class HtmlContentPlaceholderTest extends TestCase
 {

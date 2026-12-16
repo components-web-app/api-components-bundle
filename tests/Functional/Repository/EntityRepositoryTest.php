@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Repository;
+namespace Cwa\ApiBundle\Tests\Functional\Repository;
 
+use Cwa\ApiBundle\Entity\Security\AttemptCount;
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
+use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
+use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
+use Cwa\ApiBundle\Repository\Core\RefreshTokenRepository;
+use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
+use Cwa\ApiBundle\Repository\Sso\SsoAuthorizationRequestRepository;
+use Cwa\ApiBundle\Repository\Sso\SsoIdentityRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Cwa\ApiBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
-use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
-use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
-use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 
 final class EntityRepositoryTest extends FunctionalTestCase
 {

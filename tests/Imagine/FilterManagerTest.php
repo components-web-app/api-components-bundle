@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Imagine;
+namespace Cwa\ApiBundle\Tests\Imagine;
 
+use Cwa\ApiBundle\Imagine\FilterManager;
 use Imagine\Gd\Imagine;
 use Liip\ImagineBundle\Binary\SimpleMimeTypeGuesser;
 use Liip\ImagineBundle\Imagine\Filter\FilterConfiguration;
 use Liip\ImagineBundle\Model\Binary;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Imagine\FilterManager;
 use Symfony\Component\Mime\MimeTypes;
 
 class FilterManagerTest extends TestCase

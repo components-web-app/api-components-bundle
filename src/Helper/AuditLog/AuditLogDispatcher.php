@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
+namespace Cwa\ApiBundle\Helper\AuditLog;
 
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Doctrine\DBAL\Exception as DBALException;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class AuditLogDispatcher implements ResetInterface

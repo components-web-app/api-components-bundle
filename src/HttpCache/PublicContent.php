@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\Route\Reachability;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\Route\Reachability;
 
 /**
  * @phpstan-type PageRow array{class: class-string, parent: ?string, template: ?string, layout: ?string, routePath: ?string, liveAt: ?\DateTimeInterface, liveUntil: ?\DateTimeInterface, routeIsRestricted: bool, isReachableWithoutRoute: bool}

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
-use Silverback\ApiComponentsBundle\Exception\RichTextRefusedException;
-use Silverback\ApiComponentsBundle\Helper\RichText\CleanedInput;
-use Silverback\ApiComponentsBundle\Helper\RichText\RichTextCleaner;
+use Cwa\ApiBundle\Exception\RichTextRefusedException;
+use Cwa\ApiBundle\Helper\RichText\CleanedInput;
+use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
 
 final readonly class InputCleaner
 {

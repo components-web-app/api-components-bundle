@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Security;
+namespace Cwa\ApiBundle\Entity\Security;
 
+use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 
 /**
  * @internal

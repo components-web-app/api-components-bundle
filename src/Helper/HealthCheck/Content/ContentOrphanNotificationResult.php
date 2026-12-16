@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\HealthCheck\Content;
+namespace Cwa\ApiBundle\Helper\HealthCheck\Content;
 
 enum ContentOrphanNotificationResult
 {

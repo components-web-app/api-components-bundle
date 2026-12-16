@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiPlatform\Api;
+namespace Cwa\ApiBundle\ApiPlatform\Api;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 
 /**
  * @author Daniel West <daniel@silverback.is>

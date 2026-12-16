@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Uploads;
+namespace Cwa\ApiBundle\Tests\Functional\Uploads;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadedImage;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadedImage;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Symfony\Component\Validator\Constraints\File;
 
 final class UploadedImageTest extends FunctionalTestCase

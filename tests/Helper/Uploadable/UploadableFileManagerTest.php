@@ -9,8 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\Uploadable;
 
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Entity\Utility\ImagineFiltersInterface;
+use Cwa\ApiBundle\Flysystem\FilesystemFactory;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Imagine\FlysystemDataLoader;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Imagine\PhpMemoryLimit;
+use Cwa\ApiBundle\Model\Uploadable\DataUriFile;
+use Cwa\ApiBundle\Model\Uploadable\UploadedDataUriFile;
+use Cwa\ApiBundle\Tests\Flysystem\RecordingFilesystemAdapter;
+use Cwa\ApiBundle\Tests\Imagine\MemoryLimitAboveUsageTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
@@ -22,21 +37,6 @@ use Liip\ImagineBundle\Service\FilterService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Entity\Utility\ImagineFiltersInterface;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
-use Silverback\ApiComponentsBundle\Model\Uploadable\DataUriFile;
-use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
-use Silverback\ApiComponentsBundle\Tests\Flysystem\RecordingFilesystemAdapter;
-use Silverback\ApiComponentsBundle\Tests\Imagine\MemoryLimitAboveUsageTrait;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -44,19 +44,19 @@ use Symfony\Component\HttpFoundation\Request;
 
 require_once __DIR__ . '/../../Flysystem/cloud_adapter_stubs.php';
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _LeakTestUploadable
 {
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 
     public ?string $filename = null;
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _PrefixedTestUploadable
 {
-    #[Silverback\UploadableField(adapter: 'local', prefix: 'documents/')]
+    #[Cwa\UploadableField(adapter: 'local', prefix: 'documents/')]
     public ?File $file = null;
 
     public ?string $filename = null;
@@ -67,28 +67,28 @@ class _NotUploadableStub
     public ?string $filename = null;
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _CacheControlOverrideUploadable
 {
-    #[Silverback\UploadableField(adapter: 'local', cacheControl: 'private, max-age=60')]
+    #[Cwa\UploadableField(adapter: 'local', cacheControl: 'private, max-age=60')]
     public ?File $file = null;
 
     public ?string $filename = null;
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _NoCacheControlUploadable
 {
-    #[Silverback\UploadableField(adapter: 'local', cacheControl: false)]
+    #[Cwa\UploadableField(adapter: 'local', cacheControl: false)]
     public ?File $file = null;
 
     public ?string $filename = null;
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _ImagineCacheControlUploadable implements ImagineFiltersInterface
 {
-    #[Silverback\UploadableField(adapter: 'local', imagineCacheControl: 'public, max-age=600')]
+    #[Cwa\UploadableField(adapter: 'local', imagineCacheControl: 'public, max-age=600')]
     public ?File $file = null;
 
     public ?string $filename = null;
@@ -99,24 +99,24 @@ class _ImagineCacheControlUploadable implements ImagineFiltersInterface
     }
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _TwoFieldTestUploadable
 {
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 
     public ?string $filename = null;
 
-    #[Silverback\UploadableField(adapter: 'local', property: 'secondFilename')]
+    #[Cwa\UploadableField(adapter: 'local', property: 'secondFilename')]
     public ?File $secondFile = null;
 
     public ?string $secondFilename = null;
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _FilteredTestUploadable implements ImagineFiltersInterface
 {
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 
     public ?string $filename = null;
@@ -127,15 +127,15 @@ class _FilteredTestUploadable implements ImagineFiltersInterface
     }
 }
 
-#[Silverback\Uploadable]
+#[Cwa\Uploadable]
 class _TwoFieldFilteredTestUploadable implements ImagineFiltersInterface
 {
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     public ?File $file = null;
 
     public ?string $filename = null;
 
-    #[Silverback\UploadableField(adapter: 'local', property: 'secondFilename')]
+    #[Cwa\UploadableField(adapter: 'local', property: 'secondFilename')]
     public ?File $secondFile = null;
 
     public ?string $secondFilename = null;

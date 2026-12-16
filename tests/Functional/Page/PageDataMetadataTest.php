@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Page;
+namespace Cwa\ApiBundle\Tests\Functional\Page;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\JsonTrait;
 
 final class PageDataMetadataTest extends FunctionalTestCase
 {
@@ -35,7 +35,7 @@ final class PageDataMetadataTest extends FunctionalTestCase
     {
         $client = static::createClient();
 
-        self::requestJsonLd($client, 'GET', '/_/page_data_metadatas/Silverback%5CApiComponentsBundle%5CTests%5CFunctional%5CTestBundle%5CEntity%5CPageDataWithComponent');
+        self::requestJsonLd($client, 'GET', '/_/page_data_metadatas/Cwa%5CApiBundle%5CTests%5CFunctional%5CTestBundle%5CEntity%5CPageDataWithComponent');
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeCount('properties', 2);

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer;
+namespace Cwa\ApiBundle\Serializer;
 
 use Symfony\Component\HttpFoundation\Request;
 

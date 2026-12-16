@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Collection;
+namespace Cwa\ApiBundle\Helper\Collection;
 
 use ApiPlatform\Hydra\State\Util\SearchHelperTrait;
 use ApiPlatform\Metadata\FilterInterface;
@@ -20,12 +20,12 @@ use ApiPlatform\Metadata\QueryParameterInterface;
 use ApiPlatform\Metadata\Util\AttributesExtractor;
 use ApiPlatform\State\Pagination\Pagination;
 use ApiPlatform\State\Util\StateOptionsTrait;
+use Cwa\ApiBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
+use Cwa\ApiBundle\Mcp\ContentClasses;
+use Cwa\ApiBundle\Mcp\ToolRequest;
 use Psr\Container\ContainerInterface;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
-use Silverback\ApiComponentsBundle\Mcp\ContentClasses;
-use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final class CollectionQueryParameters

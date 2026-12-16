@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener;
+namespace Cwa\ApiBundle\EventListener;
 
-use Silverback\ApiComponentsBundle\Event\ResourceChangedEvent;
-use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
+use Cwa\ApiBundle\Event\ResourceChangedEvent;
+use Cwa\ApiBundle\HttpCache\ResourceChangedPropagatorInterface;
 
 final readonly class ResourceChangedEventListener
 {

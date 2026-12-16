@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Message;
+namespace Cwa\ApiBundle\Message;
 
 final readonly class WarmHttpCacheMessage
 {

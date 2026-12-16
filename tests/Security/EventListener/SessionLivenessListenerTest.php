@@ -9,23 +9,23 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security\EventListener;
+namespace Cwa\ApiBundle\Tests\Security\EventListener;
 
+use Cwa\ApiBundle\Exception\SessionEndedException;
+use Cwa\ApiBundle\Helper\Session\CurrentSessionEnd;
+use Cwa\ApiBundle\Helper\Session\IdleSessionGuard;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\SessionMaxAge;
+use Cwa\ApiBundle\Realtime\ApiResource\RealtimeEvent;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
+use Cwa\ApiBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\EventListener\SessionLivenessListener;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTAuthenticatedEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\InvalidTokenException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\SessionEndedException;
-use Silverback\ApiComponentsBundle\Helper\Session\CurrentSessionEnd;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleSessionGuard;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Helper\Session\SessionMaxAge;
-use Silverback\ApiComponentsBundle\Realtime\ApiResource\RealtimeEvent;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\EventListener\SessionLivenessListener;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;

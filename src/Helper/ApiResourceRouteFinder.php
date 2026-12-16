@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper;
+namespace Cwa\ApiBundle\Helper;
 
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingExceptionInterface;
 use Symfony\Component\Routing\RouterInterface;
 

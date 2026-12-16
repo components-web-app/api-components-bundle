@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\Core;
+namespace Cwa\ApiBundle\Repository\Core;
 
+use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 
 /**
  * @author Daniel West <daniel@silverback.is>

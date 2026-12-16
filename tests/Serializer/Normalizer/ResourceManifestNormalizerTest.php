@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
+namespace Cwa\ApiBundle\Tests\Serializer\Normalizer;
 
+use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\HttpCache\CwaTagCollector;
+use Cwa\ApiBundle\Serializer\Normalizer\ResourceManifestNormalizer;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\ResourceManifestNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 class ResourceManifestNormalizerTest extends TestCase

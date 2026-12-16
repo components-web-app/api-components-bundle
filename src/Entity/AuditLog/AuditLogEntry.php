@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\AuditLog;
+namespace Cwa\ApiBundle\Entity\AuditLog;
 
+use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 #[ORM\Entity(repositoryClass: AuditLogEntryRepository::class)]
 #[ORM\Table(name: 'audit_log_entry')]

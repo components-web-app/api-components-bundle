@@ -9,22 +9,21 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Command;
+namespace Cwa\ApiBundle\Command;
 
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\MessageHandler\CheckContentHealthHandler;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotificationResult;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\MessageHandler\CheckContentHealthHandler;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: self::NAME, aliases: self::ALIASES)]
+#[AsCommand(name: self::NAME)]
 final class CheckContentHealthCommand extends Command
 {
-    public const string NAME = 'silverback:api-components:check-content-health';
-    public const array ALIASES = ['silverback:api-components:scan-orphaned', 'silverback:api-components:clean-orphaned'];
+    public const string NAME = 'cwa:api:check-content-health';
 
     public function __construct(
         private readonly CheckContentHealthHandler $scanner,
@@ -37,7 +36,7 @@ final class CheckContentHealthCommand extends Command
     {
         $this
             ->setDescription('Scans for orphaned component groups, empty component positions and unused components, and stores the report the admin API returns. It never deletes anything.')
-            ->setHelp('Prints the number of orphans of each kind; add -v to list their IRIs. When the result differs from the orphans at the last alert, the recipients configured under silverback_api_components.health_check.content.notify are emailed; --no-notify skips that. Orphans are deleted through the API: DELETE per IRI, or POST /_/content_health/delete.')
+            ->setHelp('Prints the number of orphans of each kind; add -v to list their IRIs. When the result differs from the orphans at the last alert, the recipients configured under cwa_api.health_check.content.notify are emailed; --no-notify skips that. Orphans are deleted through the API: DELETE per IRI, or POST /_/content_health/delete.')
             ->addOption('notify', null, InputOption::VALUE_NEGATABLE, 'Email the configured recipients when the orphans have changed since the last alert', true);
     }
 

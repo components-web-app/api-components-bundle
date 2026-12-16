@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso;
+namespace Cwa\ApiBundle\Helper\Sso;
 
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Security\AttemptLimiter;
+use Cwa\ApiBundle\Security\AttemptPolicy;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class SsoRateLimiter

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Form;
+namespace Cwa\ApiBundle\Helper\Form;
 
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
-use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
-use Silverback\ApiComponentsBundle\Model\Form\FormView;
+use Cwa\ApiBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Event\FormSuccessEvent;
+use Cwa\ApiBundle\Model\Form\FormView;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;

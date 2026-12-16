@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProvider\StateProvider;
+namespace Cwa\ApiBundle\DataProvider\StateProvider;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Composer\InstalledVersions;
-use Silverback\ApiComponentsBundle\ApiResource\BundleVersion;
+use Cwa\ApiBundle\ApiResource\BundleVersion;
 
 /**
  * @implements ProviderInterface<BundleVersion>

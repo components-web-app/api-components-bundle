@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
+use Cwa\ApiBundle\Mcp\ApiResource\AddComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\CreateComponentGroup;
+use Cwa\ApiBundle\Mcp\ApiResource\CreatePage;
+use Cwa\ApiBundle\Mcp\ApiResource\GetResource;
+use Cwa\ApiBundle\Mcp\ApiResource\ListChanges;
+use Cwa\ApiBundle\Mcp\ApiResource\ListPages;
+use Cwa\ApiBundle\Mcp\ApiResource\ListRoutes;
+use Cwa\ApiBundle\Mcp\ApiResource\MoveComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\PublishComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\ReorderComponentGroup;
+use Cwa\ApiBundle\Mcp\ApiResource\RestoreVersion;
+use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveAt;
+use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveUntil;
+use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListChanges;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveUntil;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class ToolRunner

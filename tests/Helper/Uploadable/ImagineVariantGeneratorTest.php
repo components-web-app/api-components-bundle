@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Uploadable;
+namespace Cwa\ApiBundle\Tests\Helper\Uploadable;
 
+use Cwa\ApiBundle\Model\Uploadable\ImagineVariant;
+use Cwa\ApiBundle\Model\Uploadable\ImagineVariantStatus;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Psr\Log\AbstractLogger;
-use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariant;
-use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariantStatus;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
 class ImagineVariantGeneratorTest extends ContentHealthDatabaseTestCase
 {
@@ -148,8 +148,8 @@ class ImagineVariantGeneratorTest extends ContentHealthDatabaseTestCase
         self::assertContains(DummyUploadable::class, $classes);
         self::assertContains(DummyUploadableWithImagineFilters::class, $classes);
         self::assertContains(DummyUploadableAndPublishable::class, $classes);
-        self::assertNotContains(\Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent::class, $classes);
-        self::assertNotContains(\Silverback\ApiComponentsBundle\Entity\Core\Page::class, $classes);
+        self::assertNotContains(\Cwa\ApiBundle\Entity\Core\AbstractComponent::class, $classes);
+        self::assertNotContains(\Cwa\ApiBundle\Entity\Core\Page::class, $classes);
         self::assertSame(array_values(array_unique($classes)), $classes);
     }
 

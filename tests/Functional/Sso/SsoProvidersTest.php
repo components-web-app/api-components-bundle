@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Sso;
+namespace Cwa\ApiBundle\Tests\Functional\Sso;
 
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 
 final class SsoProvidersTest extends FunctionalTestCase
 {

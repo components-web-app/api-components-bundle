@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Factory\User\Mailer;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Event\UserEmailMessageEvent;
+use Cwa\ApiBundle\Exception\BadMethodCallException;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\RfcComplianceException;
+use Cwa\ApiBundle\Exception\UnexpectedValueException;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
+use Cwa\ApiBundle\Security\TokenGenerator;
+use Cwa\ApiBundle\Utility\EmailSubject;
 use Psr\Container\ContainerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Event\UserEmailMessageEvent;
-use Silverback\ApiComponentsBundle\Exception\BadMethodCallException;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\RfcComplianceException;
-use Silverback\ApiComponentsBundle\Exception\UnexpectedValueException;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
-use Silverback\ApiComponentsBundle\Security\TokenGenerator;
-use Silverback\ApiComponentsBundle\Utility\EmailSubject;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -113,7 +113,7 @@ abstract class AbstractUserEmailFactory implements ResetInterface
         $email = (new TemplatedEmail())
             ->to($toEmailAddress)
             ->subject(EmailSubject::render($this->container->get('twig'), $this->subject, $context))
-            ->htmlTemplate('@SilverbackApiComponents/emails/' . $this->getTemplate())
+            ->htmlTemplate('@CwaApi/emails/' . $this->getTemplate())
             ->context($context);
 
         $event = new UserEmailMessageEvent(static::class, $email);

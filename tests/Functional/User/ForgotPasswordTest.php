@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Form\Type\User\PasswordUpdateType;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Form\Type\User\PasswordUpdateType;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 
 final class ForgotPasswordTest extends FunctionalTestCase
 {

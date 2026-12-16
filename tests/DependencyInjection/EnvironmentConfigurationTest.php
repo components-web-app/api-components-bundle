@@ -9,35 +9,35 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
+use Cwa\ApiBundle\Action\Privacy\UserDeletionAction;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\Config\EnvAwareScalarNode;
+use Cwa\ApiBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
+use Cwa\ApiBundle\DependencyInjection\Config\EnvPlaceholder;
+use Cwa\ApiBundle\DependencyInjection\Configuration;
+use Cwa\ApiBundle\DependencyInjection\CwaApiExtension;
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\Sso\Provider\OidcProvider;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorPolicy;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorSetupSkip;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Helper\User\ActiveSuperAdmins;
+use Cwa\ApiBundle\Helper\User\UserDataProcessor;
+use Cwa\ApiBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Imagine\ImagineFilterGenerator;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\ClientIpAddressResolver;
+use Cwa\ApiBundle\Security\UserChecker;
+use Cwa\ApiBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNode;
-use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
-use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
-use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
-use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorSetupSkip;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
-use Silverback\ApiComponentsBundle\Helper\User\UserDataProcessor;
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
-use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
-use Silverback\ApiComponentsBundle\Security\UserChecker;
-use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
@@ -50,7 +50,7 @@ use Symfony\Component\DependencyInjection\Extension\Extension;
 #[CoversClass(EnvAwareScalarNode::class)]
 #[CoversClass(EnvAwareScalarNodeDefinition::class)]
 #[CoversClass(EnvPlaceholder::class)]
-#[CoversClass(SilverbackApiComponentsExtension::class)]
+#[CoversClass(CwaApiExtension::class)]
 final class EnvironmentConfigurationTest extends TestCase
 {
     use ApiPlatformMcpSupportTrait;
@@ -263,7 +263,7 @@ final class EnvironmentConfigurationTest extends TestCase
     {
         self::skipIfApiPlatformDoesNotFitTheMcpSdk();
         $container = new ContainerBuilder();
-        $container->registerExtension($extension = new SilverbackApiComponentsExtension());
+        $container->registerExtension($extension = new CwaApiExtension());
         $container->registerExtension(new class extends Extension {
             public function load(array $configs, ContainerBuilder $container): void
             {
@@ -274,7 +274,7 @@ final class EnvironmentConfigurationTest extends TestCase
                 return 'mcp';
             }
         });
-        $container->loadFromExtension('silverback_api_components', ['website_name' => 'Test Website', 'user' => ['class_name' => 'App\\Entity\\User'], 'mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test']]);
+        $container->loadFromExtension('cwa_api', ['website_name' => 'Test Website', 'user' => ['class_name' => 'App\\Entity\\User'], 'mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test']]);
 
         $extension->prepend($container);
 
@@ -354,10 +354,10 @@ final class EnvironmentConfigurationTest extends TestCase
     public function test_the_last_configuration_wins_when_prepending(): void
     {
         $container = new ContainerBuilder();
-        $container->registerExtension($extension = new SilverbackApiComponentsExtension());
-        $container->loadFromExtension('silverback_api_components', ['website_name' => 'First', 'user' => ['class_name' => 'App\\Entity\\User'], 'realtime' => ['enabled' => true]]);
-        $container->loadFromExtension('silverback_api_components', ['website_name' => '%env(CWA_CONFIG_TEST)%', 'realtime' => false]);
-        $container->loadFromExtension('silverback_api_components', ['table_prefix' => 'app_']);
+        $container->registerExtension($extension = new CwaApiExtension());
+        $container->loadFromExtension('cwa_api', ['website_name' => 'First', 'user' => ['class_name' => 'App\\Entity\\User'], 'realtime' => ['enabled' => true]]);
+        $container->loadFromExtension('cwa_api', ['website_name' => '%env(CWA_CONFIG_TEST)%', 'realtime' => false]);
+        $container->loadFromExtension('cwa_api', ['table_prefix' => 'app_']);
 
         $extension->prepend($container);
 
@@ -391,7 +391,7 @@ final class EnvironmentConfigurationTest extends TestCase
         foreach (['kernel.project_dir' => sys_get_temp_dir(), 'kernel.debug' => false, 'api_components.imagine_enabled' => true, ...$parameters] as $name => $value) {
             $container->setParameter($name, $value);
         }
-        $container->registerExtension(new SilverbackApiComponentsExtension());
+        $container->registerExtension(new CwaApiExtension());
         $container->registerExtension(new class extends Extension {
             public function load(array $configs, ContainerBuilder $container): void
             {
@@ -402,12 +402,12 @@ final class EnvironmentConfigurationTest extends TestCase
                 return 'mcp';
             }
         });
-        $container->loadFromExtension('silverback_api_components', [
+        $container->loadFromExtension('cwa_api', [
             'refresh_token' => ['handler_id' => 'app.refresh_token.storage', 'cookie_name' => 'api_components', 'ttl' => 604800, 'database_user_provider' => 'database'],
             'website_name' => 'Test Website',
             'user' => ['class_name' => 'App\Entity\User'],
         ]);
-        $container->loadFromExtension('silverback_api_components', $config);
+        $container->loadFromExtension('cwa_api', $config);
 
         (new MergeExtensionConfigurationPass())->process($container);
         (new RegisterEnvVarProcessorsPass())->process($container);

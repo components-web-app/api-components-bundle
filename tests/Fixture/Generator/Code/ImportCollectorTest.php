@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Generator\Code;
+namespace Cwa\ApiBundle\Tests\Fixture\Generator\Code;
 
+use Cwa\ApiBundle\Fixture\AbstractCwaScaffold;
+use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
+use Cwa\ApiBundle\Fixture\Generator\Code\ImportCollector;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\AbstractCwaScaffold;
-use Silverback\ApiComponentsBundle\Fixture\CwaFixtureBuilder;
-use Silverback\ApiComponentsBundle\Fixture\Generator\Code\ImportCollector;
 
 class ImportCollectorTest extends TestCase
 {
     public function test_the_core_imports_are_always_there(): void
     {
         self::assertSame([
-            'use Silverback\\ApiComponentsBundle\\Fixture\\AbstractCwaScaffold;',
-            'use Silverback\\ApiComponentsBundle\\Fixture\\CwaFixtureBuilder;',
+            'use Cwa\\ApiBundle\\Fixture\\AbstractCwaScaffold;',
+            'use Cwa\\ApiBundle\\Fixture\\CwaFixtureBuilder;',
         ], (new ImportCollector('SiteScaffold'))->lines());
     }
 
@@ -45,8 +45,8 @@ class ImportCollectorTest extends TestCase
         self::assertSame([
             'use App\\Entity\\apple;',
             'use App\\Entity\\Zebra;',
-            'use Silverback\\ApiComponentsBundle\\Fixture\\AbstractCwaScaffold;',
-            'use Silverback\\ApiComponentsBundle\\Fixture\\CwaFixtureBuilder;',
+            'use Cwa\\ApiBundle\\Fixture\\AbstractCwaScaffold;',
+            'use Cwa\\ApiBundle\\Fixture\\CwaFixtureBuilder;',
             'use Symfony\\Component\\HttpFoundation\\File\\File;',
         ], $imports->lines());
     }

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
+use Cwa\ApiBundle\Form\Type\User\UserRegisterType;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 
 final class RegisterFormTest extends FunctionalTestCase
 {

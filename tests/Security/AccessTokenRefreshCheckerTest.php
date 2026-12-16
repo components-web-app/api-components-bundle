@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security;
+namespace Cwa\ApiBundle\Tests\Security;
 
+use Cwa\ApiBundle\Exception\UnsupportedAccessTokenConfigurationException;
+use Cwa\ApiBundle\Security\AccessTokenRefreshChecker;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWSProvider\LcobucciJWSProvider;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\KeyLoader\KeyLoaderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\KeyLoader\RawKeyLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\UnsupportedAccessTokenConfigurationException;
-use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
 
 final class AccessTokenRefreshCheckerTest extends TestCase
 {

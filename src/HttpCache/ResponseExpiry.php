@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\HttpCache;
+namespace Cwa\ApiBundle\HttpCache;
 
-use Silverback\ApiComponentsBundle\Mercure\AnonymousResourceReader;
+use Cwa\ApiBundle\Mercure\AnonymousResourceReader;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Service\ResetInterface;
 

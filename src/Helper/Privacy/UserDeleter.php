@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Privacy;
+namespace Cwa\ApiBundle\Helper\Privacy;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Helper\Session\SignOutEverywhere;
+use Cwa\ApiBundle\Helper\User\ActiveSuperAdmins;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Helper\Session\SignOutEverywhere;
-use Silverback\ApiComponentsBundle\Helper\User\ActiveSuperAdmins;
 
 final readonly class UserDeleter
 {

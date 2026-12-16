@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection;
+namespace Cwa\ApiBundle\DependencyInjection;
 
 /**
  * @internal

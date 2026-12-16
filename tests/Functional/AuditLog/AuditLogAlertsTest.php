@@ -9,17 +9,17 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\AuditLog;
+namespace Cwa\ApiBundle\Tests\Functional\AuditLog;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer;
+use Cwa\ApiBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Monolog\Level;
 use Monolog\LogRecord;
-use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Stub\SwitchableMailer;
-use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
 final class AuditLogAlertsTest extends FunctionalTestCase

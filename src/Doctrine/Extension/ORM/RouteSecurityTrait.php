@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Doctrine\Extension\ORM;
+namespace Cwa\ApiBundle\Doctrine\Extension\ORM;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use Cwa\ApiBundle\Entity\Core\Route;
 use Doctrine\ORM\QueryBuilder;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 
 /**
  * @author Daniel West <daniel@silverback.is>

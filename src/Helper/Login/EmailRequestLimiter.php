@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Login;
+namespace Cwa\ApiBundle\Helper\Login;
 
-use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Exception\RequestLimitReachedException;
-use Silverback\ApiComponentsBundle\Security\Attempt;
-use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
-use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
-use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Exception\AttemptLimitException;
+use Cwa\ApiBundle\Exception\RequestLimitReachedException;
+use Cwa\ApiBundle\Security\Attempt;
+use Cwa\ApiBundle\Security\AttemptLimiter;
+use Cwa\ApiBundle\Security\AttemptPolicy;
+use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
+use Cwa\ApiBundle\Security\DerivedKey;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Request;
 
 final class EmailRequestLimiter

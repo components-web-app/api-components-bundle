@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Maker\MakeApiComponent;
+use Cwa\ApiBundle\Maker\MakeCwaScaffold;
+use Cwa\ApiBundle\Maker\MakePageData;
+use Cwa\ApiBundle\Maker\MakeRenameComponent;
+use Cwa\ApiBundle\Tests\Maker\DoctrineMigrationsFixture;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
-use Silverback\ApiComponentsBundle\Maker\MakeApiComponent;
-use Silverback\ApiComponentsBundle\Maker\MakeCwaScaffold;
-use Silverback\ApiComponentsBundle\Maker\MakePageData;
-use Silverback\ApiComponentsBundle\Maker\MakeRenameComponent;
-use Silverback\ApiComponentsBundle\Tests\Maker\DoctrineMigrationsFixture;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;

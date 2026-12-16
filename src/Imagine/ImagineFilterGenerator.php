@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Imagine;
+namespace Cwa\ApiBundle\Imagine;
 
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
+use Cwa\ApiBundle\Imagine\CacheManager as CwaCacheManager;
 use Liip\ImagineBundle\Exception\Binary\Loader\NotLoadableException;
 use Liip\ImagineBundle\Imagine\Cache\CacheManager;
 use Liip\ImagineBundle\Service\FilterService;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableCacheControl;
-use Silverback\ApiComponentsBundle\Imagine\CacheManager as SilverbackCacheManager;
 
 final class ImagineFilterGenerator
 {
@@ -54,7 +54,7 @@ final class ImagineFilterGenerator
 
     public function readStoredFilteredImage(string $path, string $filter): ?string
     {
-        return $this->cacheManager instanceof SilverbackCacheManager ? $this->cacheManager->readStored($path, $filter) : null;
+        return $this->cacheManager instanceof CwaCacheManager ? $this->cacheManager->readStored($path, $filter) : null;
     }
 
     public function isStored(string $path, string $filter): bool

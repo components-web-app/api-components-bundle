@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\User;
+namespace Cwa\ApiBundle\Tests\Functional\User;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -40,7 +40,7 @@ final class UserCreateCommandTest extends FunctionalTestCase
     {
         $password = self::generatedSecret();
 
-        $tester = self::runConsoleCommand('silverback:api-components:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => $password] + $options);
+        $tester = self::runConsoleCommand('cwa:api:user:create', ['username' => 'console_user', 'email' => 'console@example.com', 'password' => $password] + $options);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         $user = self::findUserByUsername('console_user');
@@ -111,7 +111,7 @@ final class UserCreateCommandTest extends FunctionalTestCase
 
     private static function createUserFromTheConsole(string $username, string $email, bool $overwrite = false): CommandTester
     {
-        return self::runConsoleCommand('silverback:api-components:user:create', [
+        return self::runConsoleCommand('cwa:api:user:create', [
             'username' => $username,
             'email' => $email,
             'password' => self::generatedSecret(),

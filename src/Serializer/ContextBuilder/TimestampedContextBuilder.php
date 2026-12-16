@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Serializer\ContextBuilder;
+namespace Cwa\ApiBundle\Serializer\ContextBuilder;
 
 use ApiPlatform\State\SerializerContextBuilderInterface;
-use Silverback\ApiComponentsBundle\Serializer\MappingLoader\TimestampedLoader;
+use Cwa\ApiBundle\Serializer\MappingLoader\TimestampedLoader;
 use Symfony\Component\HttpFoundation\Request;
 
 /**

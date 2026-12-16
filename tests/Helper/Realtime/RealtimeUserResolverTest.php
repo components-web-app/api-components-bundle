@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Realtime;
+namespace Cwa\ApiBundle\Tests\Helper\Realtime;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\Helper\Realtime\RealtimeUserResolver;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;

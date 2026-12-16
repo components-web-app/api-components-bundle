@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
+namespace Cwa\ApiBundle\Tests\Functional\Security;
 
-use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Security\Http\CrossSiteGuard;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
 final class CrossSiteRoutesTest extends FunctionalTestCase

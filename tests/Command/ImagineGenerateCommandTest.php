@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Command;
+namespace Cwa\ApiBundle\Tests\Command;
 
+use Cwa\ApiBundle\Command\ImagineGenerateCommand;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Imagine\ResidentMemory;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
+use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Cwa\ApiBundle\Tests\Helper\Uploadable\ImagineVariantGeneratorTestTrait;
 use Liip\ImagineBundle\Imagine\Filter\FilterConfiguration;
-use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Imagine\ResidentMemory;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
-use Silverback\ApiComponentsBundle\Tests\Helper\Uploadable\ImagineVariantGeneratorTestTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -46,7 +46,7 @@ class ImagineGenerateCommandTest extends ContentHealthDatabaseTestCase
 
     public function test_the_command_is_named_for_the_bundle(): void
     {
-        self::assertSame('silverback:api-components:imagine:generate', ImagineGenerateCommand::NAME);
+        self::assertSame('cwa:api:imagine:generate', ImagineGenerateCommand::NAME);
         self::assertSame(ImagineGenerateCommand::NAME, $this->command()->getName());
     }
 

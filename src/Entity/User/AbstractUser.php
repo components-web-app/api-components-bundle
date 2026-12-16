@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\User;
+namespace Cwa\ApiBundle\Entity\User;
 
 use ApiPlatform\Metadata\ApiProperty;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
+use Cwa\ApiBundle\Validator\Constraints as AcbAssert;
+use Cwa\ApiBundle\Validator\Constraints\PasswordPolicy;
 use Doctrine\ORM\Mapping as ORM;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\User\JWTUserInterface;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
-use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
-use Silverback\ApiComponentsBundle\Validator\Constraints\PasswordPolicy;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -36,7 +36,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\MappedSuperclass(repositoryClass: UserRepositoryInterface::class)]
 #[ORM\UniqueConstraint(name: 'user_username', fields: ['username'])]
 #[ORM\UniqueConstraint(name: 'user_email_address', fields: ['emailAddress'])]
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[UniqueEntity(fields: ['username'], message: 'Sorry, that user already exists in the database.', errorPath: 'username')]
 #[UniqueEntity(fields: ['emailAddress'], message: 'Sorry, that email address already exists in the database.', errorPath: 'emailAddress')]
 #[AcbAssert\NewEmailAddress(groups: ['User:emailAddress', 'Default'])]

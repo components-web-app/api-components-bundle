@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Functional\ChangeHistory;
 
-use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\PublishableTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -45,7 +45,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
 
         self::assertSame(404, $client->request('GET', '/_/change_history_entries')->getStatusCode());
         self::assertFalse(self::getEntityManager()->getMetadataFactory()->isTransient(DummyHtmlContent::class));
-        self::assertFalse(self::getEntityManager()->getMetadataFactory()->hasMetadataFor(\Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry::class));
+        self::assertFalse(self::getEntityManager()->getMetadataFactory()->hasMetadataFor(\Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry::class));
     }
 
     public function test_each_kind_of_change_creates_one_entry_with_before_and_after(): void
@@ -258,7 +258,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
     }
 
     /**
-     * @return array{group: \Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup, component: \Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent}
+     * @return array{group: \Cwa\ApiBundle\Entity\Core\ComponentGroup, component: \Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent}
      */
     private static function otherPage(): array
     {
@@ -267,7 +267,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         $page->layout = self::findByIri(self::iriOf(self::createLayout('other-layout')));
         $group = self::newComponentGroup('other-group');
         $page->addComponentGroup($group);
-        $component = new \Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent();
+        $component = new \Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent();
         $position = self::newComponentPosition($group, $component, 0);
         self::persistAndFlush($page, $group, $component, $position, self::newRoute('/other')->setPage($page));
 

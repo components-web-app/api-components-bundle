@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\RichText;
+namespace Cwa\ApiBundle\Helper\RichText;
 
-use Silverback\ApiComponentsBundle\Exception\RichTextRefusedException;
+use Cwa\ApiBundle\Exception\RichTextRefusedException;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection\Config;
+namespace Cwa\ApiBundle\DependencyInjection\Config;
 
 final class EnvPlaceholder
 {

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Cwa\ApiBundle\Mcp;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
+use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 

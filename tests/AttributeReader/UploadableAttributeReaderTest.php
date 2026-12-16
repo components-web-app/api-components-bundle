@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\AttributeReader;
+namespace Cwa\ApiBundle\Tests\AttributeReader;
 
+use Cwa\ApiBundle\Annotation\Uploadable;
+use Cwa\ApiBundle\Annotation\UploadableField;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
+use Cwa\ApiBundle\Exception\UnsupportedAnnotationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\ClassMetadataFactory;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\RuntimeReflectionService;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\Uploadable;
-use Silverback\ApiComponentsBundle\Annotation\UploadableField;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
-use Silverback\ApiComponentsBundle\Exception\UnsupportedAnnotationException;
 use Symfony\Component\HttpFoundation\File\File;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(UploadableAttributeReader::class)]
@@ -83,7 +83,7 @@ class UploadableAttributeReaderTest extends TestCase
         $reader = $this->buildReaderWithoutImagine();
         $property = new \ReflectionProperty(ImagineFilterUploadableFixture::class, 'file');
 
-        $this->expectException(\Silverback\ApiComponentsBundle\Exception\BadMethodCallException::class);
+        $this->expectException(\Cwa\ApiBundle\Exception\BadMethodCallException::class);
         $reader->getPropertyConfiguration($property);
     }
 

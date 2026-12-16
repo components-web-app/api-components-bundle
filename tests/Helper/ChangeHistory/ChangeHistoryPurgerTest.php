@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\ChangeHistory;
+namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use Cwa\ApiBundle\Command\PurgeChangeHistoryCommand;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryPurger;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Command\PurgeChangeHistoryCommand;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryPurger;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class ChangeHistoryPurgerTest extends TestCase
@@ -76,7 +76,7 @@ final class ChangeHistoryPurgerTest extends TestCase
             $this->purger('0', '100')->purge();
             self::fail('The purge ran with no days.');
         } catch (\InvalidArgumentException $exception) {
-            self::assertSame('silverback_api_components.change_history.max_age_days must be an integer from 1 to 60; got 0.', $exception->getMessage());
+            self::assertSame('cwa_api.change_history.max_age_days must be an integer from 1 to 60; got 0.', $exception->getMessage());
         }
         self::assertCount(1, $this->rows());
     }

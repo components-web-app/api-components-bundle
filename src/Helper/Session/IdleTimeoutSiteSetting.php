@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Session;
+namespace Cwa\ApiBundle\Helper\Session;
 
-use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
+use Cwa\ApiBundle\Repository\Core\SiteConfigParameterRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class IdleTimeoutSiteSetting implements ResetInterface

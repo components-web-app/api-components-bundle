@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass;
+namespace Cwa\ApiBundle\DependencyInjection\CompilerPass;
 
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -27,7 +27,7 @@ final class McpCompilerPass implements CompilerPassInterface
     public function process(ContainerBuilder $container): void
     {
         if ($container->hasDefinition(self::TOOLS_ID) && !$container->has(self::HANDLER_ID)) {
-            throw new LogicException('silverback_api_components.mcp.enabled needs the MCP support of API Platform. Remove `mcp: false` from the api_platform configuration, and check that symfony/object-mapper is in `require`, not `require-dev`.');
+            throw new LogicException('cwa_api.mcp.enabled needs the MCP support of API Platform. Remove `mcp: false` from the api_platform configuration, and check that symfony/object-mapper is in `require`, not `require-dev`.');
         }
 
         if ($container->hasDefinition(self::TOOLS_ID) && $container->hasDefinition(self::MIDDLEWARE_FACTORY_ID)) {

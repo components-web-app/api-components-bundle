@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Mcp;
+namespace Cwa\ApiBundle\Tests\Functional\Mcp;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
+use Cwa\ApiBundle\Tests\Mcp\ApiPlatformMcpSupportTrait;
 
 trait McpTrait
 {

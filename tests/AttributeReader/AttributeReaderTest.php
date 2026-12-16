@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\AttributeReader;
+namespace Cwa\ApiBundle\Tests\AttributeReader;
 
+use Cwa\ApiBundle\Annotation\Publishable;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\Publishable;
-use Silverback\ApiComponentsBundle\AttributeReader\PublishableAttributeReader;
 
 /**
  * Exercises the shared traversal logic in the abstract AttributeReader through the concrete

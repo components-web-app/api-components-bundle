@@ -9,20 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Privacy;
+namespace Cwa\ApiBundle\Tests\Functional\Privacy;
 
 use ApiPlatform\Test\Client;
-use Silverback\ApiComponentsBundle\Command\AuditLogPseudonymCommand;
-use Silverback\ApiComponentsBundle\Command\UserForgetCommand;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\Privacy\UserErasure;
-use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuditLogTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ConsoleTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\User\UserTrait;
+use Cwa\ApiBundle\Command\AuditLogPseudonymCommand;
+use Cwa\ApiBundle\Command\UserForgetCommand;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\Privacy\UserErasure;
+use Cwa\ApiBundle\Security\Http\ProblemResponses;
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\ConsoleTrait;
+use Cwa\ApiBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
+use Cwa\ApiBundle\Tests\Functional\User\UserTrait;
 use Symfony\Component\BrowserKit\Cookie;
 
 final class UserDeletionTest extends FunctionalTestCase

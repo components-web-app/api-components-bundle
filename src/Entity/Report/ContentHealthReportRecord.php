@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Report;
+namespace Cwa\ApiBundle\Entity\Report;
 
+use Cwa\ApiBundle\ApiResource\ContentHealthReport;
+use Cwa\ApiBundle\Repository\Report\ContentHealthReportRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\ApiResource\ContentHealthReport;
-use Silverback\ApiComponentsBundle\Repository\Report\ContentHealthReportRepository;
 
 #[ORM\Entity(repositoryClass: ContentHealthReportRepository::class)]
 #[ORM\Table(name: 'orphaned_resource_report')]

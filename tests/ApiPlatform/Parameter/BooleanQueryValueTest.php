@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\ApiPlatform\Parameter;
+namespace Cwa\ApiBundle\Tests\ApiPlatform\Parameter;
 
+use Cwa\ApiBundle\ApiPlatform\Parameter\BooleanQueryValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\ApiPlatform\Parameter\BooleanQueryValue;
 
 class BooleanQueryValueTest extends TestCase
 {

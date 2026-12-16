@@ -1,4 +1,4 @@
-{% extends "@SilverbackApiComponents/emails/_template.html.twig" %}
+{% extends "@CwaApi/emails/_template.html.twig" %}
 
 {% block content %}
     <h1 class="text-center">Your Account Has Been Enabled</h1>
@@ -8,5 +8,5 @@
     <p>Hello {{ user.username }},</p>
     <p>Your {{ website_name }} account has been enabled. You can now sign in.</p>
     <button class="large expand" href="{{ login_url }}">Login</button>
-    {% include "@SilverbackApiComponents/emails/_signature.html.twig" %}
+    {% include "@CwaApi/emails/_signature.html.twig" %}
 {% endblock %}

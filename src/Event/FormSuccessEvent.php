@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Event;
+namespace Cwa\ApiBundle\Event;
 
-use Silverback\ApiComponentsBundle\Entity\Component\Form;
+use Cwa\ApiBundle\Entity\Component\Form;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**

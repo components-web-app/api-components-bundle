@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DependencyInjection;
+namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
+use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogDispatcher;
+use Cwa\ApiBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
+use Cwa\ApiBundle\Security\EventListener\ImpersonationAuditListener;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogDispatcher;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
-use Silverback\ApiComponentsBundle\Security\EventListener\ImpersonationAuditListener;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

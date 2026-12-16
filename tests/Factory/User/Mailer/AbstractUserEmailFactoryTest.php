@@ -9,22 +9,22 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Factory\User\Mailer;
+namespace Cwa\ApiBundle\Tests\Factory\User\Mailer;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Event\UserEmailMessageEvent;
+use Cwa\ApiBundle\Exception\BadMethodCallException;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\RfcComplianceException;
+use Cwa\ApiBundle\Exception\UnexpectedValueException;
+use Cwa\ApiBundle\Factory\User\Mailer\AbstractUserEmailFactory;
+use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
+use Cwa\ApiBundle\Tests\Functional\Factory\Mailer\User\DummyUserEmailFactory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Container\ContainerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Event\UserEmailMessageEvent;
-use Silverback\ApiComponentsBundle\Exception\BadMethodCallException;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\RfcComplianceException;
-use Silverback\ApiComponentsBundle\Exception\UnexpectedValueException;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\AbstractUserEmailFactory;
-use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
-use Silverback\ApiComponentsBundle\Tests\Functional\Factory\Mailer\User\DummyUserEmailFactory;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -182,7 +182,7 @@ class AbstractUserEmailFactoryTest extends TestEmailCase
         $emailMessage = (new TemplatedEmail())
             ->to(Address::create('email@address.com'))
             ->subject('website name is my website')
-            ->htmlTemplate('@SilverbackApiComponents/emails/template.html.twig')
+            ->htmlTemplate('@CwaApi/emails/template.html.twig')
             ->context(
                 array_merge(
                     self::VALID_CONTEXT,

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Http;
+namespace Cwa\ApiBundle\Security\Http;
 
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 

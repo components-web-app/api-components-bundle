@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Utility;
+namespace Cwa\ApiBundle\Tests\Utility;
 
+use Cwa\ApiBundle\Utility\EmailRecipientList;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
 
 class EmailRecipientListTest extends TestCase
 {

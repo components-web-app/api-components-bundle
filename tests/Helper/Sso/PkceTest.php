@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Sso;
+namespace Cwa\ApiBundle\Tests\Helper\Sso;
 
+use Cwa\ApiBundle\Helper\Sso\Pkce;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Sso\Pkce;
 
 final class PkceTest extends TestCase
 {

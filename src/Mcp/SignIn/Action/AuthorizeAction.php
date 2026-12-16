@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\Action;
+namespace Cwa\ApiBundle\Mcp\SignIn\Action;
 
-use Silverback\ApiComponentsBundle\Mcp\SignIn\AuthorizationRequests;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\ClientMetadataFetcher;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\InvalidSignInRequestException;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\RedirectUri;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
+use Cwa\ApiBundle\Mcp\SignIn\AuthorizationRequests;
+use Cwa\ApiBundle\Mcp\SignIn\ClientMetadataFetcher;
+use Cwa\ApiBundle\Mcp\SignIn\InvalidSignInRequestException;
+use Cwa\ApiBundle\Mcp\SignIn\RedirectUri;
+use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;

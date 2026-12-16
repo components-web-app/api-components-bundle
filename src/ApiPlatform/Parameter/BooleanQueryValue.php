@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiPlatform\Parameter;
+namespace Cwa\ApiBundle\ApiPlatform\Parameter;
 
 final class BooleanQueryValue
 {

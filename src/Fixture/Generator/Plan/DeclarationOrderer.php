@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Generator\Plan;
+namespace Cwa\ApiBundle\Fixture\Generator\Plan;
 
-use Silverback\ApiComponentsBundle\Fixture\Generator\Site\PropertyValue;
+use Cwa\ApiBundle\Fixture\Generator\Site\PropertyValue;
 
 /**
  * @internal

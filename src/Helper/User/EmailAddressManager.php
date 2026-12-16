@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\User;
+namespace Cwa\ApiBundle\Helper\User;
 
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\UnexpectedValueException;
+use Cwa\ApiBundle\Repository\User\FindUserByUsernameTrait;
+use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\UnexpectedValueException;
-use Silverback\ApiComponentsBundle\Repository\User\FindUserByUsernameTrait;
-use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 /**

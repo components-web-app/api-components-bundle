@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiResource;
+namespace Cwa\ApiBundle\ApiResource;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Post;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
-use Silverback\ApiComponentsBundle\Utility\CacheTag;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
+use Cwa\ApiBundle\Utility\CacheTag;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 

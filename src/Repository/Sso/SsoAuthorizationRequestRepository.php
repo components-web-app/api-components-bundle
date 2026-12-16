@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\Sso;
+namespace Cwa\ApiBundle\Repository\Sso;
 
+use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
 
 /**
  * @extends ServiceEntityRepository<SsoAuthorizationRequest>

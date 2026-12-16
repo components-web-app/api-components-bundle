@@ -9,15 +9,15 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\Helper\Realtime\RealtimeEventRequest;
+use Cwa\ApiBundle\Helper\Realtime\RealtimeUserResolver;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeEventRequest;
-use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Doctrine\Fixtures;
+namespace Cwa\ApiBundle\Tests\EventListener\Doctrine\Fixtures;
 
 use Doctrine\ORM\Mapping as ORM;
 

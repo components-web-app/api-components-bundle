@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Entity\Core;
+namespace Cwa\ApiBundle\Tests\Entity\Core;
 
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
 class AbstractComponentTest extends TestCase
 {

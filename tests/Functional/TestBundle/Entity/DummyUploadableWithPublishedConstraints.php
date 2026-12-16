@@ -9,19 +9,19 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Utility\PublishableTrait;
+use Cwa\ApiBundle\Entity\Utility\UploadableTrait;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
-use Silverback\ApiComponentsBundle\Entity\Utility\PublishableTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UploadableTrait;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[Silverback\Publishable(validationGroups: ['publish_files', 'publish_images'])]
-#[Silverback\Uploadable]
+#[Cwa\Publishable(validationGroups: ['publish_files', 'publish_images'])]
+#[Cwa\Uploadable]
 #[ApiResource]
 #[ORM\Entity]
 class DummyUploadableWithPublishedConstraints extends AbstractComponent
@@ -29,7 +29,7 @@ class DummyUploadableWithPublishedConstraints extends AbstractComponent
     use PublishableTrait;
     use UploadableTrait;
 
-    #[Silverback\UploadableField(adapter: 'local')]
+    #[Cwa\UploadableField(adapter: 'local')]
     #[Assert\File(mimeTypes: ['image/png'])]
     #[Assert\File(maxSize: '1M', groups: ['publish_files'])]
     #[Assert\Image(maxPixels: 300_000, groups: ['publish_images'])]

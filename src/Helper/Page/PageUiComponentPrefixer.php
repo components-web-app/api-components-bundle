@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Page;
+namespace Cwa\ApiBundle\Helper\Page;
 
-use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
-use Silverback\ApiComponentsBundle\Utility\PageUiComponent;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
+use Cwa\ApiBundle\Utility\PageUiComponent;
 
 final class PageUiComponentPrefixer
 {

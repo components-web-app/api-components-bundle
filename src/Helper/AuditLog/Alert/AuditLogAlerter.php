@@ -9,16 +9,16 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog\Alert;
+namespace Cwa\ApiBundle\Helper\AuditLog\Alert;
 
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\AuditLog\WrittenAuditLogEntry;
+use Cwa\ApiBundle\Security\AdminRoles;
+use Cwa\ApiBundle\Security\AttemptCounter;
+use Cwa\ApiBundle\Security\RequestLimiter;
 use Doctrine\DBAL\Exception as DBALException;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\WrittenAuditLogEntry;
-use Silverback\ApiComponentsBundle\Security\AdminRoles;
-use Silverback\ApiComponentsBundle\Security\AttemptCounter;
-use Silverback\ApiComponentsBundle\Security\RequestLimiter;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 final readonly class AuditLogAlerter

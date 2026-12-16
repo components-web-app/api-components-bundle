@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\Factory\Mailer\User;
+namespace Cwa\ApiBundle\Tests\Functional\Factory\Mailer\User;
 
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Factory\User\Mailer\AbstractUserEmailFactory;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Factory\User\Mailer\AbstractUserEmailFactory;
 use Symfony\Component\Mime\RawMessage;
 
 class DummyUserEmailFactory extends AbstractUserEmailFactory

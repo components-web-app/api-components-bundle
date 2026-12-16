@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Annotation;
+namespace Cwa\ApiBundle\Tests\Annotation;
 
+use Cwa\ApiBundle\Annotation\RoutePrefix;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\InvalidRoutePrefixException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\RoutePrefix;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\InvalidRoutePrefixException;
 
 class RoutePrefixTest extends TestCase
 {

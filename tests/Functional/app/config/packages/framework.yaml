@@ -27,4 +27,4 @@ when@test:
                 silverback.api_components.sso.jwks_cache:
                     adapter: cache.adapter.array
         http_client:
-            mock_response_factory: Silverback\ApiComponentsBundle\Tests\Functional\MockClientCallback
+            mock_response_factory: Cwa\ApiBundle\Tests\Functional\MockClientCallback

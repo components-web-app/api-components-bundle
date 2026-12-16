@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator;
+namespace Cwa\ApiBundle\Validator;
 
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
 use Doctrine\Persistence\Proxy;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
 use Symfony\Component\VarExporter\LazyObjectInterface;
 
 /**

@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper;
+namespace Cwa\ApiBundle\Tests\Helper;
 
+use Cwa\ApiBundle\Helper\RelativeUrlPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\RelativeUrlPath;
 
 class RelativeUrlPathTest extends TestCase
 {

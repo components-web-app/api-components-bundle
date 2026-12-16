@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
+namespace Cwa\ApiBundle\Tests\Helper\Session;
 
+use Cwa\ApiBundle\Helper\Session\SessionMaxAge;
+use Cwa\ApiBundle\RefreshToken\Storage\LiveSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\Session\SessionMaxAge;
-use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 
 final class SessionMaxAgeTest extends TestCase
 {
@@ -61,7 +61,7 @@ final class SessionMaxAgeTest extends TestCase
     public function test_any_other_value_is_refused(int|string $days): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(\sprintf('silverback_api_components.user.session_max_age_days must be a whole number of days from 1 to 365, or empty for no limit, got "%s".', $days));
+        $this->expectExceptionMessage(\sprintf('cwa_api.user.session_max_age_days must be a whole number of days from 1 to 365, or empty for no limit, got "%s".', $days));
 
         new SessionMaxAge($days);
     }

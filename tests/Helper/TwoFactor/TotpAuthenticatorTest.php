@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Tests\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Helper\TwoFactor\TotpAuthenticator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
 use Symfony\Component\Clock\MockClock;
 
 #[CoversClass(TotpAuthenticator::class)]

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Sso;
+namespace Cwa\ApiBundle\Entity\Sso;
 
 interface SsoEntityInterface
 {

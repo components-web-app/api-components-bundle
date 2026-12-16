@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiResource;
+namespace Cwa\ApiBundle\ApiResource;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\BundleVersionStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\BundleVersionStateProvider;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 
 #[ApiResource]

@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper;
+namespace Cwa\ApiBundle\Helper;
 
 /**
  * @author Daniel West <daniel@silverback.is>

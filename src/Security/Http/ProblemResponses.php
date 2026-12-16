@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Security\Http;
+namespace Cwa\ApiBundle\Security\Http;
 
-use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
+use Cwa\ApiBundle\Helper\TwoFactor\TwoFactorStore;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 final class ProblemResponses

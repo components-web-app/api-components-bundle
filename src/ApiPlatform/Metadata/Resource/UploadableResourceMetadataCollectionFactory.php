@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource;
+namespace Cwa\ApiBundle\ApiPlatform\Metadata\Resource;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\CollectionOperationInterface;
@@ -28,10 +28,10 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\RequestBody;
 use ApiPlatform\OpenApi\Model\Response;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReaderInterface;
+use Cwa\ApiBundle\DataProvider\StateProvider\DownloadStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\UploadStateProvider;
 use JetBrains\PhpStorm\Pure;
-use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReaderInterface;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\UploadStateProvider;
 
 /**
  * @author Daniel West <daniel@silverback.is>

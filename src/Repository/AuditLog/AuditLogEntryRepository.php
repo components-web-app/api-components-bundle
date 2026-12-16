@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Repository\AuditLog;
+namespace Cwa\ApiBundle\Repository\AuditLog;
 
+use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -18,9 +21,6 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
-use Silverback\ApiComponentsBundle\Entity\AuditLog\AuditLogEntry;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogFilters;
-use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
 
 /**
  * @phpstan-type Row array{id: mixed, sequence: mixed, createdAt: mixed, event: mixed, outcome: mixed, reason: mixed, actorId: mixed, actorUsername: mixed, assistantId: mixed, assistantName: mixed, targetIri: mixed, targetType: mixed, clientAddress: mixed, userAgent: mixed, attemptFingerprint: mixed, targetLabel: mixed, source: mixed, impersonatorId: mixed, impersonatorUsername: mixed}

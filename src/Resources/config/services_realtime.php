@@ -10,10 +10,10 @@
  */
 
 use ApiPlatform\Metadata\IriConverterInterface;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
-use Silverback\ApiComponentsBundle\Helper\Realtime\LastWriteResolver;
-use Silverback\ApiComponentsBundle\Helper\Realtime\RealtimeUserResolver;
-use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
+use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
+use Cwa\ApiBundle\Helper\Realtime\RealtimeUserResolver;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;

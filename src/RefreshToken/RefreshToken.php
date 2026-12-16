@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\RefreshToken;
+namespace Cwa\ApiBundle\RefreshToken;
 
 use Symfony\Component\Security\Core\User\UserInterface;
 

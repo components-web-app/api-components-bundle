@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp\SignIn\EventListener;
+namespace Cwa\ApiBundle\Mcp\SignIn\EventListener;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Mcp\SignIn\Connections;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Symfony\Contracts\Service\ServiceProviderInterface;
 
 final readonly class AccountChangeListener

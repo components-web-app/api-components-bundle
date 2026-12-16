@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Validator\HealthCheck;
+namespace Cwa\ApiBundle\Validator\HealthCheck;
 
-use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableFile;
-use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadLimits;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedFile;
-use Silverback\ApiComponentsBundle\Validator\Constraints\UploadedImage;
+use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableFile;
+use Cwa\ApiBundle\Helper\Uploadable\UploadLimits;
+use Cwa\ApiBundle\Validator\Constraints\UploadedFile;
+use Cwa\ApiBundle\Validator\Constraints\UploadedImage;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Image;

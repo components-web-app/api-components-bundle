@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Entity\Core;
+namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Doctrine\Orm\Filter\FreeTextQueryFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrFilter;
@@ -18,15 +18,15 @@ use ApiPlatform\Doctrine\Orm\Filter\SortFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\QueryParameter;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\DataProvider\StateProvider\LayoutStateProvider;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
+use Cwa\ApiBundle\Entity\Utility\UiTrait;
+use Cwa\ApiBundle\Repository\Core\LayoutRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvider;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
-use Silverback\ApiComponentsBundle\Entity\Utility\UiTrait;
-use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -37,7 +37,7 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
  */
 #[ORM\Entity(repositoryClass: LayoutRepository::class)]
 #[ORM\Table(name: 'layout')]
-#[Silverback\Timestamped]
+#[Cwa\Timestamped]
 #[ApiResource(
     normalizationContext: ['groups' => ['Layout:read']],
     denormalizationContext: ['groups' => ['Layout:write']],

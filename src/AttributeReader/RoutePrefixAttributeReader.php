@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\AttributeReader;
+namespace Cwa\ApiBundle\AttributeReader;
 
-use Silverback\ApiComponentsBundle\Annotation\RoutePrefix;
+use Cwa\ApiBundle\Annotation\RoutePrefix;
 
 /**
  * @author Daniel West <daniel@silverback.is>

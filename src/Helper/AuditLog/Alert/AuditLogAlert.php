@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\AuditLog\Alert;
+namespace Cwa\ApiBundle\Helper\AuditLog\Alert;
 
 final readonly class AuditLogAlert
 {

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\HealthCheck;
+namespace Cwa\ApiBundle\Tests\Functional\HealthCheck;
 
+use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\JsonTrait;
 use Psr\Cache\CacheItemPoolInterface;
-use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
-use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class CheckContentHealthCommandTest extends FunctionalTestCase
@@ -30,7 +30,7 @@ final class CheckContentHealthCommandTest extends FunctionalTestCase
         $iris = self::createSiteWithEveryKindOfOrphanAndEveryKindOfUse();
         $counts = self::countStructuralResources();
 
-        $tester = self::runConsoleCommand('silverback:api-components:check-content-health');
+        $tester = self::runConsoleCommand('cwa:api:check-content-health');
 
         self::assertSame(0, $tester->getStatusCode());
         $output = $tester->getDisplay();
@@ -45,7 +45,7 @@ final class CheckContentHealthCommandTest extends FunctionalTestCase
     {
         $iris = self::createSiteWithEveryKindOfOrphanAndEveryKindOfUse();
 
-        $tester = self::runConsoleCommand('silverback:api-components:check-content-health', [], OutputInterface::VERBOSITY_VERBOSE);
+        $tester = self::runConsoleCommand('cwa:api:check-content-health', [], OutputInterface::VERBOSITY_VERBOSE);
 
         self::assertSame(0, $tester->getStatusCode());
         $output = $tester->getDisplay();
@@ -54,35 +54,13 @@ final class CheckContentHealthCommandTest extends FunctionalTestCase
         self::assertOutputListsExactlyUnder($output, 'Components', self::irisNamed($iris, self::EVERY_KIND_ORPHANED_COMPONENTS));
     }
 
-    public function test_scan_orphaned_is_an_alias_of_the_scan_command(): void
-    {
-        $iris = self::createSiteWithEveryKindOfOrphanAndEveryKindOfUse();
-
-        $tester = self::runConsoleCommand('silverback:api-components:scan-orphaned', [], OutputInterface::VERBOSITY_VERBOSE);
-
-        self::assertSame(0, $tester->getStatusCode());
-        self::assertOutputListsExactlyUnder($tester->getDisplay(), 'Components', self::irisNamed($iris, self::EVERY_KIND_ORPHANED_COMPONENTS));
-    }
-
-    public function test_clean_orphaned_is_an_alias_of_the_scan_command_and_deletes_nothing(): void
-    {
-        $iris = self::createSiteWithEveryKindOfOrphanAndEveryKindOfUse();
-        $counts = self::countStructuralResources();
-
-        $tester = self::runConsoleCommand('silverback:api-components:clean-orphaned', [], OutputInterface::VERBOSITY_VERBOSE);
-
-        self::assertSame(0, $tester->getStatusCode());
-        self::assertOutputListsExactlyUnder($tester->getDisplay(), 'Components', self::irisNamed($iris, self::EVERY_KIND_ORPHANED_COMPONENTS));
-        self::assertSame($counts, self::countStructuralResources());
-    }
-
     public function test_the_report_stored_by_the_scan_command_is_the_one_the_api_returns(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
         $iris = self::createSiteWithEveryKindOfOrphanAndEveryKindOfUse();
 
-        self::runConsoleCommand('silverback:api-components:check-content-health');
+        self::runConsoleCommand('cwa:api:check-content-health');
         self::requestJsonLd($client, 'GET', '/_/content_health');
 
         self::assertResponseStatusCodeSame(200);
@@ -95,7 +73,7 @@ final class CheckContentHealthCommandTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         self::createSiteWithEveryKindOfOrphanAndEveryKindOfUse();
 
-        self::runConsoleCommand('silverback:api-components:check-content-health');
+        self::runConsoleCommand('cwa:api:check-content-health');
         $remembered = self::storedOrphanedResourcesReportLists();
         self::requestJsonLd($client, 'POST', '/_/content_health/scan');
 

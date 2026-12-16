@@ -9,18 +9,18 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity;
+namespace Cwa\ApiBundle\Tests\Functional\TestBundle\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Annotation as Silverback;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[Silverback\Publishable(fieldName: 'customPublishedAt', associationName: 'customPublishedResource', reverseAssociationName: 'customDraftResource')]
+#[Cwa\Publishable(fieldName: 'customPublishedAt', associationName: 'customPublishedResource', reverseAssociationName: 'customDraftResource')]
 #[ApiResource]
 #[ORM\Entity]
 class DummyPublishableCustomComponent extends AbstractComponent

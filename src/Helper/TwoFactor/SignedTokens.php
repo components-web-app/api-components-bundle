@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
+namespace Cwa\ApiBundle\Helper\TwoFactor;
 
+use Cwa\ApiBundle\Security\DerivedKey;
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class SignedTokens
 {

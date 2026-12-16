@@ -9,24 +9,24 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle;
+namespace Cwa\ApiBundle;
 
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\AccessTokenRefreshCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\AdminRoleHierarchyCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\ApiPlatformCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\AuthenticationHandlerReferenceCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\ClientAddressResolverCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\DataCollectorCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\RealtimeHubCopyCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\SerializerCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\ValidatorCompilerPass;
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AccessTokenRefreshCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AdminRoleHierarchyCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AuthenticationHandlerReferenceCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ClientAddressResolverCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DataCollectorCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\McpCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RealtimeHubCopyCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\RefreshTokenStorageCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\SerializerCompilerPass;
-use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ValidatorCompilerPass;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
@@ -34,7 +34,7 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class SilverbackApiComponentsBundle extends Bundle
+class CwaApiBundle extends Bundle
 {
     public function build(ContainerBuilder $container): void
     {

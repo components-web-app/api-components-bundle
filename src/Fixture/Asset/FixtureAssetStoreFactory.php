@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Fixture\Asset;
+namespace Cwa\ApiBundle\Fixture\Asset;
 
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Container\NotFoundExceptionInterface;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 
 final readonly class FixtureAssetStoreFactory
 {

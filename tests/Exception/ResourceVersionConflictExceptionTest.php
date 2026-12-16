@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Exception;
+namespace Cwa\ApiBundle\Tests\Exception;
 
+use Cwa\ApiBundle\Exception\ResourceVersionConflictException;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\ResourceVersionConflictException;
 
 final class ResourceVersionConflictExceptionTest extends TestCase
 {

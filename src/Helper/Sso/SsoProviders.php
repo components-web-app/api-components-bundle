@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Helper\Sso;
+namespace Cwa\ApiBundle\Helper\Sso;
 
-use Silverback\ApiComponentsBundle\Helper\Sso\Provider\SsoProviderInterface;
+use Cwa\ApiBundle\Helper\Sso\Provider\SsoProviderInterface;
 
 final readonly class SsoProviders
 {

@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\EventListener\Console;
+namespace Cwa\ApiBundle\Tests\EventListener\Console;
 
+use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
+use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
+use Cwa\ApiBundle\HttpCache\HttpCachePurgeAll;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;
@@ -31,7 +31,7 @@ use Symfony\Component\DependencyInjection\Reference;
 class FixtureLoadListenerTest extends TestCase
 {
     private const string NO_PURGE_ALL = 'The configured HTTP cache purger cannot purge the whole cache, so nothing was purged';
-    private const string IMAGINE_HINT = 'Image variants are not generated while fixtures load. Run silverback:api-components:imagine:generate to generate the image variants.';
+    private const string IMAGINE_HINT = 'Image variants are not generated while fixtures load. Run cwa:api:imagine:generate to generate the image variants.';
 
     private BufferedOutput $output;
 

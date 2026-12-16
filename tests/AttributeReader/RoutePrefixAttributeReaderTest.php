@@ -9,14 +9,14 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\AttributeReader;
+namespace Cwa\ApiBundle\Tests\AttributeReader;
 
+use Cwa\ApiBundle\Annotation\RoutePrefix;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
+use Cwa\ApiBundle\Exception\InvalidArgumentException;
+use Cwa\ApiBundle\Exception\InvalidRoutePrefixException;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Annotation\RoutePrefix;
-use Silverback\ApiComponentsBundle\AttributeReader\RoutePrefixAttributeReader;
-use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
-use Silverback\ApiComponentsBundle\Exception\InvalidRoutePrefixException;
 
 class RoutePrefixAttributeReaderTest extends TestCase
 {

@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Security\Http;
+namespace Cwa\ApiBundle\Tests\Security\Http;
 
+use Cwa\ApiBundle\Security\Http\CrossSiteGuard;
+use Cwa\ApiBundle\Security\Http\CrossSiteRequestListener;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
-use Silverback\ApiComponentsBundle\Security\Http\CrossSiteRequestListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;

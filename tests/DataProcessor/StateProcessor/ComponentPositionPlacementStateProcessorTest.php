@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\DataProcessor\StateProcessor;
+namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Operation;
@@ -17,12 +17,12 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
+use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionPlacer;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
-use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionOrderer;
-use Silverback\ApiComponentsBundle\Helper\ComponentPosition\ComponentPositionPlacer;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 
 class ComponentPositionPlacementStateProcessorTest extends TestCase
 {
@@ -196,7 +196,7 @@ class ComponentPositionPlacementStateProcessorTest extends TestCase
         return new ComponentPositionPlacementStateProcessor($decorated, new ComponentPositionPlacer(new ComponentPositionOrderer(), $this->resolver()));
     }
 
-    private function newPosition(\Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup $group): ComponentPosition
+    private function newPosition(\Cwa\ApiBundle\Entity\Core\ComponentGroup $group): ComponentPosition
     {
         $position = new ComponentPosition();
         $position->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());

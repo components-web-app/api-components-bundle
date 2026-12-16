@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\User\Entity;
+namespace Cwa\ApiBundle\Tests\Helper\User\Entity;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 #[ORM\Entity]
 #[ORM\InheritanceType('JOINED')]

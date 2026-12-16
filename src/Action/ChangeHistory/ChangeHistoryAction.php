@@ -9,13 +9,13 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Action\ChangeHistory;
+namespace Cwa\ApiBundle\Action\ChangeHistory;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReader;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryReaderInterface;
-use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRestore;
-use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReaderInterface;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRestore;
+use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

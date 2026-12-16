@@ -9,10 +9,10 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\EventListener\TwoFactor;
+namespace Cwa\ApiBundle\EventListener\TwoFactor;
 
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Doctrine\ORM\Event\OnFlushEventArgs;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
 final readonly class PasswordChangeListener
 {

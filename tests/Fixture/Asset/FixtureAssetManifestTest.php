@@ -9,11 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Fixture\Asset;
+namespace Cwa\ApiBundle\Tests\Fixture\Asset;
 
+use Cwa\ApiBundle\Fixture\Asset\FixtureAssetManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetManifest;
 
 class FixtureAssetManifestTest extends TestCase
 {

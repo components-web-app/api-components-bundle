@@ -9,12 +9,12 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Metadata\Provider;
+namespace Cwa\ApiBundle\Metadata\Provider;
 
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
-use Silverback\ApiComponentsBundle\Entity\Core\PageDataInterface;
-use Silverback\ApiComponentsBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
-use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
+use Cwa\ApiBundle\Entity\Core\PageDataInterface;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Metadata\PageDataMetadata;
 
 /**
  * @author Daniel West <daniel@silverback.is>
