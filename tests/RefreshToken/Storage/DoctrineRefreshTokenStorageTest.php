@@ -48,14 +48,14 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('silverback_api_components.refresh_token.ttl must be at least 1 second, got 0.');
 
-        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 0, ['class' => 'App\Entity\RefreshToken']);
+        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 0, ['class' => 'App\Entity\RefreshToken'], $this->createStub(RefreshTokenRepository::class));
     }
 
     public function test_a_ttl_of_one_second_is_accepted(): void
     {
         $this->expectNotToPerformAssertions();
 
-        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 1, ['class' => 'App\Entity\RefreshToken']);
+        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 1, ['class' => 'App\Entity\RefreshToken'], $this->createStub(RefreshTokenRepository::class));
     }
 
     public function test_signing_in_records_activity_now_in_utc(): void

@@ -11,19 +11,23 @@
 
 namespace Silverback\ApiComponentsBundle\Repository\Sso;
 
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoAuthorizationRequest;
 
-final readonly class SsoAuthorizationRequestRepository
+/**
+ * @extends ServiceEntityRepository<SsoAuthorizationRequest>
+ */
+class SsoAuthorizationRequestRepository extends ServiceEntityRepository
 {
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry)
     {
+        parent::__construct($registry, SsoAuthorizationRequest::class);
     }
 
     public function deleteExpired(\DateTimeImmutable $now): void
     {
-        $this->manager()->createQueryBuilder()
+        $this->getEntityManager()->createQueryBuilder()
             ->delete(SsoAuthorizationRequest::class, 'r')
             ->where('r.expiresAt <= :now')
             ->setParameter('now', $now, 'datetime_immutable')
@@ -33,7 +37,7 @@ final readonly class SsoAuthorizationRequestRepository
 
     public function save(SsoAuthorizationRequest $request): void
     {
-        $manager = $this->manager();
+        $manager = $this->getEntityManager();
         $manager->persist($request);
         $manager->flush();
     }
@@ -43,7 +47,7 @@ final readonly class SsoAuthorizationRequestRepository
      */
     public function findByStateHash(string $hash): array
     {
-        return $this->manager()->createQueryBuilder()
+        return $this->getEntityManager()->createQueryBuilder()
             ->select('r.provider', 'r.purpose', 'r.codeVerifier', 'r.nonce', 'r.redirectPath', 'r.userId', 'r.expiresAt')
             ->from(SsoAuthorizationRequest::class, 'r')
             ->where('r.stateHash = :hash')
@@ -54,19 +58,11 @@ final readonly class SsoAuthorizationRequestRepository
 
     public function deleteByStateHash(string $hash): int
     {
-        return $this->manager()->createQueryBuilder()
+        return $this->getEntityManager()->createQueryBuilder()
             ->delete(SsoAuthorizationRequest::class, 'r')
             ->where('r.stateHash = :hash')
             ->setParameter('hash', $hash)
             ->getQuery()
             ->execute();
-    }
-
-    private function manager(): EntityManagerInterface
-    {
-        $manager = $this->registry->getManagerForClass(SsoAuthorizationRequest::class);
-        \assert($manager instanceof EntityManagerInterface);
-
-        return $manager;
     }
 }

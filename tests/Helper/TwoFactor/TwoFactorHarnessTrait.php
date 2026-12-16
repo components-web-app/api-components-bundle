@@ -34,7 +34,8 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorProof;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
@@ -99,7 +100,7 @@ trait TwoFactorHarnessTrait
         $this->attempts = new AttemptCounter(AttemptCounterDatabase::store($this->entityManager), $this->clock);
         $this->codeLimiter = new FailedCodeLimiter(new AttemptLimiter($this->attempts, $this->clock), new ClientIpAddressResolver(), AttemptCounterDatabase::store($this->entityManager));
         $this->tokenStorage = new TokenStorage();
-        $this->store = new TwoFactorStore($this->entityManager, new TwoFactorRepository($this->entityManager), new SecretBox(self::KERNEL_SECRET), $this->clock, self::KERNEL_SECRET);
+        $this->store = new TwoFactorStore($this->entityManager, new TwoFactorRecoveryCodeRepository(AttemptCounterDatabase::registry($this->entityManager)), new TwoFactorPasskeyRepository(AttemptCounterDatabase::registry($this->entityManager)), new SecretBox(self::KERNEL_SECRET), $this->clock, self::KERNEL_SECRET);
         $this->proof = new TwoFactorProof();
         $this->tokens = new SignedTokens(self::KERNEL_SECRET, $this->clock);
         $routes = new RouteCollection();

@@ -21,7 +21,8 @@ use Silverback\ApiComponentsBundle\Helper\TwoFactor\TotpAuthenticator;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorCookies;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorStore;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Security\Http\AccountRequests;
 use Silverback\ApiComponentsBundle\Security\Http\ProblemResponses;
 use Silverback\ApiComponentsBundle\Security\TwoFactorAuthenticationSuccessHandler;
@@ -43,7 +44,8 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 #[CoversClass(SecondFactor::class)]
 #[CoversClass(AccountRequests::class)]
 #[CoversClass(TwoFactorStore::class)]
-#[CoversClass(TwoFactorRepository::class)]
+#[CoversClass(TwoFactorPasskeyRepository::class)]
+#[CoversClass(TwoFactorRecoveryCodeRepository::class)]
 #[CoversClass(ProblemResponses::class)]
 final class SignInFlowTest extends TestCase
 {

@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCounterStore;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\AttemptPolicy;
 use Silverback\ApiComponentsBundle\Security\ClientAddressResolverInterface;
@@ -36,7 +36,7 @@ final readonly class FailedCodeLimiter
     public function __construct(
         private AttemptLimiter $limiter,
         private ClientAddressResolverInterface $addresses,
-        private AttemptCounterStore $attempts,
+        private AttemptCountRepository $attempts,
     ) {
     }
 

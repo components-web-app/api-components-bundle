@@ -53,6 +53,7 @@ trait TwoFactorDatabaseTrait
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
         $configuration->enableNativeLazyObjects(true);
+        $configuration->setRepositoryFactory(new \Silverback\ApiComponentsBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
         $entityManager = new EntityManager(DriverManager::getConnection($parameters, $configuration), $configuration);
         $events = $entityManager->getEventManager();
         $events->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));

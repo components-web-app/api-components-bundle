@@ -11,24 +11,28 @@
 
 namespace Silverback\ApiComponentsBundle\Repository\Security;
 
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
 
-final readonly class AttemptCounterStore
+/**
+ * @extends ServiceEntityRepository<AttemptCount>
+ */
+class AttemptCountRepository extends ServiceEntityRepository
 {
     private const string FORMAT = 'Y-m-d H:i:s';
 
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry)
     {
+        parent::__construct($registry, AttemptCount::class);
     }
 
     public function isInTransaction(): bool
     {
-        return $this->entityManager()->getConnection()->isTransactionActive();
+        return $this->getEntityManager()->getConnection()->isTransactionActive();
     }
 
     public function increment(string $key, int $limit, \DateTimeImmutable $now, \DateTimeImmutable $expired): bool
@@ -69,7 +73,7 @@ final readonly class AttemptCounterStore
     /**
      * @return array{count: int, windowStart: \DateTimeImmutable}|null
      */
-    public function find(string $key): ?array
+    public function findWindow(string $key): ?array
     {
         [$connection, $table, $columns] = $this->table();
         $row = $connection->fetchAssociative(
@@ -96,7 +100,7 @@ final readonly class AttemptCounterStore
 
     public function delete(string ...$keys): void
     {
-        $this->entityManager()->createQuery(\sprintf('DELETE FROM %s a WHERE a.key IN (:keys)', AttemptCount::class))
+        $this->getEntityManager()->createQuery(\sprintf('DELETE FROM %s a WHERE a.key IN (:keys)', AttemptCount::class))
             ->setParameter('keys', array_map(self::hash(...), array_values($keys)))
             ->execute();
     }
@@ -106,22 +110,13 @@ final readonly class AttemptCounterStore
      */
     private function table(): array
     {
-        $entityManager = $this->entityManager();
-        $metadata = $entityManager->getClassMetadata(AttemptCount::class);
+        $metadata = $this->getClassMetadata();
 
-        return [$entityManager->getConnection(), $metadata->getTableName(), [
+        return [$this->getEntityManager()->getConnection(), $metadata->getTableName(), [
             'key' => $metadata->getColumnName('key'),
             'count' => $metadata->getColumnName('count'),
             'windowStart' => $metadata->getColumnName('windowStart'),
         ]];
-    }
-
-    private function entityManager(): EntityManagerInterface
-    {
-        $entityManager = $this->registry->getManagerForClass(AttemptCount::class);
-        \assert($entityManager instanceof EntityManagerInterface);
-
-        return $entityManager;
     }
 
     private static function hash(string $key): string

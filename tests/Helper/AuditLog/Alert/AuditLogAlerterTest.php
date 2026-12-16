@@ -199,6 +199,7 @@ final class AuditLogAlerterTest extends TestCase
     {
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../../src/Entity/Security'], true);
         $configuration->enableNativeLazyObjects(true);
+        $configuration->setRepositoryFactory(new \Silverback\ApiComponentsBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
         $entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         $counter = new AttemptCounter(AttemptCounterDatabase::store($entityManager), new NativeClock());
 

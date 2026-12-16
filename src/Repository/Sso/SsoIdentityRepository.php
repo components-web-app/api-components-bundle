@@ -11,35 +11,28 @@
 
 namespace Silverback\ApiComponentsBundle\Repository\Sso;
 
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 
-final readonly class SsoIdentityRepository
+/**
+ * @extends ServiceEntityRepository<SsoIdentity>
+ */
+class SsoIdentityRepository extends ServiceEntityRepository
 {
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry)
     {
+        parent::__construct($registry, SsoIdentity::class);
     }
 
     /**
-     * @return array{account: array{ssoOnly: mixed, password: mixed}|null, providers: list<mixed>}
+     * @return list<mixed>
      */
-    public function lockSignInWays(AbstractUser $user): array
+    public function lockProvidersOf(AbstractUser $user): array
     {
-        $manager = $this->manager();
-        $accounts = $manager->createQueryBuilder()
-            ->select('u.ssoOnly', 'u.password')
-            ->from($manager->getClassMetadata($user::class)->rootEntityName, 'u')
-            ->where('u.id = :id')
-            ->setParameter('id', (string) $user->getId())
-            ->getQuery()
-            ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
-            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-            ->getArrayResult();
-        $providers = $manager->createQueryBuilder()
+        return array_values($this->getEntityManager()->createQueryBuilder()
             ->select('i.provider')
             ->from(SsoIdentity::class, 'i')
             ->where('IDENTITY(i.user) = :id')
@@ -47,9 +40,7 @@ final readonly class SsoIdentityRepository
             ->orderBy('i.id')
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-            ->getSingleColumnResult();
-
-        return ['account' => $accounts[0] ?? null, 'providers' => array_values($providers)];
+            ->getSingleColumnResult());
     }
 
     /**
@@ -59,7 +50,7 @@ final readonly class SsoIdentityRepository
      */
     public function findProvidersOfUsers(array $users): array
     {
-        return $this->manager()->createQueryBuilder()
+        return $this->getEntityManager()->createQueryBuilder()
             ->select('IDENTITY(i.user) AS user', 'i.provider AS provider')
             ->from(SsoIdentity::class, 'i')
             ->where('i.user IN (:users)')
@@ -67,13 +58,5 @@ final readonly class SsoIdentityRepository
             ->orderBy('i.provider')
             ->getQuery()
             ->getArrayResult();
-    }
-
-    private function manager(): EntityManagerInterface
-    {
-        $manager = $this->registry->getManagerForClass(SsoIdentity::class);
-        \assert($manager instanceof EntityManagerInterface);
-
-        return $manager;
     }
 }

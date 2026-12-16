@@ -12,7 +12,8 @@
 namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
 
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class TwoFactorMethods implements ResetInterface
@@ -22,7 +23,7 @@ final class TwoFactorMethods implements ResetInterface
      */
     private \WeakMap $methods;
 
-    public function __construct(private readonly TwoFactorRepository $repository, private readonly TwoFactorStore $store, private readonly Passkeys $passkeys)
+    public function __construct(private readonly TwoFactorPasskeyRepository $passkeyRepository, private readonly TwoFactorRecoveryCodeRepository $recoveryCodeRepository, private readonly TwoFactorStore $store, private readonly Passkeys $passkeys)
     {
         $this->methods = new \WeakMap();
     }
@@ -41,8 +42,8 @@ final class TwoFactorMethods implements ResetInterface
         if ([] === $enabled) {
             return;
         }
-        $withPasskeys = $this->passkeys->isEnabled() ? array_fill_keys($this->repository->findUserIdsWithPasskeys(array_values($enabled)), true) : [];
-        $withRecoveryCodes = array_fill_keys($this->repository->findUserIdsWithRecoveryCodes(array_values($enabled)), true);
+        $withPasskeys = $this->passkeys->isEnabled() ? array_fill_keys($this->passkeyRepository->findUserIdsHolding(array_values($enabled)), true) : [];
+        $withRecoveryCodes = array_fill_keys($this->recoveryCodeRepository->findUserIdsHolding(array_values($enabled)), true);
         foreach ($enabled as $id => $user) {
             $this->methods[$user] = [
                 ...(TwoFactorStore::hasTotp($user) ? [TwoFactorStore::TOTP] : []),

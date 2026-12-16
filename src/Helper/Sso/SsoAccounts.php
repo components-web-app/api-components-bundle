@@ -11,8 +11,10 @@
 
 namespace Silverback\ApiComponentsBundle\Helper\Sso;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
@@ -131,9 +133,19 @@ final readonly class SsoAccounts
 
     public function lockAndHasOtherWayToSignIn(AbstractUser $user, string $provider): bool
     {
-        $ways = $this->identities->lockSignInWays($user);
-        $account = $ways['account'];
-        $providers = $ways['providers'];
+        $manager = $this->manager();
+        \assert(null !== $manager);
+        $accounts = $manager->createQueryBuilder()
+            ->select('u.ssoOnly', 'u.password')
+            ->from($manager->getClassMetadata($user::class)->rootEntityName, 'u')
+            ->where('u.id = :id')
+            ->setParameter('id', (string) $user->getId())
+            ->getQuery()
+            ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+        $providers = $this->identities->lockProvidersOf($user);
+        $account = $accounts[0] ?? null;
         if (null === $account) {
             return false;
         }

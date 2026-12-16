@@ -17,7 +17,8 @@ use Psr\Clock\ClockInterface;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class TwoFactorStore
@@ -33,7 +34,8 @@ final readonly class TwoFactorStore
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private TwoFactorRepository $repository,
+        private TwoFactorRecoveryCodeRepository $recoveryCodes,
+        private TwoFactorPasskeyRepository $passkeys,
         private SecretBox $secretBox,
         private ClockInterface $clock,
         #[\SensitiveParameter]
@@ -61,7 +63,16 @@ final readonly class TwoFactorStore
 
     public function claimTotpStep(AbstractUser $user, int $step): bool
     {
-        return $this->repository->claimTotpStep($user, $step);
+        $claimed = 1 === $this->entityManager->createQuery(\sprintf('UPDATE %s u SET u.twoFactorLastTotpStep = :step WHERE u.id = :id AND (u.twoFactorLastTotpStep IS NULL OR u.twoFactorLastTotpStep < :step)', $this->entityManager->getClassMetadata($user::class)->rootEntityName))
+            ->setParameter('step', $step)
+            ->setParameter('id', $user->getId(), 'uuid')
+            ->execute();
+        if ($claimed) {
+            $user->setTwoFactorLastTotpStep($step);
+            $this->entityManager->getUnitOfWork()->setOriginalEntityProperty(spl_object_id($user), 'twoFactorLastTotpStep', $step);
+        }
+
+        return $claimed;
     }
 
     /**
@@ -79,8 +90,8 @@ final readonly class TwoFactorStore
     {
         $user->setTwoFactorEnabled(false)->setTwoFactorSecret(null)->setTwoFactorLastTotpStep(null)->setTwoFactorSetupSkippedAt(null)->bumpTwoFactorStamp();
         $this->entityManager->flush();
-        $this->repository->deleteRecoveryCodes($user);
-        $this->repository->deletePasskeys($user);
+        $this->recoveryCodes->deleteAllOf($user);
+        $this->passkeys->deleteAllOf($user);
     }
 
     public function skipSetup(AbstractUser $user): void
@@ -102,7 +113,7 @@ final readonly class TwoFactorStore
      */
     public function replaceRecoveryCodes(AbstractUser $user): array
     {
-        $this->repository->deleteRecoveryCodes($user);
+        $this->recoveryCodes->deleteAllOf($user);
         $codes = [];
         $now = $this->clock->now();
         while (\count($codes) < self::RECOVERY_CODE_COUNT) {
@@ -131,12 +142,12 @@ final readonly class TwoFactorStore
             return false;
         }
 
-        return $this->repository->deleteRecoveryCode($user, $this->recoveryHash($user, $normalised));
+        return $this->recoveryCodes->deleteOne($user, $this->recoveryHash($user, $normalised));
     }
 
     public function recoveryCodeCount(AbstractUser $user): int
     {
-        return $this->repository->countRecoveryCodes($user);
+        return $this->recoveryCodes->countOf($user);
     }
 
     /**
@@ -144,12 +155,12 @@ final readonly class TwoFactorStore
      */
     public function passkeys(AbstractUser $user): array
     {
-        return $this->repository->findPasskeys($user);
+        return $this->passkeys->findAllOf($user);
     }
 
     public function passkey(AbstractUser $user, string $id): ?TwoFactorPasskey
     {
-        return $this->repository->findPasskey($user, $id);
+        return $this->passkeys->findOneOf($user, $id);
     }
 
     public function addPasskey(TwoFactorPasskey $passkey): void
@@ -166,7 +177,7 @@ final readonly class TwoFactorStore
 
     public function claimPasskeyUse(TwoFactorPasskey $passkey, int $issuedAt, int $signCount, ?bool $backupStatus, ?bool $uvInitialized): bool
     {
-        return $this->repository->claimPasskeyUse($passkey, $issuedAt, $signCount, $backupStatus, $uvInitialized, $this->clock->now());
+        return $this->passkeys->claimUse($passkey, $issuedAt, $signCount, $backupStatus, $uvInitialized, $this->clock->now());
     }
 
     /**

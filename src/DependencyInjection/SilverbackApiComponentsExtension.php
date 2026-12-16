@@ -193,6 +193,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 ->register(RefreshTokenRepository::class)
                 ->setArguments([new Reference('doctrine'), $config['refresh_token']['options']['class']])
                 ->addTag('doctrine.repository_service');
+            $container->getDefinition('silverback.api_components.refresh_token.storage.doctrine')
+                ->setArgument('$tokens', new Reference(RefreshTokenRepository::class));
         }
 
         $definition = $container->getDefinition('silverback.command.refresh_tokens_expire');

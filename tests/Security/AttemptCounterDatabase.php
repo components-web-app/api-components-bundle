@@ -21,7 +21,7 @@ use Doctrine\Persistence\AbstractManagerRegistry;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCounterStore;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
@@ -37,6 +37,7 @@ final class AttemptCounterDatabase
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity/Security'], true);
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMiddlewares([new QueryCountingMiddleware(), ...$middlewares]);
+        $configuration->setRepositoryFactory(new \Silverback\ApiComponentsBundle\Tests\Doctrine\Repository\ServiceRepositoryFactory());
         $entityManager = new EntityManager(DriverManager::getConnection($connectionParameters, $configuration), $configuration);
         $entityManager->getEventManager()->addEventListener(Events::loadClassMetadata, new TablePrefixExtension('_acb_'));
 
@@ -65,9 +66,9 @@ final class AttemptCounterDatabase
         return new AttemptLimiter(self::inMemoryCounter(), new NativeClock());
     }
 
-    public static function store(EntityManager $entityManager): AttemptCounterStore
+    public static function store(EntityManager $entityManager): AttemptCountRepository
     {
-        return new AttemptCounterStore(self::registry($entityManager));
+        return new AttemptCountRepository(self::registry($entityManager));
     }
 
     public static function registry(EntityManager $entityManager): ManagerRegistry

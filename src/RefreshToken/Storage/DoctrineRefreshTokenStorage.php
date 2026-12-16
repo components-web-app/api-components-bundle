@@ -26,9 +26,8 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
     private ManagerRegistry $registry;
     private int $ttl;
     private string $className;
-    private ?RefreshTokenRepository $tokens = null;
 
-    public function __construct(ManagerRegistry $registry, int $ttl, array $options)
+    public function __construct(ManagerRegistry $registry, int $ttl, array $options, private readonly RefreshTokenRepository $tokens)
     {
         $this->registry = $registry;
         $this->ttl = $ttl;
@@ -64,33 +63,33 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
     {
         $expiresAt = $this->newExpiry();
 
-        return 1 === $this->tokens()->updateLiveSessionExpiry($user, $sessionId, null === $notAfter ? $expiresAt : min($expiresAt, $notAfter), new \DateTimeImmutable());
+        return 1 === $this->tokens->updateLiveSessionExpiry($user, $sessionId, null === $notAfter ? $expiresAt : min($expiresAt, $notAfter), new \DateTimeImmutable());
     }
 
     public function expire(UserInterface $user, string $sessionId): void
     {
-        $this->tokens()->updateLiveSessionExpiry($user, $sessionId, self::ended(), new \DateTimeImmutable());
+        $this->tokens->updateLiveSessionExpiry($user, $sessionId, self::ended(), new \DateTimeImmutable());
     }
 
     public function expireAll(UserInterface $user, ?string $exceptSessionId = null): void
     {
-        $this->tokens()->expireLiveSessionsOf($user, self::ended(), new \DateTimeImmutable(), $exceptSessionId);
+        $this->tokens->expireLiveSessionsOf($user, self::ended(), new \DateTimeImmutable(), $exceptSessionId);
     }
 
     public function findLive(UserInterface $user, string $sessionId): ?LiveSession
     {
-        return $this->tokens()->findLiveSession($user, $sessionId, new \DateTimeImmutable());
+        return $this->tokens->findLiveSession($user, $sessionId, new \DateTimeImmutable());
     }
 
     public function recordActivity(UserInterface $user, string $sessionId, \DateTimeImmutable $at): void
     {
         $at = self::utc($at);
-        $this->tokens()->recordActivity($user, $sessionId, $at, $at->sub(new \DateInterval(\sprintf('PT%dS', LiveSession::ACTIVITY_PRECISION_SECONDS))));
+        $this->tokens->recordActivity($user, $sessionId, $at, $at->sub(new \DateInterval(\sprintf('PT%dS', LiveSession::ACTIVITY_PRECISION_SECONDS))));
     }
 
     public function expireAllUsers(): void
     {
-        $this->tokens()->expireAllLiveSessions(self::ended(), new \DateTimeImmutable());
+        $this->tokens->expireAllLiveSessions(self::ended(), new \DateTimeImmutable());
     }
 
     private function newExpiry(): \DateTimeImmutable
@@ -106,11 +105,6 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
     private static function ended(): \DateTimeImmutable
     {
         return new \DateTimeImmutable('-1 day');
-    }
-
-    private function tokens(): RefreshTokenRepository
-    {
-        return $this->tokens ??= new RefreshTokenRepository($this->registry, $this->className);
     }
 
     private function getEntityManager(): EntityManager

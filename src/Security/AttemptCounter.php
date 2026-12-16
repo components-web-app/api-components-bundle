@@ -12,14 +12,14 @@
 namespace Silverback\ApiComponentsBundle\Security;
 
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCounterStore;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 
 final readonly class AttemptCounter
 {
     public const int KEEP_SECONDS = 86400;
 
     public function __construct(
-        private AttemptCounterStore $store,
+        private AttemptCountRepository $store,
         private ClockInterface $clock,
     ) {
     }
@@ -37,7 +37,7 @@ final readonly class AttemptCounter
             if ($this->store->increment($key, $limit, $now, $expired)) {
                 return $this->accepted($key, $limit, $now);
             }
-            $row = $this->store->find($key);
+            $row = $this->store->findWindow($key);
             if (null === $row) {
                 if ($this->store->insertFirst($key, $now)) {
                     $this->store->deleteWindowsStartedBefore($now->modify(\sprintf('-%d seconds', self::KEEP_SECONDS)));
@@ -58,7 +58,7 @@ final readonly class AttemptCounter
 
     private function accepted(string $key, int $limit, \DateTimeImmutable $now): AttemptLimit
     {
-        $row = $this->store->find($key) ?? throw new \LogicException('The attempt counter row is missing.');
+        $row = $this->store->findWindow($key) ?? throw new \LogicException('The attempt counter row is missing.');
 
         return new AttemptLimit(true, max(0, $limit - $row['count']), $row['windowStart'], $now);
     }

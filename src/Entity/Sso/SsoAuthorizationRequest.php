@@ -12,11 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Entity\Sso;
 
 use Doctrine\ORM\Mapping as ORM;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoAuthorizationRequestRepository;
 
 /**
  * @internal
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: SsoAuthorizationRequestRepository::class)]
 #[ORM\Table(name: 'sso_authorization_request')]
 #[ORM\Index(name: 'sso_authorization_request_expires_at', columns: ['expires_at'])]
 class SsoAuthorizationRequest implements SsoEntityInterface

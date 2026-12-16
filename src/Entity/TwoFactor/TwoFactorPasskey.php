@@ -14,11 +14,12 @@ namespace Silverback\ApiComponentsBundle\Entity\TwoFactor;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
 
 /**
  * @internal
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: TwoFactorPasskeyRepository::class)]
 #[ORM\Table(name: 'two_factor_passkey')]
 class TwoFactorPasskey implements TwoFactorEntityInterface
 {

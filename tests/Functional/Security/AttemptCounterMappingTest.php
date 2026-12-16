@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Functional\Security;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\Security\AttemptCount;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInRouteLoader;
-use Silverback\ApiComponentsBundle\Repository\Security\AttemptCounterStore;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
 use Symfony\Component\Clock\NativeClock;
@@ -26,7 +26,7 @@ final class AttemptCounterMappingTest extends FunctionalTestCase
         static::bootKernel();
         $registry = static::getContainer()->get('doctrine');
         \assert($registry instanceof ManagerRegistry);
-        $counter = new AttemptCounter(new AttemptCounterStore($registry), new NativeClock());
+        $counter = new AttemptCounter(new AttemptCountRepository($registry), new NativeClock());
 
         self::assertFalse(static::getContainer()->hasParameter(SignInRouteLoader::ENABLED_PARAMETER) && static::getContainer()->getParameter(SignInRouteLoader::ENABLED_PARAMETER));
         self::assertSame([true, false], [$counter->consume('editor', 1, 900)->isAccepted(), $counter->consume('editor', 1, 900)->isAccepted()]);
