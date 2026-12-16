@@ -430,8 +430,8 @@ class ConfigurationTest extends TestCase
     {
         yield 'default origin' => [['user', 'email_links', 'default_origin']];
         yield 'email logo width' => [['emails', 'logo_width']];
-        yield 'warm limit' => [['http_cache', 'warm_after_flush', 'limit']];
-        yield 'warm requests per connection' => [['http_cache', 'warm_after_flush', 'requests_per_connection']];
+        yield 'warm limit' => [['http_cache', 'warm_after_purge', 'limit']];
+        yield 'warm requests per connection' => [['http_cache', 'warm_after_purge', 'requests_per_connection']];
     }
 
     /**
@@ -888,33 +888,33 @@ class ConfigurationTest extends TestCase
         }
     }
 
-    public function test_the_warm_after_a_flush_is_off_by_default_and_bounded_when_enabled(): void
+    public function test_the_warm_after_purging_all_is_off_by_default_and_bounded_when_enabled(): void
     {
         self::assertSame(
             ['enabled' => false, 'base_url' => 'http://localhost', 'max_time' => 60.0, 'concurrency' => 2, 'timeout' => 30.0, 'limit' => null, 'requests_per_connection' => null],
-            $this->process(self::minimalConfig())['http_cache']['warm_after_flush']
+            $this->process(self::minimalConfig())['http_cache']['warm_after_purge']
         );
 
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = true;
-        self::assertTrue($this->process($config)['http_cache']['warm_after_flush']['enabled']);
+        $config['http_cache']['warm_after_purge'] = true;
+        self::assertTrue($this->process($config)['http_cache']['warm_after_purge']['enabled']);
     }
 
-    public function test_the_warm_after_a_flush_can_be_configured(): void
+    public function test_the_warm_after_purging_all_can_be_configured(): void
     {
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 4, 'timeout' => 10.5, 'limit' => 20, 'requests_per_connection' => 1];
+        $config['http_cache']['warm_after_purge'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 4, 'timeout' => 10.5, 'limit' => 20, 'requests_per_connection' => 1];
 
         self::assertSame(
             ['base_url' => 'https://cache.test', 'max_time' => 15.0, 'concurrency' => 4, 'timeout' => 10.5, 'limit' => 20, 'requests_per_connection' => 1, 'enabled' => true],
-            $this->process($config)['http_cache']['warm_after_flush']
+            $this->process($config)['http_cache']['warm_after_purge']
         );
     }
 
     /**
      * @return iterable<string, array{array<string, mixed>}>
      */
-    public static function invalidWarmAfterFlush(): iterable
+    public static function invalidWarmAfterPurge(): iterable
     {
         yield 'no maximum time' => [['max_time' => null]];
         yield 'zero maximum time' => [['max_time' => 0]];
@@ -926,11 +926,11 @@ class ConfigurationTest extends TestCase
         yield 'relative base url' => [['base_url' => 'localhost']];
     }
 
-    #[DataProvider('invalidWarmAfterFlush')]
-    public function test_an_unbounded_or_invalid_warm_after_a_flush_is_rejected(array $warm): void
+    #[DataProvider('invalidWarmAfterPurge')]
+    public function test_an_unbounded_or_invalid_warm_after_purging_all_is_rejected(array $warm): void
     {
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = $warm;
+        $config['http_cache']['warm_after_purge'] = $warm;
 
         $this->expectException(InvalidConfigurationException::class);
         $this->process($config);

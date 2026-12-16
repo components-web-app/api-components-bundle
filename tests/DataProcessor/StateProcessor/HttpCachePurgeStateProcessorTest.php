@@ -16,11 +16,14 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\ApiResource\HttpCachePurge;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Compiler\ResolveClassPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class HttpCachePurgeStateProcessorTest extends TestCase
@@ -46,7 +49,7 @@ class HttpCachePurgeStateProcessorTest extends TestCase
         $purger->expects(self::never())->method('getRouteTag');
         $purger->expects(self::once())->method('purgeTags')->with(['cwa-html']);
 
-        (new HttpCachePurgeStateProcessor($purger))->process(self::purge(null, ['cwa-html']), new Post());
+        (new HttpCachePurgeStateProcessor($this->purgeAllNeverCalled(), $purger))->process(self::purge(null, ['cwa-html']), new Post());
     }
 
     public function test_only_paths_can_be_purged_with_no_tags(): void
@@ -56,7 +59,7 @@ class HttpCachePurgeStateProcessorTest extends TestCase
         $purger->method('getRouteTag')->willReturn('/_/routes//about');
         $purger->expects(self::once())->method('purgeTags')->with(['/_/routes//about']);
 
-        (new HttpCachePurgeStateProcessor($purger))->process(self::purge(['/about'], null), new Post());
+        (new HttpCachePurgeStateProcessor($this->purgeAllNeverCalled(), $purger))->process(self::purge(['/about'], null), new Post());
     }
 
     public function test_a_path_whose_route_tag_the_purge_header_would_split_is_a_violation_on_that_path_and_nothing_is_purged(): void
@@ -67,7 +70,7 @@ class HttpCachePurgeStateProcessorTest extends TestCase
         $purger->expects(self::never())->method('purgeTags');
 
         try {
-            (new HttpCachePurgeStateProcessor($purger))->process(self::purge(['/about', '/one two', '/a,b'], ['cwa-html']), new Post());
+            (new HttpCachePurgeStateProcessor($this->purgeAllNeverCalled(), $purger))->process(self::purge(['/about', '/one two', '/a,b'], ['cwa-html']), new Post());
             self::fail('The processor should refuse a route tag the purge header would split');
         } catch (ValidationException $exception) {
             $violations = $exception->getConstraintViolationList();
@@ -86,12 +89,59 @@ class HttpCachePurgeStateProcessorTest extends TestCase
         $purger->expects(self::never())->method('getRouteTag');
         $purger->expects(self::never())->method('purgeTags');
 
-        $this->expectNotPurged(new HttpCachePurgeStateProcessor($purger));
+        $this->expectNotPurged(new HttpCachePurgeStateProcessor($this->purgeAllNeverCalled(), $purger));
     }
 
     public function test_a_purge_is_refused_with_501_when_there_is_no_purger_service(): void
     {
-        $this->expectNotPurged(new HttpCachePurgeStateProcessor());
+        $this->expectNotPurged(new HttpCachePurgeStateProcessor($this->purgeAllNeverCalled()));
+    }
+
+    public function test_all_purges_the_whole_cache_and_no_tags(): void
+    {
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(true);
+        $purgeAll->expects(self::once())->method('purgeAll');
+        $purger = $this->createMock(HttpCachePurger::class);
+        $purger->expects(self::never())->method('purgeTags');
+
+        self::assertNull((new HttpCachePurgeStateProcessor($purgeAll, $purger))->process(self::all(), new Post()));
+    }
+
+    public function test_all_is_refused_with_501_when_the_purger_cannot_purge_the_whole_cache(): void
+    {
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(false);
+        $purgeAll->expects(self::never())->method('purgeAll');
+
+        try {
+            (new HttpCachePurgeStateProcessor($purgeAll))->process(self::all(), new Post());
+            self::fail('The processor should refuse to purge all when the purger cannot');
+        } catch (HttpException $exception) {
+            self::assertSame(501, $exception->getStatusCode());
+            self::assertSame('The configured HTTP cache purger cannot purge the whole cache.', $exception->getMessage());
+        }
+    }
+
+    public function test_a_failure_to_purge_all_reaches_the_caller(): void
+    {
+        $purgeAll = $this->createStub(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(true);
+        $purgeAll->method('purgeAll')->willThrowException(new HttpCachePurgeAllFailedException('Connection refused'));
+
+        $this->expectException(HttpCachePurgeAllFailedException::class);
+
+        (new HttpCachePurgeStateProcessor($purgeAll))->process(self::all(), new Post());
+    }
+
+    public function test_the_processor_is_given_the_purge_all_service_and_the_purger_explicitly(): void
+    {
+        $arguments = $this->loadContainer()->getDefinition(HttpCachePurgeStateProcessor::class)->getArguments();
+
+        self::assertSame(['$httpCachePurgeAll', '$httpCachePurger'], array_keys($arguments));
+        self::assertInstanceOf(Reference::class, $arguments['$httpCachePurgeAll']);
+        self::assertSame('silverback.api_components.http_cache.purge_all', (string) $arguments['$httpCachePurgeAll']);
+        self::assertSame(self::PURGER_ID, (string) $arguments['$httpCachePurger']);
     }
 
     public function test_the_processor_keeps_its_class_name_as_its_service_id_and_is_tagged_as_a_state_processor(): void
@@ -103,6 +153,22 @@ class HttpCachePurgeStateProcessorTest extends TestCase
             HttpCachePurgeStateProcessor::class,
             (string) $container->getAlias('silverback.api_components.api_platform.state_processor.http_cache_purge')
         );
+    }
+
+    private function purgeAllNeverCalled(): HttpCachePurgeAll
+    {
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->expects(self::never())->method('purgeAll');
+
+        return $purgeAll;
+    }
+
+    private static function all(): HttpCachePurge
+    {
+        $purge = new HttpCachePurge();
+        $purge->all = true;
+
+        return $purge;
     }
 
     private function expectNotPurged(HttpCachePurgeStateProcessor $processor): void

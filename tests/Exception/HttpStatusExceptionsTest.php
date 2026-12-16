@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Exception\ApiPlatformAuthenticationException;
 use Silverback\ApiComponentsBundle\Exception\DisallowedRequestOriginException;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
 use Silverback\ApiComponentsBundle\Exception\UnparseableRequestHeaderException;
 use Silverback\ApiComponentsBundle\Exception\UserDisabledException;
@@ -30,7 +30,7 @@ final class HttpStatusExceptionsTest extends TestCase
         yield 'an API Platform authentication failure' => [new ApiPlatformAuthenticationException('x'), 401];
         yield 'a disabled user' => [new UserDisabledException('x'), 401];
         yield 'a failed purge' => [new HttpCachePurgeFailedException('x'), 502];
-        yield 'a failed flush' => [new HttpCacheFlushFailedException('x'), 502];
+        yield 'a failed purge of everything' => [new HttpCachePurgeAllFailedException('x'), 502];
     }
 
     #[DataProvider('exceptions')]

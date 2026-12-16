@@ -41,20 +41,20 @@ final readonly class WarmHttpCacheHandler
     {
         $invalidOptions = $this->findInvalidOptions();
         if ([] !== $invalidOptions) {
-            $this->logger?->error(\sprintf('The HTTP cache was not warmed after the flush: http_cache.warm_after_flush has an invalid value for %s', implode(', ', $invalidOptions)));
+            $this->logger?->error(\sprintf('The HTTP cache was not warmed after purging all of it: http_cache.warm_after_purge has an invalid value for %s', implode(', ', $invalidOptions)));
 
             return null;
         }
 
         if (!$this->httpCacheWarmer->canDecode($message->acceptEncoding)) {
-            $this->logger?->error(\sprintf('The HTTP cache was not warmed with Accept-Encoding %s after the flush: the brotli PHP extension is not installed, so the warm could not follow a route to its manifest and components', $message->acceptEncoding));
+            $this->logger?->error(\sprintf('The HTTP cache was not warmed with Accept-Encoding %s after purging all of it: the brotli PHP extension is not installed, so the warm could not follow a route to its manifest and components', $message->acceptEncoding));
 
             return null;
         }
 
         $paths = $this->publicRoutePaths->find($this->limit);
         if ([] === $paths) {
-            $this->logger?->info('There is no public route to warm after the HTTP cache flush');
+            $this->logger?->info('There is no public route to warm after purging all of the HTTP cache');
 
             return null;
         }
@@ -62,7 +62,7 @@ final readonly class WarmHttpCacheHandler
         $result = $this->httpCacheWarmer->warm($paths, $this->baseUrl, $this->concurrency, $this->maxTime, $this->timeout, $message->acceptEncoding, $this->requestsPerConnection);
 
         $this->logger?->info(\sprintf(
-            'Warmed %d %s after the HTTP cache flush with Accept-Encoding %s: %d requests, %d hits, %d misses, %d failed%s',
+            'Warmed %d %s after purging all of the HTTP cache with Accept-Encoding %s: %d requests, %d hits, %d misses, %d failed%s',
             \count($paths),
             1 === \count($paths) ? 'route' : 'routes',
             $message->acceptEncoding,

@@ -13,8 +13,8 @@ namespace Silverback\ApiComponentsBundle\EventListener\Console;
 
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
@@ -29,7 +29,7 @@ final class FixtureLoadListener implements ResetInterface
     private array $commands = [];
 
     public function __construct(
-        private readonly ?HttpCacheFlusher $httpCacheFlusher = null,
+        private readonly ?HttpCachePurgeAll $httpCachePurgeAll = null,
         private readonly bool $imagineEnabled = false,
         private readonly ?LoggerInterface $logger = null,
     ) {
@@ -47,7 +47,7 @@ final class FixtureLoadListener implements ResetInterface
         }
 
         $output = $event->getOutput();
-        $this->flushHttpCache($output);
+        $this->purgeAllHttpCache($output);
 
         if ($this->imagineEnabled && Command::SUCCESS === $event->getExitCode()) {
             $output->writeln(\sprintf('Image variants are not generated while fixtures load. Run %s to generate the image variants.', ImagineGenerateCommand::NAME));
@@ -64,23 +64,23 @@ final class FixtureLoadListener implements ResetInterface
         $this->commands = [];
     }
 
-    private function flushHttpCache(OutputInterface $output): void
+    private function purgeAllHttpCache(OutputInterface $output): void
     {
-        if (null === $this->httpCacheFlusher || !$this->httpCacheFlusher->canFlush()) {
-            $output->writeln('The configured HTTP cache purger cannot flush the whole cache, so nothing was flushed');
+        if (null === $this->httpCachePurgeAll || !$this->httpCachePurgeAll->canPurgeAll()) {
+            $output->writeln('The configured HTTP cache purger cannot purge the whole cache, so nothing was purged');
 
             return;
         }
 
         try {
-            $this->httpCacheFlusher->flush();
-        } catch (HttpCacheFlushFailedException $exception) {
-            $this->logger?->warning('The HTTP cache could not be flushed after loading fixtures: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
+            $this->httpCachePurgeAll->purgeAll();
+        } catch (HttpCachePurgeAllFailedException $exception) {
+            $this->logger?->warning('The HTTP cache could not be purged after loading fixtures: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
             $output->writeln(\sprintf('<error>%s</error>', $exception->getMessage()));
 
             return;
         }
 
-        $output->writeln('Flushed the HTTP cache');
+        $output->writeln('Purged the whole HTTP cache');
     }
 }

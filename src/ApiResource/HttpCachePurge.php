@@ -29,13 +29,16 @@ use Symfony\Component\Validator\Constraints as Assert;
     collectDenormalizationErrors: true,
     processor: HttpCachePurgeStateProcessor::class,
 )]
-#[Assert\Expression('this.paths !== null or this.tags !== null', message: self::NOTHING_TO_PURGE_MESSAGE)]
+#[Assert\Expression('(this.all === true and this.paths === null and this.tags === null) or (this.all === null and (this.paths !== null or this.tags !== null))', message: self::NOTHING_TO_PURGE_MESSAGE)]
 final class HttpCachePurge
 {
     public const string WRITE_GROUP = 'HttpCachePurge:write';
-    public const string NOTHING_TO_PURGE_MESSAGE = 'Send "paths", "tags" or both.';
+    public const string NOTHING_TO_PURGE_MESSAGE = 'Send "all": true, or "paths", "tags" or both, never "all" with them.';
     public const string PATH_MESSAGE = 'A path must start with "/".';
     public const string NOT_A_LIST_MESSAGE = 'This value should be a non-empty list of strings.';
+
+    #[Groups([self::WRITE_GROUP])]
+    public ?bool $all = null;
 
     /**
      * @var list<string>|null

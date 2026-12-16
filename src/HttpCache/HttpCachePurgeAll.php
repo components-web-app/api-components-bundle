@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\HttpCache;
 
 use ApiPlatform\HttpCache\PurgerInterface;
 use ApiPlatform\HttpCache\SouinPurger;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -21,7 +21,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @internal
  */
-class HttpCacheFlusher
+class HttpCachePurgeAll
 {
     /**
      * @param list<array{url: string, client: HttpClientInterface}> $invalidationClients
@@ -33,26 +33,26 @@ class HttpCacheFlusher
     ) {
     }
 
-    public function canFlush(): bool
+    public function canPurgeAll(): bool
     {
         return $this->purger instanceof SouinPurger && [] !== $this->invalidationClients;
     }
 
-    public function flush(): void
+    public function purgeAll(): void
     {
-        if (!$this->canFlush()) {
+        if (!$this->canPurgeAll()) {
             return;
         }
 
         foreach ($this->invalidationClients as ['url' => $url, 'client' => $client]) {
-            $flushUrl = rtrim($url, '/') . '/flush';
+            $souinFlushUrl = rtrim($url, '/') . '/flush';
             try {
-                $statusCode = $client->request('PURGE', $flushUrl)->getStatusCode();
+                $statusCode = $client->request('PURGE', $souinFlushUrl)->getStatusCode();
             } catch (ExceptionInterface $exception) {
-                throw new HttpCacheFlushFailedException(\sprintf('Failed to flush the HTTP cache at %s: %s', $flushUrl, $exception->getMessage()), previous: $exception);
+                throw new HttpCachePurgeAllFailedException(\sprintf('Failed to purge all of the HTTP cache at %s: %s', $souinFlushUrl, $exception->getMessage()), previous: $exception);
             }
             if ($statusCode < 200 || $statusCode >= 300) {
-                throw new HttpCacheFlushFailedException(\sprintf('Failed to flush the HTTP cache at %s: the cache responded with %d', $flushUrl, $statusCode));
+                throw new HttpCachePurgeAllFailedException(\sprintf('Failed to purge all of the HTTP cache at %s: the cache responded with %d', $souinFlushUrl, $statusCode));
             }
         }
 

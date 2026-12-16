@@ -13,9 +13,9 @@ namespace Silverback\ApiComponentsBundle\Tests\Command;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Command\PurgeHttpCacheCommand;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
@@ -28,7 +28,7 @@ use Symfony\Component\DependencyInjection\Reference;
 class PurgeHttpCacheCommandTest extends TestCase
 {
     private const string SERVICE_ID = 'silverback.api_components.command.purge_http_cache';
-    private const string FLUSHER_ID = 'silverback.api_components.http_cache.flusher';
+    private const string PURGE_ALL_ID = 'silverback.api_components.http_cache.purge_all';
     private const string PURGER_ID = 'silverback.api_components.http_cache.purger';
 
     public function test_the_command_is_registered_as_a_console_command_under_its_service_id(): void
@@ -39,20 +39,20 @@ class PurgeHttpCacheCommandTest extends TestCase
         self::assertSame(self::SERVICE_ID, (string) $container->getAlias(PurgeHttpCacheCommand::class));
     }
 
-    public function test_the_description_presents_the_full_flush_as_a_last_resort_and_points_at_the_scoped_options(): void
+    public function test_the_description_presents_purging_all_as_a_last_resort_and_points_at_the_scoped_options(): void
     {
-        $command = new PurgeHttpCacheCommand($this->createStub(HttpCacheFlusher::class));
+        $command = new PurgeHttpCacheCommand($this->createStub(HttpCachePurgeAll::class));
 
-        self::assertSame('Purges one page with --path or given tags with --tag; with no option, flushes every cached response, API and rendered HTML together, so every page is rendered cold: a last resort', $command->getDescription());
+        self::assertSame('Purges one page with --path or given tags with --tag; with --all, purges every cached response, API and rendered HTML together, so every page is rendered cold: a last resort', $command->getDescription());
     }
 
-    public function test_the_command_flushes_the_http_cache(): void
+    public function test_the_all_option_purges_the_whole_http_cache(): void
     {
         $container = $this->loadContainer();
-        $flusher = $this->createMock(HttpCacheFlusher::class);
-        $flusher->method('canFlush')->willReturn(true);
-        $flusher->expects(self::once())->method('flush');
-        $container->set(self::FLUSHER_ID, $flusher);
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(true);
+        $purgeAll->expects(self::once())->method('purgeAll');
+        $container->set(self::PURGE_ALL_ID, $purgeAll);
         $container->set(self::PURGER_ID, $this->createStub(HttpCachePurger::class));
 
         $command = $container->get(self::SERVICE_ID);
@@ -60,37 +60,37 @@ class PurgeHttpCacheCommandTest extends TestCase
         self::assertSame('silverback:api-components:purge-http-cache', $command->getName());
 
         $tester = new CommandTester($command);
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
-        self::assertStringContainsString('Flushed', $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--all' => true]));
+        self::assertStringContainsString('Purged the whole HTTP cache', $tester->getDisplay());
     }
 
-    public function test_the_command_succeeds_and_says_it_cannot_flush_when_the_purger_has_no_flush(): void
+    public function test_the_command_succeeds_and_says_it_cannot_purge_all_when_the_purger_cannot(): void
     {
         $container = $this->loadContainer();
-        $flusher = $this->createMock(HttpCacheFlusher::class);
-        $flusher->method('canFlush')->willReturn(false);
-        $flusher->expects(self::never())->method('flush');
-        $container->set(self::FLUSHER_ID, $flusher);
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(false);
+        $purgeAll->expects(self::never())->method('purgeAll');
+        $container->set(self::PURGE_ALL_ID, $purgeAll);
         $container->set(self::PURGER_ID, $this->createStub(HttpCachePurger::class));
 
         $tester = new CommandTester($container->get(self::SERVICE_ID));
 
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
-        self::assertStringContainsString('cannot flush', $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--all' => true]));
+        self::assertStringContainsString('cannot purge the whole cache, so nothing was purged', $tester->getDisplay());
     }
 
-    public function test_the_command_fails_when_the_flush_request_fails(): void
+    public function test_the_command_fails_when_purging_all_fails(): void
     {
         $container = $this->loadContainer();
-        $flusher = $this->createStub(HttpCacheFlusher::class);
-        $flusher->method('canFlush')->willReturn(true);
-        $flusher->method('flush')->willThrowException(new HttpCacheFlushFailedException('Connection refused'));
-        $container->set(self::FLUSHER_ID, $flusher);
+        $purgeAll = $this->createStub(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(true);
+        $purgeAll->method('purgeAll')->willThrowException(new HttpCachePurgeAllFailedException('Connection refused'));
+        $container->set(self::PURGE_ALL_ID, $purgeAll);
         $container->set(self::PURGER_ID, $this->createStub(HttpCachePurger::class));
 
         $tester = new CommandTester($container->get(self::SERVICE_ID));
 
-        self::assertSame(Command::FAILURE, $tester->execute([]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--all' => true]));
         self::assertStringContainsString('Connection refused', $tester->getDisplay());
     }
 
@@ -99,18 +99,18 @@ class PurgeHttpCacheCommandTest extends TestCase
         $arguments = $this->loadContainer()->getDefinition(self::SERVICE_ID)->getArguments();
 
         self::assertCount(2, $arguments);
-        self::assertSame(self::FLUSHER_ID, (string) $arguments[0]);
+        self::assertSame(self::PURGE_ALL_ID, (string) $arguments[0]);
         self::assertInstanceOf(Reference::class, $arguments[1]);
         self::assertSame(self::PURGER_ID, (string) $arguments[1]);
         self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $arguments[1]->getInvalidBehavior());
     }
 
-    public function test_the_tag_option_purges_exactly_the_given_tags_and_never_flushes(): void
+    public function test_the_tag_option_purges_exactly_the_given_tags_and_never_purges_all(): void
     {
         $purger = $this->createMock(HttpCachePurger::class);
         $purger->method('canPurgeTags')->willReturn(true);
         $purger->expects(self::once())->method('purgeTags')->with(['/_api/_/routes//about-us', 'cwa-html']);
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--tag' => ['/_api/_/routes//about-us', 'cwa-html']]));
         self::assertStringContainsString("Purged the HTTP cache tags:\n  /_api/_/routes//about-us\n  cwa-html\n", $tester->getDisplay());
@@ -122,7 +122,7 @@ class PurgeHttpCacheCommandTest extends TestCase
         $purger->method('canPurgeTags')->willReturn(true);
         $purger->method('getRouteTag')->willReturnCallback(static fn (string $path): string => '/_api/_/routes/' . $path);
         $purger->expects(self::once())->method('purgeTags')->with(['/_api/_/routes//about-us', '/_api/_/routes//contact']);
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--path' => ['/about-us', '/contact']]));
         self::assertStringContainsString('/_api/_/routes//contact', $tester->getDisplay());
@@ -134,7 +134,7 @@ class PurgeHttpCacheCommandTest extends TestCase
         $purger->method('canPurgeTags')->willReturn(true);
         $purger->method('getRouteTag')->willReturnCallback(static fn (string $path): string => '/_api/_/routes/' . $path);
         $purger->expects(self::once())->method('purgeTags')->with(['/_api/_/routes//about-us', 'cwa-html']);
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--tag' => ['/_api/_/routes//about-us', 'cwa-html'], '--path' => ['/about-us']]));
     }
@@ -144,14 +144,14 @@ class PurgeHttpCacheCommandTest extends TestCase
         $purger = $this->createMock(HttpCachePurger::class);
         $purger->method('canPurgeTags')->willReturn(true);
         $purger->expects(self::once())->method('purgeTags')->with(self::identicalTo(['/one', '/two']));
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--tag' => ['/one', '/one', '/two']]));
     }
 
     public function test_selected_tags_are_not_purged_and_the_command_succeeds_when_no_purger_is_configured(): void
     {
-        $tester = $this->tester($this->neverFlushingFlusher(), null);
+        $tester = $this->tester($this->purgeAllNeverCalled(), null);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--tag' => ['cwa-html']]));
         self::assertStringContainsString('No HTTP cache purger is configured, so nothing was purged', $tester->getDisplay());
@@ -162,7 +162,7 @@ class PurgeHttpCacheCommandTest extends TestCase
         $purger = $this->createMock(HttpCachePurger::class);
         $purger->method('canPurgeTags')->willReturn(false);
         $purger->expects(self::never())->method('purgeTags');
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--path' => ['/about-us']]));
         self::assertStringContainsString('No HTTP cache purger is configured, so nothing was purged', $tester->getDisplay());
@@ -173,7 +173,7 @@ class PurgeHttpCacheCommandTest extends TestCase
         $purger = $this->createStub(HttpCachePurger::class);
         $purger->method('canPurgeTags')->willReturn(true);
         $purger->method('purgeTags')->willThrowException(new HttpCachePurgeFailedException('Failed to purge the HTTP cache tags "cwa-html": Connection refused'));
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::FAILURE, $tester->execute(['--tag' => ['cwa-html']]));
         self::assertStringContainsString('Connection refused', $tester->getDisplay());
@@ -200,24 +200,46 @@ class PurgeHttpCacheCommandTest extends TestCase
         $purger->method('canPurgeTags')->willReturn(true);
         $purger->method('getRouteTag')->willReturnCallback(static fn (string $path): string => '/_api/_/routes/' . $path);
         $purger->expects(self::never())->method('purgeTags');
-        $tester = $this->tester($this->neverFlushingFlusher(), $purger);
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
 
         self::assertSame(Command::INVALID, $tester->execute($input));
         self::assertStringContainsString($message, $tester->getDisplay());
     }
 
-    private function neverFlushingFlusher(): HttpCacheFlusher
+    /**
+     * @return iterable<string, array{array<string, bool|list<string>>}>
+     */
+    public static function ambiguousSelections(): iterable
     {
-        $flusher = $this->createMock(HttpCacheFlusher::class);
-        $flusher->method('canFlush')->willReturn(true);
-        $flusher->expects(self::never())->method('flush');
-
-        return $flusher;
+        yield 'no option' => [[]];
+        yield '--all with --tag' => [['--all' => true, '--tag' => ['cwa-html']]];
+        yield '--all with --path' => [['--all' => true, '--path' => ['/about-us']]];
     }
 
-    private function tester(HttpCacheFlusher $flusher, ?HttpCachePurger $purger): CommandTester
+    #[\PHPUnit\Framework\Attributes\DataProvider('ambiguousSelections')]
+    public function test_the_command_needs_either_all_or_tags_and_paths_and_purges_nothing_otherwise(array $input): void
     {
-        return new CommandTester(new PurgeHttpCacheCommand($flusher, $purger));
+        $purger = $this->createMock(HttpCachePurger::class);
+        $purger->method('canPurgeTags')->willReturn(true);
+        $purger->expects(self::never())->method('purgeTags');
+        $tester = $this->tester($this->purgeAllNeverCalled(), $purger);
+
+        self::assertSame(Command::INVALID, $tester->execute($input));
+        self::assertStringContainsString('Pass --all to purge everything, or --tag and/or --path to purge only those, never both', $tester->getDisplay());
+    }
+
+    private function purgeAllNeverCalled(): HttpCachePurgeAll
+    {
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn(true);
+        $purgeAll->expects(self::never())->method('purgeAll');
+
+        return $purgeAll;
+    }
+
+    private function tester(HttpCachePurgeAll $purgeAll, ?HttpCachePurger $purger): CommandTester
+    {
+        return new CommandTester(new PurgeHttpCacheCommand($purgeAll, $purger));
     }
 
     private function loadContainer(): ContainerBuilder

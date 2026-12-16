@@ -14,8 +14,8 @@ namespace Silverback\ApiComponentsBundle\Tests\EventListener\Console;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;
@@ -30,7 +30,7 @@ use Symfony\Component\DependencyInjection\Reference;
 
 class FixtureLoadListenerTest extends TestCase
 {
-    private const string NO_FLUSH = 'The configured HTTP cache purger cannot flush the whole cache, so nothing was flushed';
+    private const string NO_PURGE_ALL = 'The configured HTTP cache purger cannot purge the whole cache, so nothing was purged';
     private const string IMAGINE_HINT = 'Image variants are not generated while fixtures load. Run silverback:api-components:imagine:generate to generate the image variants.';
 
     private BufferedOutput $output;
@@ -55,16 +55,16 @@ class FixtureLoadListenerTest extends TestCase
         $listener->onConsoleTerminate(new ConsoleTerminateEvent(new Command($name), new ArrayInput([]), $this->output, $exitCode));
     }
 
-    private function flusher(bool $canFlush, int $flushes, ?\Throwable $failure = null): HttpCacheFlusher
+    private function purgeAll(bool $canPurgeAll, int $purges, ?\Throwable $failure = null): HttpCachePurgeAll
     {
-        $flusher = $this->createMock(HttpCacheFlusher::class);
-        $flusher->method('canFlush')->willReturn($canFlush);
-        $expectation = $flusher->expects(self::exactly($flushes))->method('flush');
+        $purgeAll = $this->createMock(HttpCachePurgeAll::class);
+        $purgeAll->method('canPurgeAll')->willReturn($canPurgeAll);
+        $expectation = $purgeAll->expects(self::exactly($purges))->method('purgeAll');
         if (null !== $failure) {
             $expectation->willThrowException($failure);
         }
 
-        return $flusher;
+        return $purgeAll;
     }
 
     public function test_nothing_is_loading_outside_a_command(): void
@@ -85,7 +85,7 @@ class FixtureLoadListenerTest extends TestCase
 
     public function test_another_command_is_not_a_fixture_load(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 0), true);
+        $listener = new FixtureLoadListener($this->purgeAll(true, 0), true);
 
         $this->start($listener, 'doctrine:fixtures:list');
         self::assertFalse($listener->isLoadingFixtures());
@@ -103,9 +103,9 @@ class FixtureLoadListenerTest extends TestCase
         self::assertFalse($listener->isLoadingFixtures());
     }
 
-    public function test_a_command_nested_in_a_load_neither_ends_the_load_nor_flushes(): void
+    public function test_a_command_nested_in_a_load_neither_ends_the_load_nor_purges(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 1));
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1));
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->start($listener, 'cache:clear');
@@ -117,9 +117,9 @@ class FixtureLoadListenerTest extends TestCase
         self::assertFalse($listener->isLoadingFixtures());
     }
 
-    public function test_a_load_nested_in_a_load_flushes_once_when_the_outer_load_terminates(): void
+    public function test_a_load_nested_in_a_load_purges_all_once_when_the_outer_load_terminates(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 1));
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1));
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->start($listener, 'doctrine:fixtures:load');
@@ -132,7 +132,7 @@ class FixtureLoadListenerTest extends TestCase
 
     public function test_a_load_nested_in_another_command_ends_when_it_terminates(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 1));
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1));
 
         $this->start($listener, 'app:reset');
         $this->start($listener, 'doctrine:fixtures:load');
@@ -145,55 +145,55 @@ class FixtureLoadListenerTest extends TestCase
         self::assertFalse($listener->isLoadingFixtures());
     }
 
-    public function test_the_end_of_a_load_flushes_the_http_cache_and_says_so(): void
+    public function test_the_end_of_a_load_purges_all_of_the_http_cache_and_says_so(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 1));
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1));
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load');
 
-        self::assertSame("Flushed the HTTP cache\n", $this->output->fetch());
+        self::assertSame("Purged the whole HTTP cache\n", $this->output->fetch());
     }
 
-    public function test_a_failed_load_still_flushes_the_http_cache(): void
+    public function test_a_failed_load_still_purges_all_of_the_http_cache(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 1), true);
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1), true);
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load', Command::FAILURE);
 
-        self::assertSame("Flushed the HTTP cache\n", $this->output->fetch());
+        self::assertSame("Purged the whole HTTP cache\n", $this->output->fetch());
     }
 
-    public function test_a_purger_that_cannot_flush_is_reported_and_never_asked_to(): void
+    public function test_a_purger_that_cannot_purge_all_is_reported_and_never_asked_to(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(false, 0));
+        $listener = new FixtureLoadListener($this->purgeAll(false, 0));
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load');
 
-        self::assertSame(self::NO_FLUSH . "\n", $this->output->fetch());
+        self::assertSame(self::NO_PURGE_ALL . "\n", $this->output->fetch());
     }
 
-    public function test_no_flusher_is_reported_as_nothing_flushed(): void
+    public function test_no_purge_all_is_reported_as_nothing_purged(): void
     {
         $listener = new FixtureLoadListener();
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load');
 
-        self::assertSame(self::NO_FLUSH . "\n", $this->output->fetch());
+        self::assertSame(self::NO_PURGE_ALL . "\n", $this->output->fetch());
     }
 
-    public function test_a_failed_flush_is_logged_and_reported_without_failing_the_load(): void
+    public function test_a_failed_purge_all_is_logged_and_reported_without_failing_the_load(): void
     {
-        $failure = new HttpCacheFlushFailedException('Failed to flush the HTTP cache at http://cache/flush: the cache responded with 500');
+        $failure = new HttpCachePurgeAllFailedException('Failed to purge all of the HTTP cache at http://cache/flush: the cache responded with 500');
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('warning')->with(
-            'The HTTP cache could not be flushed after loading fixtures: {message}',
+            'The HTTP cache could not be purged after loading fixtures: {message}',
             ['message' => $failure->getMessage(), 'exception' => $failure],
         );
-        $listener = new FixtureLoadListener($this->flusher(true, 1, $failure), true, $logger);
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1, $failure), true, $logger);
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load');
@@ -202,25 +202,25 @@ class FixtureLoadListenerTest extends TestCase
         self::assertFalse($listener->isLoadingFixtures());
     }
 
-    public function test_a_failed_flush_with_no_logger_is_still_reported(): void
+    public function test_a_failed_purge_all_with_no_logger_is_still_reported(): void
     {
-        $failure = new HttpCacheFlushFailedException('Failed to flush the HTTP cache');
-        $listener = new FixtureLoadListener($this->flusher(true, 1, $failure));
+        $failure = new HttpCachePurgeAllFailedException('Failed to purge all of the HTTP cache');
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1, $failure));
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load');
 
-        self::assertSame("Failed to flush the HTTP cache\n", $this->output->fetch());
+        self::assertSame("Failed to purge all of the HTTP cache\n", $this->output->fetch());
     }
 
     public function test_with_imagine_a_successful_load_says_to_generate_the_variants(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 1), true);
+        $listener = new FixtureLoadListener($this->purgeAll(true, 1), true);
 
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load');
 
-        self::assertSame("Flushed the HTTP cache\n" . self::IMAGINE_HINT . "\n", $this->output->fetch());
+        self::assertSame("Purged the whole HTTP cache\n" . self::IMAGINE_HINT . "\n", $this->output->fetch());
     }
 
     public function test_with_imagine_a_failed_load_does_not_say_to_generate_the_variants(): void
@@ -230,12 +230,12 @@ class FixtureLoadListenerTest extends TestCase
         $this->start($listener, 'doctrine:fixtures:load');
         $this->terminate($listener, 'doctrine:fixtures:load', Command::FAILURE);
 
-        self::assertSame(self::NO_FLUSH . "\n", $this->output->fetch());
+        self::assertSame(self::NO_PURGE_ALL . "\n", $this->output->fetch());
     }
 
-    public function test_reset_ends_a_load_without_flushing(): void
+    public function test_reset_ends_a_load_without_purging(): void
     {
-        $listener = new FixtureLoadListener($this->flusher(true, 0));
+        $listener = new FixtureLoadListener($this->purgeAll(true, 0));
         $this->start($listener, 'doctrine:fixtures:load');
 
         $listener->reset();
@@ -260,7 +260,7 @@ class FixtureLoadListenerTest extends TestCase
         ], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
         self::assertEquals([
-            '$httpCacheFlusher' => new Reference('silverback.api_components.http_cache.flusher', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$httpCachePurgeAll' => new Reference('silverback.api_components.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$imagineEnabled' => false,
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ], $definition->getArguments());

@@ -249,17 +249,17 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition = $container->getDefinition('silverback.api_components.http_cache.tags');
         $definition->setArgument('$purgeRenderedHtmlClasses', $config['http_cache']['purge_rendered_html_classes']);
 
-        $warmAfterFlush = $config['http_cache']['warm_after_flush'];
+        $warmAfterPurge = $config['http_cache']['warm_after_purge'];
         $definition = $container->getDefinition('silverback.api_components.message_handler.warm_http_cache');
-        $definition->setArgument('$baseUrl', $warmAfterFlush['base_url']);
-        $definition->setArgument('$concurrency', $warmAfterFlush['concurrency']);
-        $definition->setArgument('$maxTime', $warmAfterFlush['max_time']);
-        $definition->setArgument('$timeout', $warmAfterFlush['timeout']);
-        $definition->setArgument('$limit', $warmAfterFlush['limit']);
-        $definition->setArgument('$requestsPerConnection', $warmAfterFlush['requests_per_connection']);
-        $container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterFlush['enabled']);
-        if (false !== $warmAfterFlush['enabled']) {
-            $container->getDefinition('silverback.api_components.http_cache.flusher')->setArgument('$warmDispatcher', new Reference('silverback.api_components.http_cache.warm_dispatcher'));
+        $definition->setArgument('$baseUrl', $warmAfterPurge['base_url']);
+        $definition->setArgument('$concurrency', $warmAfterPurge['concurrency']);
+        $definition->setArgument('$maxTime', $warmAfterPurge['max_time']);
+        $definition->setArgument('$timeout', $warmAfterPurge['timeout']);
+        $definition->setArgument('$limit', $warmAfterPurge['limit']);
+        $definition->setArgument('$requestsPerConnection', $warmAfterPurge['requests_per_connection']);
+        $container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterPurge['enabled']);
+        if (false !== $warmAfterPurge['enabled']) {
+            $container->getDefinition('silverback.api_components.http_cache.purge_all')->setArgument('$warmDispatcher', new Reference('silverback.api_components.http_cache.warm_dispatcher'));
         }
 
         $definition = $container->findDefinition(MetadataNormalizer::class);

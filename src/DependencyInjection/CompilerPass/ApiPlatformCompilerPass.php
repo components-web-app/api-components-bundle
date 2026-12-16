@@ -23,7 +23,7 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 class ApiPlatformCompilerPass implements CompilerPassInterface
 {
-    private const string HTTP_CACHE_FLUSHER = 'silverback.api_components.http_cache.flusher';
+    private const string HTTP_CACHE_PURGE_ALL = 'silverback.api_components.http_cache.purge_all';
     private const string HTTP_CACHE_PURGER = 'silverback.api_components.http_cache.purger';
     private const string PUBLIC_CONTENT_PURGER = 'silverback.api_components.http_cache.public_content_purger';
     private const string PUBLIC_CONTENT_PURGE_LISTENER = 'silverback.api_components.event_listener.doctrine.public_content_purge';
@@ -50,7 +50,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
 
         $this->bypassBufferedPurger($container);
 
-        $this->configureHttpCacheFlusher($container);
+        $this->configureHttpCachePurgeAll($container);
 
         $this->serializeTwoFactorMethodsPayload($container);
 
@@ -84,14 +84,14 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
             $container->getDefinition(self::HTTP_CACHE_PURGER)->replaceArgument(1, $innerPurger);
         }
 
-        if ($container->hasDefinition(self::HTTP_CACHE_FLUSHER)) {
-            $container->getDefinition(self::HTTP_CACHE_FLUSHER)->replaceArgument(0, $innerPurger);
+        if ($container->hasDefinition(self::HTTP_CACHE_PURGE_ALL)) {
+            $container->getDefinition(self::HTTP_CACHE_PURGE_ALL)->replaceArgument(0, $innerPurger);
         }
     }
 
-    private function configureHttpCacheFlusher(ContainerBuilder $container): void
+    private function configureHttpCachePurgeAll(ContainerBuilder $container): void
     {
-        if (!$container->hasDefinition(self::HTTP_CACHE_FLUSHER)) {
+        if (!$container->hasDefinition(self::HTTP_CACHE_PURGE_ALL)) {
             return;
         }
 
@@ -103,7 +103,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
             $invalidationClients[] = ['url' => $definition->getArgument(1), 'client' => new Reference($id)];
         }
 
-        $container->getDefinition(self::HTTP_CACHE_FLUSHER)->setArgument('$invalidationClients', $invalidationClients);
+        $container->getDefinition(self::HTTP_CACHE_PURGE_ALL)->setArgument('$invalidationClients', $invalidationClients);
     }
 
     private function serializeTwoFactorMethodsPayload(ContainerBuilder $container): void

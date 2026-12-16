@@ -392,22 +392,22 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         return $definition->getArgument($argument);
     }
 
-    public function test_by_default_a_flush_dispatches_no_warm(): void
+    public function test_by_default_purging_all_dispatches_no_warm(): void
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertArrayNotHasKey('$warmDispatcher', $container->findDefinition('silverback.api_components.http_cache.flusher')->getArguments());
+        self::assertArrayNotHasKey('$warmDispatcher', $container->findDefinition('silverback.api_components.http_cache.purge_all')->getArguments());
     }
 
-    public function test_an_enabled_warm_after_flush_reaches_the_flusher_and_the_handler(): void
+    public function test_an_enabled_warm_after_purge_reaches_the_purge_all_service_and_the_handler(): void
     {
         $config = self::minimalConfig();
-        $config['http_cache']['warm_after_flush'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 3, 'timeout' => 9, 'limit' => 50, 'requests_per_connection' => 3];
+        $config['http_cache']['warm_after_purge'] = ['base_url' => 'https://cache.test', 'max_time' => 15, 'concurrency' => 3, 'timeout' => 9, 'limit' => 50, 'requests_per_connection' => 3];
 
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        $dispatcher = $this->argument($container, 'silverback.api_components.http_cache.flusher', '$warmDispatcher');
+        $dispatcher = $this->argument($container, 'silverback.api_components.http_cache.purge_all', '$warmDispatcher');
         self::assertInstanceOf(Reference::class, $dispatcher);
         self::assertSame('silverback.api_components.http_cache.warm_dispatcher', (string) $dispatcher);
         $handler = 'silverback.api_components.message_handler.warm_http_cache';

@@ -86,7 +86,7 @@ class WarmHttpCacheHandlerTest extends TestCase
             self::assertSame(['accept-encoding: br'], $request['headers']['accept-encoding']);
         }
         self::assertSame(4, $result->countRequests());
-        self::assertTrue($this->logs->hasRecordThatContains('Warmed 2 routes after the HTTP cache flush with Accept-Encoding br: 4 requests, 0 hits, 0 misses, 0 failed', Level::Info));
+        self::assertTrue($this->logs->hasRecordThatContains('Warmed 2 routes after purging all of the HTTP cache with Accept-Encoding br: 4 requests, 0 hits, 0 misses, 0 failed', Level::Info));
     }
 
     public function test_the_limit_and_the_concurrency_and_timeout_are_passed_to_the_warm(): void
@@ -141,7 +141,7 @@ class WarmHttpCacheHandlerTest extends TestCase
 
         self::assertNull(($this->handler(brotliUncompress: 'missing_brotli_uncompress'))(new WarmHttpCacheMessage('br')));
         self::assertSame([], $this->requests);
-        self::assertTrue($this->logs->hasRecordThatContains('The HTTP cache was not warmed with Accept-Encoding br after the flush: the brotli PHP extension is not installed, so the warm could not follow a route to its manifest and components', Level::Error));
+        self::assertTrue($this->logs->hasRecordThatContains('The HTTP cache was not warmed with Accept-Encoding br after purging all of it: the brotli PHP extension is not installed, so the warm could not follow a route to its manifest and components', Level::Error));
         self::assertCount(1, $this->logs->getRecords());
     }
 
@@ -170,7 +170,7 @@ class WarmHttpCacheHandlerTest extends TestCase
         self::assertNull(($this->handler(...$options))(new WarmHttpCacheMessage('gzip')));
         self::assertSame([], $this->requests);
         self::assertCount(1, $this->logs->getRecords());
-        self::assertTrue($this->logs->hasRecord('The HTTP cache was not warmed after the flush: http_cache.warm_after_flush has an invalid value for ' . $names, Level::Error));
+        self::assertTrue($this->logs->hasRecord('The HTTP cache was not warmed after purging all of it: http_cache.warm_after_purge has an invalid value for ' . $names, Level::Error));
     }
 
     public function test_with_no_public_route_nothing_is_requested(): void
@@ -179,7 +179,7 @@ class WarmHttpCacheHandlerTest extends TestCase
 
         self::assertNull(($this->handler())(new WarmHttpCacheMessage('gzip')));
         self::assertSame([], $this->requests);
-        self::assertTrue($this->logs->hasRecordThatContains('There is no public route to warm after the HTTP cache flush', Level::Info));
+        self::assertTrue($this->logs->hasRecordThatContains('There is no public route to warm after purging all of the HTTP cache', Level::Info));
     }
 
     private function handler(?int $limit = null, float $maxTime = 60.0, float $timeout = 30.0, float $secondsPerRequest = 0.0, string $brotliUncompress = 'brotli_uncompress', ?int $requestsPerConnection = null, string $baseUrl = 'http://cache.test', int $concurrency = 1): WarmHttpCacheHandler

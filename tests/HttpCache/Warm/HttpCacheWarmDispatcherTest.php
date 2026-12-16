@@ -93,7 +93,7 @@ class HttpCacheWarmDispatcherTest extends TestCase
         (new HttpCacheWarmDispatcher($bus, $this->logger()))->dispatch();
 
         self::assertSame(2, $calls);
-        self::assertTrue($this->logs->hasRecordThatContains('The HTTP cache warm with Accept-Encoding gzip could not be dispatched after the flush; the flush itself succeeded: The transport is down', Level::Error));
+        self::assertTrue($this->logs->hasRecordThatContains('The HTTP cache warm with Accept-Encoding gzip could not be dispatched after purging all of the HTTP cache; the purge itself succeeded: The transport is down', Level::Error));
         self::assertCount(1, $this->logs->getRecords());
     }
 
@@ -101,7 +101,7 @@ class HttpCacheWarmDispatcherTest extends TestCase
     {
         (new HttpCacheWarmDispatcher(null, $this->logger()))->dispatch();
 
-        self::assertTrue($this->logs->hasRecordThatContains('http_cache.warm_after_flush is enabled but no message bus is configured, so the HTTP cache was not warmed after the flush', Level::Warning));
+        self::assertTrue($this->logs->hasRecordThatContains('http_cache.warm_after_purge is enabled but no message bus is configured, so the HTTP cache was not warmed after purging all of it', Level::Warning));
     }
 
     public function test_it_needs_no_logger(): void

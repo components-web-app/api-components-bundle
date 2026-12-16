@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Exception;
 
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
 
-class HttpCacheFlushFailedException extends \RuntimeException implements ExceptionInterface, HttpExceptionInterface
+class HttpCachePurgeAllFailedException extends \RuntimeException implements ExceptionInterface, HttpExceptionInterface
 {
     public function getStatusCode(): int
     {

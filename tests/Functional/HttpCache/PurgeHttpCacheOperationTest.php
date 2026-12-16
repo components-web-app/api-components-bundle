@@ -29,18 +29,18 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
 
     private const array JSON_LD = ['accept' => 'application/ld+json', 'content-type' => 'application/ld+json'];
 
-    public function test_a_flush_with_a_purger_that_cannot_flush_is_refused_rather_than_reporting_success(): void
+    public function test_purging_all_with_a_purger_that_cannot_is_refused_rather_than_reporting_success(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
 
-        self::flush($client);
+        self::purge($client, '{"all": true}');
 
         self::assertResponseStatusCodeSame(501);
         self::assertNoCachePurgeRequestSent();
     }
 
-    public function test_a_purge_with_no_body_is_refused_and_never_flushes(): void
+    public function test_a_purge_with_no_body_is_refused_and_never_purges_all(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -53,7 +53,6 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
 
     public static function operations(): iterable
     {
-        yield 'flush' => ['/_/http_cache/flush'];
         yield 'purge' => ['/_/http_cache/purge'];
     }
 
@@ -88,7 +87,7 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
-    public function test_a_body_naming_tags_purges_those_tags_and_nothing_else_and_never_flushes(): void
+    public function test_a_body_naming_tags_purges_those_tags_and_nothing_else(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -152,7 +151,7 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
     }
 
     #[DataProvider('bodiesThatAreNotAScopedPurge')]
-    public function test_a_body_that_is_not_a_scoped_purge_is_refused_and_neither_purges_nor_flushes(string $body, string $propertyPath): void
+    public function test_a_body_that_is_neither_all_nor_paths_and_tags_is_refused_and_purges_nothing(string $body, string $propertyPath): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -170,6 +169,10 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
     public static function bodiesThatAreNotAScopedPurge(): iterable
     {
         yield 'an empty object' => ['{}', ''];
+        yield 'all as false' => ['{"all": false}', ''];
+        yield 'all beside tags' => ['{"tags": ["cwa-html"], "all": true}', ''];
+        yield 'all beside paths' => ['{"paths": ["/about-us"], "all": true}', ''];
+        yield 'all as false beside tags' => ['{"tags": ["cwa-html"], "all": false}', ''];
         yield 'an empty array' => ['[]', ''];
         yield 'paths as null' => ['{"paths": null}', ''];
         yield 'no tags' => ['{"tags": []}', 'tags'];
@@ -204,7 +207,6 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
     {
         yield 'invalid JSON' => ['{"tags": ["cwa-html"]'];
         yield 'an unknown key' => ['{"tag": ["cwa-html"]}'];
-        yield 'all beside tags' => ['{"tags": ["cwa-html"], "all": true}'];
     }
 
     #[DataProvider('jsonValuesThatAreNotObjects')]
@@ -249,11 +251,6 @@ final class PurgeHttpCacheOperationTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(204);
         self::assertOnlyCacheTagsPurged(['cwa-html']);
-    }
-
-    private static function flush(Client $client): ResponseInterface
-    {
-        return $client->request('POST', '/_/http_cache/flush', ['headers' => self::JSON_LD]);
     }
 
     private static function purge(Client $client, ?string $body = null): ResponseInterface

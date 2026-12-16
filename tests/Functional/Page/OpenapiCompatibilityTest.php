@@ -116,13 +116,12 @@ final class OpenapiCompatibilityTest extends FunctionalTestCase
         $paths = $document['paths'];
         $realtime = $paths['/_/realtime']['post']['requestBody'];
 
-        self::assertArrayNotHasKey('requestBody', $paths['/_/http_cache/flush']['post']);
         self::assertTrue($realtime['required']);
         self::assertSame(['clientId', 'event', 'iri', 'data'], array_keys($realtime['content']['application/json']['schema']['properties']));
         self::assertSame(['clientId', 'event'], $realtime['content']['application/json']['schema']['required']);
     }
 
-    public function test_the_scoped_purge_documents_its_input(): void
+    public function test_the_purge_documents_its_input(): void
     {
         $document = self::openApiDocument();
         $purge = $document['paths']['/_/http_cache/purge']['post']['requestBody'];
@@ -130,7 +129,7 @@ final class OpenapiCompatibilityTest extends FunctionalTestCase
         self::assertTrue($purge['required']);
         $reference = $purge['content']['application/json']['schema']['$ref'];
         $schema = $document['components']['schemas'][substr($reference, \strlen('#/components/schemas/'))];
-        self::assertSame(['paths', 'tags'], array_keys($schema['properties']));
+        self::assertSame(['all', 'paths', 'tags'], array_keys($schema['properties']));
     }
 
     /**

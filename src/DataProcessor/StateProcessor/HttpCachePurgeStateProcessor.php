@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
 use Silverback\ApiComponentsBundle\ApiResource\HttpCachePurge;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Utility\CacheTag;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -26,12 +27,23 @@ use Symfony\Component\Validator\ConstraintViolationList;
  */
 final class HttpCachePurgeStateProcessor implements ProcessorInterface
 {
-    public function __construct(private readonly ?HttpCachePurger $httpCachePurger = null)
-    {
+    public function __construct(
+        private readonly HttpCachePurgeAll $httpCachePurgeAll,
+        private readonly ?HttpCachePurger $httpCachePurger = null,
+    ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): null
     {
+        if (true === $data->all) {
+            if (!$this->httpCachePurgeAll->canPurgeAll()) {
+                throw new HttpException(501, 'The configured HTTP cache purger cannot purge the whole cache.');
+            }
+            $this->httpCachePurgeAll->purgeAll();
+
+            return null;
+        }
+
         if (null === $this->httpCachePurger || !$this->httpCachePurger->canPurgeTags()) {
             throw new HttpException(501, 'No HTTP cache purger is configured, so nothing can be purged.');
         }

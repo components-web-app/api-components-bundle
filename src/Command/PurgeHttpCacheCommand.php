@@ -11,9 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\Command;
 
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\Utility\CacheTag;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -22,11 +22,11 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'silverback:api-components:purge-http-cache', description: 'Purges one page with --path or given tags with --tag; with no option, flushes every cached response, API and rendered HTML together, so every page is rendered cold: a last resort')]
+#[AsCommand(name: 'silverback:api-components:purge-http-cache', description: 'Purges one page with --path or given tags with --tag; with --all, purges every cached response, API and rendered HTML together, so every page is rendered cold: a last resort')]
 final class PurgeHttpCacheCommand extends Command
 {
     public function __construct(
-        private readonly HttpCacheFlusher $httpCacheFlusher,
+        private readonly HttpCachePurgeAll $httpCachePurgeAll,
         private readonly ?HttpCachePurger $httpCachePurger = null,
     ) {
         parent::__construct();
@@ -35,7 +35,8 @@ final class PurgeHttpCacheCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Purge only this cache tag instead of flushing everything (repeatable)')
+            ->addOption('all', null, InputOption::VALUE_NONE, 'Purge every cached response, API and rendered HTML together')
+            ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Purge only this cache tag (repeatable)')
             ->addOption('path', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Purge only the cache tag a write to the route at this path purges, e.g. /about-us (repeatable)');
     }
 
@@ -44,8 +45,16 @@ final class PurgeHttpCacheCommand extends Command
         $tags = $input->getOption('tag');
         $paths = $input->getOption('path');
 
-        if ([] === $tags && [] === $paths) {
-            return $this->flush($output);
+        $all = true === $input->getOption('all');
+
+        if ($all === ([] !== $tags || [] !== $paths)) {
+            $output->writeln('<error>Pass --all to purge everything, or --tag and/or --path to purge only those, never both</error>');
+
+            return Command::INVALID;
+        }
+
+        if ($all) {
+            return $this->purgeAll($output);
         }
 
         return $this->purgeTags($tags, $paths, $output);
@@ -105,23 +114,23 @@ final class PurgeHttpCacheCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function flush(OutputInterface $output): int
+    private function purgeAll(OutputInterface $output): int
     {
-        if (!$this->httpCacheFlusher->canFlush()) {
-            $output->writeln('The configured HTTP cache purger cannot flush the whole cache, so nothing was flushed');
+        if (!$this->httpCachePurgeAll->canPurgeAll()) {
+            $output->writeln('The configured HTTP cache purger cannot purge the whole cache, so nothing was purged');
 
             return Command::SUCCESS;
         }
 
         try {
-            $this->httpCacheFlusher->flush();
-        } catch (HttpCacheFlushFailedException $exception) {
+            $this->httpCachePurgeAll->purgeAll();
+        } catch (HttpCachePurgeAllFailedException $exception) {
             $output->writeln(\sprintf('<error>%s</error>', $exception->getMessage()));
 
             return Command::FAILURE;
         }
 
-        $output->writeln('Flushed the HTTP cache');
+        $output->writeln('Purged the whole HTTP cache');
 
         return Command::SUCCESS;
     }

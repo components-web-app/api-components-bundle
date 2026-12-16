@@ -19,12 +19,11 @@ use Silverback\ApiComponentsBundle\Command\PurgeHttpCacheCommand;
 use Silverback\ApiComponentsBundle\Command\PurgeRenderedHtmlCommand;
 use Silverback\ApiComponentsBundle\Command\WarmHttpCacheCommand;
 use Silverback\ApiComponentsBundle\DataCollector\CwaCollectorData;
-use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\HttpCacheFlushStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\HttpCachePurgeStateProcessor;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RenderedHtmlPurgeStateProcessor;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\PublicContentPurgeListener;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
 use Silverback\ApiComponentsBundle\HttpCache\ManifestKeyResolver;
@@ -149,21 +148,21 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias('silverback.api_components.api_platform.state_processor.rendered_html_purge', RenderedHtmlPurgeStateProcessor::class);
 
     $services
-        ->set('silverback.api_components.http_cache.flusher')
-        ->class(HttpCacheFlusher::class)
+        ->set('silverback.api_components.http_cache.purge_all')
+        ->class(HttpCachePurgeAll::class)
         ->autoconfigure(false)
         ->args([
             new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$invalidationClients' => [],
         ]);
-    $services->alias(HttpCacheFlusher::class, 'silverback.api_components.http_cache.flusher');
+    $services->alias(HttpCachePurgeAll::class, 'silverback.api_components.http_cache.purge_all');
 
     $services
         ->set('silverback.api_components.command.purge_http_cache')
         ->class(PurgeHttpCacheCommand::class)
         ->tag('console.command')
         ->args([
-            new Reference('silverback.api_components.http_cache.flusher'),
+            new Reference('silverback.api_components.http_cache.purge_all'),
             new Reference('silverback.api_components.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
     $services->alias(PurgeHttpCacheCommand::class, 'silverback.api_components.command.purge_http_cache');
@@ -232,15 +231,8 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(WarmHttpCacheHandler::class, 'silverback.api_components.message_handler.warm_http_cache');
 
     $services
-        ->set(HttpCacheFlushStateProcessor::class)
-        ->args(['$httpCacheFlusher' => new Reference('silverback.api_components.http_cache.flusher')])
-        ->autoconfigure(false)
-        ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.http_cache_flush', HttpCacheFlushStateProcessor::class);
-
-    $services
         ->set(HttpCachePurgeStateProcessor::class)
-        ->args(['$httpCachePurger' => new Reference('silverback.api_components.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE)])
+        ->args(['$httpCachePurgeAll' => new Reference('silverback.api_components.http_cache.purge_all'), '$httpCachePurger' => new Reference('silverback.api_components.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE)])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
     $services->alias('silverback.api_components.api_platform.state_processor.http_cache_purge', HttpCachePurgeStateProcessor::class);

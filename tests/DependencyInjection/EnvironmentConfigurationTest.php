@@ -73,7 +73,7 @@ final class EnvironmentConfigurationTest extends TestCase
         $int = '%env(int:CWA_CONFIG_TEST)%';
         $float = '%env(float:CWA_CONFIG_TEST)%';
         $string = '%env(CWA_CONFIG_TEST)%';
-        $warm = ['http_cache', 'warm_after_flush'];
+        $warm = ['http_cache', 'warm_after_purge'];
 
         yield 'secure subscriptions' => [['mercure', 'secure_subscriptions'], $bool, '1', true, MercureAuthorization::class, '$secureSubscriptions'];
         yield 'deny unverified login' => [['user', 'email_verification', 'deny_unverified_login'], $bool, '1', true, UserChecker::class, '$denyUnverifiedLogin'];
@@ -150,14 +150,14 @@ final class EnvironmentConfigurationTest extends TestCase
     }
 
     #[DataProvider('switchValues')]
-    public function test_the_warm_after_a_flush_follows_a_switch_from_the_environment(string $env, bool $enabled): void
+    public function test_the_warm_after_purging_all_follows_a_switch_from_the_environment(string $env, bool $enabled): void
     {
         $_ENV[self::ENV] = $env;
-        $container = self::compileConfiguration(self::at(['http_cache', 'warm_after_flush', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%'));
+        $container = self::compileConfiguration(self::at(['http_cache', 'warm_after_purge', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%'));
 
         self::assertSame($enabled, $container->resolveEnvPlaceholders($container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->getArgument('$enabled'), true));
         if ($enabled) {
-            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('silverback.api_components.http_cache.flusher')->getArguments());
+            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('silverback.api_components.http_cache.purge_all')->getArguments());
         }
     }
 

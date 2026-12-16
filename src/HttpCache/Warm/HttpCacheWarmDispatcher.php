@@ -34,7 +34,7 @@ final readonly class HttpCacheWarmDispatcher
         }
 
         if (null === $this->messageBus) {
-            $this->logger?->warning('http_cache.warm_after_flush is enabled but no message bus is configured, so the HTTP cache was not warmed after the flush');
+            $this->logger?->warning('http_cache.warm_after_purge is enabled but no message bus is configured, so the HTTP cache was not warmed after purging all of it');
 
             return;
         }
@@ -43,7 +43,7 @@ final readonly class HttpCacheWarmDispatcher
             try {
                 $this->messageBus->dispatch(new WarmHttpCacheMessage($acceptEncoding));
             } catch (ExceptionInterface $exception) {
-                $this->logger?->error(\sprintf('The HTTP cache warm with Accept-Encoding %s could not be dispatched after the flush; the flush itself succeeded: %s', $acceptEncoding, $exception->getMessage()), ['exception' => $exception]);
+                $this->logger?->error(\sprintf('The HTTP cache warm with Accept-Encoding %s could not be dispatched after purging all of the HTTP cache; the purge itself succeeded: %s', $acceptEncoding, $exception->getMessage()), ['exception' => $exception]);
             }
         }
     }

@@ -14,8 +14,8 @@ namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
 use ApiPlatform\HttpCache\SouinPurger;
 use ApiPlatform\HttpCache\VarnishXKeyPurger;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
-use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
+use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeAllFailedException;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurgeAll;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -24,7 +24,7 @@ use Symfony\Component\HttpClient\ScopingHttpClient;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
-class HttpCacheFlusherTest extends TestCase
+class HttpCachePurgeAllTest extends TestCase
 {
     private const string SOUIN_URL = 'http://localhost:2019/souin-api/souin';
 
@@ -32,31 +32,31 @@ class HttpCacheFlusherTest extends TestCase
 
     public function test_it_sends_a_purge_to_the_souin_flush_endpoint_of_the_invalidation_url(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [$this->invalidationClient(self::SOUIN_URL)]);
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [$this->invalidationClient(self::SOUIN_URL)]);
 
-        self::assertTrue($flusher->canFlush());
-        $flusher->flush();
+        self::assertTrue($purgeAll->canPurgeAll());
+        $purgeAll->purgeAll();
 
         self::assertSame([['PURGE', 'http://localhost:2019/souin-api/souin/flush']], $this->sentRequests());
     }
 
     public function test_a_trailing_slash_on_the_invalidation_url_does_not_double_the_slash(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [$this->invalidationClient(self::SOUIN_URL . '/')]);
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [$this->invalidationClient(self::SOUIN_URL . '/')]);
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
 
         self::assertSame([['PURGE', 'http://localhost:2019/souin-api/souin/flush']], $this->sentRequests());
     }
 
-    public function test_it_flushes_every_configured_invalidation_url(): void
+    public function test_it_purges_all_at_every_configured_invalidation_url(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL),
             $this->invalidationClient('http://other-cache:2019/souin-api/souin'),
         ]);
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
 
         self::assertSame([
             ['PURGE', 'http://localhost:2019/souin-api/souin/flush'],
@@ -64,140 +64,140 @@ class HttpCacheFlusherTest extends TestCase
         ], $this->sentRequests());
     }
 
-    public function test_the_flush_carries_the_invalidation_clients_request_options(): void
+    public function test_purging_all_carries_the_invalidation_clients_request_options(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL, ['headers' => ['X-Cache-Token' => 'secret']]),
         ]);
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
 
         self::assertCount(1, $this->requests);
         self::assertContains('X-Cache-Token: secret', $this->requests[0]['options']['headers']);
     }
 
-    public function test_a_subclass_of_the_souin_purger_can_flush(): void
+    public function test_a_subclass_of_the_souin_purger_can_purge_all(): void
     {
         $purger = new class([]) extends SouinPurger {
         };
-        $flusher = new HttpCacheFlusher($purger, [$this->invalidationClient(self::SOUIN_URL)]);
+        $purgeAll = new HttpCachePurgeAll($purger, [$this->invalidationClient(self::SOUIN_URL)]);
 
-        self::assertTrue($flusher->canFlush());
-        $flusher->flush();
+        self::assertTrue($purgeAll->canPurgeAll());
+        $purgeAll->purgeAll();
 
         self::assertCount(1, $this->requests);
     }
 
     public function test_it_sends_nothing_and_reports_unsupported_for_a_non_souin_purger(): void
     {
-        $flusher = new HttpCacheFlusher(new VarnishXKeyPurger([]), [$this->invalidationClient(self::SOUIN_URL)]);
+        $purgeAll = new HttpCachePurgeAll(new VarnishXKeyPurger([]), [$this->invalidationClient(self::SOUIN_URL)]);
 
-        self::assertFalse($flusher->canFlush());
-        $flusher->flush();
+        self::assertFalse($purgeAll->canPurgeAll());
+        $purgeAll->purgeAll();
 
         self::assertSame([], $this->requests);
     }
 
     public function test_it_sends_nothing_and_reports_unsupported_when_no_purger_is_configured(): void
     {
-        $flusher = new HttpCacheFlusher(null, [$this->invalidationClient(self::SOUIN_URL)]);
+        $purgeAll = new HttpCachePurgeAll(null, [$this->invalidationClient(self::SOUIN_URL)]);
 
-        self::assertFalse($flusher->canFlush());
-        $flusher->flush();
+        self::assertFalse($purgeAll->canPurgeAll());
+        $purgeAll->purgeAll();
 
         self::assertSame([], $this->requests);
     }
 
     public function test_it_reports_unsupported_when_no_invalidation_url_is_known(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), []);
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), []);
 
-        self::assertFalse($flusher->canFlush());
+        self::assertFalse($purgeAll->canPurgeAll());
     }
 
-    public function test_a_200_response_is_a_successful_flush(): void
+    public function test_a_200_response_is_a_successful_purge_all(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL, [], new MockResponse('', ['http_code' => 200])),
         ]);
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
 
         self::assertCount(1, $this->requests);
     }
 
     public function test_a_redirect_response_is_reported_as_a_failure(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL, ['max_redirects' => 0], new MockResponse('', ['http_code' => 300])),
         ]);
 
-        $this->expectException(HttpCacheFlushFailedException::class);
+        $this->expectException(HttpCachePurgeAllFailedException::class);
         $this->expectExceptionMessage('responded with 300');
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
     }
 
     public function test_a_non_2xx_response_is_reported_as_a_failure(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL, [], new MockResponse('', ['http_code' => 404])),
         ]);
 
-        $this->expectException(HttpCacheFlushFailedException::class);
+        $this->expectException(HttpCachePurgeAllFailedException::class);
         $this->expectExceptionMessage('http://localhost:2019/souin-api/souin/flush');
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
     }
 
     public function test_an_unreachable_cache_is_reported_as_a_failure(): void
     {
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL, [], new MockResponse('', ['error' => 'Connection refused'])),
         ]);
 
-        $this->expectException(HttpCacheFlushFailedException::class);
+        $this->expectException(HttpCachePurgeAllFailedException::class);
         $this->expectExceptionMessage('Connection refused');
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
     }
 
-    public function test_a_successful_flush_dispatches_the_warm_after_every_invalidation_url_is_flushed(): void
+    public function test_a_successful_purge_all_dispatches_the_warm_after_every_invalidation_url_is_purged(): void
     {
         $dispatched = [];
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL),
             $this->invalidationClient('http://other-cache:2019/souin-api/souin'),
         ], new HttpCacheWarmDispatcher($this->bus($dispatched)));
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
 
         self::assertCount(2, $this->requests);
         self::assertEquals([new WarmHttpCacheMessage('gzip'), new WarmHttpCacheMessage('br')], $dispatched);
     }
 
-    public function test_a_failed_flush_dispatches_no_warm(): void
+    public function test_a_failed_purge_all_dispatches_no_warm(): void
     {
         $dispatched = [];
-        $flusher = new HttpCacheFlusher(new SouinPurger([]), [
+        $purgeAll = new HttpCachePurgeAll(new SouinPurger([]), [
             $this->invalidationClient(self::SOUIN_URL, [], new MockResponse('', ['http_code' => 500])),
         ], new HttpCacheWarmDispatcher($this->bus($dispatched)));
 
         try {
-            $flusher->flush();
-            self::fail('The flush should have failed');
-        } catch (HttpCacheFlushFailedException) {
+            $purgeAll->purgeAll();
+            self::fail('Purging all should have failed');
+        } catch (HttpCachePurgeAllFailedException) {
         }
 
         self::assertSame([], $dispatched);
     }
 
-    public function test_a_flush_that_cannot_run_dispatches_no_warm(): void
+    public function test_a_purge_all_that_cannot_run_dispatches_no_warm(): void
     {
         $dispatched = [];
-        $flusher = new HttpCacheFlusher(new VarnishXKeyPurger([]), [$this->invalidationClient(self::SOUIN_URL)], new HttpCacheWarmDispatcher($this->bus($dispatched)));
+        $purgeAll = new HttpCachePurgeAll(new VarnishXKeyPurger([]), [$this->invalidationClient(self::SOUIN_URL)], new HttpCacheWarmDispatcher($this->bus($dispatched)));
 
-        $flusher->flush();
+        $purgeAll->purgeAll();
 
         self::assertSame([], $dispatched);
     }

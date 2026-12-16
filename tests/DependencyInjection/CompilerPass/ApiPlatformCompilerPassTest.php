@@ -24,7 +24,7 @@ use Symfony\Component\HttpClient\ScopingHttpClient;
 
 class ApiPlatformCompilerPassTest extends TestCase
 {
-    private const string FLUSHER_ID = 'silverback.api_components.http_cache.flusher';
+    private const string PURGE_ALL_ID = 'silverback.api_components.http_cache.purge_all';
     private const string BUNDLE_PURGER_ID = 'silverback.api_components.http_cache.purger';
     private const string BUFFERED_PURGER_ID = 'api_platform.http_cache.purger.buffered';
 
@@ -45,10 +45,10 @@ class ApiPlatformCompilerPassTest extends TestCase
 
         (new ApiPlatformCompilerPass())->process($container);
 
-        self::assertSame([], $container->getDefinition(self::FLUSHER_ID)->getArgument('$invalidationClients'));
+        self::assertSame([], $container->getDefinition(self::PURGE_ALL_ID)->getArgument('$invalidationClients'));
     }
 
-    public function test_the_flusher_receives_each_invalidation_url_with_its_client(): void
+    public function test_the_purge_all_service_receives_each_invalidation_url_with_its_client(): void
     {
         $container = $this->createContainer();
         $this->addInvalidationClient($container, 'api_platform.invalidation_http_client.0', 'http://localhost:2019/souin-api/souin');
@@ -59,17 +59,17 @@ class ApiPlatformCompilerPassTest extends TestCase
         self::assertEquals([
             ['url' => 'http://localhost:2019/souin-api/souin', 'client' => new Reference('api_platform.invalidation_http_client.0')],
             ['url' => '%env(CACHE_URL)%', 'client' => new Reference('api_platform.invalidation_http_client.1')],
-        ], $container->getDefinition(self::FLUSHER_ID)->getArgument('$invalidationClients'));
+        ], $container->getDefinition(self::PURGE_ALL_ID)->getArgument('$invalidationClients'));
     }
 
-    public function test_scoped_clients_are_not_given_to_the_flusher(): void
+    public function test_scoped_clients_are_not_given_to_the_purge_all_service(): void
     {
         $container = $this->createContainer();
         $container->setDefinition('app.scoped_cache_client', (new Definition(ScopingHttpClient::class))->addTag('api_platform.http_cache.http_client'));
 
         (new ApiPlatformCompilerPass())->process($container);
 
-        self::assertSame([], $container->getDefinition(self::FLUSHER_ID)->getArgument('$invalidationClients'));
+        self::assertSame([], $container->getDefinition(self::PURGE_ALL_ID)->getArgument('$invalidationClients'));
     }
 
     public function test_the_collection_listener_receives_the_items_per_page_parameter_name(): void
@@ -146,7 +146,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         (new ApiPlatformCompilerPass())->process($container);
 
         self::assertEquals(new Reference('api_platform.http_cache.purger.buffered.inner'), $container->getDefinition(self::BUNDLE_PURGER_ID)->getArgument(1));
-        self::assertEquals(new Reference('api_platform.http_cache.purger.buffered.inner'), $container->getDefinition(self::FLUSHER_ID)->getArgument(0));
+        self::assertEquals(new Reference('api_platform.http_cache.purger.buffered.inner'), $container->getDefinition(self::PURGE_ALL_ID)->getArgument(0));
     }
 
     public function test_a_renamed_inner_purger_of_the_buffer_is_the_one_the_bundle_purges_through(): void
@@ -157,7 +157,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         (new ApiPlatformCompilerPass())->process($container);
 
         self::assertEquals(new Reference('app.unbuffered_purger'), $container->getDefinition(self::BUNDLE_PURGER_ID)->getArgument(1));
-        self::assertEquals(new Reference('app.unbuffered_purger'), $container->getDefinition(self::FLUSHER_ID)->getArgument(0));
+        self::assertEquals(new Reference('app.unbuffered_purger'), $container->getDefinition(self::PURGE_ALL_ID)->getArgument(0));
     }
 
     public function test_the_bundle_purges_through_the_configured_purger_when_api_platform_buffers_nothing(): void
@@ -167,7 +167,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         (new ApiPlatformCompilerPass())->process($container);
 
         self::assertEquals(new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE), $container->getDefinition(self::BUNDLE_PURGER_ID)->getArgument(1));
-        self::assertEquals(new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE), $container->getDefinition(self::FLUSHER_ID)->getArgument(0));
+        self::assertEquals(new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE), $container->getDefinition(self::PURGE_ALL_ID)->getArgument(0));
     }
 
     public function test_a_buffered_purger_service_that_decorates_nothing_is_not_bypassed(): void
@@ -178,10 +178,10 @@ class ApiPlatformCompilerPassTest extends TestCase
         (new ApiPlatformCompilerPass())->process($container);
 
         self::assertEquals(new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE), $container->getDefinition(self::BUNDLE_PURGER_ID)->getArgument(1));
-        self::assertEquals(new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE), $container->getDefinition(self::FLUSHER_ID)->getArgument(0));
+        self::assertEquals(new Reference('api_platform.http_cache.purger', ContainerInterface::NULL_ON_INVALID_REFERENCE), $container->getDefinition(self::PURGE_ALL_ID)->getArgument(0));
     }
 
-    public function test_the_flusher_bypasses_the_buffer_when_the_bundle_purger_was_removed(): void
+    public function test_the_purge_all_service_bypasses_the_buffer_when_the_bundle_purger_was_removed(): void
     {
         $container = $this->createContainer();
         $container->removeAlias('api_platform.http_cache.purger');
@@ -190,19 +190,19 @@ class ApiPlatformCompilerPassTest extends TestCase
         (new ApiPlatformCompilerPass())->process($container);
 
         self::assertFalse($container->hasDefinition(self::BUNDLE_PURGER_ID));
-        self::assertEquals(new Reference('api_platform.http_cache.purger.buffered.inner'), $container->getDefinition(self::FLUSHER_ID)->getArgument(0));
+        self::assertEquals(new Reference('api_platform.http_cache.purger.buffered.inner'), $container->getDefinition(self::PURGE_ALL_ID)->getArgument(0));
     }
 
     public function test_a_buffered_purger_is_left_alone_when_the_bundle_http_cache_services_are_not_loaded(): void
     {
         $container = $this->createContainer();
-        $container->removeDefinition(self::FLUSHER_ID);
+        $container->removeDefinition(self::PURGE_ALL_ID);
         $container->removeDefinition(self::BUNDLE_PURGER_ID);
         $this->addBufferedPurger($container, null);
 
         (new ApiPlatformCompilerPass())->process($container);
 
-        self::assertFalse($container->hasDefinition(self::FLUSHER_ID));
+        self::assertFalse($container->hasDefinition(self::PURGE_ALL_ID));
         self::assertFalse($container->hasDefinition(self::BUNDLE_PURGER_ID));
         self::assertTrue($container->hasDefinition(self::BUFFERED_PURGER_ID));
     }
@@ -219,7 +219,7 @@ class ApiPlatformCompilerPassTest extends TestCase
         $container = new ContainerBuilder();
         $container->setParameter('api_platform.collection.pagination.items_per_page_parameter_name', 'perPage');
         $container->setDefinition(CollectionPopulator::class, new Definition(CollectionPopulator::class));
-        $container->setDefinition(self::FLUSHER_ID, new Definition(null, [self::purgerReference(), '$invalidationClients' => []]));
+        $container->setDefinition(self::PURGE_ALL_ID, new Definition(null, [self::purgerReference(), '$invalidationClients' => []]));
         $container->setDefinition('api_platform.doctrine.listener.http_cache.purge', new Definition());
         $container->setDefinition(self::BUNDLE_PURGER_ID, new Definition(null, [new Reference('silverback.api_components.http_cache.tags'), self::purgerReference()]));
         $container->setDefinition('silverback.api_components.http_cache.public_content_purger', new Definition());

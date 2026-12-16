@@ -2948,7 +2948,7 @@ return static function (ContainerConfigurator $configurator) {
         ->class(FixtureLoadListener::class)
         ->autoconfigure(false)
         ->args([
-            '$httpCacheFlusher' => new Reference('silverback.api_components.http_cache.flusher', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$httpCachePurgeAll' => new Reference('silverback.api_components.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$imagineEnabled' => false,
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
