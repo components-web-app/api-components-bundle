@@ -56,6 +56,7 @@ use Silverback\ApiComponentsBundle\Security\PasswordAttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Silverback\ApiComponentsBundle\Tests\Helper\TwoFactor\TwoFactorHarnessTrait;
 use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
@@ -116,6 +117,7 @@ trait PersonalDataHarnessTrait
             __DIR__ . '/../../../src/Mcp/SignIn/Entity',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $entityManager = new EntityManager(DriverManager::getConnection($parameters, $configuration), $configuration);
         $events = $entityManager->getEventManager();

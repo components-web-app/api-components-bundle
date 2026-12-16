@@ -11,13 +11,12 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Helper\Session;
 
-use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
+use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 
 final class IdleTimeoutSiteSettingTest extends TestCase
 {
@@ -87,7 +86,7 @@ final class IdleTimeoutSiteSettingTest extends TestCase
         $this->entityManager->persist((new SiteConfigParameter())->setKey('other')->setValue('ROLE_ADMIN'));
         $this->entityManager->flush();
         $this->entityManager->clear();
-        $setting = new IdleTimeoutSiteSetting($this->registry);
+        $setting = new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry));
 
         self::assertSame([45, ['ROLE_USER']], [$setting->setting(), $setting->roles()]);
     }
@@ -97,7 +96,7 @@ final class IdleTimeoutSiteSettingTest extends TestCase
         $this->setUpSessionDatabase();
         $this->entityManager->persist((new SiteConfigParameter())->setKey('other')->setValue('45'));
         $this->entityManager->flush();
-        $setting = new IdleTimeoutSiteSetting($this->registry);
+        $setting = new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry));
 
         self::assertSame([null, null], [$setting->setting(), $setting->roles()]);
     }
@@ -108,30 +107,12 @@ final class IdleTimeoutSiteSettingTest extends TestCase
         $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('off'));
         $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue('ROLE_ADMIN'));
         $this->entityManager->flush();
-        $setting = new IdleTimeoutSiteSetting($this->registry);
+        $setting = new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry));
         $before = [$setting->setting(), $setting->roles()];
         $this->entityManager->getConnection()->executeStatement('DELETE FROM _acb_site_config_parameter');
 
         self::assertSame([['off', ['ROLE_ADMIN']], ['off', ['ROLE_ADMIN']]], [$before, [$setting->setting(), $setting->roles()]]);
         $setting->reset();
-        self::assertSame([null, null], [$setting->roles(), $setting->setting()]);
-    }
-
-    public function test_a_manager_that_is_not_an_entity_manager_is_none(): void
-    {
-        $registry = $this->createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn($this->createStub(ObjectManager::class));
-        $setting = new IdleTimeoutSiteSetting($registry);
-
-        self::assertSame([null, null], [$setting->setting(), $setting->roles()]);
-    }
-
-    public function test_no_manager_is_none(): void
-    {
-        $registry = $this->createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn(null);
-        $setting = new IdleTimeoutSiteSetting($registry);
-
         self::assertSame([null, null], [$setting->roles(), $setting->setting()]);
     }
 }

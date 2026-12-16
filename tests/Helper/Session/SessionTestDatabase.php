@@ -34,6 +34,7 @@ use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Clock\ClockInterface;
@@ -57,6 +58,7 @@ final class SessionTestDatabase
             __DIR__ . '/../../../src/Mcp/SignIn/Entity',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         $events = $entityManager->getEventManager();

@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeout;
 use Silverback\ApiComponentsBundle\Helper\Session\IdleTimeoutSiteSetting;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
+use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
@@ -178,7 +179,7 @@ final class IdleTimeoutTest extends TestCase
             $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue($site));
             $this->entityManager->flush();
         }
-        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), $configured, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($this->registry));
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), $configured, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry)));
 
         self::assertSame($expected, $idleTimeout->limit($own, $roles));
     }
@@ -209,7 +210,7 @@ final class IdleTimeoutTest extends TestCase
         null !== $siteRoles && $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue($siteRoles));
         null !== $siteMinutes && $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue($siteMinutes));
         $this->entityManager->flush();
-        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($this->registry));
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry)));
 
         self::assertSame([$expected, $expected], [$idleTimeout->defaultForRoles($roles), $idleTimeout->defaultFor((new User())->setRoles($roles))]);
     }
@@ -219,7 +220,7 @@ final class IdleTimeoutTest extends TestCase
         $this->setUpSessionDatabase();
         $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_KEY)->setValue('60'));
         $this->entityManager->flush();
-        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, ['ROLE_DESK', 'ROLE_KIOSK'], new IdleTimeoutSiteSetting($this->registry));
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, ['ROLE_DESK', 'ROLE_KIOSK'], new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry)));
 
         self::assertSame(60, $idleTimeout->defaultForRoles(['ROLE_KIOSK']));
     }
@@ -229,7 +230,7 @@ final class IdleTimeoutTest extends TestCase
         $this->setUpSessionDatabase();
         $this->entityManager->persist((new SiteConfigParameter())->setKey(IdleTimeout::SITE_CONFIG_ROLES_KEY)->setValue('ROLE_SUPER_ADMIN'));
         $this->entityManager->flush();
-        $idleTimeout = new IdleTimeout(new RoleHierarchy([]), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($this->registry));
+        $idleTimeout = new IdleTimeout(new RoleHierarchy([]), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($this->registry)));
 
         self::assertSame(30, $idleTimeout->defaultForRoles(['ROLE_SUPER_ADMIN']));
     }
@@ -251,7 +252,7 @@ final class IdleTimeoutTest extends TestCase
     {
         $registry = $this->createMock(ManagerRegistry::class);
         $registry->expects(self::never())->method('getManagerForClass');
-        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting($registry));
+        $idleTimeout = new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY), 30, IdleTimeout::DEFAULT_ROLES, new IdleTimeoutSiteSetting(new SiteConfigParameterRepository($registry)));
 
         self::assertNull($idleTimeout->defaultForRoles($roles));
     }

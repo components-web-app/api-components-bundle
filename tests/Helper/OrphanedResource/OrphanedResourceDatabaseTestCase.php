@@ -40,6 +40,7 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\UploadableListener;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
 use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceDetector;
 use Silverback\ApiComponentsBundle\Helper\Timestamped\TimestampedDataPersister;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 
 abstract class OrphanedResourceDatabaseTestCase extends TestCase
 {
@@ -67,6 +68,7 @@ abstract class OrphanedResourceDatabaseTestCase extends TestCase
             __DIR__ . '/../../../src/Entity/Report',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $this->queryLogger = new class extends AbstractLogger {
             /** @var list<string> */

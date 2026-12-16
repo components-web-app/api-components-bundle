@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 
 class PublicRoutePathsTest extends TestCase
@@ -64,10 +65,11 @@ class PublicRoutePathsTest extends TestCase
         $extension = new RouteExtension(
             [['route' => '/user-area*', 'security' => "is_granted('ROLE_USER')"]],
             $accessChecker,
-            new RouteAncestorGateResolver($this->registry),
+            new RouteAncestorGateResolver(new RouteRepository($this->registry)),
+            new RouteRepository($this->registry),
         );
 
-        return new PublicRoutePaths($this->registry, $extension);
+        return new PublicRoutePaths(new RouteRepository($this->registry), $extension);
     }
 
     private function route(string $path, ?\DateTimeImmutable $liveAt = new \DateTimeImmutable('-1 minute')): Route

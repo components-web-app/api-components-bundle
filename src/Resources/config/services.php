@@ -235,6 +235,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\ComponentGroupRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
+use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
@@ -784,7 +785,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.helper.page.ui_component_prefixer')
         ->class(PageUiComponentPrefixer::class)
-        ->args([new Reference(EntityManagerInterface::class)]);
+        ->args([new Reference(PageRepository::class)]);
     $services->alias(PageUiComponentPrefixer::class, 'silverback.api_components.helper.page.ui_component_prefixer');
 
     $services
@@ -796,7 +797,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('silverback.api_components.helper.page.template_page_data_counter')
         ->class(TemplatePageDataCounter::class)
-        ->args([new Reference(EntityManagerInterface::class)])
+        ->args([new Reference('silverback.doctrine.repository.page_data')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(TemplatePageDataCounter::class, 'silverback.api_components.helper.page.template_page_data_counter');
 
@@ -991,15 +992,14 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ImagineFiltersPropertyMetadataFactory::class, 'silverback.api_components.api_platform.property_metadata_factory.imagine_filters');
 
     $services
-        ->set('silverback.api_components.repository.layout')
-        ->class(LayoutRepository::class)
+        ->set(LayoutRepository::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias(LayoutRepository::class, 'silverback.api_components.repository.layout');
+    $services->alias('silverback.api_components.repository.layout', LayoutRepository::class);
 
     $services
         ->set('silverback.api_components.factory.uploadable.media_object')
@@ -1108,7 +1108,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.doctrine.repository.route'),
             new Reference('api_platform.iri_converter'),
             new Reference('silverback.metadata_provider.page_data'),
-            new Reference(ManagerRegistry::class),
+            new Reference('silverback.doctrine.repository.page_data'),
             new Reference('security.helper'),
         ]);
     $services->alias(PageDataProvider::class, 'silverback.api_components.data_provider.page_data');
@@ -1717,10 +1717,11 @@ return static function (ContainerConfigurator $configurator) {
         ->class(RouteExtension::class)
         ->args(
             [
-                '',
-                new Reference('api_platform.security.resource_access_checker'),
-                new Reference(RouteAncestorGateResolver::class),
-                '',
+                '$config' => '',
+                '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
+                '$routeAncestorGateResolver' => new Reference(RouteAncestorGateResolver::class),
+                '$routeRepository' => new Reference(RouteRepository::class),
+                '$publicationPermission' => '',
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
@@ -1743,7 +1744,7 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.helper.route.ancestor_gate_resolver')
         ->class(RouteAncestorGateResolver::class)
         ->args([
-            new Reference(ManagerRegistry::class),
+            new Reference(RouteRepository::class),
         ]);
     $services->alias(RouteAncestorGateResolver::class, 'silverback.api_components.helper.route.ancestor_gate_resolver');
 
@@ -1790,6 +1791,16 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('doctrine.repository_service');
     $services->alias('silverback.doctrine.repository.route', RouteRepository::class);
+
+    $services
+        ->set(PageRepository::class)
+        ->args(
+            [
+                new Reference(ManagerRegistry::class),
+            ]
+        )
+        ->tag('doctrine.repository_service');
+    $services->alias('silverback.doctrine.repository.page', PageRepository::class);
 
     $services
         ->set(CollaborationStateRepository::class)
@@ -1849,9 +1860,11 @@ return static function (ContainerConfigurator $configurator) {
         ->class(RoutableExtension::class)
         ->args(
             [
-                '',
-                new Reference('api_platform.security.resource_access_checker'),
-                new Reference(RouteAncestorGateResolver::class),
+                '$securityStr' => '',
+                '$resourceAccessChecker' => new Reference('api_platform.security.resource_access_checker'),
+                '$routeAncestorGateResolver' => new Reference(RouteAncestorGateResolver::class),
+                '$routeRepository' => new Reference(RouteRepository::class),
+                '$pageRepository' => new Reference(PageRepository::class),
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
@@ -2641,24 +2654,24 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(ComponentUsageStateProvider::class, 'silverback.api_components.api_platform.state_provider.component_usage');
 
     $services
-        ->set('silverback.doctrine.repository.component_position')
-        ->class(ComponentPositionRepository::class)
+        ->set(ComponentPositionRepository::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
             ]
         )
         ->tag('doctrine.repository_service');
+    $services->alias('silverback.doctrine.repository.component_position', ComponentPositionRepository::class);
 
     $services
-        ->set('silverback.doctrine.repository.component_group')
-        ->class(ComponentGroupRepository::class)
+        ->set(ComponentGroupRepository::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
             ]
         )
         ->tag('doctrine.repository_service');
+    $services->alias('silverback.doctrine.repository.component_group', ComponentGroupRepository::class);
 
     $services
         ->set('silverback.api_components.api_platform.state_processor.deleted_resource')

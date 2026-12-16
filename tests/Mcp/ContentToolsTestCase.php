@@ -36,6 +36,7 @@ use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Metadata\PageDataMetadata;
 use Silverback\ApiComponentsBundle\Metadata\PageDataPropertyMetadata;
 use Silverback\ApiComponentsBundle\Metadata\Provider\PageDataMetadataProvider;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -104,7 +105,7 @@ abstract class ContentToolsTestCase extends OrphanedResourceDatabaseTestCase
         $metadata->addProperty(new PageDataPropertyMetadata('component', DummyComponent::class, 'DummyComponent'));
         $metadataProvider = self::createStub(PageDataMetadataProvider::class);
         $metadataProvider->method('createAll')->willReturn([$metadata]);
-        $pageDataProvider = new PageDataProvider(new RequestStack(), self::createStub(RouteRepository::class), $this->iriConverter, $metadataProvider, $this->registry, self::createStub(Security::class));
+        $pageDataProvider = new PageDataProvider(new RequestStack(), self::createStub(RouteRepository::class), $this->iriConverter, $metadataProvider, new AbstractPageDataRepository($this->registry), self::createStub(Security::class));
 
         return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider), $this->componentRelations, $this->publishableComponents());
     }

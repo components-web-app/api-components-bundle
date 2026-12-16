@@ -17,6 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Annotation as Silverback;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\ApiComponentsBundle\Entity\Utility\TimestampedTrait;
+use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
 use Silverback\ApiComponentsBundle\Validator\Constraints as AcbAssert;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -24,7 +25,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: ComponentPositionRepository::class)]
 #[ORM\Table(name: 'component_position')]
 #[Silverback\Timestamped]
 #[ApiResource(mercure: true, order: ['sortValue' => 'ASC', 'id' => 'ASC'])]

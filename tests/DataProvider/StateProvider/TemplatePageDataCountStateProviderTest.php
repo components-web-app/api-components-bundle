@@ -22,6 +22,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -84,7 +85,7 @@ class TemplatePageDataCountStateProviderTest extends OrphanedResourceDatabaseTes
     {
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')->willReturn($granted);
-        $this->counter = new TemplatePageDataCounter($this->entityManager);
+        $this->counter = new TemplatePageDataCounter(new AbstractPageDataRepository($this->registry));
 
         return new TemplatePageDataCountStateProvider(
             $inner,

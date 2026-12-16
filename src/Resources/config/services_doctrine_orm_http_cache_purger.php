@@ -194,7 +194,7 @@ return static function (ContainerConfigurator $configurator) {
         ->class(PublicRoutePaths::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('doctrine'),
+            new Reference('silverback.doctrine.repository.route'),
             new Reference('silverback.api_components.doctrine.orm.extension.route'),
         ]);
     $services->alias(PublicRoutePaths::class, 'silverback.api_components.http_cache.public_route_paths');

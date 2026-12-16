@@ -24,6 +24,7 @@ use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
+use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\HttpCache\Warm\TestWarmResources;
 use Symfony\Component\Clock\MockClock;
@@ -185,7 +186,7 @@ class WarmHttpCacheHandlerTest extends TestCase
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturn(false);
-        $paths = new PublicRoutePaths($this->registry, new RouteExtension([], $accessChecker, new RouteAncestorGateResolver($this->registry)));
+        $paths = new PublicRoutePaths(new RouteRepository($this->registry), new RouteExtension([], $accessChecker, new RouteAncestorGateResolver(new RouteRepository($this->registry)), new RouteRepository($this->registry)));
 
         $client = new MockHttpClient(function (string $method, string $url, array $options) use ($secondsPerRequest): MockResponse {
             $this->requests[] = ['url' => $url, 'headers' => $options['normalized_headers'], 'max_duration' => $options['max_duration']];
