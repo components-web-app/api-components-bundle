@@ -46,6 +46,7 @@ return (new PhpCsFixer\Config())
         ],
         'comment_to_phpdoc' => true,
         'compact_nullable_typehint' => true,
+        'declare_strict_types' => false,
         'concat_space' => [
             'spacing' => 'one',
         ],
