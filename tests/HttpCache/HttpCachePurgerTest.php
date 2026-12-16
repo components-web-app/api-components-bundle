@@ -30,6 +30,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
 use Silverback\ApiComponentsBundle\HttpCache\CwaTagCollector;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Silverback\ApiComponentsBundle\HttpCache\HttpCacheTags;
 use Silverback\ApiComponentsBundle\HttpCache\ManifestKeyResolver;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Symfony\Component\Config\FileLocator;
@@ -470,7 +471,7 @@ class HttpCachePurgerTest extends TestCase
     public function test_tags_can_be_purged_only_when_an_http_cache_purger_is_configured(): void
     {
         self::assertTrue($this->createPurger([])->canPurgeTags());
-        self::assertFalse((new HttpCachePurger($this->createStub(IriConverterInterface::class), $this->createStub(ResourceClassResolverInterface::class), null))->canPurgeTags());
+        self::assertFalse((new HttpCachePurger(new HttpCacheTags($this->createStub(IriConverterInterface::class), $this->createStub(ResourceClassResolverInterface::class)), null))->canPurgeTags());
     }
 
     public function test_the_route_tag_for_a_path_is_the_iri_the_bundle_iri_converter_gives_a_route_at_that_path(): void
@@ -486,7 +487,7 @@ class HttpCachePurgerTest extends TestCase
                 return '/_api/_/routes/' . $context['uri_variables']['id'];
             });
         $iriConverter = new IriConverter($decorated, $this->createStub(ResourceMetadataCollectionFactoryInterface::class));
-        $purger = new HttpCachePurger($iriConverter, $this->createStub(ResourceClassResolverInterface::class), null);
+        $purger = new HttpCachePurger(new HttpCacheTags($iriConverter, $this->createStub(ResourceClassResolverInterface::class)), null);
 
         self::assertSame('/_api/_/routes//about-us', $purger->getRouteTag('/about-us'));
         self::assertSame('/_api/_/routes//about-us/team', $purger->getRouteTag('/about-us/team'));
@@ -563,7 +564,7 @@ class HttpCachePurgerTest extends TestCase
             ->method('getResourceClass')
             ->willReturnCallback(static fn (object $value): string => $value::class);
 
-        return new HttpCachePurger($iriConverter, $resourceClassResolver, $httpCachePurger, $collectorData, $purgeRenderedHtmlClasses, new ManifestKeyResolver($iriConverter), $withLogger ? $this->logger : null);
+        return new HttpCachePurger(new HttpCacheTags($iriConverter, $resourceClassResolver, $purgeRenderedHtmlClasses, new ManifestKeyResolver($iriConverter)), $httpCachePurger, $collectorData, $withLogger ? $this->logger : null);
     }
 }
 

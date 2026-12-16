@@ -37,7 +37,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
-use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\SignInEntityInterface;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
@@ -73,7 +72,6 @@ class PropagateUpdatesListener implements ResetInterface
         private readonly ?CwaCollectorData $collectorData = null,
         private readonly ?FixtureLoadListener $fixtureLoad = null,
         private readonly ?PublishableAttributeReader $publishableAttributeReader = null,
-        private readonly ?PublicContentPurger $publicContentPurger = null,
         private readonly ?LinkHolders $linkHolders = null,
     ) {
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
@@ -115,7 +113,6 @@ class PropagateUpdatesListener implements ResetInterface
 
         $this->collectLinksOfChangedRoutes($em);
         $this->collectUpdatedPageDataAndPositions();
-        $this->publicContentPurger?->beforeFlush($em);
     }
 
     public function postFlush(PostFlushEventArgs $eventArgs): void
@@ -124,7 +121,6 @@ class PropagateUpdatesListener implements ResetInterface
             return;
         }
 
-        $this->publicContentPurger?->afterFlush($eventArgs->getObjectManager());
         $this->refreshUpdatedEntities($eventArgs->getObjectManager());
         $this->collectDynamicComponentPositionResources();
         $this->collectRelatedCollectionComponentResources();
@@ -381,6 +377,5 @@ class PropagateUpdatesListener implements ResetInterface
         $this->pageDataPropertiesChanged = [];
         $this->changedRouteIds = [];
         $this->updatedCollectionClassToIriMapping = [];
-        $this->publicContentPurger?->reset();
     }
 }

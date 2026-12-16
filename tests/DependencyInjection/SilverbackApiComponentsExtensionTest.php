@@ -731,7 +731,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame(
             [SiteConfigParameter::class],
-            $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses')
+            $this->argument($container, 'silverback.api_components.http_cache.tags', '$purgeRenderedHtmlClasses')
         );
 
         self::assertFalse($this->argument($container, UploadableAttributeReader::class, '$imagineBundleEnabled'));
@@ -777,7 +777,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
         self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
-        self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.purger', '$purgeRenderedHtmlClasses'));
+        self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.tags', '$purgeRenderedHtmlClasses'));
     }
 
     public function test_a_draft_permission_apart_from_publishing_reaches_draft_reads_and_publishing_stays_with_the_publish_permission(): void

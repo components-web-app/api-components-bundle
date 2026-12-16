@@ -26,6 +26,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
     private const string HTTP_CACHE_FLUSHER = 'silverback.api_components.http_cache.flusher';
     private const string HTTP_CACHE_PURGER = 'silverback.api_components.http_cache.purger';
     private const string PUBLIC_CONTENT_PURGER = 'silverback.api_components.http_cache.public_content_purger';
+    private const string PUBLIC_CONTENT_PURGE_LISTENER = 'silverback.api_components.event_listener.doctrine.public_content_purge';
     private const string BUFFERED_PURGER = 'api_platform.http_cache.purger.buffered';
     private const string INVALIDATION_CLIENT_PREFIX = 'api_platform.invalidation_http_client.';
     private const string GRAPHQL_ENABLED = 'api_platform.graphql.enabled';
@@ -44,6 +45,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         } else {
             $container->removeDefinition(self::HTTP_CACHE_PURGER);
             $container->removeDefinition(self::PUBLIC_CONTENT_PURGER);
+            $container->removeDefinition(self::PUBLIC_CONTENT_PURGE_LISTENER);
         }
 
         $this->bypassBufferedPurger($container);
@@ -79,7 +81,7 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         $innerPurger = new Reference($decoratedService[1] ?? self::BUFFERED_PURGER . '.inner');
 
         if ($container->hasDefinition(self::HTTP_CACHE_PURGER)) {
-            $container->getDefinition(self::HTTP_CACHE_PURGER)->replaceArgument(2, $innerPurger);
+            $container->getDefinition(self::HTTP_CACHE_PURGER)->replaceArgument(1, $innerPurger);
         }
 
         if ($container->hasDefinition(self::HTTP_CACHE_FLUSHER)) {
