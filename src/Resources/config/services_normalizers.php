@@ -22,7 +22,6 @@ use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Helper\ApiResourceRouteFinder;
 use Silverback\ApiComponentsBundle\Helper\Collection\CollectionQueryParameters;
-use Silverback\ApiComponentsBundle\Helper\Page\ManifestTreeLoader;
 use Silverback\ApiComponentsBundle\Helper\Publishable\DraftWriteGuard;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
@@ -217,7 +216,6 @@ return static function (ContainerConfigurator $configurator) {
         ->set('silverback.api_components.serializer.normalizer.resource_manifest')
         ->class(ResourceManifestNormalizer::class)
         ->autoconfigure(false)
-        ->args([new Reference(ManifestTreeLoader::class)])
         ->tag('serializer.normalizer', ['priority' => -499]);
     $services->alias(ResourceManifestNormalizer::class, 'silverback.api_components.serializer.normalizer.resource_manifest');
 

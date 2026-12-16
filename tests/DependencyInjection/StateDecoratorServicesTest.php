@@ -31,6 +31,7 @@ use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\UserPasswordStat
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DenyAccessStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ManifestTreeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishPermissionStateProvider;
@@ -66,6 +67,12 @@ class StateDecoratorServicesTest extends TestCase
             ComponentUsageStateProvider::class,
             'api_platform.state_provider.read',
             -40,
+        ];
+        yield 'manifest tree outside every access check, so a refused manifest loads no tree' => [
+            'silverback.api_components.api_platform.state_provider.manifest_tree',
+            ManifestTreeStateProvider::class,
+            'api_platform.state_provider.read',
+            -65,
         ];
         yield 'template page data count outermost, so only a page collection every access check let through is counted' => [
             'silverback.api_components.api_platform.state_provider.template_page_data_count',
