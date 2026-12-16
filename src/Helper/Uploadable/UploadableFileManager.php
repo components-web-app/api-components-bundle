@@ -24,7 +24,6 @@ use Silverback\ApiComponentsBundle\Model\Uploadable\UploadedDataUriFile;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
 use Silverback\ApiComponentsBundle\Utility\StoredFileDisposition;
 use Silverback\ApiComponentsBundle\Utility\StoredFileName;
-use Silverback\ApiComponentsBundle\Utility\StoredImageSize;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\FileBag;

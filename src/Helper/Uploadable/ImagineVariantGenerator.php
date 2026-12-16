@@ -28,7 +28,6 @@ use Silverback\ApiComponentsBundle\Imagine\ImagineFilterOutcome;
 use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariant;
 use Silverback\ApiComponentsBundle\Model\Uploadable\ImagineVariantStatus;
 use Silverback\ApiComponentsBundle\Utility\ClassMetadataTrait;
-use Silverback\ApiComponentsBundle\Utility\StoredImageSize;
 
 final class ImagineVariantGenerator
 {

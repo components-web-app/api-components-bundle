@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Helper\OrphanedFile;
 
 use League\Flysystem\FilesystemOperator;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\StoredImageSize;
 
 final class StoredFile
 {
@@ -84,30 +85,11 @@ final class StoredFile
      */
     private function readDimensions(): ?array
     {
-        $source = $this->filesystem->readStream($this->path);
-        $copy = tmpfile();
-        try {
-            stream_copy_to_stream($source, $copy);
-            $localPath = stream_get_meta_data($copy)['uri'];
-
-            return $this->isSvg() ? $this->svgDimensions((string) file_get_contents($localPath)) : $this->rasterDimensions($localPath);
-        } finally {
-            fclose($copy);
-            fclose($source);
-        }
-    }
-
-    /**
-     * @return array{int, int}|null
-     */
-    private function rasterDimensions(string $localPath): ?array
-    {
-        $size = @getimagesize($localPath);
-        if (false === $size || 0 === $size[0] || 0 === $size[1]) {
-            return null;
-        }
-
-        return [$size[0], $size[1]];
+        return StoredImageSize::fromLocalCopy(
+            $this->filesystem,
+            $this->path,
+            fn (string $localPath): ?array => $this->isSvg() ? $this->svgDimensions((string) file_get_contents($localPath)) : StoredImageSize::rasterSize($localPath),
+        );
     }
 
     /**
