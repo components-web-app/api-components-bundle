@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmDispatcher;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
+use Silverback\ApiComponentsBundle\HttpCache\Warm\WarmResources;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -144,12 +145,22 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(PurgeHttpCacheCommand::class, 'silverback.api_components.command.purge_http_cache');
 
     $services
+        ->set('silverback.api_components.http_cache.warm_resources')
+        ->class(WarmResources::class)
+        ->autoconfigure(false)
+        ->args([
+            new Reference('api_platform.iri_converter'),
+            new Reference('router'),
+        ]);
+    $services->alias(WarmResources::class, 'silverback.api_components.http_cache.warm_resources');
+
+    $services
         ->set('silverback.api_components.http_cache.warmer')
         ->class(HttpCacheWarmer::class)
         ->autoconfigure(false)
         ->args([
             new Reference('http_client'),
-            new Reference('api_platform.iri_converter'),
+            new Reference('silverback.api_components.http_cache.warm_resources'),
             new Reference('clock'),
         ]);
     $services->alias(HttpCacheWarmer::class, 'silverback.api_components.http_cache.warmer');

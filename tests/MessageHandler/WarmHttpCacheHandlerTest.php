@@ -11,7 +11,6 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\MessageHandler;
 
-use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
@@ -26,6 +25,7 @@ use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
 use Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage;
 use Silverback\ApiComponentsBundle\MessageHandler\WarmHttpCacheHandler;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
+use Silverback\ApiComponentsBundle\Tests\HttpCache\Warm\TestWarmResources;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -195,12 +195,11 @@ class WarmHttpCacheHandlerTest extends TestCase
 
             return new MockResponse('{}', ['response_headers' => ['Content-Type' => 'application/ld+json']]);
         });
-        $iriConverter = $this->createStub(IriConverterInterface::class);
-        $iriConverter->method('getIriFromResource')->willReturnCallback(static fn (Route $route) => '/_/routes/' . $route->getPath());
+        $resources = TestWarmResources::create('');
 
         return new WarmHttpCacheHandler(
             $paths,
-            new HttpCacheWarmer($client, $iriConverter, $this->clock, $brotliUncompress),
+            new HttpCacheWarmer($client, $resources, $this->clock, $brotliUncompress),
             $baseUrl,
             $concurrency,
             $maxTime,

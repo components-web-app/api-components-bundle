@@ -62,10 +62,29 @@ final class WarmHttpCacheTest extends FunctionalTestCase
             self::assertSame(ModuleRequestHeaders::ACCEPT, $request['headers']['accept'] ?? null, $request['url']);
             self::assertSame('gzip', $request['headers']['accept-encoding'] ?? null, $request['url']);
             $iri = (string) parse_url($request['url'], \PHP_URL_PATH);
-            self::assertSame(ModuleRequestHeaders::preload($iri, ''), $request['headers']['preload'] ?? null, $request['url']);
+            self::assertSame(ModuleRequestHeaders::preload(self::moduleType($iri)), $request['headers']['preload'] ?? null, $request['url']);
         }
-        self::assertSame(ModuleRequestHeaders::preload('/_/routes//warm-me', ''), self::warmRequestTo('/_/routes//warm-me')['headers']['preload'] ?? null);
+        self::assertSame(ModuleRequestHeaders::preload(ModuleRequestHeaders::ROUTE), self::warmRequestTo('/_/routes//warm-me')['headers']['preload'] ?? null);
         self::assertArrayNotHasKey('preload', self::warmRequestTo('/_/resource_manifest//warm-me')['headers']);
+    }
+
+    public function test_under_a_route_prefix_every_iri_and_preload_comes_from_the_router(): void
+    {
+        static::bootKernel(['routePrefix' => '/_api']);
+        self::createPageDataWithPublishedComponentInPageDataPropertyPosition('/warm-me');
+
+        $tester = self::runConsoleCommand(self::COMMAND, ['--concurrency' => '1']);
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(ModuleRequestHeaders::preload(ModuleRequestHeaders::ROUTE), self::warmRequestTo('/_api/_/routes//warm-me')['headers']['preload'] ?? null);
+        self::assertArrayNotHasKey('preload', self::warmRequestTo('/_api/_/resource_manifest//warm-me')['headers']);
+        self::assertWarmRequestedMatchingWithPathHeader('/\/_api\/_\/component_positions\//', '/warm-me');
+        foreach (KernelHttpClient::getRequests() as $request) {
+            $iri = (string) parse_url($request['url'], \PHP_URL_PATH);
+            self::assertStringStartsWith('/_api/', $iri);
+            self::assertSame(200, $request['status'], $request['url']);
+            self::assertSame(ModuleRequestHeaders::preload(self::moduleType(substr($iri, \strlen('/_api')))), $request['headers']['preload'] ?? null, $request['url']);
+        }
     }
 
     public function test_an_accept_encoding_of_none_sends_no_accept_encoding_header(): void
@@ -209,5 +228,24 @@ final class WarmHttpCacheTest extends FunctionalTestCase
     private static function describeWarmRequests(): string
     {
         return implode(', ', array_map(static fn (array $request): string => \sprintf('%d %s (path: %s)', $request['status'], $request['url'], $request['headers']['path'] ?? '-'), KernelHttpClient::getRequests()));
+    }
+
+    private static function moduleType(string $iri): ?string
+    {
+        foreach ([
+            '/_/routes/' => ModuleRequestHeaders::ROUTE,
+            '/_/pages/' => ModuleRequestHeaders::PAGE,
+            '/_/layouts/' => ModuleRequestHeaders::LAYOUT,
+            '/page_data/' => ModuleRequestHeaders::PAGE_DATA,
+            '/_/component_groups/' => ModuleRequestHeaders::COMPONENT_GROUP,
+            '/_/component_positions/' => ModuleRequestHeaders::COMPONENT_POSITION,
+            '/component/' => ModuleRequestHeaders::COMPONENT,
+        ] as $prefix => $type) {
+            if (str_starts_with($iri, $prefix)) {
+                return $type;
+            }
+        }
+
+        return null;
     }
 }
