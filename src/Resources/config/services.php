@@ -84,6 +84,7 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DenyAccessStatePro
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\FormStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\LayoutStateProvider;
+use Silverback\ApiComponentsBundle\DataProvider\StateProvider\ManifestTreeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PageDataMetadataStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Silverback\ApiComponentsBundle\DataProvider\StateProvider\PublishableReadStateProvider;
@@ -826,6 +827,18 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(TemplatePageDataCountStateProvider::class, 'silverback.api_components.api_platform.state_provider.template_page_data_count');
+
+    $services
+        ->set('silverback.api_components.api_platform.state_provider.manifest_tree')
+        ->class(ManifestTreeStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -65)
+        ->args(
+            [
+                new Reference('silverback.api_components.api_platform.state_provider.manifest_tree.inner'),
+                new Reference(ManifestTreeLoader::class),
+            ]
+        );
+    $services->alias(ManifestTreeStateProvider::class, 'silverback.api_components.api_platform.state_provider.manifest_tree');
 
     $services
         ->set('silverback.api_components.api_platform.state_provider.query_string')
