@@ -61,6 +61,12 @@ final class AuditLogDispatcher implements ResetInterface
 
     public function reset(): void
     {
-        $this->dispatch();
+        if ([] !== $this->queue) {
+            $this->logger?->warning('{count} audit log entries were not forwarded or alerted, because no terminate or worker event ran before the services were reset: {events}', [
+                'count' => \count($this->queue),
+                'events' => implode(', ', array_map(static fn (WrittenAuditLogEntry $entry): string => $entry->record->event, $this->queue)),
+            ]);
+        }
+        $this->queue = [];
     }
 }

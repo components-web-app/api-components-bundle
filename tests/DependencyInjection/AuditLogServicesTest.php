@@ -42,7 +42,7 @@ final class AuditLogServicesTest extends TestCase
         self::assertSame([['logger', ContainerInterface::NULL_ON_INVALID_REFERENCE], ['monolog.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE]], array_map(static fn (Reference $reference): array => [(string) $reference, $reference->getInvalidBehavior()], $definition->getArguments()));
     }
 
-    public function test_the_dispatcher_runs_after_a_response_a_command_and_a_message_and_on_reset(): void
+    public function test_the_dispatcher_runs_after_a_response_a_command_and_a_message_and_is_cleared_on_reset(): void
     {
         $container = self::container();
         $definition = $container->getDefinition(self::ID . 'dispatcher');
