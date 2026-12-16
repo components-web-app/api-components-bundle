@@ -16,6 +16,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AccessTokenR
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AdminRoleHierarchyCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ApiPlatformCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\AuthenticationHandlerReferenceCompilerPass;
+use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\ClientAddressResolverCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DataCollectorCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
 use Silverback\ApiComponentsBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
@@ -45,6 +46,7 @@ class SilverbackApiComponentsBundle extends Bundle
         $container->addCompilerPass(new ValidatorCompilerPass());
         $container->addCompilerPass(new FlysystemCompilerPass());
         $container->addCompilerPass(new McpCompilerPass());
+        $container->addCompilerPass(new ClientAddressResolverCompilerPass());
         $container->addCompilerPass(new PublishableAwareHubCompilerPass());
         $container->addCompilerPass(new RealtimeHubCopyCompilerPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
         $container->addCompilerPass(new AccessTokenRefreshCompilerPass(), PassConfig::TYPE_BEFORE_REMOVING);

@@ -14,7 +14,7 @@ namespace Silverback\ApiComponentsBundle\Mcp\ApiResource;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
-use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\LiveToolsProcessor;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 
 #[ApiResource(
@@ -29,7 +29,7 @@ use Silverback\ApiComponentsBundle\Mcp\ToolGate;
             structuredContent: false,
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'openWorldHint' => false],
             security: ToolGate::SECURITY,
-            processor: ToolStateProcessor::class,
+            processor: LiveToolsProcessor::class,
         ),
     ],
 )]

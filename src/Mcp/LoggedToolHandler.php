@@ -19,7 +19,6 @@ use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
@@ -44,7 +43,7 @@ final readonly class LoggedToolHandler implements RequestHandlerInterface
 
     public function handle(Request $request, SessionInterface $session): Response|Error
     {
-        if (!$request instanceof CallToolRequest || !\in_array($request->name, ContentTools::NAMES, true)) {
+        if (!$request instanceof CallToolRequest || !\in_array($request->name, ToolRunner::NAMES, true)) {
             return $this->decorated->handle($request, $session);
         }
 
@@ -54,8 +53,8 @@ final readonly class LoggedToolHandler implements RequestHandlerInterface
             $response = $this->decorated->handle($request, $session);
             $status = 'refused';
             if ($response instanceof Response && $response->result instanceof CallToolResult) {
-                $status = $response->result->meta[ToolStateProcessor::STATUS_META] ?? null;
-                $iri = $response->result->meta[ToolStateProcessor::IRI_META] ?? null;
+                $status = $response->result->meta[ToolRunner::STATUS_META] ?? null;
+                $iri = $response->result->meta[ToolRunner::IRI_META] ?? null;
             }
 
             return $response;
