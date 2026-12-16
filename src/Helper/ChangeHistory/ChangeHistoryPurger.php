@@ -12,12 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Helper\ChangeHistory;
 
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 
 final readonly class ChangeHistoryPurger
 {
     public function __construct(
-        private ChangeHistoryRepository $repository,
+        private ChangeHistoryEntryRepository $repository,
         private ClockInterface $clock,
         private mixed $maxAgeDays,
         private mixed $maxEntries,
@@ -35,7 +35,7 @@ final readonly class ChangeHistoryPurger
         $expired = $this->repository->idsModifiedBefore($this->clock->now()->modify(\sprintf('-%d days', $limits->maxAgeDays)));
         $deletedExpired = $this->repository->delete(array_diff($expired, $kept));
 
-        $over = $this->repository->count() - $limits->maxEntries;
+        $over = $this->repository->countEntries() - $limits->maxEntries;
         $deletedOverCap = 0;
         if ($over > 0) {
             $oldest = $this->repository->oldestIds($over + \count($kept));

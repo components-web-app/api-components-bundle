@@ -14,12 +14,13 @@ namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogStore;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 /**
- * @phpstan-import-type Row from AuditLogStore
+ * @phpstan-import-type Row from AuditLogEntryRepository
  *
  * @phpstan-type Entry array{id: string, createdAt: string, event: string, outcome: string, reason: ?string, source: string, actor: ?array{'@id': ?string, username: ?string}, assistant: ?array{id: ?string, name: ?string}, target: ?array{'@id': ?string, type: ?string, label: ?string}, clientAddress: ?string, userAgent: ?string, attemptFingerprint: ?string, impersonatedBy: ?array{'@id': ?string, label: ?string}}
  */
@@ -33,7 +34,7 @@ final class AuditLogReader
      * @param class-string<AbstractUser> $userClass
      */
     public function __construct(
-        private readonly AuditLogStore $store,
+        private readonly AuditLogEntryRepository $store,
         private readonly IriConverterInterface $iriConverter,
         private readonly string $userClass,
     ) {
@@ -99,12 +100,15 @@ final class AuditLogReader
      */
     private function entry(array $row): array
     {
+        [$connection] = $this->store->table();
+        $stored = $connection->convertToPHPValue($row['createdAt'], Types::DATETIME_IMMUTABLE);
+        \assert($stored instanceof \DateTimeImmutable);
         $values = [];
         foreach (self::OPTIONAL_FIELDS as $field) {
             $values[$field] = null === $row[$field] ? null : (string) $row[$field];
         }
 
-        return $this->shape((string) $row['id'], $row['createdAt'], (string) $row['event'], (string) $row['outcome'], (string) $row['source'], $values);
+        return $this->shape((string) $row['id'], $stored, (string) $row['event'], (string) $row['outcome'], (string) $row['source'], $values);
     }
 
     /**

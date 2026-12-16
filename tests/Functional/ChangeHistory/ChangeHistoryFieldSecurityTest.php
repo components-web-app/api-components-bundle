@@ -81,7 +81,7 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
 
     private static function entryId(string $iri): string
     {
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.change_history.repository')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ?', $columns['id'], $table, $columns['resourceIri']), [$iri]));
     }

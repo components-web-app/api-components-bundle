@@ -12,12 +12,12 @@
 namespace Silverback\ApiComponentsBundle\Helper\AuditLog;
 
 use Psr\Clock\ClockInterface;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogStore;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 
 final readonly class AuditLogPurger
 {
     public function __construct(
-        private AuditLogStore $store,
+        private AuditLogEntryRepository $store,
         private ClockInterface $clock,
         private mixed $maxAgeDays,
         private mixed $clientAddressMaxAgeDays,
@@ -30,7 +30,7 @@ final readonly class AuditLogPurger
     public function purge(): array
     {
         $limits = new AuditLogLimits($this->maxAgeDays, $this->clientAddressMaxAgeDays);
-        $now = AuditLogStore::utc($this->clock->now());
+        $now = AuditLogEntryRepository::utc($this->clock->now());
         $expired = $this->store->deleteCreatedBefore($now->modify(\sprintf('-%d days', $limits->maxAgeDays)));
         $cleared = $this->store->clearClientAddressesCreatedBefore($now->modify(\sprintf('-%d days', $limits->clientAddressMaxAgeDays)));
 

@@ -26,7 +26,7 @@ use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogReader;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogWriter;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogStore;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
@@ -70,9 +70,9 @@ trait AuditLogDatabaseTrait
         $this->clock = new MockClock('2026-12-01 12:00:00');
     }
 
-    private function store(): AuditLogStore
+    private function store(): AuditLogEntryRepository
     {
-        return new AuditLogStore($this->registry);
+        return new AuditLogEntryRepository($this->registry);
     }
 
     private function writer(): AuditLogWriter

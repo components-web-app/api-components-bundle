@@ -11,10 +11,10 @@
 
 namespace Silverback\ApiComponentsBundle\Repository\ChangeHistory;
 
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
@@ -25,16 +25,19 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
  * @phpstan-import-type Change from ChangeHistoryRecorder
  *
  * @phpstan-type Row array<string, mixed>
+ *
+ * @extends ServiceEntityRepository<ChangeHistoryEntry>
  */
-final readonly class ChangeHistoryRepository
+class ChangeHistoryEntryRepository extends ServiceEntityRepository
 {
     public const int BATCH = 500;
     private const int DELETE_CHUNK = 500;
     private const array JSON_FIELDS = ['before', 'after', 'restoredFrom'];
     private const array DATE_FIELDS = ['createdAt', 'modifiedAt'];
 
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry)
     {
+        parent::__construct($registry, ChangeHistoryEntry::class);
     }
 
     /**
@@ -72,7 +75,7 @@ final readonly class ChangeHistoryRepository
     }
 
     /**
-     * @return array{id: string, resourceId: mixed, kind: mixed, user: mixed, username: mixed, agentId: mixed, changeCount: int, modifiedAt: \DateTimeImmutable, before: array<string, mixed>, after: array<string, mixed>}|null
+     * @return array{id: string, resourceId: mixed, kind: mixed, user: mixed, username: mixed, agentId: mixed, changeCount: int, modifiedAt: mixed, before: array<string, mixed>, after: array<string, mixed>}|null
      */
     public function findLatestToMerge(string $iri): ?array
     {
@@ -91,7 +94,6 @@ final readonly class ChangeHistoryRepository
             return null;
         }
         $modifiedAt = $connection->convertToPHPValue($latest[$columns['modifiedAt']], Types::DATETIME_IMMUTABLE);
-        \assert($modifiedAt instanceof \DateTimeImmutable);
 
         return [
             'id' => (string) $latest[$columns['id']],
@@ -181,7 +183,7 @@ final readonly class ChangeHistoryRepository
     /**
      * @return Row|null
      */
-    public function find(string $id): ?array
+    public function findRow(string $id): ?array
     {
         [$connection, $table, $columns] = $this->table();
         $row = $connection->createQueryBuilder()->select('*')->from($table)->where($columns['id'] . ' = :id')->setParameter('id', $id)->executeQuery()->fetchAssociative();
@@ -232,32 +234,6 @@ final readonly class ChangeHistoryRepository
     }
 
     /**
-     * @param class-string     $class
-     * @param list<int|string> $ids
-     *
-     * @return list<string>|null
-     */
-    public function existingResourceIds(string $class, array $ids): ?array
-    {
-        $entityManager = $this->registry->getManagerForClass($class);
-        if (!$entityManager instanceof EntityManagerInterface || $entityManager->getMetadataFactory()->isTransient($class)) {
-            return null;
-        }
-        $identifier = $entityManager->getClassMetadata($class)->getIdentifierFieldNames();
-        if (1 !== \count($identifier)) {
-            return null;
-        }
-
-        return array_map(static fn (mixed $id): string => strtolower((string) $id), $entityManager->createQueryBuilder()
-            ->select(\sprintf('entity.%s', $identifier[0]))
-            ->from($class, 'entity')
-            ->where(\sprintf('entity.%s IN (:ids)', $identifier[0]))
-            ->setParameter('ids', $ids)
-            ->getQuery()
-            ->getSingleColumnResult());
-    }
-
-    /**
      * @return list<string>
      */
     public function idsModifiedBefore(\DateTimeImmutable $cutoff): array
@@ -273,7 +249,7 @@ final readonly class ChangeHistoryRepository
             ->fetchFirstColumn());
     }
 
-    public function count(): int
+    public function countEntries(): int
     {
         [$connection, $table] = $this->table();
 
@@ -335,7 +311,7 @@ final readonly class ChangeHistoryRepository
 
     public function countByUsername(string $username): int
     {
-        return (int) $this->entityManager()->createQuery(\sprintf('SELECT COUNT(e.id) FROM %s e WHERE e.username = :label', ChangeHistoryEntry::class))
+        return (int) $this->getEntityManager()->createQuery(\sprintf('SELECT COUNT(e.id) FROM %s e WHERE e.username = :label', ChangeHistoryEntry::class))
             ->setParameter('label', $username)
             ->getSingleScalarResult();
     }
@@ -345,7 +321,7 @@ final readonly class ChangeHistoryRepository
      */
     public function idsByUser(AbstractUser $user): array
     {
-        return array_map(static fn (array $row): string => (string) $row['id'], $this->entityManager()->createQuery(\sprintf('SELECT e.id FROM %s e WHERE e.user = :user', ChangeHistoryEntry::class))
+        return array_map(static fn (array $row): string => (string) $row['id'], $this->getEntityManager()->createQuery(\sprintf('SELECT e.id FROM %s e WHERE e.user = :user', ChangeHistoryEntry::class))
             ->setParameter('user', $user)
             ->getArrayResult());
     }
@@ -355,7 +331,7 @@ final readonly class ChangeHistoryRepository
      */
     public function findByUser(AbstractUser $user, int $limit): array
     {
-        return $this->entityManager()->createQuery(\sprintf('SELECT e.resourceIri, e.resourceClass, e.kind, e.label, e.username, e.agentId, e.agentName, e.changeCount, e.createdAt, e.modifiedAt FROM %s e WHERE e.user = :user ORDER BY e.sequence DESC, e.id DESC', ChangeHistoryEntry::class))
+        return $this->getEntityManager()->createQuery(\sprintf('SELECT e.resourceIri, e.resourceClass, e.kind, e.label, e.username, e.agentId, e.agentName, e.changeCount, e.createdAt, e.modifiedAt FROM %s e WHERE e.user = :user ORDER BY e.sequence DESC, e.id DESC', ChangeHistoryEntry::class))
             ->setParameter('user', $user)
             ->setMaxResults($limit)
             ->getArrayResult();
@@ -367,7 +343,7 @@ final readonly class ChangeHistoryRepository
     public function pseudonymise(array $ids, string $pseudonym): void
     {
         foreach (array_chunk($ids, self::BATCH) as $chunk) {
-            $this->entityManager()->createQuery(\sprintf('UPDATE %s e SET e.username = :pseudonym, e.agentName = NULL WHERE e.id IN (:ids)', ChangeHistoryEntry::class))
+            $this->getEntityManager()->createQuery(\sprintf('UPDATE %s e SET e.username = :pseudonym, e.agentName = NULL WHERE e.id IN (:ids)', ChangeHistoryEntry::class))
                 ->setParameter('pseudonym', $pseudonym)
                 ->setParameter('ids', $chunk)
                 ->execute();
@@ -380,7 +356,7 @@ final readonly class ChangeHistoryRepository
     public function pseudonymiseNamed(array $names, string $pseudonym): void
     {
         $placeholders = [];
-        $query = $this->entityManager()->createQueryBuilder()
+        $query = $this->getEntityManager()->createQueryBuilder()
             ->update(ChangeHistoryEntry::class, 'e')
             ->set('e.username', ':pseudonym')
             ->set('e.agentName', 'NULL')
@@ -397,7 +373,7 @@ final readonly class ChangeHistoryRepository
      */
     public function scrubValues(array $needles): void
     {
-        $entityManager = $this->entityManager();
+        $entityManager = $this->getEntityManager();
         for ($offset = 0;; $offset += self::BATCH) {
             $rows = $entityManager->createQuery(\sprintf('SELECT e.id, e.before, e.after, e.restoredFrom FROM %s e ORDER BY e.id ASC', ChangeHistoryEntry::class))
                 ->setFirstResult($offset)
@@ -431,7 +407,7 @@ final readonly class ChangeHistoryRepository
      */
     public function table(): array
     {
-        $entityManager = $this->entityManager();
+        $entityManager = $this->getEntityManager();
         $metadata = $entityManager->getClassMetadata(ChangeHistoryEntry::class);
         $columns = [];
         foreach ($metadata->getFieldNames() as $field) {
@@ -455,14 +431,6 @@ final readonly class ChangeHistoryRepository
         }
 
         return $value;
-    }
-
-    private function entityManager(): EntityManagerInterface
-    {
-        $entityManager = $this->registry->getManagerForClass(ChangeHistoryEntry::class);
-        \assert($entityManager instanceof EntityManagerInterface);
-
-        return $entityManager;
     }
 
     /**

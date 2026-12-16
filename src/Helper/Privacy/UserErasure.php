@@ -16,8 +16,8 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLog;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogStore;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class UserErasure
@@ -32,13 +32,13 @@ final readonly class UserErasure
      * @param class-string<AbstractUser> $userClass
      */
     public function __construct(
-        private AuditLogStore $auditLogStore,
+        private AuditLogEntryRepository $auditLogStore,
         private AuditLog $auditLog,
         private IriConverterInterface $iriConverter,
         private string $userClass,
         #[\SensitiveParameter]
         string $secret,
-        private ?ChangeHistoryRepository $changeHistory = null,
+        private ?ChangeHistoryEntryRepository $changeHistory = null,
     ) {
         $this->pseudonymKey = DerivedKey::from($secret, self::PSEUDONYM_PURPOSE);
     }
@@ -110,15 +110,12 @@ final readonly class UserErasure
             $this->auditLogStore->pseudonymise(['targetLabel' => $pseudonym], 'targetLabel', $user->names, true);
             $this->auditLogStore->pseudonymise([], 'attemptFingerprint', array_map($this->auditLog->fingerprint(...), $user->names));
         }
-        if (null === $this->changeHistory) {
-            return;
-        }
         if ([] !== $user->names) {
-            $this->changeHistory->pseudonymiseNamed($user->names, $pseudonym);
+            $this->changeHistory?->pseudonymiseNamed($user->names, $pseudonym);
         }
         $needles = array_map(mb_strtolower(...), [...$user->names, ...(null === $user->iri ? [] : [$user->iri])]);
         if ([] !== $needles) {
-            $this->changeHistory->scrubValues($needles);
+            $this->changeHistory?->scrubValues($needles);
         }
     }
 

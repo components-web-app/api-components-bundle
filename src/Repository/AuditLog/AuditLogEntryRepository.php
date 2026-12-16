@@ -11,26 +11,29 @@
 
 namespace Silverback\ApiComponentsBundle\Repository\AuditLog;
 
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Silverback\ApiComponentsBundle\Entity\AuditLog\AuditLogEntry;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogFilters;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\AuditLogRecord;
 
 /**
- * @phpstan-type Row array{id: mixed, sequence: mixed, createdAt: \DateTimeImmutable, event: mixed, outcome: mixed, reason: mixed, actorId: mixed, actorUsername: mixed, assistantId: mixed, assistantName: mixed, targetIri: mixed, targetType: mixed, clientAddress: mixed, userAgent: mixed, attemptFingerprint: mixed, targetLabel: mixed, source: mixed, impersonatorId: mixed, impersonatorUsername: mixed}
+ * @phpstan-type Row array{id: mixed, sequence: mixed, createdAt: mixed, event: mixed, outcome: mixed, reason: mixed, actorId: mixed, actorUsername: mixed, assistantId: mixed, assistantName: mixed, targetIri: mixed, targetType: mixed, clientAddress: mixed, userAgent: mixed, attemptFingerprint: mixed, targetLabel: mixed, source: mixed, impersonatorId: mixed, impersonatorUsername: mixed}
+ *
+ * @extends ServiceEntityRepository<AuditLogEntry>
  */
-final readonly class AuditLogStore
+class AuditLogEntryRepository extends ServiceEntityRepository
 {
     private const array CLEARED_ON_PSEUDONYMISE = ['clientAddress', 'userAgent', 'attemptFingerprint'];
 
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry)
     {
+        parent::__construct($registry, AuditLogEntry::class);
     }
 
     public static function utc(\DateTimeImmutable $time): \DateTimeImmutable
@@ -109,7 +112,7 @@ final readonly class AuditLogStore
             ->executeQuery()
             ->fetchAllAssociative();
 
-        return [$total, $this->rows($connection, $columns, $rows)];
+        return [$total, $this->rows($columns, $rows)];
     }
 
     /**
@@ -130,7 +133,7 @@ final readonly class AuditLogStore
             ->executeQuery()
             ->fetchAllAssociative();
 
-        return $this->rows($connection, $columns, $rows);
+        return $this->rows($columns, $rows);
     }
 
     public function deleteCreatedBefore(\DateTimeImmutable $cutoff): int
@@ -240,8 +243,7 @@ final readonly class AuditLogStore
      */
     public function table(): array
     {
-        $entityManager = $this->registry->getManagerForClass(AuditLogEntry::class);
-        \assert($entityManager instanceof EntityManagerInterface);
+        $entityManager = $this->getEntityManager();
         $metadata = $entityManager->getClassMetadata(AuditLogEntry::class);
         $columns = [];
         foreach ($metadata->getFieldNames() as $field) {
@@ -275,16 +277,13 @@ final readonly class AuditLogStore
      *
      * @return list<Row>
      */
-    private function rows(Connection $connection, array $columns, array $rows): array
+    private function rows(array $columns, array $rows): array
     {
-        return array_map(static function (array $row) use ($connection, $columns): array {
+        return array_map(static function (array $row) use ($columns): array {
             $values = [];
             foreach ($columns as $field => $column) {
                 $values[$field] = $row[$column];
             }
-            $createdAt = $connection->convertToPHPValue($row[$columns['createdAt']], Types::DATETIME_IMMUTABLE);
-            \assert($createdAt instanceof \DateTimeImmutable);
-            $values['createdAt'] = $createdAt;
 
             return $values;
         }, $rows);

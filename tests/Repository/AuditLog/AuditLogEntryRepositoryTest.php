@@ -37,7 +37,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
-final class AuditLogStoreTest extends TestCase
+final class AuditLogEntryRepositoryTest extends TestCase
 {
     use AuditLogDatabaseTrait;
 

@@ -45,9 +45,8 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantCredential;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\CredentialType;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
-use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogStore;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
+use Silverback\ApiComponentsBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
@@ -71,7 +70,7 @@ trait PersonalDataHarnessTrait
     private string $key;
     private string $password;
 
-    private AuditLogStore $auditStore;
+    private AuditLogEntryRepository $auditStore;
     private AuditLogWriter $auditWriter;
     private AuditLogReader $auditReader;
     private AuditLog $auditLog;
@@ -89,7 +88,7 @@ trait PersonalDataHarnessTrait
         (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [RefreshToken::class, AuditLogEntry::class, ChangeHistoryEntry::class, SsoIdentity::class, AssistantConnection::class, AssistantCredential::class, AssistantAllowedHost::class]));
         $this->iriConverter = $this->createStub(IriConverterInterface::class);
         $this->iriConverter->method('getIriFromResource')->willReturnCallback(static fn (object|string $resource, int $referenceType = 1, mixed $operation = null, array $context = []): string => '/users/' . ($resource instanceof AbstractUser ? (string) $resource->getId() : $context['uri_variables']['id']));
-        $this->auditStore = new AuditLogStore(AttemptCounterDatabase::registry($this->entityManager));
+        $this->auditStore = new AuditLogEntryRepository(AttemptCounterDatabase::registry($this->entityManager));
         $this->auditWriter = new AuditLogWriter($this->auditStore, $this->clock);
         $this->auditReader = new AuditLogReader($this->auditStore, $this->iriConverter, User::class);
         $this->auditLog = new AuditLog($this->auditWriter, $this->tokenStorage, $this->requestStack, new ClientIpAddressResolver(), $this->iriConverter, $this->key);
@@ -138,8 +137,8 @@ trait PersonalDataHarnessTrait
             $this->auditReader,
             new RoleHierarchy(AdminRoles::HIERARCHY),
             new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY)),
-            $refreshTokens ? new RefreshTokenRepository(AttemptCounterDatabase::registry($this->entityManager), RefreshToken::class) : null,
-            $changeHistoryEnabled ? new ChangeHistoryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null,
+            $refreshTokens ? RefreshToken::class : null,
+            $changeHistoryEnabled ? new ChangeHistoryEntryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null,
             $assistants ? $connections : null,
             $assistants ? $allowedHosts : null,
             $limit,
@@ -178,7 +177,7 @@ trait PersonalDataHarnessTrait
 
     private function erasure(bool $changeHistoryEnabled = true, ?string $secret = null): UserErasure
     {
-        return new UserErasure($this->auditStore, $this->auditLog, $this->iriConverter, User::class, $secret ?? $this->key, $changeHistoryEnabled ? new ChangeHistoryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null);
+        return new UserErasure($this->auditStore, $this->auditLog, $this->iriConverter, User::class, $secret ?? $this->key, $changeHistoryEnabled ? new ChangeHistoryEntryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null);
     }
 
     private function listenForDeletions(bool $changeHistoryEnabled = true): void

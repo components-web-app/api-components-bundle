@@ -38,7 +38,7 @@ use Silverback\ApiComponentsBundle\Helper\ChangeHistory\FieldAccess;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\RecordedFields;
 use Silverback\ApiComponentsBundle\Helper\ChangeHistory\Snapshots;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
@@ -103,9 +103,9 @@ trait ChangeHistoryDatabaseTrait
         $this->clock = new MockClock('2026-12-01 12:00:00');
     }
 
-    private function repository(): ChangeHistoryRepository
+    private function repository(): ChangeHistoryEntryRepository
     {
-        return new ChangeHistoryRepository($this->registry);
+        return new ChangeHistoryEntryRepository($this->registry);
     }
 
     private function writer(): ChangeHistoryWriter

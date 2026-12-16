@@ -68,6 +68,7 @@ use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Imagine\PhpMemoryLimit;
 use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
+use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
@@ -835,6 +836,23 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame('Changed', $this->argument($container, PasswordChangedEmailFactory::class, '$subject'));
         self::assertFalse($this->argument($container, PasswordChangedEmailFactory::class, '$enabled'));
+    }
+
+    public function test_the_personal_data_export_reads_sessions_of_the_refresh_token_class_whatever_the_storage(): void
+    {
+        $config = self::minimalConfig();
+        $config['refresh_token']['options'] = ['class' => 'App\\Entity\\RefreshToken'];
+        [$container] = $this->load($config);
+
+        self::assertFalse($container->hasDefinition(RefreshTokenRepository::class));
+        self::assertSame('App\\Entity\\RefreshToken', $container->getDefinition('silverback.api_components.privacy.export')->getArgument(5));
+    }
+
+    public function test_the_personal_data_export_reads_no_sessions_without_a_refresh_token_class(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertNull($container->getDefinition('silverback.api_components.privacy.export')->getArgument(5));
     }
 
     public function test_the_audit_log_reader_resolves_users_of_the_configured_class(): void

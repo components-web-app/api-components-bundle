@@ -261,7 +261,7 @@ final class ChangeHistoryRestoreTest extends FunctionalTestCase
     {
         self::createHistoryClient(['change_history' => ['max_age_days' => 30, 'max_entries' => 100]]);
         $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.change_history.repository')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
         $author = ['userId' => null, 'username' => 'console', 'agentId' => null, 'agentName' => null];
         $change = static fn (string $iri, string $kind): array => ['resourceIri' => $iri, 'resourceClass' => DummyHtmlContent::class, 'kind' => $kind, 'label' => null, 'before' => [], 'after' => []];
         $writer->write([$change('/published', 'publish'), $change('/published', 'publish'), $change('/old', 'update')], $author, false);

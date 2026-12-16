@@ -19,7 +19,7 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
@@ -34,7 +34,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      * @param class-string<AbstractUser> $userClass
      */
     public function __construct(
-        private ChangeHistoryRepository $repository,
+        private ChangeHistoryEntryRepository $repository,
         private ManagerRegistry $registry,
         private IriConverterInterface $iriConverter,
         private UrlGeneratorInterface $urlGenerator,
@@ -69,7 +69,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      */
     public function find(string $id, bool $unfiltered = false): ?array
     {
-        $row = $this->repository->find($id);
+        $row = $this->repository->findRow($id);
         if (null === $row || !$this->isClassGranted((string) $row['resourceClass'])) {
             return null;
         }
@@ -225,11 +225,22 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
         }
         $missing = [];
         foreach ($ids as $class => $classIds) {
-            $found = class_exists($class) ? $this->repository->existingResourceIds($class, array_keys($classIds)) : null;
-            if (null === $found) {
+            $entityManager = class_exists($class) ? $this->registry->getManagerForClass($class) : null;
+            if (!$entityManager instanceof EntityManagerInterface || $entityManager->getMetadataFactory()->isTransient($class)) {
                 continue;
             }
-            foreach (array_diff_key($classIds, array_flip($found)) as $id => $true) {
+            $identifier = $entityManager->getClassMetadata($class)->getIdentifierFieldNames();
+            if (1 !== \count($identifier)) {
+                continue;
+            }
+            $found = $entityManager->createQueryBuilder()
+                ->select(\sprintf('entity.%s', $identifier[0]))
+                ->from($class, 'entity')
+                ->where(\sprintf('entity.%s IN (:ids)', $identifier[0]))
+                ->setParameter('ids', array_keys($classIds))
+                ->getQuery()
+                ->getSingleColumnResult();
+            foreach (array_diff_key($classIds, array_flip(array_map(static fn (mixed $id): string => strtolower((string) $id), $found))) as $id => $true) {
                 $missing[$class . ' ' . $id] = true;
             }
         }

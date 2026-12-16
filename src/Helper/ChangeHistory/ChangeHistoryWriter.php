@@ -15,7 +15,7 @@ use Doctrine\DBAL\Exception as DBALException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 
 /**
  * @phpstan-import-type Change from ChangeHistoryRecorder
@@ -25,7 +25,7 @@ final readonly class ChangeHistoryWriter
     public const string MERGE_WINDOW = '-15 minutes';
 
     public function __construct(
-        private ChangeHistoryRepository $repository,
+        private ChangeHistoryEntryRepository $repository,
         private ClockInterface $clock,
         private ?LoggerInterface $logger = null,
     ) {

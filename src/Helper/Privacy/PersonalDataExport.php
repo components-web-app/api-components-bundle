@@ -24,8 +24,7 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
-use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
+use Silverback\ApiComponentsBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**
@@ -41,8 +40,8 @@ final readonly class PersonalDataExport
         private AuditLogReader $auditLogReader,
         private RoleHierarchyInterface $roleHierarchy,
         private IdleTimeout $idleTimeout,
-        private ?RefreshTokenRepository $refreshTokens = null,
-        private ?ChangeHistoryRepository $changeHistory = null,
+        private ?string $refreshTokenClass = null,
+        private ?ChangeHistoryEntryRepository $changeHistory = null,
         private ?Connections $connections = null,
         private ?AllowedHosts $allowedHosts = null,
         private int $limit = self::LIMIT,
@@ -143,11 +142,14 @@ final readonly class PersonalDataExport
      */
     private function sessions(AbstractUser $user): array
     {
-        if (null === $this->refreshTokens) {
+        if (null === $this->refreshTokenClass || '' === $this->refreshTokenClass) {
             return [];
         }
         $now = new \DateTimeImmutable();
-        $rows = $this->refreshTokens->findSessionsOf($user, $this->limit + 1);
+        $rows = $this->entityManager->createQuery(\sprintf('SELECT t.createdAt, t.expiresAt, t.lastActivityAt FROM %s t WHERE t.user = :user ORDER BY t.createdAt DESC', $this->refreshTokenClass))
+            ->setParameter('user', $user)
+            ->setMaxResults($this->limit + 1)
+            ->getArrayResult();
 
         return array_map(static fn (array $row): array => [
             'createdAt' => self::date($row['createdAt']),
