@@ -2865,6 +2865,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('silverback.api_components.event_listener.console.console_output'),
             new Reference(PublishableAttributeReader::class),
             new Reference('silverback.api_components.fixture.asset_loader'),
+            new Reference('silverback.api_components.event_listener.console.fixture_load'),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(CwaFixtureBuilder::class, 'silverback.api_components.fixture.cwa_fixture_builder');

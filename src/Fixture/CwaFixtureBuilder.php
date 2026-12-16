@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\EventListener\Console\ConsoleOutputListener;
+use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetLoader;
 use Silverback\ApiComponentsBundle\Fixture\Builder\ComponentBuilder;
 use Silverback\ApiComponentsBundle\Fixture\Builder\GroupBuilder;
@@ -152,6 +153,7 @@ class CwaFixtureBuilder implements ResetInterface
         private readonly ?ConsoleOutputListener $consoleOutput = null,
         private readonly ?PublishableAttributeReader $publishableAttributeReader = null,
         private readonly ?FixtureAssetLoader $assetLoader = null,
+        private readonly ?FixtureLoadListener $fixtureLoad = null,
     ) {
         $this->summary = new CwaFixtureSummary();
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
@@ -163,6 +165,19 @@ class CwaFixtureBuilder implements ResetInterface
         $this->manager = $manager;
 
         return $this;
+    }
+
+    /**
+     * @internal
+     */
+    public function whileLoading(\Closure $load): void
+    {
+        $this->fixtureLoad?->beginLoad();
+        try {
+            $load();
+        } finally {
+            $this->fixtureLoad?->endLoad();
+        }
     }
 
     public function withAssetManifest(string $path): static

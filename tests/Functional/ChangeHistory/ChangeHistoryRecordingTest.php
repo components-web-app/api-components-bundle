@@ -23,10 +23,6 @@ use Silverback\ApiComponentsBundle\Tests\Functional\Trait\MercureTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\PublishableTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ResourceTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\SiteTrait;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Event\ConsoleCommandEvent;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\NullOutput;
 
 final class ChangeHistoryRecordingTest extends FunctionalTestCase
 {
@@ -226,7 +222,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         $entityManager->flush();
 
         $fixtureLoad = static::getContainer()->get(FixtureLoadListener::class);
-        $fixtureLoad->onConsoleCommand(new ConsoleCommandEvent(new Command(FixtureLoadListener::COMMAND_NAME), new ArrayInput([]), new NullOutput()));
+        $fixtureLoad->beginLoad();
         $managed->html = '<p>Fixture</p>';
         $entityManager->flush();
         $fixtureLoad->reset();

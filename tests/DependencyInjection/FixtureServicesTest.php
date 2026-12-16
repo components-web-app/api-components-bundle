@@ -34,17 +34,19 @@ class FixtureServicesTest extends TestCase
     private const string ASSET_LOADER_ID = 'silverback.api_components.fixture.asset_loader';
     private const string PRUNE_COMMAND_ID = 'silverback.api_components.command.prune_fixture_assets';
 
-    public function test_the_fixture_builder_receives_the_publishable_attribute_reader_then_the_asset_loader(): void
+    public function test_the_fixture_builder_receives_the_publishable_attribute_reader_the_asset_loader_then_the_fixture_load_listener(): void
     {
         $container = $this->loadContainer();
         $arguments = $container->getDefinition(self::BUILDER_ID)->getArguments();
 
         self::assertSame(CwaFixtureBuilder::class, $container->getDefinition(self::BUILDER_ID)->getClass());
-        self::assertCount(9, $arguments);
+        self::assertCount(10, $arguments);
         self::assertInstanceOf(Reference::class, $arguments[7]);
         self::assertSame($this->resolve($container, PublishableAttributeReader::class), $this->resolve($container, (string) $arguments[7]));
         self::assertInstanceOf(Reference::class, $arguments[8]);
         self::assertSame(self::ASSET_LOADER_ID, $this->resolve($container, (string) $arguments[8]));
+        self::assertInstanceOf(Reference::class, $arguments[9]);
+        self::assertSame('silverback.api_components.event_listener.console.fixture_load', (string) $arguments[9]);
     }
 
     public function test_the_asset_loader_reads_through_the_asset_store_factory_and_is_reset(): void

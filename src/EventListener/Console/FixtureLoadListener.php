@@ -16,17 +16,17 @@ use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class FixtureLoadListener implements ResetInterface
 {
-    public const string COMMAND_NAME = 'doctrine:fixtures:load';
+    private int $commands = 0;
 
-    /** @var list<bool> */
-    private array $commands = [];
+    private int $loads = 0;
+
+    private bool $loadedInCommand = false;
 
     public function __construct(
         private readonly ?HttpCacheFlusher $httpCacheFlusher = null,
@@ -35,16 +35,31 @@ final class FixtureLoadListener implements ResetInterface
     ) {
     }
 
-    public function onConsoleCommand(ConsoleCommandEvent $event): void
+    public function beginLoad(): void
     {
-        $this->commands[] = self::COMMAND_NAME === $event->getCommand()?->getName();
+        ++$this->loads;
+        $this->loadedInCommand = true;
+    }
+
+    public function endLoad(): void
+    {
+        $this->loads = max(0, $this->loads - 1);
+    }
+
+    public function onConsoleCommand(): void
+    {
+        if (0 === $this->commands++) {
+            $this->loadedInCommand = false;
+        }
     }
 
     public function onConsoleTerminate(ConsoleTerminateEvent $event): void
     {
-        if (true !== array_pop($this->commands) || $this->isLoadingFixtures()) {
+        $this->commands = max(0, $this->commands - 1);
+        if ($this->commands > 0 || !$this->loadedInCommand) {
             return;
         }
+        $this->loadedInCommand = false;
 
         $output = $event->getOutput();
         $this->flushHttpCache($output);
@@ -56,12 +71,14 @@ final class FixtureLoadListener implements ResetInterface
 
     public function isLoadingFixtures(): bool
     {
-        return \in_array(true, $this->commands, true);
+        return $this->loads > 0;
     }
 
     public function reset(): void
     {
-        $this->commands = [];
+        $this->commands = 0;
+        $this->loads = 0;
+        $this->loadedInCommand = false;
     }
 
     private function flushHttpCache(OutputInterface $output): void

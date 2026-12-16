@@ -42,11 +42,6 @@ use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Event\ConsoleCommandEvent;
-use Symfony\Component\Console\Event\ConsoleTerminateEvent;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -106,14 +101,14 @@ class PropagateUpdatesListenerTest extends TestCase
         $propagator->expects(self::never())->method('add');
         $propagator->expects(self::never())->method('propagate');
         $fixtureLoad = new FixtureLoadListener();
-        $fixtureLoad->onConsoleCommand(new ConsoleCommandEvent(new Command('doctrine:fixtures:load'), new ArrayInput([]), new NullOutput()));
+        $fixtureLoad->beginLoad();
         $listener = $this->listener($positionRepository, $collectionRepository, $propagator, $fixtureLoad);
 
         $listener->onFlush(new OnFlushEventArgs($this->entityManager([new PageData()], ['title' => ['old', 'new']])));
         $listener->postFlush(new PostFlushEventArgs($this->entityManager([], [])));
     }
 
-    public function test_after_the_fixture_load_terminates_a_flush_propagates_again(): void
+    public function test_after_the_fixture_load_ends_a_flush_propagates_again(): void
     {
         $positionRepository = $this->createStub(ComponentPositionRepository::class);
         $positionRepository->method('findByPageDataProperties')->willReturn([]);
@@ -123,9 +118,8 @@ class PropagateUpdatesListenerTest extends TestCase
         $propagator->expects(self::atLeastOnce())->method('add');
         $propagator->expects(self::once())->method('propagate');
         $fixtureLoad = new FixtureLoadListener();
-        $command = new Command('doctrine:fixtures:load');
-        $fixtureLoad->onConsoleCommand(new ConsoleCommandEvent($command, new ArrayInput([]), new NullOutput()));
-        $fixtureLoad->onConsoleTerminate(new ConsoleTerminateEvent($command, new ArrayInput([]), new NullOutput(), Command::SUCCESS));
+        $fixtureLoad->beginLoad();
+        $fixtureLoad->endLoad();
         $listener = $this->listener($positionRepository, $collectionRepository, $propagator, $fixtureLoad);
 
         $listener->onFlush(new OnFlushEventArgs($this->entityManager([new PageData()], ['title' => ['old', 'new']])));

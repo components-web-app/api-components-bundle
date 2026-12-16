@@ -27,10 +27,6 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\Security\AssistantToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Event\ConsoleCommandEvent;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
@@ -297,7 +293,7 @@ final class ChangeHistoryRecorderTest extends TestCase
 
     public function test_nothing_is_recorded_while_fixtures_load_or_for_a_flush_that_failed(): void
     {
-        $this->fixtureLoad->onConsoleCommand(new ConsoleCommandEvent(new Command(FixtureLoadListener::COMMAND_NAME), new ArrayInput([]), new NullOutput()));
+        $this->fixtureLoad->beginLoad();
         $this->layout('fixture');
         $this->fixtureLoad->reset();
         $this->recorder->onFlush(new OnFlushEventArgs($this->entityManager));

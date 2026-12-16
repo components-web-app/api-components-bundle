@@ -25,8 +25,10 @@ abstract class AbstractCwaScaffold implements FixtureInterface
     {
         $class = new \ReflectionClass($this);
         $cwa = $this->cwa->withManager($manager)->withAssetManifest(FixtureAssetManifest::pathFor(\dirname((string) $class->getFileName()), $class->getShortName()));
-        $this->build($cwa);
-        $cwa->flush();
+        $cwa->whileLoading(function () use ($cwa): void {
+            $this->build($cwa);
+            $cwa->flush();
+        });
         $cwa->reportSummary();
     }
 
