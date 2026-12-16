@@ -508,7 +508,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $loader->load('services_doctrine_orm_http_cache_purger.php');
         $loader->load('services_doctrine_orm_mercure_publisher.php');
         $loader->load('services_health_check.php');
-        $loader->load('services_stored_file_metadata.php');
         $loader->load('services_realtime.php');
         $loader->load('services_audit_log.php');
         $loader->load('services_sign_in_protection.php');
