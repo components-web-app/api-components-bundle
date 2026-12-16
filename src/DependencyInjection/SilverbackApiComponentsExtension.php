@@ -21,7 +21,6 @@ use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\ImagineGenerateCommand;
 use Silverback\ApiComponentsBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
@@ -384,9 +383,6 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(ComponentVoter::class);
-        $definition->setArgument('$securityStr', $routableSecurity);
-
-        $definition = $container->findDefinition(RoutableResourceMetadataCollectionFactory::class);
         $definition->setArgument('$securityStr', $routableSecurity);
 
         $definition = $container->findDefinition(ContentWriteSecurityResourceMetadataCollectionFactory::class);

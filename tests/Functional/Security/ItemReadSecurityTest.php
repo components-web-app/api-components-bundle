@@ -153,6 +153,25 @@ final class ItemReadSecurityTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
     }
 
+    public function test_creating_a_page_or_page_data_is_decided_by_the_content_write_security_alone(): void
+    {
+        static::bootKernel(['bundleConfig' => ['routable_security' => "is_granted('ROLE_NOBODY')"]]);
+        $layout = self::iriOf(self::createLayout());
+        $client = static::createClient();
+
+        self::loginWithRoles($client, ['ROLE_USER'], 'reader', 'reader@example.com');
+        self::requestJsonLd($client, 'POST', '/_/pages', ['layout' => $layout, 'reference' => 'new-page', 'uiComponent' => 'Primary', 'isTemplate' => true]);
+        self::assertResponseStatusCodeSame(403);
+
+        self::loginAsAdmin($client);
+        self::requestJsonLd($client, 'POST', '/_/pages', ['layout' => $layout, 'reference' => 'new-page', 'uiComponent' => 'Primary', 'isTemplate' => true]);
+        self::assertResponseStatusCodeSame(201);
+        $page = self::jsonNode('@id');
+
+        self::requestJsonLd($client, 'POST', '/page_data/page_datas', ['page' => $page]);
+        self::assertResponseStatusCodeSame(201);
+    }
+
     /**
      * @return array{pageData: string, position: string, component: string, group: string}
      */

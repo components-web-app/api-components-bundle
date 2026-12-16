@@ -19,7 +19,6 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
 use Silverback\ApiComponentsBundle\AttributeReader\UploadableAttributeReader;
 use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
@@ -693,7 +692,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         self::assertSame([], $this->argument($container, RouteExtension::class, '$config'));
         self::assertSame([], $this->argument($container, RouteVoter::class, '$config'));
-        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
+        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class] as $routableSecured) {
             self::assertSame("(is_granted('ROLE_CMS_EDITOR')) or (is_granted('ROLE_CMS_ADMIN'))", $this->argument($container, $routableSecured, '$securityStr'));
         }
         foreach ([[PublishableStatusChecker::class, '$publishPermission'], [SiteConfigParameterVoter::class, '$permission'], [ContentWriteSecurityResourceMetadataCollectionFactory::class, '$publishPermission']] as [$published, $argument]) {
@@ -804,7 +803,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class, RoutableResourceMetadataCollectionFactory::class] as $routableSecured) {
+        foreach ([RoutableExtension::class, RoutableVoter::class, ComponentVoter::class] as $routableSecured) {
             self::assertNull($this->argument($container, $routableSecured, '$securityStr'));
         }
     }

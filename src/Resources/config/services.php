@@ -37,7 +37,6 @@ use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Property\ImagineFiltersP
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutingPrefixResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
@@ -1906,17 +1905,6 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(RoutingPrefixResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.routing_prefix_factory');
-
-    $services
-        ->set('silverback.api_components.api_platform.metadata.resource.routable_factory')
-        ->class(RoutableResourceMetadataCollectionFactory::class)
-        ->decorate('api_platform.metadata.resource.metadata_collection_factory')
-        ->args(
-            [
-                new Reference('silverback.api_components.api_platform.metadata.resource.routable_factory.inner'),
-            ]
-        );
-    $services->alias(RoutableResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.routable_factory');
 
     $services
         ->set('silverback.api_components.serializer.format_resolver')
