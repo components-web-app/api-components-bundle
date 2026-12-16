@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Doctrine\UuidType;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiResource\ResourceManifest;
@@ -884,8 +884,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
         self::assertSame($id . 'requests', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(1));
         self::assertSame('app.refresh_token.storage', (string) $container->getDefinition($id . 'session_issuer')->getArgument(2));
         self::assertSame($id . 'proof', (string) $container->getDefinition($id . 'session_issuer')->getArgument(1));
-        self::assertSame('Test Website', $container->getDefinition(ManageAction::class)->getArgument(7));
-        self::assertSame($id . 'policy', (string) $container->getDefinition(ManageAction::class)->getArgument(6));
+        self::assertSame('Test Website', $container->getDefinition(StartTotpAction::class)->getArgument('$issuer'));
     }
 
     public function test_a_disabled_change_email_notice_is_wired_as_disabled(): void

@@ -18,7 +18,7 @@ use Silverback\ApiComponentsBundle\Action\ChangeHistory\ChangeHistoryRouteLoader
 use Silverback\ApiComponentsBundle\Action\Privacy\UserDeletionAction;
 use Silverback\ApiComponentsBundle\Action\Session\SignOutEverywhereAction;
 use Silverback\ApiComponentsBundle\Action\Sso\SsoRouteLoader;
-use Silverback\ApiComponentsBundle\Action\TwoFactor\ManageAction;
+use Silverback\ApiComponentsBundle\Action\TwoFactor\StartTotpAction;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
 use Silverback\ApiComponentsBundle\ApiPlatform\Metadata\Resource\RoutableResourceMetadataCollectionFactory;
@@ -646,7 +646,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_cookie_guard')->replaceArgument(0, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
         $container->getDefinition($id . 'session_issuer')->replaceArgument(2, new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition(ManageAction::class)->replaceArgument(7, $config['website_name']);
+        $container->getDefinition(StartTotpAction::class)->setArgument('$issuer', $config['website_name']);
     }
 
     private function loadChangeHistory(ContainerBuilder $container, array $config): void
