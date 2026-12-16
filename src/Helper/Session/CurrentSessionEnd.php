@@ -34,6 +34,11 @@ final class CurrentSessionEnd implements ResetInterface
         $this->sessions[$sessionId] = $session;
     }
 
+    public function remembered(string $sessionId): ?LiveSession
+    {
+        return $this->sessions[$sessionId] ?? null;
+    }
+
     public function endsAt(): ?\DateTimeImmutable
     {
         if (null === $this->maxAge->days) {

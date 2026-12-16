@@ -49,7 +49,15 @@ final readonly class TwoFactorPolicy
 
     public function isRequiredNow(UserInterface $user): bool
     {
-        return $this->isRequired($user) && !($user instanceof AbstractUser && true === $this->setupSkip?->isInForce($user));
+        return $user instanceof AbstractUser ? $this->isRequiredNowFor($user->getRoles(), $user->isTwoFactorEnabled(), $user->getTwoFactorSetupSkippedAt()) : $this->isRequired($user);
+    }
+
+    /**
+     * @param array<string> $roles
+     */
+    public function isRequiredNowFor(array $roles, bool $twoFactorEnabled, ?\DateTimeImmutable $setupSkippedAt): bool
+    {
+        return $this->isRequiredForRoles($roles) && true !== $this->setupSkip?->isInForceFor($twoFactorEnabled, $setupSkippedAt);
     }
 
     public function canSkipSetup(AbstractUser $user): bool

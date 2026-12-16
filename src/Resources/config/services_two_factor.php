@@ -147,7 +147,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set($id . 'cross_site_listener', CrossSiteRequestListener::class)
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 30]);
     $services->set($id . 'session_listener', TwoFactorSessionListener::class)
-        ->args([service('security.token_storage'), service($id . 'policy'), service($id . 'requests')])
+        ->args([service('security.token_storage'), service($id . 'policy'), service($id . 'requests'), service('silverback.api_components.session.current_session_end')->nullOnInvalid()])
         ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => 7]);
     $services->set($id . 'password_change_listener', PasswordChangeListener::class)
         ->tag('doctrine.event_listener', ['event' => Events::onFlush, 'priority' => 200]);

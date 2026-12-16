@@ -23,6 +23,7 @@ final readonly class LiveSession
         public ?array $roles = null,
         public ?int $idleTimeoutMinutes = null,
         public ?\DateTimeImmutable $startedAt = null,
+        public ?LiveSessionUser $user = null,
     ) {
     }
 

@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
+use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSessionUser;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
@@ -78,7 +79,7 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
 
         $session = $this->storage->findLive($user, 'live');
 
-        self::assertEquals(new LiveSession(new \DateTimeImmutable('2026-12-01 09:30:00', new \DateTimeZone('UTC')), ['ROLE_CMS_ADMIN'], 15, new \DateTimeImmutable('2026-11-30 08:00:00')), $session);
+        self::assertEquals(new LiveSession(new \DateTimeImmutable('2026-12-01 09:30:00', new \DateTimeZone('UTC')), ['ROLE_CMS_ADMIN'], 15, new \DateTimeImmutable('2026-11-30 08:00:00'), new LiveSessionUser(true, false)), $session);
         self::assertSame((new \DateTimeImmutable('2026-11-30 08:00:00'))->getTimestamp(), $session?->startedAt?->getTimestamp());
         self::assertSame('UTC', $session?->lastActivityAt?->getTimezone()->getName());
     }
@@ -88,7 +89,21 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
         $user = $this->persistUser();
         $this->persistRefreshToken($user, 'live', '+1 hour', null, '2026-11-30 08:00:00');
 
-        self::assertEquals(new LiveSession(null, ['ROLE_USER'], null, new \DateTimeImmutable('2026-11-30 08:00:00')), $this->storage->findLive($user, 'live'));
+        self::assertEquals(new LiveSession(null, ['ROLE_USER'], null, new \DateTimeImmutable('2026-11-30 08:00:00'), new LiveSessionUser(true, false)), $this->storage->findLive($user, 'live'));
+    }
+
+    public function test_a_live_session_carries_the_stored_users_status_two_factor_and_set_up_skip_in_utc(): void
+    {
+        $user = $this->persistUser('editor', ['ROLE_CMS_ADMIN']);
+        $user->setEnabled(false)->setTwoFactorEnabled(true)->setTwoFactorSetupSkippedAt(new \DateTimeImmutable('2026-12-01 09:30:00', new \DateTimeZone('UTC')));
+        $this->entityManager->flush();
+        $this->persistRefreshToken($user, 'live', '+1 hour', null, '2026-11-30 08:00:00');
+        $user->setEnabled(true)->setTwoFactorEnabled(false)->setTwoFactorSetupSkippedAt(null);
+
+        $state = $this->storage->findLive($user, 'live')?->user;
+
+        self::assertEquals(new LiveSessionUser(false, true, new \DateTimeImmutable('2026-12-01 09:30:00', new \DateTimeZone('UTC'))), $state);
+        self::assertSame('UTC', $state?->twoFactorSetupSkippedAt?->getTimezone()->getName());
     }
 
     public function test_an_ended_unknown_or_another_users_session_is_not_found(): void

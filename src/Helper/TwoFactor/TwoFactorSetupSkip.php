@@ -85,8 +85,20 @@ final class TwoFactorSetupSkip implements ResetInterface
      */
     public function status(AbstractUser $user): ?array
     {
-        $skippedAt = $user->getTwoFactorSetupSkippedAt();
-        if (null === $skippedAt || $user->isTwoFactorEnabled()) {
+        return $this->statusFor($user->isTwoFactorEnabled(), $user->getTwoFactorSetupSkippedAt());
+    }
+
+    public function isInForceFor(bool $twoFactorEnabled, ?\DateTimeImmutable $skippedAt): bool
+    {
+        return null !== $this->statusFor($twoFactorEnabled, $skippedAt);
+    }
+
+    /**
+     * @return array{until: string|null}|null
+     */
+    private function statusFor(bool $twoFactorEnabled, ?\DateTimeImmutable $skippedAt): ?array
+    {
+        if (null === $skippedAt || $twoFactorEnabled) {
             return null;
         }
         $days = $this->days();

@@ -94,21 +94,26 @@ final class DoctrineRefreshTokenStorage implements RefreshTokenStorageInterface
             ->setMaxResults(1);
         $withUser = is_a($entityManager->getClassMetadata($this->className)->getAssociationTargetClass('user'), AbstractUser::class, true);
         if ($withUser) {
-            $query->join('rt.user', 'u')->addSelect('u.roles', 'u.idleTimeoutMinutes');
+            $query->join('rt.user', 'u')->addSelect('u.roles', 'u.idleTimeoutMinutes', 'u.enabled', 'u.twoFactorEnabled', 'u.twoFactorSetupSkippedAt');
         }
         $rows = $query->getQuery()->getArrayResult();
         if ([] === $rows) {
             return null;
         }
         $row = $rows[0];
-        $lastActivityAt = $row['lastActivityAt'];
 
         return new LiveSession(
-            $lastActivityAt instanceof \DateTimeInterface ? new \DateTimeImmutable($lastActivityAt->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) : null,
+            self::utcWallClock($row['lastActivityAt']),
             $withUser ? array_values($row['roles']) : null,
             $withUser ? $row['idleTimeoutMinutes'] : null,
             $row['createdAt'],
+            $withUser ? new LiveSessionUser((bool) $row['enabled'], (bool) $row['twoFactorEnabled'], self::utcWallClock($row['twoFactorSetupSkippedAt'])) : null,
         );
+    }
+
+    private static function utcWallClock(mixed $value): ?\DateTimeImmutable
+    {
+        return $value instanceof \DateTimeInterface ? new \DateTimeImmutable($value->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) : null;
     }
 
     public function recordActivity(UserInterface $user, string $sessionId, \DateTimeImmutable $at): void
