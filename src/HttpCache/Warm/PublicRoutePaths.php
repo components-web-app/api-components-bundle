@@ -11,7 +11,9 @@
 
 namespace Silverback\ApiComponentsBundle\HttpCache\Warm;
 
+use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
+use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 
 /**
@@ -28,6 +30,9 @@ final readonly class PublicRoutePaths
      */
     public function find(?int $limit): array
     {
-        return $this->routeRepository->findPathsShortestFirst($this->routeExtension, $limit);
+        $queryBuilder = $this->routeRepository->createPathsShortestFirstQueryBuilder($limit);
+        $this->routeExtension->applyToCollection($queryBuilder, new QueryNameGenerator(), Route::class);
+
+        return $queryBuilder->getQuery()->getSingleColumnResult();
     }
 }

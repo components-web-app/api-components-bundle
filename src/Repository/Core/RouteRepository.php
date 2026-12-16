@@ -11,10 +11,8 @@
 
 namespace Silverback\ApiComponentsBundle\Repository\Core;
 
-use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
-use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
-use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,7 +21,6 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Uuid;
-use Silverback\ApiComponentsBundle\Doctrine\Query\GatedRouteFunction;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
@@ -123,36 +120,30 @@ class RouteRepository extends ServiceEntityRepository
         return $queryBuilder->getQuery()->getResult();
     }
 
-    public function andWhereNotGated(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $routeAlias): void
-    {
-        $configuration = $queryBuilder->getEntityManager()->getConfiguration();
-        if (null === $configuration->getCustomStringFunction(GatedRouteFunction::NAME)) {
-            $configuration->addCustomStringFunction(GatedRouteFunction::NAME, GatedRouteFunction::class);
-        }
-
-        $parameter = $queryNameGenerator->generateParameterName('cwa_gate_now');
-        $identifier = $queryBuilder->getEntityManager()->getClassMetadata(Route::class)->getSingleIdentifierFieldName();
-
-        $queryBuilder
-            ->andWhere(\sprintf('%s(%s.%s, :%s) = 0', GatedRouteFunction::NAME, $routeAlias, $identifier, $parameter))
-            ->setParameter($parameter, new \DateTimeImmutable(), Types::DATETIME_IMMUTABLE);
-    }
-
     /**
      * @return list<string>
      */
-    public function findPathsShortestFirst(QueryCollectionExtensionInterface $extension, ?int $limit): array
+    public function findGatedIds(): array
     {
-        $queryBuilder = $this->getEntityManager()->createQueryBuilder()
+        $manager = $this->getEntityManager();
+        $result = $manager->getConnection()->executeQuery(
+            $this->gatedIdsSql($manager),
+            ['now' => new \DateTimeImmutable()],
+            ['now' => Types::DATETIME_IMMUTABLE]
+        );
+
+        return array_values(array_map(static fn ($id) => (string) $id, $result->fetchFirstColumn()));
+    }
+
+    public function createPathsShortestFirstQueryBuilder(?int $limit): QueryBuilder
+    {
+        return $this->getEntityManager()->createQueryBuilder()
             ->select('route.path')
             ->addSelect('LENGTH(route.path) AS HIDDEN path_length')
             ->from(Route::class, 'route')
             ->orderBy('path_length')
             ->addOrderBy('route.path')
             ->setMaxResults($limit);
-        $extension->applyToCollection($queryBuilder, new QueryNameGenerator(), Route::class);
-
-        return $queryBuilder->getQuery()->getSingleColumnResult();
     }
 
     /**
@@ -174,10 +165,11 @@ class RouteRepository extends ServiceEntityRepository
 
     /**
      * @param non-empty-list<string> $patterns
+     * @param list<string>           $gatedRouteIds
      *
      * @return list<string>
      */
-    public function findIdsMatchingAnyPatternNotReachedFromALiveRoute(array $patterns): array
+    public function findIdsMatchingAnyPatternNotReachedFromALiveRoute(array $patterns, array $gatedRouteIds): array
     {
         $manager = $this->getEntityManager();
         $route = $manager->getClassMetadata(Route::class);
@@ -204,7 +196,13 @@ class RouteRepository extends ServiceEntityRepository
         $connection = $manager->getConnection();
         [$isRestricted, $parameters] = self::matchAnyPattern($connection->getDatabasePlatform(), 'r.' . $route->getColumnName('path'), $patterns);
         $parameters['now'] = new \DateTimeImmutable();
-        $gated = self::gatedRouteIdsSql($manager, ':now');
+        $types = ['now' => Types::DATETIME_IMMUTABLE];
+        $isNotGated = '';
+        if ($gatedRouteIds) {
+            $isNotGated = "AND r.$routeId NOT IN (:gated)";
+            $parameters['gated'] = $gatedRouteIds;
+            $types['gated'] = ArrayParameterType::STRING;
+        }
 
         $sql = <<<SQL
             WITH RECURSIVE cwa_reached (page_id, page_data_id) AS (
@@ -212,7 +210,7 @@ class RouteRepository extends ServiceEntityRepository
                 FROM $routeTable r
                 LEFT JOIN $pageTable p ON p.$pageRoute = r.$routeId
                 LEFT JOIN $pageDataTable d ON d.$pageDataRoute = r.$routeId
-                WHERE r.$liveAt <= :now AND (r.$liveUntil IS NULL OR r.$liveUntil > :now) AND NOT $isRestricted AND r.$routeId NOT IN ($gated)
+                WHERE r.$liveAt <= :now AND (r.$liveUntil IS NULL OR r.$liveUntil > :now) AND NOT $isRestricted $isNotGated
                 UNION
                 SELECT COALESCE(p.$pageParentPage, d.$pageDataParentPage),
                        COALESCE(p.$pageParentPageData, d.$pageDataParentPageData)
@@ -232,10 +230,10 @@ class RouteRepository extends ServiceEntityRepository
             )
             SQL;
 
-        return array_map(static fn ($id): string => (string) $id, $connection->executeQuery($sql, $parameters, ['now' => Types::DATETIME_IMMUTABLE])->fetchFirstColumn());
+        return array_map(static fn ($id): string => (string) $id, $connection->executeQuery($sql, $parameters, $types)->fetchFirstColumn());
     }
 
-    public static function gatedRouteIdsSql(EntityManagerInterface $manager, string $now): string
+    private function gatedIdsSql(EntityManagerInterface $manager): string
     {
         $routeMetadata = $manager->getClassMetadata(Route::class);
         $pageMetadata = $manager->getClassMetadata(Page::class);
@@ -280,7 +278,7 @@ class RouteRepository extends ServiceEntityRepository
             LEFT JOIN $pageTable p ON p.$pageId = a.parent_page_id
             LEFT JOIN $pageDataTable d ON d.$pageDataId = a.parent_page_data_id
             INNER JOIN $routeTable ar ON ar.$routeId = COALESCE(p.$pageRoute, d.$pageDataRoute)
-            WHERE ar.$routeLiveAt IS NULL OR ar.$routeLiveAt > $now OR ar.$routeLiveUntil <= $now
+            WHERE ar.$routeLiveAt IS NULL OR ar.$routeLiveAt > :now OR ar.$routeLiveUntil <= :now
             SQL;
     }
 

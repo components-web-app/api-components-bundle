@@ -271,6 +271,12 @@ parameters:
 			path: src/Form/Type/User/NewEmailAddressType.php
 
 		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Repository/Core/RouteRepository.php
+
+		-
 			message: '#^PHPDoc tag @var with type array\<Silverback\\ApiComponentsBundle\\Annotation\\UploadableField\> is not subtype of native type Generator\.$#'
 			identifier: varTag.nativeType
 			count: 1

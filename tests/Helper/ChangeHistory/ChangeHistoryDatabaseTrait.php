@@ -42,6 +42,7 @@ use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Serializer\MappingLoader\CwaResourceLoader;
 use Silverback\ApiComponentsBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -74,6 +75,7 @@ trait ChangeHistoryDatabaseTrait
             __DIR__ . '/../../../src/ChangeHistory/Entity',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMiddlewares([new QueryCountingMiddleware()]);
         QueryCountingMiddleware::reset();

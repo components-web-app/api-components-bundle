@@ -31,7 +31,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentPurger;
 use Silverback\ApiComponentsBundle\HttpCache\PublicContentReader;
-use Silverback\ApiComponentsBundle\Repository\Core\PublicContentRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
@@ -536,11 +535,10 @@ class PublicContentPurgerTest extends OrphanedResourceDatabaseTestCase
         $this->httpCachePurger = new HttpCachePurger($iriConverter, $resourceClassResolver, $withPurger ? $httpCachePurger : null);
         $this->purger = new PublicContentPurger(
             $this->httpCachePurger,
-            new PublicContentReader($accessChecker, $this->tokenStorage, new PublicContentRepository(), $routeSecurity ?? [['route' => '/*', 'security' => 'public'], ['route' => '/members*', 'security' => 'members']], $chunkSize),
+            new PublicContentReader($accessChecker, $this->tokenStorage, $routeSecurity ?? [['route' => '/*', 'security' => 'public'], ['route' => '/members*', 'security' => 'members']], $chunkSize),
             $iriConverter,
             $resourceClassResolver,
             $this->componentRelations,
-            new PublicContentRepository(),
         );
     }
 

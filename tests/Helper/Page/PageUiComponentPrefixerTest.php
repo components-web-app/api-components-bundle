@@ -23,6 +23,7 @@ use Silverback\ApiComponentsBundle\Command\PrefixPageUiComponentsCommand;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
 use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class PageUiComponentPrefixerTest extends TestCase
@@ -37,6 +38,7 @@ class PageUiComponentPrefixerTest extends TestCase
             Type::addType('uuid', UuidType::class);
         }
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../src/Entity/Core'], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         $classMetadata = $this->entityManager->getClassMetadata(Page::class);

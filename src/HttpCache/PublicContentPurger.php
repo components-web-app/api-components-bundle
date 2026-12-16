@@ -31,7 +31,6 @@ use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Helper\ComponentUsage\ComponentRelations;
-use Silverback\ApiComponentsBundle\Repository\Core\PublicContentRepository;
 use Silverback\ApiComponentsBundle\Utility\PublicationDate;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -60,7 +59,6 @@ final class PublicContentPurger implements ResetInterface
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
         private readonly ComponentRelations $componentRelations,
-        private readonly PublicContentRepository $repository,
     ) {
     }
 
@@ -239,7 +237,14 @@ final class PublicContentPurger implements ResetInterface
             return;
         }
 
-        $ids = $this->repository->findStoredItemIds($entityManager, $owner, $mapping->fieldName);
+        $ids = $entityManager->createQueryBuilder()
+            ->select('item.id')
+            ->from($entityManager->getClassMetadata($owner::class)->getName(), 'owner')
+            ->innerJoin('owner.' . $mapping->fieldName, 'item')
+            ->where('owner = :owner')
+            ->setParameter('owner', $owner)
+            ->getQuery()
+            ->getSingleColumnResult();
         $found = array_fill_keys(array_map(strval(...), $ids), true);
         if ($holdsGroups) {
             $this->changedGroups += $found;

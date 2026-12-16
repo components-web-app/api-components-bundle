@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\Helper\Route\RouteLiveResolver;
 use Silverback\ApiComponentsBundle\HttpCache\ResponseExpiry;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
@@ -173,7 +174,7 @@ class RouteExtensionTest extends TestCase
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression): bool => \in_array($expression, $grantedExpressions, true));
 
-        return new RouteExtension($config, $accessChecker, new RouteRepository($this->registry));
+        return new RouteExtension($config, $accessChecker, new RouteAncestorGateResolver(new RouteRepository($this->registry)), new RouteRepository($this->registry));
     }
 
     private function routedPage(?string $path, ?Page $parent = null): Page

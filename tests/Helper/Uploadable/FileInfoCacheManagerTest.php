@@ -22,6 +22,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 
 class FileInfoCacheManagerTest extends TestCase
 {
@@ -34,6 +35,7 @@ class FileInfoCacheManagerTest extends TestCase
             Type::addType('uuid', UuidType::class);
         }
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../src/Entity/Core'], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         (new SchemaTool($this->entityManager))->createSchema([$this->entityManager->getClassMetadata(FileInfo::class)]);

@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Command\WarmHttpCacheCommand;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\HttpCacheWarmer;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
@@ -288,7 +289,7 @@ class WarmHttpCacheCommandTest extends TestCase
     {
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturn(false);
-        $paths = new PublicRoutePaths(new RouteRepository($this->registry), new RouteExtension([], $accessChecker, new RouteRepository($this->registry)));
+        $paths = new PublicRoutePaths(new RouteRepository($this->registry), new RouteExtension([], $accessChecker, new RouteAncestorGateResolver(new RouteRepository($this->registry)), new RouteRepository($this->registry)));
 
         $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->requests[] = ['url' => $url, 'headers' => $options['normalized_headers']];

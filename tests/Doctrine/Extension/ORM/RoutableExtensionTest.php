@@ -18,6 +18,7 @@ use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
@@ -219,6 +220,6 @@ class RoutableExtensionTest extends TestCase
         $accessChecker = $this->createStub(ResourceAccessCheckerInterface::class);
         $accessChecker->method('isGranted')->willReturnCallback(static fn (string $class, string $expression, array $variables = []): bool => "is_granted('read_routable', object)" === $expression ? \in_array($variables['object'], $readablePages, true) : \in_array($expression, $grantedExpressions, true));
 
-        return new RoutableExtension($securityStr, $accessChecker, new RouteRepository($this->registry), new PageRepository($this->registry), $config);
+        return new RoutableExtension($securityStr, $accessChecker, new RouteAncestorGateResolver(new RouteRepository($this->registry)), new RouteRepository($this->registry), new PageRepository($this->registry), $config);
     }
 }

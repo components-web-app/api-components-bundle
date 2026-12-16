@@ -21,7 +21,6 @@ use Silverback\ApiComponentsBundle\EventListener\Doctrine\PropagateUpdatesListen
 use Silverback\ApiComponentsBundle\Helper\Link\LinkHolders;
 use Silverback\ApiComponentsBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Silverback\ApiComponentsBundle\Repository\Core\ComponentPositionRepository;
-use Silverback\ApiComponentsBundle\Repository\Core\LinkHolderRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
@@ -154,7 +153,7 @@ final class PropagateUpdatesListenerLinkTest extends OrphanedResourceDatabaseTes
             $this->added[] = $item;
         });
 
-        return new PropagateUpdatesListener($iriConverter, $this->registry, [$propagator], $resourceClassResolver, $pageDataProvider, $this->createStub(ComponentPositionRepository::class), linkHolders: new LinkHolders(new LinkHolderRepository()));
+        return new PropagateUpdatesListener($iriConverter, $this->registry, [$propagator], $resourceClassResolver, $pageDataProvider, $this->createStub(ComponentPositionRepository::class), linkHolders: new LinkHolders());
     }
 
     /**

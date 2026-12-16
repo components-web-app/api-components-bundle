@@ -19,6 +19,7 @@ use Doctrine\ORM\ORMSetup;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Silverback\ApiComponentsBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Silverback\ApiComponentsBundle\Tests\Helper\User\UserTargetEntity;
 
 trait SsoDatabaseTrait
@@ -42,6 +43,7 @@ trait SsoDatabaseTrait
             __DIR__ . '/../../../src/Entity/Sso',
             __DIR__ . '/../../Functional/TestBundle/Entity',
         ], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $entityManager = new EntityManager(DriverManager::getConnection($parameters, $configuration), $configuration);
         $events = $entityManager->getEventManager();

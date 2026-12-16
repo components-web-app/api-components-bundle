@@ -21,6 +21,7 @@ use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Command\DeduplicateFileInfoCommand;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoDeduplicator;
+use Silverback\ApiComponentsBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class FileInfoDeduplicatorTest extends TestCase
@@ -34,6 +35,7 @@ class FileInfoDeduplicatorTest extends TestCase
             Type::addType('uuid', UuidType::class);
         }
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../../src/Entity/Core'], true);
+        $configuration->setRepositoryFactory(new ServiceRepositoryFactory());
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration), $configuration);
         $this->table = $this->entityManager->getClassMetadata(FileInfo::class)->getTableName();

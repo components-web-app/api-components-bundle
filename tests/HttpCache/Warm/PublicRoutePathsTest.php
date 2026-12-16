@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\Doctrine\Extension\ORM\RouteExtension;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\HttpCache\Warm\PublicRoutePaths;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
@@ -64,6 +65,7 @@ class PublicRoutePathsTest extends TestCase
         $extension = new RouteExtension(
             [['route' => '/user-area*', 'security' => "is_granted('ROLE_USER')"]],
             $accessChecker,
+            new RouteAncestorGateResolver(new RouteRepository($this->registry)),
             new RouteRepository($this->registry),
         );
 

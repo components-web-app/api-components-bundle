@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Core\RoutableInterface;
+use Silverback\ApiComponentsBundle\Helper\Route\RouteAncestorGateResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Security\Voter\AbstractRoutableVoter;
@@ -35,7 +36,7 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
     private ?string $securityStr;
     private ResourceAccessCheckerInterface $resourceAccessChecker;
 
-    public function __construct(?string $securityStr, ResourceAccessCheckerInterface $resourceAccessChecker, private readonly RouteRepository $routeRepository, private readonly PageRepository $pageRepository, private readonly ?array $config = null)
+    public function __construct(?string $securityStr, ResourceAccessCheckerInterface $resourceAccessChecker, private readonly RouteAncestorGateResolver $routeAncestorGateResolver, private readonly RouteRepository $routeRepository, private readonly PageRepository $pageRepository, private readonly ?array $config = null)
     {
         $this->securityStr = $securityStr;
         $this->resourceAccessChecker = $resourceAccessChecker;
@@ -61,13 +62,13 @@ final class RoutableExtension implements QueryCollectionExtensionInterface
         $queryBuilder->innerJoin("$alias.route", $routeAlias);
         PublicationDate::andWhereActive($queryBuilder, $routeAlias, 'liveAt');
         PublicationDate::andWhereNotEnded($queryBuilder, $routeAlias, 'liveUntil');
-        $this->routeRepository->andWhereNotGated($queryBuilder, $queryNameGenerator, $routeAlias);
+        $gatedRouteIds = $this->routeAncestorGateResolver->getGatedRouteIds();
         $patterns = $this->getDeniedPatterns();
-        $restrictedRouteIds = $patterns ? $this->routeRepository->findIdsMatchingAnyPatternNotReachedFromALiveRoute($patterns) : [];
+        $restrictedRouteIds = $patterns ? $this->routeRepository->findIdsMatchingAnyPatternNotReachedFromALiveRoute($patterns, $gatedRouteIds) : [];
         if ([] !== $restrictedRouteIds && is_a($resourceClass, Page::class, true)) {
             $restrictedRouteIds = array_diff($restrictedRouteIds, $this->findReadableTemplateRouteIds($restrictedRouteIds));
         }
-        $this->andWhereRouteNotIn($queryBuilder, $queryNameGenerator, $routeAlias, array_values($restrictedRouteIds));
+        $this->andWhereRouteNotIn($queryBuilder, $queryNameGenerator, $routeAlias, [...$gatedRouteIds, ...$restrictedRouteIds]);
     }
 
     /**

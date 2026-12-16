@@ -11,9 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Functional\Route;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\ApiComponentsBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -686,31 +684,6 @@ final class RouteScheduleTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeNotExists('member[0]');
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function anonymousRoutableCollections(): iterable
-    {
-        yield 'routes' => ['/_/routes'];
-        yield 'page data' => ['/page_data/page_datas'];
-    }
-
-    #[DataProvider('anonymousRoutableCollections')]
-    public function test_an_anonymous_collection_leaves_out_routes_gated_by_an_ancestor_in_its_own_query(string $collection): void
-    {
-        $client = static::createClient();
-        self::createPageDataNestedWithinRoute('/conference/programme', '/conference');
-        self::setRouteLiveAt('/conference', new \DateTimeImmutable(self::FUTURE));
-        QueryCountingMiddleware::reset();
-
-        self::requestJsonLd($client, 'GET', $collection);
-
-        self::assertResponseStatusCodeSame(200);
-        self::assertJsonNodeNotExists('member[0]');
-        $standalone = array_filter(QueryCountingMiddleware::queries(), static fn (string $sql): bool => str_starts_with(ltrim($sql), 'WITH RECURSIVE cwa_route_ancestor'));
-        self::assertSame([], array_values($standalone));
     }
 
     public function test_page_data_under_an_unrouted_ancestor_still_appears_in_the_anonymous_page_data_collection(): void
