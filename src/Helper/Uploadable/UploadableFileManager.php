@@ -147,7 +147,7 @@ class UploadableFileManager
                 if (!str_contains($mimeType, 'image/') || 'image/svg+xml' === $mimeType) {
                     continue;
                 }
-                $dimensions = @getimagesizefromstring($filesystem->read($filename));
+                $dimensions = StoredImageSize::read($filesystem, $filename);
                 $filters = $object->getImagineFilters($fileProperty, null);
                 foreach ($filters as $filter) {
                     $this->imagineFilterGenerator->filteredImageUrl($filename, $filter, $dimensions ? $dimensions[0] : null, $dimensions ? $dimensions[1] : null, $fieldConfiguration);

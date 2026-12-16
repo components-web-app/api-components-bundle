@@ -25,6 +25,7 @@ use Silverback\ApiComponentsBundle\Exception\InvalidArgumentException;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemFactory;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
+use Silverback\ApiComponentsBundle\Helper\Uploadable\StoredImageSize;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemDataLoader;
 use Silverback\ApiComponentsBundle\Imagine\ImagineFilterGenerator;
 use Silverback\ApiComponentsBundle\Model\Uploadable\MediaObject;
@@ -176,9 +177,8 @@ class MediaObjectFactory
         $mediaObject->fileSize = $filesystem->fileSize($filename);
         $mediaObject->mimeType = $filesystem->mimeType($filename);
         if (str_contains($mediaObject->mimeType, 'image/')) {
-            $fileRead = $filesystem->read($filename);
             if ($this->isMediaObjectSvg($mediaObject)) {
-                $file = str_replace("\0", '', $fileRead);
+                $file = str_replace("\0", '', $filesystem->read($filename));
                 $xmlGet = simplexml_load_string($file);
                 $xmlAttributes = $xmlGet->attributes();
                 if ($xmlAttributes) {
@@ -190,7 +190,7 @@ class MediaObjectFactory
                     }
                 }
             } else {
-                [$mediaObject->width, $mediaObject->height] = getimagesizefromstring($fileRead);
+                [$mediaObject->width, $mediaObject->height] = StoredImageSize::read($filesystem, $filename) ?? [null, null];
             }
         }
 

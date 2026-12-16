@@ -223,9 +223,7 @@ final class ImagineVariantGenerator
      */
     private function readDimensions(Filesystem $filesystem, string $path): array
     {
-        $size = @getimagesizefromstring($filesystem->read($path));
-
-        return $size ? [$size[0], $size[1]] : [null, null];
+        return StoredImageSize::read($filesystem, $path) ?? [null, null];
     }
 
     /**
