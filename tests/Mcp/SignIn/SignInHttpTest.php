@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -113,7 +113,7 @@ final class SignInHttpTest extends SignInTestCase
     {
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services_mcp_sign_in.php');
-        $limits = static fn (string $name): array => array_map(static fn (Definition|Reference $argument): array|string => $argument instanceof Reference ? (string) $argument : $argument->getArgument(0), $container->getDefinition('silverback.api_components.mcp.sign_in.' . $name . '_limiter')->getArguments());
+        $limits = static fn (string $name): array => array_map(static fn (Definition|Reference $argument): array|string => $argument instanceof Reference ? (string) $argument : $argument->getArgument(0), $container->getDefinition('cwa_api.mcp.sign_in.' . $name . '_limiter')->getArguments());
 
         self::assertSame([RequestLimiter::AUTHORIZE, ClientAddressResolverInterface::SERVICE_ID], $limits('authorize'));
         self::assertSame([RequestLimiter::TOKEN, ClientAddressResolverInterface::SERVICE_ID], $limits('token'));

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -252,14 +252,14 @@ class SubRequestKernelTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../src/Resources/config')))->load('services.php');
 
-        $definition = $container->getDefinition('silverback.api_components.helper.sub_request_kernel');
+        $definition = $container->getDefinition('cwa_api.helper.sub_request_kernel');
         $arguments = $definition->getArguments();
         self::assertSame(SubRequestKernel::class, $definition->getClass());
         self::assertSame('http_kernel', (string) $arguments[0]);
         self::assertSame('debug.stopwatch', (string) $arguments[1]);
         self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $arguments[1]->getInvalidBehavior());
-        self::assertSame('silverback.api_components.helper.sub_request_kernel', (string) $container->getAlias(SubRequestKernel::class));
-        self::assertSame(SubRequestKernel::class, (string) $container->getDefinition('silverback.security.voter.component_voter')->getArgument(2));
+        self::assertSame('cwa_api.helper.sub_request_kernel', (string) $container->getAlias(SubRequestKernel::class));
+        self::assertSame(SubRequestKernel::class, (string) $container->getDefinition('cwa_api.security.voter.component_voter')->getArgument(2));
     }
 
     private function kernelOpeningASectionThen(\Throwable $exception, Stopwatch $stopwatch): HttpKernelInterface

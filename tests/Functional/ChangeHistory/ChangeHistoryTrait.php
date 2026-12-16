@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -28,7 +28,7 @@ trait ChangeHistoryTrait
 
     protected static function clearHistory(): void
     {
-        [$connection, $table] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
+        [$connection, $table] = static::getContainer()->get('cwa_api.repository.change_history_entry')->table();
         $connection->executeStatement('DELETE FROM ' . $table);
     }
 
@@ -73,11 +73,11 @@ trait ChangeHistoryTrait
      */
     protected static function writeEntry(string $iri, string $kind, array $after): string
     {
-        $writer = static::getContainer()->get('silverback.api_components.change_history.writer');
+        $writer = static::getContainer()->get('cwa_api.change_history.writer');
         $resource = self::findByIri($iri);
         $class = self::getEntityManager()->getClassMetadata($resource::class)->getName();
         $writer->write([['resourceIri' => $iri, 'resourceId' => (string) $resource->getId(), 'resourceClass' => $class, 'kind' => $kind, 'label' => null, 'before' => [], 'after' => $after]], ['userId' => null, 'username' => null, 'agentId' => null, 'agentName' => null], false);
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.change_history_entry')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('cwa_api.repository.change_history_entry')->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ? ORDER BY %s DESC', $columns['id'], $table, $columns['resourceIri'], $columns['sequence']), [$iri]));
     }

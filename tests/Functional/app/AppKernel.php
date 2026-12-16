@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -187,16 +187,16 @@ class AppKernel extends Kernel
                     'pattern' => '^(/_api)?/mcp$',
                     'stateless' => true,
                     'provider' => 'database',
-                    'custom_authenticators' => ['silverback.api_components.mcp.sign_in.authenticator'],
+                    'custom_authenticators' => ['cwa_api.mcp.sign_in.authenticator'],
                 ],
                 'main' => [],
             ]]);
             $container->services()
-                ->set('silverback.api_components.mcp.sign_in.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
+                ->set('cwa_api.mcp.sign_in.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
                 ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\ClientMetadataStub::class)]);
         }
         $container->services()
-            ->set('silverback.api_components.sso.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
+            ->set('cwa_api.sso.http_client', Symfony\Component\HttpClient\MockHttpClient::class)
             ->args([Symfony\Component\DependencyInjection\Loader\Configurator\inline_service(Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\SsoProviderStub::class)]);
         $container->import($confDir . '/packages/*' . self::CONFIG_EXTS);
         $container->import($confDir . '/database/' . (self::usesDatabaseUrl() ? 'url' : 'sqlite') . '.yaml');

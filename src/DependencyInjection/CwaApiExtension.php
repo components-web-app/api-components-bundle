@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -14,7 +14,6 @@ namespace Cwa\ApiBundle\DependencyInjection;
 use Composer\InstalledVersions;
 use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Cwa\ApiBundle\Action\Privacy\UserDeletionAction;
-use Cwa\ApiBundle\Action\Session\SignOutEverywhereAction;
 use Cwa\ApiBundle\Action\Sso\SsoRouteLoader;
 use Cwa\ApiBundle\Action\TwoFactor\StartTotpAction;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
@@ -113,7 +112,6 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Security\Http\Event\LogoutEvent;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -131,7 +129,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $config = $this->processConfiguration($configuration, $configs);
 
         $this->loadServiceConfig($container);
-        $container->getDefinition('silverback.api_components.helper.rich_text_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
+        $container->getDefinition('cwa_api.helper.rich_text_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         if ($config['mcp']['enabled']) {
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
             $container->getDefinition(McpCompilerPass::DNS_REBINDING_HOSTS_ID)->setArgument('$apiOrigin', $config['mcp']['api_origin']);
@@ -140,34 +138,34 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $this->loadAssistantSignIn($container, $config);
         $this->loadChangeHistory($container, $config);
         $this->loadTwoFactor($container, $config);
-        $container->getDefinition('silverback.api_components.audit_log.purger')
-            ->setArgument(2, $config['audit_log']['max_age_days'])
-            ->setArgument(3, $config['audit_log']['client_address_max_age_days']);
-        $container->getDefinition('silverback.api_components.audit_log.reader')->setArgument(2, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.security.password_policy_validator')
-            ->setArgument(0, $config['user']['password_policy']['min_length'])
-            ->setArgument(1, $config['user']['password_policy']['not_compromised']);
-        $container->getDefinition('silverback.api_components.security.password_policy_action')
-            ->setArgument(0, $config['user']['password_policy']['min_length'])
-            ->setArgument(1, $config['user']['password_policy']['not_compromised']);
-        $container->getDefinition('silverback.api_components.security.login_throttle_listener')
-            ->setArgument(4, $config['user']['login_throttling']['enabled'])
-            ->setArgument(5, $config['user']['login_throttling']['user_limit'])
-            ->setArgument(6, $config['user']['login_throttling']['network_limit']);
-        $container->getDefinition('silverback.api_components.security.email_request_limiter')
-            ->setArgument(3, $config['user']['email_request_limit']['network_limit']);
-        $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')
-            ->setArgument(1, $config['user']['class_name']);
+        $container->getDefinition('cwa_api.audit_log.purger')
+            ->setArgument('$maxAgeDays', $config['audit_log']['max_age_days'])
+            ->setArgument('$clientAddressMaxAgeDays', $config['audit_log']['client_address_max_age_days']);
+        $container->getDefinition('cwa_api.audit_log.reader')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition('cwa_api.security.password_policy_validator')
+            ->setArgument('$minLength', $config['user']['password_policy']['min_length'])
+            ->setArgument('$notCompromised', $config['user']['password_policy']['not_compromised']);
+        $container->getDefinition('cwa_api.security.password_policy_action')
+            ->setArgument('$minLength', $config['user']['password_policy']['min_length'])
+            ->setArgument('$notCompromised', $config['user']['password_policy']['not_compromised']);
+        $container->getDefinition('cwa_api.security.login_throttle_listener')
+            ->setArgument('$enabled', $config['user']['login_throttling']['enabled'])
+            ->setArgument('$userLimit', $config['user']['login_throttling']['user_limit'])
+            ->setArgument('$networkLimit', $config['user']['login_throttling']['network_limit']);
+        $container->getDefinition('cwa_api.security.email_request_limiter')
+            ->setArgument('$limit', $config['user']['email_request_limit']['network_limit']);
+        $container->getDefinition('cwa_api.security.unknown_user_timing_listener')
+            ->setArgument('$userClass', $config['user']['class_name']);
         $this->loadSso($container, $config);
         $alerts = $config['audit_log']['alerts'];
-        $container->getDefinition('silverback.api_components.audit_log.alerter')->setArgument(3, array_intersect_key($alerts, array_flip(AuditLogAlerter::RULES)));
-        $container->getDefinition('silverback.api_components.audit_log.impersonation_listener')->setArgument(3, $alerts[AuditLogAlerter::IMPERSONATION_STARTED]['window_minutes']);
-        $container->getDefinition('silverback.api_components.audit_log.alert_mailer')
-            ->setArgument(5, $alerts['recipients'])
-            ->setArgument(6, $alerts['admin_page_path']);
-        $container->getDefinition('silverback.api_components.audit_log.alert_email_factory')
-            ->setArgument(1, $alerts['subject'])
-            ->setArgument(2, self::emailContext($config));
+        $container->getDefinition('cwa_api.audit_log.alerter')->setArgument('$rules', array_intersect_key($alerts, array_flip(AuditLogAlerter::RULES)));
+        $container->getDefinition('cwa_api.audit_log.impersonation_listener')->setArgument('$windowMinutes', $alerts[AuditLogAlerter::IMPERSONATION_STARTED]['window_minutes']);
+        $container->getDefinition('cwa_api.audit_log.alert_mailer')
+            ->setArgument('$recipients', $alerts['recipients'])
+            ->setArgument('$adminPagePath', $alerts['admin_page_path']);
+        $container->getDefinition('cwa_api.audit_log.alert_email_factory')
+            ->setArgument('$subject', $alerts['subject'])
+            ->setArgument('$context', self::emailContext($config));
 
         $definition = $container->findDefinition(TablePrefixExtension::class);
         $definition->setArgument('$prefix', $config['table_prefix']);
@@ -177,62 +175,35 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $definition->setArgument('$passwordRequestTimeout', $config['user']['password_reset']['request_timeout_seconds']);
         $definition->setArgument('$newEmailConfirmTimeout', $config['user']['new_email_confirmation']['request_timeout_seconds']);
 
-        $cookieProvider = new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']);
-        $definition = $container->getDefinition('silverback.security.jwt_event_listener');
-        $definition->setArgument('$cookieProvider', $cookieProvider);
-        $container->setParameter('silverback.api_components.refresh_token.ttl', $config['refresh_token']['ttl']);
+        $container->setAlias('cwa_api.jwt_cookie_provider', 'lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']);
+        $container->setAlias('cwa_api.refresh_token.storage', $config['refresh_token']['handler_id']);
+        $container->setParameter('cwa_api.refresh_token.ttl', $config['refresh_token']['ttl']);
 
         $container->setParameter(RefreshTokenStorageCompilerPass::HANDLER_ID_PARAMETER, $config['refresh_token']['handler_id']);
         $container->setParameter(RefreshTokenStorageCompilerPass::OPTIONS_PARAMETER, $config['refresh_token']['options']);
 
-        if ('silverback.api_components.refresh_token.storage.doctrine' === $config['refresh_token']['handler_id']) {
+        if ('cwa_api.refresh_token.storage.doctrine' === $config['refresh_token']['handler_id']) {
             $container
                 ->register(RefreshTokenRepository::class)
-                ->setArguments([new Reference('doctrine'), $config['refresh_token']['options']['class']])
+                ->setArguments(['$registry' => new Reference('doctrine'), '$entityClass' => $config['refresh_token']['options']['class']])
                 ->addTag('doctrine.repository_service');
-            $container->getDefinition('silverback.api_components.refresh_token.storage.doctrine')
+            $container->getDefinition('cwa_api.refresh_token.storage.doctrine')
                 ->setArgument('$tokens', new Reference(RefreshTokenRepository::class));
         }
 
-        $definition = $container->getDefinition('silverback.command.refresh_tokens_expire');
-        $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
-
-        $definition = $container->getDefinition('silverback.api_components.doctrine.event_listener.user_session_expiry');
-        $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition('silverback.api_components.session.liveness_listener')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition('silverback.api_components.session.idle_session_guard')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition('silverback.api_components.session.current_session_end')->setArgument(1, new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition('silverback.api_components.session.sign_out_everywhere')->setArgument(0, new Reference($config['refresh_token']['handler_id']));
-        $container->getDefinition(SignOutEverywhereAction::class)->setArgument(3, $cookieProvider);
-        $container->getDefinition(UserDeletionAction::class)
-            ->setArgument(7, $cookieProvider)
-            ->setArgument(8, $config['user']['self_delete']['enabled']);
-        $container->getDefinition('silverback.api_components.serializer.normalizer.user')
+        $container->getDefinition(UserDeletionAction::class)->setArgument('$selfDeleteEnabled', $config['user']['self_delete']['enabled']);
+        $container->getDefinition('cwa_api.serializer.normalizer.user')
             ->setArgument('$selfDeleteEnabled', $config['user']['self_delete']['enabled']);
-        $container->getDefinition('silverback.api_components.privacy.erasure')->setArgument(3, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.command.user_forget')->setArgument(2, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.privacy.export')->setArgument(5, $config['refresh_token']['options']['class'] ?? null);
-        $container->getDefinition('silverback.api_components.session.idle_timeout')
-            ->setArgument(1, $config['user']['idle_timeout']['default_minutes'])
-            ->setArgument(2, array_values(array_unique($config['user']['idle_timeout']['roles'])));
-        $container->getDefinition('silverback.api_components.session.max_age')->setArgument(0, $config['user']['session_max_age_days']);
+        $container->getDefinition('cwa_api.privacy.erasure')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition('cwa_api.command.user_forget')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition('cwa_api.privacy.export')->setArgument('$refreshTokenClass', $config['refresh_token']['options']['class'] ?? null);
+        $container->getDefinition('cwa_api.session.idle_timeout')
+            ->setArgument('$defaultMinutes', $config['user']['idle_timeout']['default_minutes'])
+            ->setArgument('$roles', array_values(array_unique($config['user']['idle_timeout']['roles'])));
+        $container->getDefinition('cwa_api.session.max_age')->setArgument('$days', $config['user']['session_max_age_days']);
 
-        if (class_exists(LogoutEvent::class)) {
-            $definition = $container->getDefinition('silverback.security.logout_listener');
-            $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
-            $definition->setArgument('$cookieProvider', $cookieProvider);
-        } else {
-            $definition = $container->getDefinition('silverback.security.logout_handler');
-            $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
-            $definition->setArgument('$cookieProvider', $cookieProvider);
-        }
-
-        $definition = $container->getDefinition('silverback.security.jwt_clear_token_listener');
-        $definition->setArgument('$cookieProvider', $cookieProvider);
-
-        $definition = $container->getDefinition('silverback.security.jwt_manager');
-        $definition->setArgument('$userProvider', new Reference(\sprintf('security.user.provider.concrete.%s', $config['refresh_token']['database_user_provider'])));
-        $definition->setArgument('$storage', new Reference($config['refresh_token']['handler_id']));
+        $container->getDefinition('cwa_api.security.jwt_manager')
+            ->setArgument('$userProvider', new Reference(\sprintf('security.user.provider.concrete.%s', $config['refresh_token']['database_user_provider'])));
 
         $draftPermission = $config['publishable']['draft_permission'];
         $publishPermission = $config['publishable']['publish_permission'] ?? $config['publishable']['permission'];
@@ -243,23 +214,23 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $definition->setArgument('$draftPermission', $draftPermission);
         $definition->setArgument('$publishPermission', $publishPermission);
 
-        $definition = $container->getDefinition('silverback.api_components.event_listener.api.cache_headers');
+        $definition = $container->getDefinition('cwa_api.event_listener.api.cache_headers');
         $definition->setArgument('$scheduledExpiryResourceClasses', $config['http_cache']['scheduled_expiry_resource_classes']);
 
-        $definition = $container->getDefinition('silverback.api_components.http_cache.tags');
+        $definition = $container->getDefinition('cwa_api.http_cache.tags');
         $definition->setArgument('$purgeRenderedHtmlClasses', $config['http_cache']['purge_rendered_html_classes']);
 
         $warmAfterPurge = $config['http_cache']['warm_after_purge'];
-        $definition = $container->getDefinition('silverback.api_components.message_handler.warm_http_cache');
+        $definition = $container->getDefinition('cwa_api.message_handler.warm_http_cache');
         $definition->setArgument('$baseUrl', $warmAfterPurge['base_url']);
         $definition->setArgument('$concurrency', $warmAfterPurge['concurrency']);
         $definition->setArgument('$maxTime', $warmAfterPurge['max_time']);
         $definition->setArgument('$timeout', $warmAfterPurge['timeout']);
         $definition->setArgument('$limit', $warmAfterPurge['limit']);
         $definition->setArgument('$requestsPerConnection', $warmAfterPurge['requests_per_connection']);
-        $container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterPurge['enabled']);
+        $container->getDefinition('cwa_api.http_cache.warm_dispatcher')->setArgument('$enabled', $warmAfterPurge['enabled']);
         if (false !== $warmAfterPurge['enabled']) {
-            $container->getDefinition('silverback.api_components.http_cache.purge_all')->setArgument('$warmDispatcher', new Reference('silverback.api_components.http_cache.warm_dispatcher'));
+            $container->getDefinition('cwa_api.http_cache.purge_all')->setArgument('$warmDispatcher', new Reference('cwa_api.http_cache.warm_dispatcher'));
         }
 
         $definition = $container->findDefinition(MetadataNormalizer::class);
@@ -297,7 +268,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $definition->setArgument('$minimumAge', $config['health_check']['uploadable']['minimum_age']);
         $definition->setArgument('$excludedPaths', $config['health_check']['uploadable']['excluded_paths']);
 
-        $container->findDefinition('silverback.api_components.api_platform.uuid_uri_variable_transformer')->setArgument('$acceptAnyIdentifier', $config['uuid_uri_variables']['accept_any_identifier']);
+        $container->findDefinition('cwa_api.api_platform.uuid_uri_variable_transformer')->setArgument('$acceptAnyIdentifier', $config['uuid_uri_variables']['accept_any_identifier']);
 
         $container->findDefinition(EnabledComponentsResourceNameCollectionFactory::class)->setArgument('$disabledClasses', array_values(array_diff_key(self::BUILT_IN_COMPONENTS, array_filter($config['enabled_components']))));
 
@@ -305,13 +276,13 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $this->setUserClassArguments($container, $config['user']['class_name']);
         $this->setMailerServiceArguments($container, $config);
 
-        $imagineEnabled = $container->getParameter('api_components.imagine_enabled');
+        $imagineEnabled = $container->getParameter('cwa_api.imagine_enabled');
         $definition = $container->findDefinition(UploadableAttributeReader::class);
         $definition->setArgument('$imagineBundleEnabled', $imagineEnabled);
         $container->findDefinition(FixtureLoadListener::class)->setArgument('$imagineEnabled', $imagineEnabled);
 
         if ($imagineEnabled) {
-            $container->register('silverback.api_components.imagine.filter_generator', ImagineFilterGenerator::class)
+            $container->register('cwa_api.imagine.filter_generator', ImagineFilterGenerator::class)
                 ->setArguments([
                     '$filterService' => new Reference('liip_imagine.service.filter'),
                     '$cacheManager' => new Reference('liip_imagine.cache.manager'),
@@ -321,27 +292,27 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
                     '$memoryLimitCeiling' => $config['imagine']['memory_limit'],
                     '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 ]);
-            $container->setAlias(ImagineFilterGenerator::class, 'silverback.api_components.imagine.filter_generator');
+            $container->setAlias(ImagineFilterGenerator::class, 'cwa_api.imagine.filter_generator');
 
-            $container->register('silverback.api_components.helper.uploadable.imagine_variant_generator', ImagineVariantGenerator::class)
+            $container->register('cwa_api.helper.uploadable.imagine_variant_generator', ImagineVariantGenerator::class)
                 ->setAutoconfigured(false)
                 ->setArguments([
-                    new Reference(ManagerRegistry::class),
-                    new Reference(UploadableAttributeReader::class),
-                    new Reference(FilesystemProvider::class),
-                    new Reference(FlysystemDataLoader::class),
-                    new Reference(FileInfoCacheManager::class),
-                    new Reference(ImagineFilterGenerator::class),
-                    50,
-                    new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    '$registry' => new Reference(ManagerRegistry::class),
+                    '$uploadableAttributeReader' => new Reference(UploadableAttributeReader::class),
+                    '$filesystemProvider' => new Reference(FilesystemProvider::class),
+                    '$flysystemDataLoader' => new Reference(FlysystemDataLoader::class),
+                    '$fileInfoCacheManager' => new Reference(FileInfoCacheManager::class),
+                    '$imagineFilterGenerator' => new Reference(ImagineFilterGenerator::class),
+                    '$batchSize' => 50,
+                    '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 ]);
-            $container->setAlias(ImagineVariantGenerator::class, 'silverback.api_components.helper.uploadable.imagine_variant_generator');
+            $container->setAlias(ImagineVariantGenerator::class, 'cwa_api.helper.uploadable.imagine_variant_generator');
 
-            $container->register('silverback.api_components.command.imagine_generate', ImagineGenerateCommand::class)
+            $container->register('cwa_api.command.imagine_generate', ImagineGenerateCommand::class)
                 ->setAutoconfigured(false)
-                ->setArguments([new Reference(ImagineVariantGenerator::class), new Reference('liip_imagine.filter.configuration')])
+                ->setArguments(['$generator' => new Reference(ImagineVariantGenerator::class), '$filterConfiguration' => new Reference('liip_imagine.filter.configuration')])
                 ->addTag('console.command', ['command' => ImagineGenerateCommand::NAME]);
-            $container->setAlias(ImagineGenerateCommand::class, 'silverback.api_components.command.imagine_generate');
+            $container->setAlias(ImagineGenerateCommand::class, 'cwa_api.command.imagine_generate');
 
             $definition = $container->findDefinition(UploadableFileManager::class);
             $definition->setArgument('$imagineFilterGenerator', new Reference(ImagineFilterGenerator::class));
@@ -359,7 +330,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $definition->setArgument('$config', $config['route_security']);
         $definition->setArgument('$publicationPermission', $draftReadPermission);
 
-        $container->getDefinition('silverback.api_components.http_cache.public_content_reader')->setArgument('$routeSecurity', $config['route_security']);
+        $container->getDefinition('cwa_api.http_cache.public_content_reader')->setArgument('$routeSecurity', $config['route_security']);
 
         $definition = $container->findDefinition(RouteNormalizer::class);
         $definition->setArgument('$publicationPermission', $draftReadPermission);
@@ -545,25 +516,22 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
             throw new \LogicException('Sign-in with a provider (cwa_api.sso) needs symfony/http-client. Run `composer require symfony/http-client`.');
         }
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_sso.php');
-        $id = 'silverback.api_components.sso.';
+        $id = 'cwa_api.sso.';
         $container->setParameter(SsoRouteLoader::ENABLED_PARAMETER, $isEnabled);
-        $container->getDefinition($id . 'route_loader')->replaceArgument(0, $isEnabled);
+        $container->getDefinition($id . 'route_loader')->setArgument('$isEnabled', $isEnabled);
         $container->getDefinition($id . 'urls')
-            ->replaceArgument(1, $sso['api_origin'])
-            ->replaceArgument(2, $sso['front_end_origin'] ?? $config['user']['email_links']['default_origin'])
-            ->replaceArgument(3, $sso['login_path'])
-            ->replaceArgument(4, $sso['default_redirect_path']);
-        $container->getDefinition($id . 'state_cookie')->replaceArgument(1, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
-        $container->getDefinition($id . 'proof')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
-        $container->getDefinition($id . 'sso_only_listener')->replaceArgument(0, new Reference($config['refresh_token']['handler_id']));
+            ->setArgument('$apiOrigin', $sso['api_origin'])
+            ->setArgument('$frontEndOrigin', $sso['front_end_origin'] ?? $config['user']['email_links']['default_origin'])
+            ->setArgument('$loginPath', $sso['login_path'])
+            ->setArgument('$defaultRedirectPath', $sso['default_redirect_path']);
         if (!$isEnabled) {
             return;
         }
 
-        $container->register($id . 'http', OAuthHttp::class)->setArguments([new Reference($id . 'http_client')]);
+        $container->register($id . 'http', OAuthHttp::class)->setArguments(['$client' => new Reference($id . 'http_client')]);
         $container->setAlias($id . 'http_client', 'http_client');
-        $container->register($id . 'jwks', JwksProvider::class)->setArguments([new Reference($id . 'http_client'), new Reference(JwksProvider::POOL), new Reference('clock')]);
-        $container->register($id . 'id_tokens', IdTokenValidator::class)->setArguments([new Reference($id . 'jwks'), new Reference('clock')]);
+        $container->register($id . 'jwks', JwksProvider::class)->setArguments(['$client' => new Reference($id . 'http_client'), '$cache' => new Reference(JwksProvider::POOL), '$clock' => new Reference('clock')]);
+        $container->register($id . 'id_tokens', IdTokenValidator::class)->setArguments(['$jwks' => new Reference($id . 'jwks'), '$clock' => new Reference('clock')]);
         $providers = [];
         foreach (array_keys(SsoProviders::PRESETS) as $preset) {
             $provider = $sso[$preset];
@@ -572,73 +540,67 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
             }
             $domains = array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains'] ?? [])));
             $arguments = match ($preset) {
-                SsoProviders::GOOGLE => [GoogleProvider::class, [new Reference($id . 'http'), new Reference($id . 'id_tokens'), $provider['client_id'], $provider['client_secret'], $domains]],
-                SsoProviders::MICROSOFT => [MicrosoftProvider::class, [new Reference($id . 'http'), new Reference($id . 'id_tokens'), $provider['client_id'], $provider['client_secret'], $provider['tenant'], array_values(array_unique(array_map(strtolower(...), $provider['allowed_tenants']))), $domains]],
-                default => [GitHubProvider::class, [new Reference($id . 'http'), $provider['client_id'], $provider['client_secret']]],
+                SsoProviders::GOOGLE => [GoogleProvider::class, ['$http' => new Reference($id . 'http'), '$idTokens' => new Reference($id . 'id_tokens'), '$clientId' => $provider['client_id'], '$clientSecret' => $provider['client_secret'], '$allowedDomains' => $domains]],
+                SsoProviders::MICROSOFT => [MicrosoftProvider::class, ['$http' => new Reference($id . 'http'), '$idTokens' => new Reference($id . 'id_tokens'), '$clientId' => $provider['client_id'], '$clientSecret' => $provider['client_secret'], '$tenant' => $provider['tenant'], '$allowedTenants' => array_values(array_unique(array_map(strtolower(...), $provider['allowed_tenants']))), '$allowedDomains' => $domains]],
+                default => [GitHubProvider::class, ['$http' => new Reference($id . 'http'), '$clientId' => $provider['client_id'], '$clientSecret' => $provider['client_secret']]],
             };
             $container->register($id . 'provider.' . $preset, $arguments[0])->setArguments($arguments[1]);
             $providers[] = new Reference($id . 'provider.' . $preset);
         }
-        $container->register($id . 'oidc_discovery', OidcDiscovery::class)->setArguments([new Reference($id . 'http_client'), new Reference(JwksProvider::POOL), new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)]);
+        $container->register($id . 'oidc_discovery', OidcDiscovery::class)->setArguments(['$client' => new Reference($id . 'http_client'), '$cache' => new Reference(JwksProvider::POOL), '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)]);
         foreach ($sso['oidc'] as $name => $provider) {
             if (!$provider['enabled']) {
                 continue;
             }
             $container->register($id . 'provider.oidc.' . $name, OidcProvider::class)->setArguments([
-                $name,
-                $provider['label'],
-                new Reference($id . 'oidc_discovery'),
-                new Reference($id . 'http'),
-                new Reference($id . 'id_tokens'),
-                $provider['issuer'],
-                $provider['client_id'],
-                $provider['client_secret'],
-                array_values(array_unique($provider['scopes'])),
-                $provider['claims'],
-                array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains']))),
-                $provider['auto_link'],
-                $provider['trust_email_without_verified_claim'],
+                '$name' => $name,
+                '$label' => $provider['label'],
+                '$discovery' => new Reference($id . 'oidc_discovery'),
+                '$http' => new Reference($id . 'http'),
+                '$idTokens' => new Reference($id . 'id_tokens'),
+                '$issuer' => $provider['issuer'],
+                '$clientId' => $provider['client_id'],
+                '$clientSecret' => $provider['client_secret'],
+                '$scopes' => array_values(array_unique($provider['scopes'])),
+                '$claims' => $provider['claims'],
+                '$allowedDomains' => array_values(array_unique(array_map(strtolower(...), $provider['allowed_domains']))),
+                '$isAutoLinkEnabled' => $provider['auto_link'],
+                '$isEmailTrustedWithoutVerifiedClaim' => $provider['trust_email_without_verified_claim'],
             ]);
             $providers[] = new Reference($id . 'provider.oidc.' . $name);
         }
-        $container->getDefinition($id . 'providers')->replaceArgument(0, $providers);
+        $container->getDefinition($id . 'providers')->setArgument('$providers', $providers);
     }
 
     private function loadTwoFactor(ContainerBuilder $container, array $config): void
     {
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_two_factor.php');
-        $id = 'silverback.api_components.two_factor.';
+        $id = 'cwa_api.two_factor.';
         $twoFactor = $config['two_factor'];
         $trustedDevice = $twoFactor['trusted_device'];
-        $container->getDefinition($id . 'policy')->setArguments([
-            new Reference('security.role_hierarchy'),
-            array_values(array_unique($twoFactor['required_roles'])),
-            $trustedDevice['enabled'],
-            $trustedDevice['lifetime_days'],
-            $trustedDevice['required_roles'],
-            $twoFactor['enforce_required_roles'],
-            new Reference($id . 'setup_skip'),
-        ]);
+        $container->getDefinition($id . 'policy')
+            ->setArgument('$requiredRoles', array_values(array_unique($twoFactor['required_roles'])))
+            ->setArgument('$trustedDeviceEnabled', $trustedDevice['enabled'])
+            ->setArgument('$trustedDeviceDays', $trustedDevice['lifetime_days'])
+            ->setArgument('$trustedDeviceForRequiredRoles', $trustedDevice['required_roles'])
+            ->setArgument('$enforceRequiredRoles', $twoFactor['enforce_required_roles']);
         $container->getDefinition($id . 'setup_skip')
-            ->replaceArgument(2, $twoFactor['setup_skip_days'])
-            ->replaceArgument(3, $twoFactor['enforce_setup_deadline']);
+            ->setArgument('$configuredDays', $twoFactor['setup_skip_days'])
+            ->setArgument('$deadlineEnforced', $twoFactor['enforce_setup_deadline']);
         $container->getDefinition($id . 'store')->setArgument('$keepFirstSetupSkip', $twoFactor['enforce_setup_deadline']);
         $container->getDefinition($id . 'passkeys')
-            ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
-            ->replaceArgument(1, $config['website_name'])
-            ->replaceArgument(2, array_values(array_unique($twoFactor['passkeys']['allowed_origins'])))
-            ->replaceArgument(6, $config['user']['email_links']['default_origin']);
-        $container->getDefinition($id . 'requests')->replaceArgument(4, $config['user']['class_name']);
-        $container->getDefinition($id . 'cookies')->replaceArgument(2, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
-        $container->getDefinition($id . 'session_cookie_guard')->replaceArgument(0, new Reference('lexik_jwt_authentication.cookie_provider.' . $config['refresh_token']['cookie_name']));
-        $container->getDefinition($id . 'session_issuer')->replaceArgument(2, new Reference($config['refresh_token']['handler_id']));
+            ->setArgument('$rpId', $twoFactor['passkeys']['rp_id'])
+            ->setArgument('$rpName', $config['website_name'])
+            ->setArgument('$allowedOrigins', array_values(array_unique($twoFactor['passkeys']['allowed_origins'])))
+            ->setArgument('$defaultOrigin', $config['user']['email_links']['default_origin']);
+        $container->getDefinition($id . 'requests')->setArgument('$userClass', $config['user']['class_name']);
         $container->getDefinition(StartTotpAction::class)->setArgument('$issuer', $config['website_name']);
     }
 
     private function loadChangeHistory(ContainerBuilder $container, array $config): void
     {
         $history = $config['change_history'];
-        $container->register('silverback.api_components.change_history.route_loader', ChangeHistoryRouteLoader::class)
+        $container->register('cwa_api.change_history.route_loader', ChangeHistoryRouteLoader::class)
             ->setArgument('$isEnabled', $history['enabled'])
             ->addTag('routing.route_loader');
         $container->setParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER, $history['enabled']);
@@ -646,18 +608,18 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
             return;
         }
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_change_history.php');
-        $container->getDefinition('silverback.api_components.change_history.reader')->setArgument(4, $config['user']['class_name']);
-        $container->getDefinition('silverback.api_components.change_history.purger')
-            ->setArgument(2, $history['max_age_days'])
-            ->setArgument(3, $history['max_entries']);
+        $container->getDefinition('cwa_api.change_history.reader')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition('cwa_api.change_history.purger')
+            ->setArgument('$maxAgeDays', $history['max_age_days'])
+            ->setArgument('$maxEntries', $history['max_entries']);
     }
 
     private function loadAssistantSignIn(ContainerBuilder $container, array $config): void
     {
         $signIn = $config['mcp']['sign_in'];
         $isEnabled = $config['mcp']['enabled'] && $signIn['enabled'];
-        $container->register('silverback.api_components.mcp.sign_in.route_loader', SignInRouteLoader::class)
-            ->setArguments([$isEnabled])
+        $container->register('cwa_api.mcp.sign_in.route_loader', SignInRouteLoader::class)
+            ->setArgument('$isEnabled', $isEnabled)
             ->addTag('routing.route_loader');
         $container->setParameter(SignInRouteLoader::ENABLED_PARAMETER, $isEnabled);
         $container->setParameter(LiveChanges::PARAMETER, $isEnabled && $signIn['live_changes']);
@@ -666,12 +628,12 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         }
 
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp_sign_in.php');
-        $container->getDefinition('silverback.api_components.mcp.sign_in.urls')
+        $container->getDefinition('cwa_api.mcp.sign_in.urls')
             ->setArgument('$apiOrigin', $config['mcp']['api_origin'])
             ->setArgument('$frontEndOrigin', self::frontEndOrigin($config))
             ->setArgument('$connectPath', $signIn['connect_path']);
-        $container->getDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
-        $container->getDefinition('silverback.api_components.mcp.sign_in.admin')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition('cwa_api.mcp.sign_in.allowed_hosts')->setArgument('$builtIn', array_values(array_unique($signIn['built_in_hosts'])));
+        $container->getDefinition('cwa_api.mcp.sign_in.admin')->setArgument('$userClass', $config['user']['class_name']);
     }
 
     private function prependMcpConfiguration(ContainerBuilder $container, bool $isSignInEnabled): void

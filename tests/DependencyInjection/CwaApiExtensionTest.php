@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -42,12 +42,17 @@ use Cwa\ApiBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Cwa\ApiBundle\Factory\User\UserFactory;
 use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
 use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
 use Cwa\ApiBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
 use Cwa\ApiBundle\Helper\Page\PageUiComponentPrefixer;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Helper\Sso\IdToken\JwksProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\GitHubProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\GoogleProvider;
+use Cwa\ApiBundle\Helper\Sso\Provider\MicrosoftProvider;
 use Cwa\ApiBundle\Helper\Uploadable\FileInfoCacheManager;
 use Cwa\ApiBundle\Helper\Uploadable\ImagineVariantGenerator;
 use Cwa\ApiBundle\Helper\Uploadable\UploadableCacheControl;
@@ -161,7 +166,7 @@ class CwaApiExtensionTest extends TestCase
     {
         [$container] = $this->load(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.example.com', 'sign_in' => ['enabled' => true]]] + self::minimalConfig());
 
-        self::assertSame('App\Entity\User', $container->getDefinition('silverback.api_components.mcp.sign_in.admin')->getArgument('$userClass'));
+        self::assertSame('App\Entity\User', $container->getDefinition('cwa_api.mcp.sign_in.admin')->getArgument('$userClass'));
     }
 
     public function test_the_mercure_bundle_leaves_the_subscriber_cookie_to_this_bundle_on_logout(): void
@@ -362,7 +367,7 @@ class CwaApiExtensionTest extends TestCase
         $container = new ContainerBuilder();
         $container->setParameter('kernel.project_dir', sys_get_temp_dir());
         $container->setParameter('kernel.debug', false);
-        $container->setParameter('api_components.imagine_enabled', $imagineEnabled);
+        $container->setParameter('cwa_api.imagine_enabled', $imagineEnabled);
 
         $errors = [];
         set_error_handler(static function (int $errno, string $message) use (&$errors): bool {
@@ -396,7 +401,7 @@ class CwaApiExtensionTest extends TestCase
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertArrayNotHasKey('$warmDispatcher', $container->findDefinition('silverback.api_components.http_cache.purge_all')->getArguments());
+        self::assertArrayNotHasKey('$warmDispatcher', $container->findDefinition('cwa_api.http_cache.purge_all')->getArguments());
     }
 
     public function test_an_enabled_warm_after_purge_reaches_the_purge_all_service_and_the_handler(): void
@@ -407,10 +412,10 @@ class CwaApiExtensionTest extends TestCase
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        $dispatcher = $this->argument($container, 'silverback.api_components.http_cache.purge_all', '$warmDispatcher');
+        $dispatcher = $this->argument($container, 'cwa_api.http_cache.purge_all', '$warmDispatcher');
         self::assertInstanceOf(Reference::class, $dispatcher);
-        self::assertSame('silverback.api_components.http_cache.warm_dispatcher', (string) $dispatcher);
-        $handler = 'silverback.api_components.message_handler.warm_http_cache';
+        self::assertSame('cwa_api.http_cache.warm_dispatcher', (string) $dispatcher);
+        $handler = 'cwa_api.message_handler.warm_http_cache';
         self::assertSame('https://cache.test', $this->argument($container, $handler, '$baseUrl'));
         self::assertSame(15.0, $this->argument($container, $handler, '$maxTime'));
         self::assertSame(3, $this->argument($container, $handler, '$concurrency'));
@@ -474,16 +479,16 @@ class CwaApiExtensionTest extends TestCase
 
         $limits = $container->findDefinition(UploadLimits::class);
         self::assertSame(UploadLimits::class, $limits->getClass());
-        self::assertSame('silverback.api_components.helper.upload_limits', (string) $container->getAlias(UploadLimits::class));
+        self::assertSame('cwa_api.helper.upload_limits', (string) $container->getAlias(UploadLimits::class));
         self::assertSame(['$imageMaxPixels' => 300000, '$imageMaxSize' => '20M', '$profiles' => ['document' => ['max_size' => '10M', 'mime_types' => ['application/pdf']]]], $limits->getArguments());
-        foreach ([UploadedImageValidator::class => 'silverback.api_components.validator.uploaded_image', UploadedFileValidator::class => 'silverback.api_components.validator.uploaded_file'] as $class => $id) {
+        foreach ([UploadedImageValidator::class => 'cwa_api.validator.uploaded_image', UploadedFileValidator::class => 'cwa_api.validator.uploaded_file'] as $class => $id) {
             $validator = $container->findDefinition($class);
             self::assertSame($class, $validator->getClass());
             self::assertTrue($validator->hasTag('validator.constraint_validator'));
             self::assertSame($id, (string) $container->getAlias($class));
-            self::assertSame(['$limits' => 'silverback.api_components.helper.upload_limits'], array_map('strval', $validator->getArguments()));
+            self::assertSame(['$limits' => 'cwa_api.helper.upload_limits'], array_map('strval', $validator->getArguments()));
         }
-        self::assertSame('silverback.api_components.helper.upload_limits', (string) $this->argument($container, UploadableConstraintScanner::class, '$limits'));
+        self::assertSame('cwa_api.helper.upload_limits', (string) $this->argument($container, UploadableConstraintScanner::class, '$limits'));
     }
 
     public function test_by_default_the_upload_limits_are_the_default_pixel_limit_with_no_size_limit_and_no_profiles(): void
@@ -501,26 +506,26 @@ class CwaApiExtensionTest extends TestCase
         self::assertSame(ImagineGenerateCommand::class, $command->getClass());
         self::assertFalse($command->isAutoconfigured());
         self::assertSame([['command' => ImagineGenerateCommand::NAME]], $command->getTag('console.command'));
-        self::assertEquals([new Reference(ImagineVariantGenerator::class), new Reference('liip_imagine.filter.configuration')], $command->getArguments());
-        self::assertSame('silverback.api_components.command.imagine_generate', (string) $container->getAlias(ImagineGenerateCommand::class));
+        self::assertEquals(['$generator' => new Reference(ImagineVariantGenerator::class), '$filterConfiguration' => new Reference('liip_imagine.filter.configuration')], $command->getArguments());
+        self::assertSame('cwa_api.command.imagine_generate', (string) $container->getAlias(ImagineGenerateCommand::class));
 
         $generator = $container->findDefinition(ImagineVariantGenerator::class);
         self::assertSame(ImagineVariantGenerator::class, $generator->getClass());
         self::assertFalse($generator->isAutoconfigured());
         self::assertEquals(
             [
-                new Reference(ManagerRegistry::class),
-                new Reference(UploadableAttributeReader::class),
-                new Reference(FilesystemProvider::class),
-                new Reference(FlysystemDataLoader::class),
-                new Reference(FileInfoCacheManager::class),
-                new Reference(ImagineFilterGenerator::class),
-                50,
-                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                '$registry' => new Reference(ManagerRegistry::class),
+                '$uploadableAttributeReader' => new Reference(UploadableAttributeReader::class),
+                '$filesystemProvider' => new Reference(FilesystemProvider::class),
+                '$flysystemDataLoader' => new Reference(FlysystemDataLoader::class),
+                '$fileInfoCacheManager' => new Reference(FileInfoCacheManager::class),
+                '$imagineFilterGenerator' => new Reference(ImagineFilterGenerator::class),
+                '$batchSize' => 50,
+                '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ],
             $generator->getArguments()
         );
-        self::assertSame('silverback.api_components.helper.uploadable.imagine_variant_generator', (string) $container->getAlias(ImagineVariantGenerator::class));
+        self::assertSame('cwa_api.helper.uploadable.imagine_variant_generator', (string) $container->getAlias(ImagineVariantGenerator::class));
     }
 
     public function test_the_configured_imagine_memory_limit_reaches_the_filter_generator(): void
@@ -551,9 +556,9 @@ class CwaApiExtensionTest extends TestCase
 
         $priorities = [];
         foreach ($container->findTaggedServiceIds('serializer.normalizer') as $id => $tags) {
-            if (str_starts_with($id, 'silverback.api_components.serializer.normalizer.')) {
+            if (str_starts_with($id, 'cwa_api.serializer.normalizer.')) {
                 self::assertCount(1, $tags, $id);
-                $priorities[substr($id, \strlen('silverback.api_components.serializer.normalizer.'))] = $tags[0]['priority'];
+                $priorities[substr($id, \strlen('cwa_api.serializer.normalizer.'))] = $tags[0]['priority'];
             }
         }
         arsort($priorities);
@@ -695,7 +700,7 @@ class CwaApiExtensionTest extends TestCase
         self::assertSame(86400, $this->argument($container, UserDataProcessor::class, '$passwordResetRepeatTtl'));
         self::assertSame(300, $this->argument($container, UserDataProcessor::class, '$newEmailConfirmationRepeatTtl'));
         self::assertSame(300, $this->argument($container, UserDataProcessor::class, '$emailVerificationRepeatTtl'));
-        self::assertSame(604800, $container->getParameter('silverback.api_components.refresh_token.ttl'));
+        self::assertSame(604800, $container->getParameter('cwa_api.refresh_token.ttl'));
 
         self::assertSame([], $this->argument($container, RouteExtension::class, '$config'));
         self::assertSame([], $this->argument($container, RouteVoter::class, '$config'));
@@ -727,12 +732,12 @@ class CwaApiExtensionTest extends TestCase
 
         self::assertSame(
             [Route::class, RoutableInterface::class, ResourceManifest::class],
-            $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses')
+            $this->argument($container, 'cwa_api.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses')
         );
 
         self::assertSame(
             [SiteConfigParameter::class],
-            $this->argument($container, 'silverback.api_components.http_cache.tags', '$purgeRenderedHtmlClasses')
+            $this->argument($container, 'cwa_api.http_cache.tags', '$purgeRenderedHtmlClasses')
         );
 
         self::assertFalse($this->argument($container, UploadableAttributeReader::class, '$imagineBundleEnabled'));
@@ -777,8 +782,8 @@ class CwaApiExtensionTest extends TestCase
         self::assertSame('default', $container->getParameter(PublishableAwareHubCompilerPass::HUB_NAME_PARAMETER));
         self::assertFalse($this->argument($container, MercureAuthorization::class, '$realtimeEnabled'));
         self::assertTrue($this->argument($container, MercureAuthorization::class, '$secureSubscriptions'));
-        self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'silverback.api_components.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
-        self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'silverback.api_components.http_cache.tags', '$purgeRenderedHtmlClasses'));
+        self::assertSame([Route::class, RoutableInterface::class, ResourceManifest::class], $this->argument($container, 'cwa_api.event_listener.api.cache_headers', '$scheduledExpiryResourceClasses'));
+        self::assertSame([SiteConfigParameter::class, ComponentPosition::class], $this->argument($container, 'cwa_api.http_cache.tags', '$purgeRenderedHtmlClasses'));
     }
 
     public function test_a_draft_permission_apart_from_publishing_reaches_draft_reads_and_publishing_stays_with_the_publish_permission(): void
@@ -850,21 +855,21 @@ class CwaApiExtensionTest extends TestCase
         [$container] = $this->load($config);
 
         self::assertFalse($container->hasDefinition(RefreshTokenRepository::class));
-        self::assertSame('App\\Entity\\RefreshToken', $container->getDefinition('silverback.api_components.privacy.export')->getArgument(5));
+        self::assertSame('App\\Entity\\RefreshToken', $container->getDefinition('cwa_api.privacy.export')->getArgument('$refreshTokenClass'));
     }
 
     public function test_the_personal_data_export_reads_no_sessions_without_a_refresh_token_class(): void
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertNull($container->getDefinition('silverback.api_components.privacy.export')->getArgument(5));
+        self::assertNull($container->getDefinition('cwa_api.privacy.export')->getArgument('$refreshTokenClass'));
     }
 
     public function test_the_audit_log_reader_resolves_users_of_the_configured_class(): void
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertSame('App\\Entity\\User', $container->getDefinition('silverback.api_components.audit_log.reader')->getArgument(2));
+        self::assertSame('App\\Entity\\User', $container->getDefinition('cwa_api.audit_log.reader')->getArgument('$userClass'));
     }
 
     public function test_the_password_policy_reaches_the_rules_endpoint_and_the_user_class_the_unknown_user_timing(): void
@@ -874,8 +879,116 @@ class CwaApiExtensionTest extends TestCase
 
         [$container] = $this->load($config);
 
-        self::assertSame([16, false], \array_slice($container->getDefinition('silverback.api_components.security.password_policy_action')->getArguments(), 0, 2));
-        self::assertSame('App\\Entity\\User', $container->getDefinition('silverback.api_components.security.unknown_user_timing_listener')->getArgument(1));
+        $action = $container->getDefinition('cwa_api.security.password_policy_action');
+        self::assertSame([16, false], [$action->getArgument('$minLength'), $action->getArgument('$notCompromised')]);
+        self::assertSame('App\\Entity\\User', $container->getDefinition('cwa_api.security.unknown_user_timing_listener')->getArgument('$userClass'));
+    }
+
+    public function test_every_enabled_provider_is_wired_by_name_to_the_shared_http_client_and_id_token_validator(): void
+    {
+        [$container] = $this->load([
+            'sso' => [
+                'api_origin' => 'https://api.a.test',
+                'front_end_origin' => 'https://www.a.test',
+                'google' => ['enabled' => true, 'client_id' => 'g-id', 'client_secret' => 'g-secret', 'allowed_domains' => ['B.test', 'b.test', 'C.test']],
+                'microsoft' => ['enabled' => true, 'client_id' => 'm-id', 'client_secret' => 'm-secret', 'tenant' => 'organizations', 'allowed_tenants' => ['AAAAAAAA-1111-4111-8111-111111111111', 'aaaaaaaa-1111-4111-8111-111111111111', 'bbbbbbbb-1111-4111-8111-111111111111'], 'allowed_domains' => ['B.test']],
+                'github' => ['enabled' => true, 'client_id' => 'h-id', 'client_secret' => 'h-secret'],
+                'oidc' => ['okta' => ['label' => 'Company', 'issuer' => 'https://idp.a.test', 'client_id' => 'o-id', 'client_secret' => 'o-secret', 'scopes' => ['openid', 'openid', 'email'], 'allowed_domains' => ['D.test', 'd.test', 'E.test']]],
+            ],
+            'user' => ['class_name' => 'App\Entity\User', 'email_links' => ['default_origin' => 'https://default.a.test']],
+        ] + self::minimalConfig());
+        $id = 'cwa_api.sso.';
+
+        self::assertTrue($container->getDefinition($id . 'route_loader')->getArgument('$isEnabled'));
+        self::assertSame('https://www.a.test', $container->getDefinition($id . 'urls')->getArgument('$frontEndOrigin'));
+        self::assertSame('http_client', (string) $container->getAlias($id . 'http_client'));
+        self::assertEquals(['$client' => new Reference($id . 'http_client')], $container->getDefinition($id . 'http')->getArguments());
+        self::assertEquals(['$client' => new Reference($id . 'http_client'), '$cache' => new Reference(JwksProvider::POOL), '$clock' => new Reference('clock')], $container->getDefinition($id . 'jwks')->getArguments());
+        self::assertEquals(['$jwks' => new Reference($id . 'jwks'), '$clock' => new Reference('clock')], $container->getDefinition($id . 'id_tokens')->getArguments());
+        self::assertEquals(['$client' => new Reference($id . 'http_client'), '$cache' => new Reference(JwksProvider::POOL), '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)], $container->getDefinition($id . 'oidc_discovery')->getArguments());
+
+        $google = $container->getDefinition($id . 'provider.google');
+        self::assertSame(GoogleProvider::class, $google->getClass());
+        self::assertEquals(['$http' => new Reference($id . 'http'), '$idTokens' => new Reference($id . 'id_tokens'), '$clientId' => 'g-id', '$clientSecret' => 'g-secret', '$allowedDomains' => ['b.test', 'c.test']], $google->getArguments());
+        $microsoft = $container->getDefinition($id . 'provider.microsoft');
+        self::assertSame(MicrosoftProvider::class, $microsoft->getClass());
+        self::assertEquals(['$http' => new Reference($id . 'http'), '$idTokens' => new Reference($id . 'id_tokens'), '$clientId' => 'm-id', '$clientSecret' => 'm-secret', '$tenant' => 'organizations', '$allowedTenants' => ['aaaaaaaa-1111-4111-8111-111111111111', 'bbbbbbbb-1111-4111-8111-111111111111'], '$allowedDomains' => ['b.test']], $microsoft->getArguments());
+        $github = $container->getDefinition($id . 'provider.github');
+        self::assertSame(GitHubProvider::class, $github->getClass());
+        self::assertEquals(['$http' => new Reference($id . 'http'), '$clientId' => 'h-id', '$clientSecret' => 'h-secret'], $github->getArguments());
+        $okta = $container->getDefinition($id . 'provider.oidc.okta');
+        self::assertSame(['openid', 'email'], $okta->getArgument('$scopes'));
+        self::assertSame(['d.test', 'e.test'], $okta->getArgument('$allowedDomains'));
+        self::assertSame(
+            [$id . 'provider.google', $id . 'provider.microsoft', $id . 'provider.github', $id . 'provider.oidc.okta'],
+            array_map(strval(...), $container->getDefinition($id . 'providers')->getArgument('$providers')),
+        );
+    }
+
+    public function test_the_sso_front_end_origin_defaults_to_the_email_links_default_origin(): void
+    {
+        [$container] = $this->load([
+            'sso' => ['api_origin' => 'https://api.a.test', 'github' => ['enabled' => true, 'client_id' => 'h-id', 'client_secret' => 'h-secret']],
+            'user' => ['class_name' => 'App\Entity\User', 'email_links' => ['default_origin' => 'https://default.a.test']],
+        ] + self::minimalConfig());
+
+        self::assertSame('https://default.a.test', $container->getDefinition('cwa_api.sso.urls')->getArgument('$frontEndOrigin'));
+    }
+
+    public function test_with_no_provider_enabled_the_sso_routes_are_off_and_no_provider_is_wired(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertFalse($container->getDefinition('cwa_api.sso.route_loader')->getArgument('$isEnabled'));
+        self::assertSame([], $container->getDefinition('cwa_api.sso.providers')->getArgument('$providers'));
+        self::assertFalse($container->hasDefinition('cwa_api.sso.http'));
+    }
+
+    public function test_the_audit_log_alerter_gets_only_the_alert_rules(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        self::assertSame(AuditLogAlerter::RULES, array_keys($container->getDefinition('cwa_api.audit_log.alerter')->getArgument('$rules')));
+    }
+
+    public function test_the_idle_timeout_roles_reach_their_service_once_each_as_a_list(): void
+    {
+        $config = self::minimalConfig();
+        $config['user']['idle_timeout'] = ['roles' => ['ROLE_A', 'ROLE_A', 'ROLE_B']];
+
+        [$container] = $this->load($config);
+
+        self::assertSame(['ROLE_A', 'ROLE_B'], $container->getDefinition('cwa_api.session.idle_timeout')->getArgument('$roles'));
+    }
+
+    public function test_the_route_security_reaches_the_public_content_reader(): void
+    {
+        $config = self::minimalConfig();
+        $config['route_security'] = [['route' => '/members*', 'security' => "is_granted('ROLE_USER')"]];
+
+        [$container] = $this->load($config);
+
+        self::assertSame($config['route_security'], $container->getDefinition('cwa_api.http_cache.public_content_reader')->getArgument('$routeSecurity'));
+    }
+
+    public function test_the_change_history_routes_are_loaded_and_its_reader_resolves_users_of_the_configured_class(): void
+    {
+        [$container] = $this->load(self::minimalConfig());
+
+        $loader = $container->getDefinition('cwa_api.change_history.route_loader');
+        self::assertTrue($loader->getArgument('$isEnabled'));
+        self::assertTrue($loader->hasTag('routing.route_loader'));
+        self::assertSame('App\Entity\User', $container->getDefinition('cwa_api.change_history.reader')->getArgument('$userClass'));
+    }
+
+    public function test_the_assistant_sign_in_routes_are_loaded_and_its_built_in_hosts_reach_it_once_each_as_a_list(): void
+    {
+        [$container] = $this->load(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.example.com', 'sign_in' => ['enabled' => true, 'built_in_hosts' => ['a.example.com', 'a.example.com', 'b.example.com']]]] + self::minimalConfig());
+
+        $loader = $container->getDefinition('cwa_api.mcp.sign_in.route_loader');
+        self::assertTrue($loader->getArgument('$isEnabled'));
+        self::assertTrue($loader->hasTag('routing.route_loader'));
+        self::assertSame(['a.example.com', 'b.example.com'], $container->getDefinition('cwa_api.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'));
     }
 
     public function test_the_two_factor_configuration_reaches_its_services(): void
@@ -892,21 +1005,23 @@ class CwaApiExtensionTest extends TestCase
         [$container, $errors] = $this->load($config);
 
         self::assertSame([], $errors);
-        $id = 'silverback.api_components.two_factor.';
-        $policy = $container->getDefinition($id . 'policy')->getArguments();
-        self::assertEquals(new Reference('security.role_hierarchy'), $policy[0]);
-        self::assertSame([['ROLE_A', 'ROLE_B'], false, 7, true, false], \array_slice($policy, 1, 5));
-        self::assertEquals(new Reference($id . 'setup_skip'), $policy[6]);
-        self::assertSame(14, $container->getDefinition($id . 'setup_skip')->getArgument(2));
-        $passkeys = $container->getDefinition($id . 'passkeys')->getArguments();
-        self::assertSame(['example.com', 'Test Website', ['https://a.example.com', 'https://b.example.com']], \array_slice($passkeys, 0, 3));
-        self::assertSame('App\Entity\User', $container->getDefinition($id . 'requests')->getArgument(4));
-        self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getDefinition($id . 'cookies')->getArgument(2));
-        self::assertSame('router', (string) $container->getDefinition($id . 'cookies')->getArgument(1));
-        self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(0));
-        self::assertSame($id . 'requests', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument(1));
-        self::assertSame('app.refresh_token.storage', (string) $container->getDefinition($id . 'session_issuer')->getArgument(2));
-        self::assertSame($id . 'proof', (string) $container->getDefinition($id . 'session_issuer')->getArgument(1));
+        $id = 'cwa_api.two_factor.';
+        $policy = $container->getDefinition($id . 'policy');
+        self::assertEquals(new Reference('security.role_hierarchy'), $policy->getArgument('$roleHierarchy'));
+        self::assertSame([['ROLE_A', 'ROLE_B'], false, 7, true, false], [$policy->getArgument('$requiredRoles'), $policy->getArgument('$trustedDeviceEnabled'), $policy->getArgument('$trustedDeviceDays'), $policy->getArgument('$trustedDeviceForRequiredRoles'), $policy->getArgument('$enforceRequiredRoles')]);
+        self::assertEquals(new Reference($id . 'setup_skip'), $policy->getArgument('$setupSkip'));
+        self::assertSame(14, $container->getDefinition($id . 'setup_skip')->getArgument('$configuredDays'));
+        $passkeys = $container->getDefinition($id . 'passkeys');
+        self::assertSame(['example.com', 'Test Website', ['https://a.example.com', 'https://b.example.com']], [$passkeys->getArgument('$rpId'), $passkeys->getArgument('$rpName'), $passkeys->getArgument('$allowedOrigins')]);
+        self::assertSame('App\Entity\User', $container->getDefinition($id . 'requests')->getArgument('$userClass'));
+        self::assertSame('cwa_api.jwt_cookie_provider', (string) $container->getDefinition($id . 'cookies')->getArgument('$jwtCookieProvider'));
+        self::assertSame('lexik_jwt_authentication.cookie_provider.api_components', (string) $container->getAlias('cwa_api.jwt_cookie_provider'));
+        self::assertSame('router', (string) $container->getDefinition($id . 'cookies')->getArgument('$urlGenerator'));
+        self::assertSame('cwa_api.jwt_cookie_provider', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument('$cookieProvider'));
+        self::assertSame($id . 'requests', (string) $container->getDefinition($id . 'session_cookie_guard')->getArgument('$requests'));
+        self::assertSame('cwa_api.refresh_token.storage', (string) $container->getDefinition($id . 'session_issuer')->getArgument('$refreshTokens'));
+        self::assertSame('app.refresh_token.storage', (string) $container->getAlias('cwa_api.refresh_token.storage'));
+        self::assertSame($id . 'proof', (string) $container->getDefinition($id . 'session_issuer')->getArgument('$proof'));
         self::assertSame('Test Website', $container->getDefinition(StartTotpAction::class)->getArgument('$issuer'));
     }
 
@@ -1022,7 +1137,7 @@ class CwaApiExtensionTest extends TestCase
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertSame([], $this->argument($container, 'silverback.api_components.api_platform.uuid_uri_variable_transformer', '$acceptAnyIdentifier'));
+        self::assertSame([], $this->argument($container, 'cwa_api.api_platform.uuid_uri_variable_transformer', '$acceptAnyIdentifier'));
     }
 
     public function test_the_classes_that_accept_any_uri_identifier_reach_the_uuid_transformer(): void
@@ -1032,7 +1147,7 @@ class CwaApiExtensionTest extends TestCase
 
         [$container] = $this->load($config);
 
-        self::assertSame(['App\\Entity\\Foo'], $this->argument($container, 'silverback.api_components.api_platform.uuid_uri_variable_transformer', '$acceptAnyIdentifier'));
+        self::assertSame(['App\\Entity\\Foo'], $this->argument($container, 'cwa_api.api_platform.uuid_uri_variable_transformer', '$acceptAnyIdentifier'));
     }
 
     public function test_orphaned_resource_notifications_are_wired_with_no_recipients_by_default(): void

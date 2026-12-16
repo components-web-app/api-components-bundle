@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -56,7 +56,7 @@ final class EnvironmentConfigurationTest extends TestCase
     use ApiPlatformMcpSupportTrait;
 
     private const string ENV = 'CWA_CONFIG_TEST';
-    private const string WARM_HANDLER = 'silverback.api_components.message_handler.warm_http_cache';
+    private const string WARM_HANDLER = 'cwa_api.message_handler.warm_http_cache';
 
     protected function tearDown(): void
     {
@@ -99,32 +99,32 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'default origin' => [['user', 'email_links', 'default_origin'], $string, 'https://a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'default origin around a variable' => [['user', 'email_links', 'default_origin'], 'https://%env(CWA_CONFIG_TEST)%', 'a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'allowed origin' => [['user', 'email_links', 'allowed_origins'], [$string], 'https://a', ['https://a'], RefererUrlResolver::class, '$allowedOrigins'];
-        yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'silverback.api_components.change_history.purger', 2];
-        yield 'password minimum length' => [['user', 'password_policy', 'min_length'], $int, '14', 14, 'silverback.api_components.security.password_policy_validator', 0];
-        yield 'self deletion' => [['user', 'self_delete', 'enabled'], $bool, '0', false, UserDeletionAction::class, 8];
-        yield 'session maximum age' => [['user', 'session_max_age_days'], $int, '30', 30, 'silverback.api_components.session.max_age', 0];
-        yield 'idle timeout default' => [['user', 'idle_timeout', 'default_minutes'], $int, '15', 15, 'silverback.api_components.session.idle_timeout', 1];
-        yield 'breached password check' => [['user', 'password_policy', 'not_compromised'], $bool, '0', false, 'silverback.api_components.security.password_policy_validator', 1];
-        yield 'login throttling' => [['user', 'login_throttling', 'enabled'], $bool, '0', false, 'silverback.api_components.security.login_throttle_listener', 4];
-        yield 'sign-in limit per user' => [['user', 'login_throttling', 'user_limit'], $int, '8', 8, 'silverback.api_components.security.login_throttle_listener', 5];
-        yield 'sign-in limit per network' => [['user', 'login_throttling', 'network_limit'], $int, '200', 200, 'silverback.api_components.security.login_throttle_listener', 6];
-        yield 'email request limit per network' => [['user', 'email_request_limit', 'network_limit'], $int, '30', 30, 'silverback.api_components.security.email_request_limiter', 3];
-        yield 'audit log age' => [['audit_log', 'max_age_days'], $int, '30', 30, 'silverback.api_components.audit_log.purger', 2];
-        yield 'audit log address age' => [['audit_log', 'client_address_max_age_days'], $int, '7', 7, 'silverback.api_components.audit_log.purger', 3];
-        yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
+        yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'cwa_api.change_history.purger', '$maxAgeDays'];
+        yield 'password minimum length' => [['user', 'password_policy', 'min_length'], $int, '14', 14, 'cwa_api.security.password_policy_validator', '$minLength'];
+        yield 'self deletion' => [['user', 'self_delete', 'enabled'], $bool, '0', false, UserDeletionAction::class, '$selfDeleteEnabled'];
+        yield 'session maximum age' => [['user', 'session_max_age_days'], $int, '30', 30, 'cwa_api.session.max_age', '$days'];
+        yield 'idle timeout default' => [['user', 'idle_timeout', 'default_minutes'], $int, '15', 15, 'cwa_api.session.idle_timeout', '$defaultMinutes'];
+        yield 'breached password check' => [['user', 'password_policy', 'not_compromised'], $bool, '0', false, 'cwa_api.security.password_policy_validator', '$notCompromised'];
+        yield 'login throttling' => [['user', 'login_throttling', 'enabled'], $bool, '0', false, 'cwa_api.security.login_throttle_listener', '$enabled'];
+        yield 'sign-in limit per user' => [['user', 'login_throttling', 'user_limit'], $int, '8', 8, 'cwa_api.security.login_throttle_listener', '$userLimit'];
+        yield 'sign-in limit per network' => [['user', 'login_throttling', 'network_limit'], $int, '200', 200, 'cwa_api.security.login_throttle_listener', '$networkLimit'];
+        yield 'email request limit per network' => [['user', 'email_request_limit', 'network_limit'], $int, '30', 30, 'cwa_api.security.email_request_limiter', '$limit'];
+        yield 'audit log age' => [['audit_log', 'max_age_days'], $int, '30', 30, 'cwa_api.audit_log.purger', '$maxAgeDays'];
+        yield 'audit log address age' => [['audit_log', 'client_address_max_age_days'], $int, '7', 7, 'cwa_api.audit_log.purger', '$clientAddressMaxAgeDays'];
+        yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'cwa_api.change_history.purger', '$maxEntries'];
         yield 'recipients' => [['health_check', 'content', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', ContentOrphanNotifier::class, '$recipients'];
-        yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, 5];
-        yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
-        yield 'two-factor setup deadline' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, TwoFactorSetupSkip::class, 3];
-        yield 'two-factor setup deadline in the store' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, 'silverback.api_components.two_factor.store', '$keepFirstSetupSkip'];
-        yield 'two-factor setup skip days' => [['two_factor', 'setup_skip_days'], $int, '7', 7, TwoFactorSetupSkip::class, 2];
-        yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, 3];
-        yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, 4];
-        yield 'passkey relying party' => [['two_factor', 'passkeys', 'rp_id'], $string, 'example.com', 'example.com', 'silverback.api_components.two_factor.passkeys', 0];
-        yield 'passkey default origin' => [['user', 'email_links', 'default_origin'], $string, 'https://a.test', 'https://a.test', 'silverback.api_components.two_factor.passkeys', 6];
-        yield 'passkey origin' => [['two_factor', 'passkeys', 'allowed_origins'], [$string], 'https://a.test', ['https://a.test'], 'silverback.api_components.two_factor.passkeys', 2];
-        yield 'impersonation window' => [['audit_log', 'alerts', 'impersonation_started', 'window_minutes'], $int, '30', 30, 'silverback.api_components.audit_log.impersonation_listener', 3];
-        yield 'audit log alert recipients' => [['audit_log', 'alerts', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', 'silverback.api_components.audit_log.alert_mailer', 5];
+        yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, '$enforceRequiredRoles'];
+        yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, '$requiredRoles'];
+        yield 'two-factor setup deadline' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, TwoFactorSetupSkip::class, '$deadlineEnforced'];
+        yield 'two-factor setup deadline in the store' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, 'cwa_api.two_factor.store', '$keepFirstSetupSkip'];
+        yield 'two-factor setup skip days' => [['two_factor', 'setup_skip_days'], $int, '7', 7, TwoFactorSetupSkip::class, '$configuredDays'];
+        yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, '$trustedDeviceDays'];
+        yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, '$trustedDeviceForRequiredRoles'];
+        yield 'passkey relying party' => [['two_factor', 'passkeys', 'rp_id'], $string, 'example.com', 'example.com', 'cwa_api.two_factor.passkeys', '$rpId'];
+        yield 'passkey default origin' => [['user', 'email_links', 'default_origin'], $string, 'https://a.test', 'https://a.test', 'cwa_api.two_factor.passkeys', '$defaultOrigin'];
+        yield 'passkey origin' => [['two_factor', 'passkeys', 'allowed_origins'], [$string], 'https://a.test', ['https://a.test'], 'cwa_api.two_factor.passkeys', '$allowedOrigins'];
+        yield 'impersonation window' => [['audit_log', 'alerts', 'impersonation_started', 'window_minutes'], $int, '30', 30, 'cwa_api.audit_log.impersonation_listener', '$windowMinutes'];
+        yield 'audit log alert recipients' => [['audit_log', 'alerts', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', 'cwa_api.audit_log.alert_mailer', '$recipients'];
         yield 'a recipient in a list' => [['health_check', 'content', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], ContentOrphanNotifier::class, '$recipients'];
     }
 
@@ -155,9 +155,9 @@ final class EnvironmentConfigurationTest extends TestCase
         $_ENV[self::ENV] = $env;
         $container = self::compileConfiguration(self::at(['http_cache', 'warm_after_purge', 'enabled'], '%env(bool:CWA_CONFIG_TEST)%'));
 
-        self::assertSame($enabled, $container->resolveEnvPlaceholders($container->getDefinition('silverback.api_components.http_cache.warm_dispatcher')->getArgument('$enabled'), true));
+        self::assertSame($enabled, $container->resolveEnvPlaceholders($container->getDefinition('cwa_api.http_cache.warm_dispatcher')->getArgument('$enabled'), true));
         if ($enabled) {
-            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('silverback.api_components.http_cache.purge_all')->getArguments());
+            self::assertArrayHasKey('$warmDispatcher', $container->getDefinition('cwa_api.http_cache.purge_all')->getArguments());
         }
     }
 
@@ -166,7 +166,7 @@ final class EnvironmentConfigurationTest extends TestCase
         $container = self::compileConfiguration(['refresh_token' => ['ttl' => '%env(int:CWA_CONFIG_TEST)%']]);
         $_ENV[self::ENV] = '3600';
 
-        self::assertSame(3600, $container->resolveEnvPlaceholders($container->getParameter('silverback.api_components.refresh_token.ttl'), true));
+        self::assertSame(3600, $container->resolveEnvPlaceholders($container->getParameter('cwa_api.refresh_token.ttl'), true));
     }
 
     public function test_a_typed_option_can_be_a_container_parameter(): void
@@ -220,15 +220,15 @@ final class EnvironmentConfigurationTest extends TestCase
         $origin = '%env(CWA_CONFIG_TEST)%';
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => $origin, 'sign_in' => true], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
         $_ENV[self::ENV] = 'https://a.test';
-        $urls = $container->findDefinition('silverback.api_components.mcp.sign_in.urls');
+        $urls = $container->findDefinition('cwa_api.mcp.sign_in.urls');
 
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($urls->getArgument('$apiOrigin'), true));
         self::assertSame('https://www.a.test', $urls->getArgument('$frontEndOrigin'));
         self::assertSame('/_cwa/connect', $urls->getArgument('$connectPath'));
 
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => $origin, 'sign_in' => ['built_in_hosts' => [$origin, 'claude.ai']]]]);
-        self::assertSame(['https://a.test', 'claude.ai'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'), true));
-        self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
+        self::assertSame(['https://a.test', 'claude.ai'], $container->resolveEnvPlaceholders($container->findDefinition('cwa_api.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'), true));
+        self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('cwa_api.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
     }
 
     /**
@@ -305,13 +305,13 @@ final class EnvironmentConfigurationTest extends TestCase
         ]);
         $_ENV[self::ENV] = 'https://api.a.test';
 
-        $google = $container->getDefinition('silverback.api_components.sso.provider.google');
-        self::assertSame(['https://api.a.test', 'https://api.a.test', ['a.test']], $container->resolveEnvPlaceholders([$google->getArgument(2), $google->getArgument(3), $google->getArgument(4)], true));
-        self::assertSame(['aaaaaaaa-1111-4111-8111-111111111111'], $container->getDefinition('silverback.api_components.sso.provider.microsoft')->getArgument(5));
-        self::assertFalse($container->hasDefinition('silverback.api_components.sso.provider.github'));
-        $urls = $container->getDefinition('silverback.api_components.sso.urls');
-        self::assertSame(['https://api.a.test', 'https://www.a.test', '/login', '/'], $container->resolveEnvPlaceholders(\array_slice($urls->getArguments(), 1), true));
-        self::assertTrue($container->getParameter('silverback.api_components.sso.enabled'));
+        $google = $container->getDefinition('cwa_api.sso.provider.google');
+        self::assertSame(['https://api.a.test', 'https://api.a.test', ['a.test']], $container->resolveEnvPlaceholders([$google->getArgument('$clientId'), $google->getArgument('$clientSecret'), $google->getArgument('$allowedDomains')], true));
+        self::assertSame(['aaaaaaaa-1111-4111-8111-111111111111'], $container->getDefinition('cwa_api.sso.provider.microsoft')->getArgument('$allowedTenants'));
+        self::assertFalse($container->hasDefinition('cwa_api.sso.provider.github'));
+        $urls = $container->getDefinition('cwa_api.sso.urls');
+        self::assertSame(['https://api.a.test', 'https://www.a.test', '/login', '/'], $container->resolveEnvPlaceholders([$urls->getArgument('$apiOrigin'), $urls->getArgument('$frontEndOrigin'), $urls->getArgument('$loginPath'), $urls->getArgument('$defaultRedirectPath')], true));
+        self::assertTrue($container->getParameter('cwa_api.sso.enabled'));
     }
 
     public function test_an_oidc_provider_takes_its_issuer_and_client_from_the_environment(): void
@@ -329,16 +329,16 @@ final class EnvironmentConfigurationTest extends TestCase
         ]);
         $_ENV[self::ENV] = 'https://idp.a.test';
 
-        $okta = $container->getDefinition('silverback.api_components.sso.provider.oidc.okta');
+        $okta = $container->getDefinition('cwa_api.sso.provider.oidc.okta');
         self::assertSame(OidcProvider::class, $okta->getClass());
         self::assertSame(
             ['okta', 'Company', 'https://idp.a.test', 'https://idp.a.test', 'https://idp.a.test', ['openid', 'email'], ['subject' => 'oid', 'email' => 'email', 'email_verified' => 'email_verified'], ['a.test'], false, true],
-            $container->resolveEnvPlaceholders([$okta->getArgument(0), $okta->getArgument(1), $okta->getArgument(5), $okta->getArgument(6), $okta->getArgument(7), $okta->getArgument(8), $okta->getArgument(9), $okta->getArgument(10), $okta->getArgument(11), $okta->getArgument(12)], true),
+            $container->resolveEnvPlaceholders([$okta->getArgument('$name'), $okta->getArgument('$label'), $okta->getArgument('$issuer'), $okta->getArgument('$clientId'), $okta->getArgument('$clientSecret'), $okta->getArgument('$scopes'), $okta->getArgument('$claims'), $okta->getArgument('$allowedDomains'), $okta->getArgument('$isAutoLinkEnabled'), $okta->getArgument('$isEmailTrustedWithoutVerifiedClaim')], true),
         );
-        self::assertSame(['silverback.api_components.sso.oidc_discovery', 'silverback.api_components.sso.http', 'silverback.api_components.sso.id_tokens'], array_map(strval(...), [$okta->getArgument(2), $okta->getArgument(3), $okta->getArgument(4)]));
-        self::assertFalse($container->hasDefinition('silverback.api_components.sso.provider.oidc.off'));
-        self::assertSame(['silverback.api_components.sso.provider.oidc.okta'], array_map(strval(...), $container->getDefinition('silverback.api_components.sso.providers')->getArgument(0)));
-        self::assertTrue($container->getParameter('silverback.api_components.sso.enabled'));
+        self::assertSame(['cwa_api.sso.oidc_discovery', 'cwa_api.sso.http', 'cwa_api.sso.id_tokens'], array_map(strval(...), [$okta->getArgument('$discovery'), $okta->getArgument('$http'), $okta->getArgument('$idTokens')]));
+        self::assertFalse($container->hasDefinition('cwa_api.sso.provider.oidc.off'));
+        self::assertSame(['cwa_api.sso.provider.oidc.okta'], array_map(strval(...), $container->getDefinition('cwa_api.sso.providers')->getArgument('$providers')));
+        self::assertTrue($container->getParameter('cwa_api.sso.enabled'));
     }
 
     public function test_the_mcp_tools_keep_images_of_the_configured_hosts_only(): void
@@ -347,8 +347,8 @@ final class EnvironmentConfigurationTest extends TestCase
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://api.a.test', 'image_hosts' => ['%env(CWA_CONFIG_TEST)%', 'cdn.b.test']], 'user' => ['email_links' => ['default_origin' => 'https://www.a.test']]]);
         $_ENV[self::ENV] = 'cdn.a.test';
 
-        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('silverback.api_components.helper.rich_text_cleaner')->getArgument('$imageHosts'), true));
-        self::assertSame(['silverback.api_components.helper.rich_text_cleaner'], array_map(strval(...), $container->findDefinition('silverback.api_components.mcp.input_cleaner')->getArguments()));
+        self::assertSame(['https://api.a.test', 'https://www.a.test', 'cdn.a.test', 'cdn.b.test'], $container->resolveEnvPlaceholders($container->findDefinition('cwa_api.helper.rich_text_cleaner')->getArgument('$imageHosts'), true));
+        self::assertSame(['cwa_api.helper.rich_text_cleaner'], array_map(strval(...), $container->findDefinition('cwa_api.mcp.input_cleaner')->getArguments()));
     }
 
     public function test_the_last_configuration_wins_when_prepending(): void
@@ -388,7 +388,7 @@ final class EnvironmentConfigurationTest extends TestCase
     private static function compileConfiguration(array $config, array $parameters = []): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        foreach (['kernel.project_dir' => sys_get_temp_dir(), 'kernel.debug' => false, 'api_components.imagine_enabled' => true, ...$parameters] as $name => $value) {
+        foreach (['kernel.project_dir' => sys_get_temp_dir(), 'kernel.debug' => false, 'cwa_api.imagine_enabled' => true, ...$parameters] as $name => $value) {
             $container->setParameter($name, $value);
         }
         $container->registerExtension(new CwaApiExtension());

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -42,5 +42,19 @@ class CwaApiBundleTest extends TestCase
         $container->addCompilerPass(new MessengerPass());
         $passes = array_map(static fn (CompilerPassInterface $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
         self::assertLessThan(array_search(MessengerPass::class, $passes, true), array_search(RealtimeHubCopyCompilerPass::class, $passes, true));
+    }
+
+    public function test_the_imagine_switch_follows_whether_liip_imagine_is_registered(): void
+    {
+        $without = new ContainerBuilder();
+        $without->setParameter('kernel.bundles', []);
+        $with = new ContainerBuilder();
+        $with->setParameter('kernel.bundles', ['LiipImagineBundle' => \stdClass::class]);
+
+        (new CwaApiBundle())->build($without);
+        (new CwaApiBundle())->build($with);
+
+        self::assertFalse($without->getParameter('cwa_api.imagine_enabled'));
+        self::assertTrue($with->getParameter('cwa_api.imagine_enabled'));
     }
 }

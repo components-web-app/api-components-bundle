@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -18,7 +18,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class LiveChanges
 {
-    public const string PARAMETER = 'silverback.api_components.mcp.sign_in.live_changes';
+    public const string PARAMETER = 'cwa_api.mcp.sign_in.live_changes';
     public const string PERMISSION = 'content:live';
 
     public function __construct(

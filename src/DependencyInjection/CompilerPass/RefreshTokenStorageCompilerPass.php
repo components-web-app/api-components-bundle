@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -16,8 +16,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 final class RefreshTokenStorageCompilerPass implements CompilerPassInterface
 {
-    public const string HANDLER_ID_PARAMETER = 'silverback.api_components.refresh_token.handler_id';
-    public const string OPTIONS_PARAMETER = 'silverback.api_components.refresh_token.options';
+    public const string HANDLER_ID_PARAMETER = 'cwa_api.refresh_token.handler_id';
+    public const string OPTIONS_PARAMETER = 'cwa_api.refresh_token.options';
 
     public function process(ContainerBuilder $container): void
     {

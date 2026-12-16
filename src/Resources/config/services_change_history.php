@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -32,7 +32,7 @@ use Doctrine\ORM\Events;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
-    $id = 'silverback.api_components.change_history.';
+    $id = 'cwa_api.change_history.';
 
     $services->set($id . 'recorded_fields', RecordedFields::class)
         ->args([
@@ -55,10 +55,10 @@ return static function (ContainerConfigurator $configurator) {
     $services->set(ChangeHistoryEntryRepository::class)
         ->args([service('doctrine')])
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.api_components.repository.change_history_entry', ChangeHistoryEntryRepository::class);
+    $services->alias('cwa_api.repository.change_history_entry', ChangeHistoryEntryRepository::class);
 
     $services->set($id . 'writer', ChangeHistoryWriter::class)
-        ->args([service('silverback.api_components.repository.change_history_entry'), service('clock'), service('logger')->nullOnInvalid()]);
+        ->args([service('cwa_api.repository.change_history_entry'), service('clock'), service('logger')->nullOnInvalid()]);
 
     $services->set($id . 'recorder', ChangeHistoryRecorder::class)
         ->args([
@@ -68,7 +68,7 @@ return static function (ContainerConfigurator $configurator) {
             service('security.token_storage'),
             service('request_stack'),
             service($id . 'requested_deletions'),
-            service('silverback.api_components.event_listener.console.fixture_load')->nullOnInvalid(),
+            service('cwa_api.event_listener.console.fixture_load')->nullOnInvalid(),
         ])
         ->tag('doctrine.event_listener', ['event' => Events::onFlush])
         ->tag('doctrine.event_listener', ['event' => Events::postFlush])
@@ -78,7 +78,15 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service($id . 'recorded_fields'), service('security.authorization_checker')]);
 
     $services->set($id . 'reader', ChangeHistoryReader::class)
-        ->args([service('silverback.api_components.repository.change_history_entry'), service('doctrine'), service(IriConverterInterface::class), service('router'), null, service($id . 'field_access'), service(PublishableStatusChecker::class)]);
+        ->args([
+            '$repository' => service('cwa_api.repository.change_history_entry'),
+            '$registry' => service('doctrine'),
+            '$iriConverter' => service(IriConverterInterface::class),
+            '$urlGenerator' => service('router'),
+            '$userClass' => abstract_arg('user.class_name'),
+            '$fieldAccess' => service($id . 'field_access'),
+            '$publishableStatusChecker' => service(PublishableStatusChecker::class),
+        ]);
 
     $services->set($id . 'restore', ChangeHistoryRestore::class)
         ->args([
@@ -90,7 +98,7 @@ return static function (ContainerConfigurator $configurator) {
             service(IriConverterInterface::class),
             service(PublishableAttributeReader::class),
             service(UploadableAttributeReader::class),
-            service('silverback.api_components.helper.access_controlled_sub_request_kernel'),
+            service('cwa_api.helper.access_controlled_sub_request_kernel'),
             service('request_stack'),
             service('event_dispatcher'),
         ]);
@@ -106,9 +114,14 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('controller.service_arguments');
 
     $services->set($id . 'purger', ChangeHistoryPurger::class)
-        ->args([service('silverback.api_components.repository.change_history_entry'), service('clock'), null, null]);
+        ->args([
+            '$repository' => service('cwa_api.repository.change_history_entry'),
+            '$clock' => service('clock'),
+            '$maxAgeDays' => abstract_arg('change_history.max_age_days'),
+            '$maxEntries' => abstract_arg('change_history.max_entries'),
+        ]);
 
-    $services->set('silverback.api_components.command.purge_change_history', PurgeChangeHistoryCommand::class)
+    $services->set('cwa_api.command.purge_change_history', PurgeChangeHistoryCommand::class)
         ->args([service($id . 'purger')])
         ->tag('console.command', ['command' => PurgeChangeHistoryCommand::NAME]);
 };

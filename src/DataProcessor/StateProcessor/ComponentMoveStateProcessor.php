@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -25,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ComponentMoveStateProcessor implements ProcessorInterface
 {
-    public const string OPERATION_EXTRA_PROPERTY = 'silverback_component_move';
+    public const string OPERATION_EXTRA_PROPERTY = 'cwa_api_component_move';
 
     public function __construct(
         private readonly ComponentMoveRequestResolver $requestResolver,

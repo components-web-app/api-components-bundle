@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -61,7 +61,7 @@ class CwaApiBundle extends Bundle
 
         $bundles = $container->getParameter('kernel.bundles');
         $imagineEnabled = isset($bundles['LiipImagineBundle']);
-        $container->setParameter('api_components.imagine_enabled', $imagineEnabled);
+        $container->setParameter('cwa_api.imagine_enabled', $imagineEnabled);
         if ($imagineEnabled) {
             $container->addCompilerPass(new ImagineCompilerPass());
         }

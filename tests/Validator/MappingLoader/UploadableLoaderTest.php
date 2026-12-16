@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -11,7 +11,6 @@
 
 namespace Cwa\ApiBundle\Tests\Validator\MappingLoader;
 
-use Cwa\ApiBundle\AttributeReader\AttributeReader;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
@@ -29,7 +28,7 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
 
 class UploadableLoaderTest extends TestCase
 {
-    private const SERVICE_ID = 'silverback.api_components.validator.mapping_loader.uploadable';
+    private const SERVICE_ID = 'cwa_api.validator.mapping_loader.uploadable';
 
     private function getLoaderFromContainer(): UploadableLoader
     {
@@ -39,9 +38,9 @@ class UploadableLoaderTest extends TestCase
         $container = new ContainerBuilder();
         $container->register('doctrine', ManagerRegistry::class)->setSynthetic(true);
         foreach ([
-            AttributeReader::class,
-            'silverback.api_components.attribute_reader.uploadable',
-            'silverback.api_components.attribute_reader.publishable',
+            'cwa_api.attribute_reader.abstract',
+            'cwa_api.attribute_reader.uploadable',
+            'cwa_api.attribute_reader.publishable',
             self::SERVICE_ID,
         ] as $id) {
             $container->setDefinition($id, $source->getDefinition($id));
@@ -49,7 +48,7 @@ class UploadableLoaderTest extends TestCase
         foreach ([UploadableAttributeReader::class, PublishableAttributeReader::class] as $alias) {
             $container->setAlias($alias, $source->getAlias($alias));
         }
-        $container->getDefinition('silverback.api_components.attribute_reader.uploadable')->setArgument('$imagineBundleEnabled', false);
+        $container->getDefinition('cwa_api.attribute_reader.uploadable')->setArgument('$imagineBundleEnabled', false);
         $container->getDefinition(self::SERVICE_ID)->setPublic(true);
         $container->compile();
         $container->set('doctrine', $this->createStub(ManagerRegistry::class));

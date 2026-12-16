@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -34,10 +34,10 @@ final class FlysystemCompilerPass implements CompilerPassInterface
                     ->setClass(Filesystem::class)
                     ->setFactory([new Reference(FilesystemFactory::class), 'create'])
                     ->setArguments([
-                        $attributes['alias'],
-                        $attributes['config'] ?? [],
+                        '$name' => $attributes['alias'],
+                        '$config' => $attributes['config'] ?? [],
                     ]);
-                $serviceName = \sprintf('api_components.filesystem.%s', $attributes['alias']);
+                $serviceName = \sprintf('cwa_api.filesystem.%s', $attributes['alias']);
                 $container
                     ->setDefinition($serviceName, $definition)
                     ->addTag(FilesystemProvider::FILESYSTEM_TAG, ['alias' => $attributes['alias']]);

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -67,7 +67,7 @@ class MercureResourcePublisher implements ResourceChangedPropagatorInterface, Re
         'retry' => true,
         'normalization_context' => true,
     ];
-    public const string NORMALIZATION_CONTEXT_KEY = 'silverback_mercure_update';
+    public const string NORMALIZATION_CONTEXT_KEY = 'cwa_api_mercure_update';
 
     private readonly ?ExpressionLanguage $expressionLanguage;
     private \SplObjectStorage $createdObjects;

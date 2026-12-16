@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -131,7 +131,7 @@ final class AccessDeniedAuditTest extends FunctionalTestCase
         $client = static::createClient();
         $user = self::createUser(['ROLE_USER']);
         $jwt = self::createToken($user);
-        static::getContainer()->get('silverback.api_components.refresh_token.storage.doctrine')->expireAll(self::getEntityManager()->find(User::class, $user->getId()));
+        static::getContainer()->get('cwa_api.refresh_token.storage.doctrine')->expireAll(self::getEntityManager()->find(User::class, $user->getId()));
         static::rebootKernel();
         $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', 'Bearer ' . $jwt);
 

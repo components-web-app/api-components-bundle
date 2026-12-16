@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -35,7 +35,7 @@ final class ResourceVersionServicesTest extends TestCase
 
     public function test_the_response_listener_sets_the_etag_and_answers_a_conflict(): void
     {
-        $definition = $this->container->getDefinition('silverback.api_components.event_listener.api.resource_version_response');
+        $definition = $this->container->getDefinition('cwa_api.event_listener.api.resource_version_response');
 
         self::assertSame(ResourceVersionResponseListener::class, $definition->getClass());
         self::assertEquals([new Reference(TokenStorageInterface::class), new Reference(ManagerRegistry::class), new Reference(SubRequestKernel::class)], $definition->getArguments());

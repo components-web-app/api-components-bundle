@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -49,17 +49,17 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.mcp.content_api', ContentApi::class)
+        ->set('cwa_api.mcp.content_api', ContentApi::class)
         ->autoconfigure(false)
         ->args([
-            service('silverback.api_components.helper.access_controlled_sub_request_kernel'),
+            service('cwa_api.helper.access_controlled_sub_request_kernel'),
             service('request_stack'),
             service('doctrine'),
             param('api_platform.exception_to_status'),
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.content_iri_resolver', ContentIriResolver::class)
+        ->set('cwa_api.mcp.content_iri_resolver', ContentIriResolver::class)
         ->autoconfigure(false)
         ->args([
             service(ApiResourceRouteFinder::class),
@@ -69,7 +69,7 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.component_fields', ComponentFields::class)
+        ->set('cwa_api.mcp.component_fields', ComponentFields::class)
         ->autoconfigure(false)
         ->args([
             service('doctrine'),
@@ -78,18 +78,18 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.publishable_components', PublishableComponents::class)
+        ->set('cwa_api.mcp.publishable_components', PublishableComponents::class)
         ->autoconfigure(false)
         ->args([service(PublishableStatusChecker::class)]);
 
     $services
-        ->set('silverback.api_components.mcp.hidden_content_checker', HiddenContentChecker::class)
+        ->set('cwa_api.mcp.hidden_content_checker', HiddenContentChecker::class)
         ->autoconfigure(false)
         ->args([
             service('doctrine'),
             service(ComponentPlacements::class),
             service(ComponentRelations::class),
-            service('silverback.api_components.mcp.publishable_components'),
+            service('cwa_api.mcp.publishable_components'),
         ]);
 
     $services
@@ -97,12 +97,12 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false);
 
     $services
-        ->set('silverback.api_components.mcp.input_cleaner', InputCleaner::class)
+        ->set('cwa_api.mcp.input_cleaner', InputCleaner::class)
         ->autoconfigure(false)
-        ->args([service('silverback.api_components.helper.rich_text_cleaner')]);
+        ->args([service('cwa_api.helper.rich_text_cleaner')]);
 
     $services
-        ->set('silverback.api_components.mcp.non_content_normalizer', NonContentNormalizer::class)
+        ->set('cwa_api.mcp.non_content_normalizer', NonContentNormalizer::class)
         ->autoconfigure(false)
         ->args([
             service('request_stack'),
@@ -117,7 +117,7 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             '$requestStack' => service('request_stack'),
-            '$gate' => service('silverback.api_components.mcp.tool_gate'),
+            '$gate' => service('cwa_api.mcp.tool_gate'),
         ])
         ->tag('mcp.tool');
 
@@ -126,8 +126,8 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             '$runner' => service(McpCompilerPass::TOOLS_ID),
-            '$contentApi' => service('silverback.api_components.mcp.content_api'),
-            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
+            '$contentApi' => service('cwa_api.mcp.content_api'),
+            '$iriResolver' => service('cwa_api.mcp.content_iri_resolver'),
         ])
         ->tag('api_platform.state_processor');
 
@@ -136,13 +136,13 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             '$runner' => service(McpCompilerPass::TOOLS_ID),
-            '$inputCleaner' => service('silverback.api_components.mcp.input_cleaner'),
-            '$contentApi' => service('silverback.api_components.mcp.content_api'),
-            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
-            '$componentFields' => service('silverback.api_components.mcp.component_fields'),
-            '$publishableComponents' => service('silverback.api_components.mcp.publishable_components'),
-            '$hiddenContentChecker' => service('silverback.api_components.mcp.hidden_content_checker'),
-            '$liveChanges' => service('silverback.api_components.mcp.live_changes'),
+            '$inputCleaner' => service('cwa_api.mcp.input_cleaner'),
+            '$contentApi' => service('cwa_api.mcp.content_api'),
+            '$iriResolver' => service('cwa_api.mcp.content_iri_resolver'),
+            '$componentFields' => service('cwa_api.mcp.component_fields'),
+            '$publishableComponents' => service('cwa_api.mcp.publishable_components'),
+            '$hiddenContentChecker' => service('cwa_api.mcp.hidden_content_checker'),
+            '$liveChanges' => service('cwa_api.mcp.live_changes'),
         ])
         ->tag('api_platform.state_processor');
 
@@ -151,10 +151,10 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             '$runner' => service(McpCompilerPass::TOOLS_ID),
-            '$contentApi' => service('silverback.api_components.mcp.content_api'),
-            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
-            '$publishableComponents' => service('silverback.api_components.mcp.publishable_components'),
-            '$liveChanges' => service('silverback.api_components.mcp.live_changes'),
+            '$contentApi' => service('cwa_api.mcp.content_api'),
+            '$iriResolver' => service('cwa_api.mcp.content_iri_resolver'),
+            '$publishableComponents' => service('cwa_api.mcp.publishable_components'),
+            '$liveChanges' => service('cwa_api.mcp.live_changes'),
         ])
         ->tag('api_platform.state_processor');
 
@@ -163,13 +163,13 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->args([
             '$runner' => service(McpCompilerPass::TOOLS_ID),
-            '$contentApi' => service('silverback.api_components.mcp.content_api'),
+            '$contentApi' => service('cwa_api.mcp.content_api'),
             '$changeHistoryEnabled' => param(ChangeHistoryRouteLoader::ENABLED_PARAMETER),
         ])
         ->tag('api_platform.state_processor');
 
     $services
-        ->set('silverback.api_components.mcp.live_changes', LiveChanges::class)
+        ->set('cwa_api.mcp.live_changes', LiveChanges::class)
         ->autoconfigure(false)
         ->args([
             service('security.token_storage'),
@@ -178,33 +178,33 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.assistant_delete_guard', AssistantDeleteGuard::class)
+        ->set('cwa_api.mcp.assistant_delete_guard', AssistantDeleteGuard::class)
         ->autoconfigure(false)
         ->args([
-            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$assistantContext' => service('cwa_api.mcp.assistant_context'),
             '$publishableAttributeReader' => service(PublishableAttributeReader::class),
         ])
         ->tag('doctrine.event_listener', ['event' => 'onFlush', 'priority' => -1000]);
 
     $services
-        ->set('silverback.api_components.mcp.assistant_restore_guard', AssistantRestoreGuard::class)
+        ->set('cwa_api.mcp.assistant_restore_guard', AssistantRestoreGuard::class)
         ->autoconfigure(false)
         ->args([
-            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$assistantContext' => service('cwa_api.mcp.assistant_context'),
             '$registry' => service('doctrine'),
             '$iriConverter' => service(IriConverterInterface::class),
             '$publishableAttributeReader' => service(PublishableAttributeReader::class),
-            '$liveChanges' => service('silverback.api_components.mcp.live_changes'),
-            '$hiddenContentChecker' => service('silverback.api_components.mcp.hidden_content_checker'),
-            '$componentFields' => service('silverback.api_components.mcp.component_fields'),
-            '$publishableComponents' => service('silverback.api_components.mcp.publishable_components'),
-            '$iriResolver' => service('silverback.api_components.mcp.content_iri_resolver'),
+            '$liveChanges' => service('cwa_api.mcp.live_changes'),
+            '$hiddenContentChecker' => service('cwa_api.mcp.hidden_content_checker'),
+            '$componentFields' => service('cwa_api.mcp.component_fields'),
+            '$publishableComponents' => service('cwa_api.mcp.publishable_components'),
+            '$iriResolver' => service('cwa_api.mcp.content_iri_resolver'),
         ])
         ->tag('kernel.event_listener', ['event' => ChangeHistoryRestoreEvent::class]);
 
     $services
-        ->set('silverback.api_components.mcp.change_history_reader', ToolChangeHistoryReader::class)
-        ->decorate('silverback.api_components.change_history.reader', invalidBehavior: ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+        ->set('cwa_api.mcp.change_history_reader', ToolChangeHistoryReader::class)
+        ->decorate('cwa_api.change_history.reader', invalidBehavior: ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
         ->autoconfigure(false)
         ->args([
             '$reader' => service('.inner'),
@@ -214,8 +214,8 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.tool_sub_request_kernel', ToolSubRequestKernel::class)
-        ->decorate('silverback.api_components.helper.access_controlled_kernel')
+        ->set('cwa_api.mcp.tool_sub_request_kernel', ToolSubRequestKernel::class)
+        ->decorate('cwa_api.helper.access_controlled_kernel')
         ->autoconfigure(false)
         ->args([
             '$kernel' => service('.inner'),
@@ -223,7 +223,7 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.assistant_context', AssistantContext::class)
+        ->set('cwa_api.mcp.assistant_context', AssistantContext::class)
         ->autoconfigure(false)
         ->args([
             '$requestStack' => service('request_stack'),
@@ -231,15 +231,15 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.tool_gate', ToolGate::class)
+        ->set('cwa_api.mcp.tool_gate', ToolGate::class)
         ->autoconfigure(false)
         ->args([
-            '$assistantContext' => service('silverback.api_components.mcp.assistant_context'),
+            '$assistantContext' => service('cwa_api.mcp.assistant_context'),
             '$isSignInEnabled' => param(SignInRouteLoader::ENABLED_PARAMETER),
         ]);
 
     $services
-        ->set('silverback.api_components.mcp.logged_tool_handler', LoggedToolHandler::class)
+        ->set('cwa_api.mcp.logged_tool_handler', LoggedToolHandler::class)
         ->decorate(McpCompilerPass::HANDLER_ID)
         ->autoconfigure(false)
         ->args([

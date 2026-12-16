@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -34,7 +34,7 @@ final class ChangeHistoryWithoutMcpTest extends TestCase
             $files = is_dir($root . '/' . $source) ? new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $source, \FilesystemIterator::SKIP_DOTS)) : [new \SplFileInfo($root . '/' . $source)];
             foreach ($files as $file) {
                 self::assertFileExists($file->getPathname());
-                if (1 === preg_match('/ApiBundle\\\\Mcp\\\\|api_components\.mcp\./', (string) file_get_contents($file->getPathname()))) {
+                if (1 === preg_match('/ApiBundle\\\\Mcp\\\\|cwa_api\.mcp\./', (string) file_get_contents($file->getPathname()))) {
                     $mentions[] = substr($file->getPathname(), \strlen($root) + 1);
                 }
             }

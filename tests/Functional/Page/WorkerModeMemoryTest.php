@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -30,7 +30,7 @@ final class WorkerModeMemoryTest extends FunctionalTestCase
         $kernel = static::$kernel;
         $container = $kernel->getContainer();
         $skolem = static::getContainer()->get('api_platform.symfony.iri_converter.skolem');
-        $provider = static::getContainer()->get('silverback.api_components.serializer.resource_metadata_provider');
+        $provider = static::getContainer()->get('cwa_api.serializer.resource_metadata_provider');
         $sizes = static fn (): array => [
             'skolem' => \count((new \ReflectionProperty($skolem, 'objectHashMap'))->getValue($skolem)),
             'metadata' => \count((new \ReflectionProperty($provider, 'metadatas'))->getValue($provider)),

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -12,5 +12,5 @@
 namespace Symfony\Component\Routing\Loader\Configurator;
 
 return static function (RoutingConfigurator $routes): void {
-    $routes->import('silverback.api_components.sso.route_loader::load', 'service');
+    $routes->import('cwa_api.sso.route_loader::load', 'service');
 };

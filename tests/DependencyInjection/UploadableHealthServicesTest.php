@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -49,14 +49,14 @@ use Symfony\Component\Messenger\MessageBusInterface;
 class UploadableHealthServicesTest extends TestCase
 {
     private const string BUS_ID = 'messenger.default_bus';
-    private const string DETECTOR_ID = 'silverback.api_components.health_check.uploadable.checker';
-    private const string DELETER_ID = 'silverback.api_components.health_check.uploadable.deleter';
-    private const string LISTER_ID = 'silverback.api_components.health_check.uploadable.lister';
-    private const string NAME_MATCHER_ID = 'silverback.api_components.health_check.uploadable.name_matcher';
-    private const string CONSTRAINT_CHECKER_ID = 'silverback.api_components.health_check.uploadable.constraint_scanner';
-    private const string HANDLER_ID = 'silverback.api_components.message_handler.check_uploadable_health';
-    private const string STORE_ID = 'silverback.api_components.repository.uploadable_health_report';
-    private const string COMMAND_ID = 'silverback.api_components.command.check_uploadable_health';
+    private const string DETECTOR_ID = 'cwa_api.health_check.uploadable.checker';
+    private const string DELETER_ID = 'cwa_api.health_check.uploadable.deleter';
+    private const string LISTER_ID = 'cwa_api.health_check.uploadable.lister';
+    private const string NAME_MATCHER_ID = 'cwa_api.health_check.uploadable.name_matcher';
+    private const string CONSTRAINT_CHECKER_ID = 'cwa_api.health_check.uploadable.constraint_scanner';
+    private const string HANDLER_ID = 'cwa_api.message_handler.check_uploadable_health';
+    private const string STORE_ID = 'cwa_api.repository.uploadable_health_report';
+    private const string COMMAND_ID = 'cwa_api.command.check_uploadable_health';
 
     public function test_the_report_is_stored_through_doctrine(): void
     {
@@ -67,7 +67,7 @@ class UploadableHealthServicesTest extends TestCase
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([ManagerRegistry::class], array_map('strval', $definition->getArguments()));
         self::assertSame(self::STORE_ID, (string) $container->getAlias(UploadableHealthReportRepository::class));
-        self::assertSame(self::STORE_ID, (string) $container->getAlias('silverback.api_components.health_check.uploadable.report_store'));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias('cwa_api.health_check.uploadable.report_store'));
         self::assertTrue($definition->hasTag('doctrine.repository_service'));
     }
 
@@ -79,8 +79,8 @@ class UploadableHealthServicesTest extends TestCase
         self::assertSame(UploadableHealthChecker::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(ManagerRegistry::class, (string) $definition->getArgument('$registry'));
-        self::assertSame('silverback.api_components.attribute_reader.uploadable', (string) $definition->getArgument('$uploadableAttributeReader'));
-        self::assertSame('silverback.api_components.attribute_reader.publishable', (string) $definition->getArgument('$publishableAttributeReader'));
+        self::assertSame('cwa_api.attribute_reader.uploadable', (string) $definition->getArgument('$uploadableAttributeReader'));
+        self::assertSame('cwa_api.attribute_reader.publishable', (string) $definition->getArgument('$publishableAttributeReader'));
         self::assertSame(FilesystemProvider::class, (string) $definition->getArgument('$filesystemProvider'));
         self::assertSame(IriConverterInterface::class, (string) $definition->getArgument('$iriConverter'));
         self::assertSame(self::LISTER_ID, (string) $definition->getArgument('$lister'));
@@ -112,7 +112,7 @@ class UploadableHealthServicesTest extends TestCase
 
         self::assertSame(UploadableConstraintScanner::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
-        self::assertSame(['$metadataFactory' => 'validator', '$limits' => 'silverback.api_components.helper.upload_limits', '$compositeValidatorFactory' => 'validator.validator_factory'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['$metadataFactory' => 'validator', '$limits' => 'cwa_api.helper.upload_limits', '$compositeValidatorFactory' => 'validator.validator_factory'], array_map('strval', $definition->getArguments()));
         self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $definition->getArgument('$metadataFactory')->getInvalidBehavior());
         self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $definition->getArgument('$compositeValidatorFactory')->getInvalidBehavior());
         self::assertSame(self::CONSTRAINT_CHECKER_ID, (string) $container->getAlias(UploadableConstraintScanner::class));
@@ -157,9 +157,9 @@ class UploadableHealthServicesTest extends TestCase
         }
         self::assertTrue($container->getDefinition(UploadableHealthReportStateProvider::class)->hasTag('api_platform.state_provider'));
         self::assertFalse($container->getDefinition(UploadableHealthReportStateProvider::class)->isAutoconfigured());
-        self::assertSame(UploadableHealthScanStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.uploadable_health_scan'));
-        self::assertSame(UploadableOrphanDeletionStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.uploadable_orphan_deletion'));
-        self::assertSame(UploadableHealthReportStateProvider::class, (string) $container->getAlias('silverback.api_components.api_platform.state_provider.uploadable_health_report'));
+        self::assertSame(UploadableHealthScanStateProcessor::class, (string) $container->getAlias('cwa_api.api_platform.state_processor.uploadable_health_scan'));
+        self::assertSame(UploadableOrphanDeletionStateProcessor::class, (string) $container->getAlias('cwa_api.api_platform.state_processor.uploadable_orphan_deletion'));
+        self::assertSame(UploadableHealthReportStateProvider::class, (string) $container->getAlias('cwa_api.api_platform.state_provider.uploadable_health_report'));
         self::assertSame([self::DELETER_ID], array_map('strval', $container->getDefinition(UploadableOrphanDeletionStateProcessor::class)->getArguments()));
     }
 

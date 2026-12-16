@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -55,7 +55,7 @@ return static function (ContainerConfigurator $container) {
         ->tag(FilesystemProvider::FILESYSTEM_ADAPTER_TAG, ['alias' => 'local']);
 
     $services
-        ->set('silverback.api_components.test.filesystem_adapter.public_url_local', LocalFilesystemAdapter::class)
+        ->set('cwa_api.test.filesystem_adapter.public_url_local', LocalFilesystemAdapter::class)
         ->args([
             '%kernel.project_dir%/public/uploads%env(TEST_UPLOADS_SUBDIRECTORY)%',
         ])
@@ -64,7 +64,7 @@ return static function (ContainerConfigurator $container) {
     $services
         ->set(FlysystemCacheResolver::class)
         ->args([
-            '$filesystem' => new Reference('api_components.filesystem.local'),
+            '$filesystem' => new Reference('cwa_api.filesystem.local'),
             '$rootUrl' => '/uploads/',
             '$cachePrefix' => 'cache',
             '$visibility' => 'public',

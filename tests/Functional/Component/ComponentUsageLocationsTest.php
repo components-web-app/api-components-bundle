@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -487,7 +487,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
         $manager->clear();
         $loaded = $manager->find(DummyComponent::class, $component->getId());
         self::assertInstanceOf(ComponentInterface::class, $loaded);
-        $factory = static::getContainer()->get('silverback.metadata_factory.component_usage');
+        $factory = static::getContainer()->get('cwa_api.metadata_factory.component_usage');
         self::assertInstanceOf(ComponentUsageMetadataFactory::class, $factory);
 
         QueryCountingMiddleware::reset();

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -20,7 +20,7 @@ trait AuditLogTrait
      */
     protected static function auditRows(?string $event = null): array
     {
-        [$connection, $table, $columns] = static::getContainer()->get('silverback.api_components.repository.audit_log_entry')->table();
+        [$connection, $table, $columns] = static::getContainer()->get('cwa_api.repository.audit_log_entry')->table();
         $query = $connection->createQueryBuilder()->select('*')->from($table)->orderBy($columns['sequence'], 'ASC');
         if (null !== $event) {
             $query->where($columns['event'] . ' = :event')->setParameter('event', $event);
@@ -50,7 +50,7 @@ trait AuditLogTrait
 
     protected static function deleteAuditRows(): void
     {
-        $store = static::getContainer()->get('silverback.api_components.repository.audit_log_entry');
+        $store = static::getContainer()->get('cwa_api.repository.audit_log_entry');
         \assert($store instanceof AuditLogEntryRepository);
         [$connection, $table] = $store->table();
         $connection->executeStatement('DELETE FROM ' . $table);

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -33,7 +33,7 @@ readonly class UserResourceMetadataCollectionFactory implements ResourceMetadata
 {
     public const string OPT_OUT_EXTRA_PROPERTY = 'user_admin_security';
 
-    private const string ME_EXTRA_PROPERTY = 'silverback_me';
+    private const string ME_EXTRA_PROPERTY = 'cwa_api_me';
     private const string ME_OPERATION_NAME = '_api_me';
     private const string SELF = '(user and object.getId() == user.getId())';
 

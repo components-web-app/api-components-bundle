@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -9,10 +9,8 @@
  * file that was distributed with this source code.
  */
 
-declare(strict_types=1);
-
 $header = <<<'HEADER'
-    This file is part of the Silverback API Components Bundle Project
+    This file is part of the CWA API Bundle
 
     (c) Daniel West <daniel@silverback.is>
 
@@ -26,6 +24,7 @@ $finder = PhpCsFixer\Finder::create()
     ->exclude('tests/Functional/Fixture/scaffolds')
     ->append([
         'tests/Functional/app/bin/console',
+        '.php-cs-fixer.dist.php',
     ]);
 
 return (new PhpCsFixer\Config())
@@ -47,6 +46,7 @@ return (new PhpCsFixer\Config())
         ],
         'comment_to_phpdoc' => true,
         'compact_nullable_typehint' => true,
+        'declare_strict_types' => false,
         'concat_space' => [
             'spacing' => 'one',
         ],
@@ -127,5 +127,4 @@ return (new PhpCsFixer\Config())
             'on_multiline' => 'ensure_fully_multiline',
         ],
     ])
-    ->setFinder($finder)
-    ;
+    ->setFinder($finder);

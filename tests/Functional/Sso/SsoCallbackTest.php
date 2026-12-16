@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -293,7 +293,7 @@ final class SsoCallbackTest extends FunctionalTestCase
     {
         $client = self::ssoClient();
         $authorization = self::start($client, 'google');
-        $counter = static::getContainer()->get('silverback.api_components.security.attempt_counter');
+        $counter = static::getContainer()->get('cwa_api.security.attempt_counter');
         $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', '192.0.2.10');
         for ($i = 0; $i < 60; ++$i) {
             $counter->consume('sso:c000020a', 60, 300);

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -28,7 +28,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class HttpCachePurgeStateProcessorTest extends TestCase
 {
-    private const string PURGER_ID = 'silverback.api_components.http_cache.purger';
+    private const string PURGER_ID = 'cwa_api.http_cache.purger';
 
     public function test_the_tags_and_the_route_tag_of_each_path_are_purged_once_through_the_purger(): void
     {
@@ -140,7 +140,7 @@ class HttpCachePurgeStateProcessorTest extends TestCase
 
         self::assertSame(['$httpCachePurgeAll', '$httpCachePurger'], array_keys($arguments));
         self::assertInstanceOf(Reference::class, $arguments['$httpCachePurgeAll']);
-        self::assertSame('silverback.api_components.http_cache.purge_all', (string) $arguments['$httpCachePurgeAll']);
+        self::assertSame('cwa_api.http_cache.purge_all', (string) $arguments['$httpCachePurgeAll']);
         self::assertSame(self::PURGER_ID, (string) $arguments['$httpCachePurger']);
     }
 
@@ -151,7 +151,7 @@ class HttpCachePurgeStateProcessorTest extends TestCase
         self::assertTrue($container->getDefinition(HttpCachePurgeStateProcessor::class)->hasTag('api_platform.state_processor'));
         self::assertSame(
             HttpCachePurgeStateProcessor::class,
-            (string) $container->getAlias('silverback.api_components.api_platform.state_processor.http_cache_purge')
+            (string) $container->getAlias('cwa_api.api_platform.state_processor.http_cache_purge')
         );
     }
 

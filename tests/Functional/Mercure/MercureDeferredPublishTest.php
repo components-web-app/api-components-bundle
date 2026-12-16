@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -106,7 +106,7 @@ final class MercureDeferredPublishTest extends FunctionalTestCase
         $layout = self::iriOf(self::createLayout('abandoned'));
         $token = self::createToken($admin);
         $kernel = static::$kernel;
-        $publisher = static::getContainer()->get('silverback.api_components.mercure.resource_publisher');
+        $publisher = static::getContainer()->get('cwa_api.mercure.resource_publisher');
         HubStub::clearPublished();
         $abandoned = Request::create($layout, 'PATCH', cookies: ['api_components' => $token], server: ['HTTP_ACCEPT' => 'application/ld+json', 'CONTENT_TYPE' => 'application/merge-patch+json'], content: '{"uiComponent":"Changed"}');
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -61,7 +61,7 @@ final class AuditLogForwardingTest extends FunctionalTestCase
     public function test_an_entry_rolled_back_with_its_transaction_is_never_forwarded(): void
     {
         static::bootKernel();
-        $connection = static::getContainer()->get('silverback.api_components.repository.audit_log_entry')->table()[0];
+        $connection = static::getContainer()->get('cwa_api.repository.audit_log_entry')->table()[0];
         $auditLog = static::getContainer()->get(AuditLog::class);
 
         $connection->beginTransaction();

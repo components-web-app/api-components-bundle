@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -20,6 +20,7 @@ use Cwa\ApiBundle\Security\EventListener\ImpersonationAuditListener;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\DependencyInjection\Argument\AbstractArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
@@ -31,7 +32,7 @@ use Symfony\Component\Security\Http\SecurityEvents;
 
 final class AuditLogServicesTest extends TestCase
 {
-    private const string ID = 'silverback.api_components.audit_log.';
+    private const string ID = 'cwa_api.audit_log.';
 
     public function test_the_forwarder_logs_on_the_cwa_audit_channel_and_its_failures_on_the_main_logger(): void
     {
@@ -55,9 +56,9 @@ final class AuditLogServicesTest extends TestCase
             ['event' => WorkerMessageFailedEvent::class, 'method' => 'dispatch'],
         ], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
-        self::assertSame(['silverback.api_components.repository.audit_log_entry', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['cwa_api.repository.audit_log_entry', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getAlias(AuditLogDispatcher::class));
-        self::assertSame(self::ID . 'dispatcher', (string) $container->getDefinition('silverback.api_components.audit_log')->getArgument(6));
+        self::assertSame(self::ID . 'dispatcher', (string) $container->getDefinition('cwa_api.audit_log')->getArgument(6));
     }
 
     public function test_the_alerts_count_in_the_attempt_counter_and_send_through_the_mailer(): void
@@ -68,11 +69,12 @@ final class AuditLogServicesTest extends TestCase
         $factory = $container->getDefinition(self::ID . 'alert_email_factory');
 
         self::assertSame(AuditLogAlerter::class, $alerter->getClass());
-        self::assertSame(['silverback.api_components.security.attempt_counter', 'security.role_hierarchy', self::ID . 'alert_mailer'], array_map('strval', \array_slice($alerter->getArguments(), 0, 3)));
+        self::assertSame(['cwa_api.security.attempt_counter', 'security.role_hierarchy', self::ID . 'alert_mailer'], array_map('strval', [$alerter->getArgument('$counter'), $alerter->getArgument('$roleHierarchy'), $alerter->getArgument('$mailer')]));
         self::assertSame(AuditLogAlertMailer::class, $mailer->getClass());
-        self::assertSame([null, AuditLogAlertMailer::DEFAULT_ADMIN_PAGE_PATH], \array_slice($mailer->getArguments(), 5, 2));
+        self::assertContainsOnlyInstancesOf(AbstractArgument::class, [$mailer->getArgument('$recipients'), $mailer->getArgument('$adminPagePath')]);
         self::assertSame(AuditLogAlertEmailFactory::class, $factory->getClass());
-        self::assertSame(['twig', AuditLogAlertEmailFactory::DEFAULT_SUBJECT, []], [(string) $factory->getArgument(0), $factory->getArgument(1), $factory->getArgument(2)]);
+        self::assertSame('twig', (string) $factory->getArgument('$twig'));
+        self::assertContainsOnlyInstancesOf(AbstractArgument::class, [$factory->getArgument('$subject'), $factory->getArgument('$context')]);
     }
 
     public function test_impersonation_is_counted_in_the_attempt_counter_on_the_switch_user_event(): void
@@ -80,8 +82,8 @@ final class AuditLogServicesTest extends TestCase
         $listener = self::container()->getDefinition(self::ID . 'impersonation_listener');
 
         self::assertSame(ImpersonationAuditListener::class, $listener->getClass());
-        self::assertSame(['silverback.api_components.audit_log', 'security.token_storage', 'silverback.api_components.security.attempt_counter'], array_map('strval', \array_slice($listener->getArguments(), 0, 3)));
-        self::assertSame(15, $listener->getArgument(3));
+        self::assertSame(['cwa_api.audit_log', 'security.token_storage', 'cwa_api.security.attempt_counter'], array_map('strval', [$listener->getArgument('$auditLog'), $listener->getArgument('$tokenStorage'), $listener->getArgument('$counter')]));
+        self::assertInstanceOf(AbstractArgument::class, $listener->getArgument('$windowMinutes'));
         self::assertSame([['event' => SecurityEvents::SWITCH_USER, 'method' => 'onSwitchUser']], $listener->getTag('kernel.event_listener'));
     }
 

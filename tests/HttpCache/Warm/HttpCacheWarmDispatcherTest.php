@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -27,7 +27,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 class HttpCacheWarmDispatcherTest extends TestCase
 {
-    private const string SERVICE_ID = 'silverback.api_components.http_cache.warm_dispatcher';
+    private const string SERVICE_ID = 'cwa_api.http_cache.warm_dispatcher';
 
     private TestHandler $logs;
 

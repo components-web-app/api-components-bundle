@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class ComponentUsageStateProvider implements ProviderInterface
 {
-    public const string OPERATION_EXTRA_PROPERTY = 'silverback_component_usage';
+    public const string OPERATION_EXTRA_PROPERTY = 'cwa_api_component_usage';
 
     /**
      * @param ProviderInterface<object> $decorated

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -29,21 +29,21 @@ final class DoctrineOrmCompilerPass implements CompilerPassInterface
         DoctrineOrmMappingsPass::createAttributeMappingDriver(
             array_map(static fn (string $area): string => 'Cwa\\ApiBundle\\Entity\\' . $area, $areas),
             array_map(static fn (string $area): string => $bundleRoot . '/Entity/' . $area, $areas),
-            ['api_components.orm.manager_name.default']
+            ['cwa_api.orm.manager_name.default']
         )->process($container);
 
         if ($container->hasParameter(SignInRouteLoader::ENABLED_PARAMETER) && $container->getParameter(SignInRouteLoader::ENABLED_PARAMETER)) {
             DoctrineOrmMappingsPass::createAttributeMappingDriver(
                 ['Cwa\ApiBundle\Mcp\SignIn\Entity'],
                 [$bundleRoot . '/Mcp/SignIn/Entity'],
-                ['api_components.orm.manager_name.default']
+                ['cwa_api.orm.manager_name.default']
             )->process($container);
         }
         if ($container->hasParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER) && $container->getParameter(ChangeHistoryRouteLoader::ENABLED_PARAMETER)) {
             DoctrineOrmMappingsPass::createAttributeMappingDriver(
                 ['Cwa\ApiBundle\ChangeHistory\Entity'],
                 [$bundleRoot . '/ChangeHistory/Entity'],
-                ['api_components.orm.manager_name.default']
+                ['cwa_api.orm.manager_name.default']
             )->process($container);
         }
     }

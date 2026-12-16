@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -269,7 +269,7 @@ class HttpCachePurgerTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_http_cache_purger.php');
 
-        $arguments = $container->getDefinition('silverback.api_components.http_cache.purger')->getArguments();
+        $arguments = $container->getDefinition('cwa_api.http_cache.purger')->getArguments();
         $logger = end($arguments);
 
         self::assertInstanceOf(Reference::class, $logger);

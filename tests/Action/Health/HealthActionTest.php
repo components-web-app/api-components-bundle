@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -110,7 +110,7 @@ class HealthActionTest extends TestCase
         $definition = $container->getDefinition(HealthAction::class);
         self::assertTrue($definition->hasTag('controller.service_arguments'));
         self::assertTrue($definition->isPublic());
-        self::assertSame(HealthAction::class, (string) $container->getAlias('silverback.api_components.action.health'));
+        self::assertSame(HealthAction::class, (string) $container->getAlias('cwa_api.action.health'));
 
         [$connection, $logger] = $definition->getArguments();
         self::assertInstanceOf(Reference::class, $connection);

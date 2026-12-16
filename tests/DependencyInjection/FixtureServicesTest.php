@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -26,13 +26,13 @@ use Symfony\Component\DependencyInjection\Reference;
 
 class FixtureServicesTest extends TestCase
 {
-    private const string BUILDER_ID = 'silverback.api_components.fixture.cwa_fixture_builder';
-    private const string GENERATOR_ID = 'silverback.api_components.fixture.scaffold_generator';
-    private const string COMMAND_ID = 'silverback.api_components.command.generate_fixtures';
+    private const string BUILDER_ID = 'cwa_api.fixture.cwa_fixture_builder';
+    private const string GENERATOR_ID = 'cwa_api.fixture.scaffold_generator';
+    private const string COMMAND_ID = 'cwa_api.command.generate_fixtures';
 
-    private const string ASSET_STORES_ID = 'silverback.api_components.fixture.asset_store_factory';
-    private const string ASSET_LOADER_ID = 'silverback.api_components.fixture.asset_loader';
-    private const string PRUNE_COMMAND_ID = 'silverback.api_components.command.prune_fixture_assets';
+    private const string ASSET_STORES_ID = 'cwa_api.fixture.asset_store_factory';
+    private const string ASSET_LOADER_ID = 'cwa_api.fixture.asset_loader';
+    private const string PRUNE_COMMAND_ID = 'cwa_api.command.prune_fixture_assets';
 
     public function test_the_fixture_builder_receives_the_publishable_attribute_reader_then_the_asset_loader(): void
     {

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -29,7 +29,7 @@ class UploadableFileDeletionListenerServiceTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services.php');
 
-        $id = 'silverback.api_components.doctrine.event_listener.uploadable_file_deletion';
+        $id = 'cwa_api.doctrine.event_listener.uploadable_file_deletion';
         $definition = $container->getDefinition($id);
 
         self::assertSame(UploadableFileDeletionListener::class, $definition->getClass());

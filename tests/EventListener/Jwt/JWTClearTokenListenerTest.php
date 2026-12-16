@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -213,7 +213,7 @@ class JWTClearTokenListenerTest extends TestCase
         $metadataFactory->method('create')->willReturn(new ResourceMetadataCollection(User::class, [
             (new ApiResource())->withOperations(new Operations([
                 'user_get' => new Get(name: 'user_get'),
-                'user_me' => new Get(name: 'user_me', extraProperties: ['silverback_me' => true]),
+                'user_me' => new Get(name: 'user_me', extraProperties: ['cwa_api_me' => true]),
             ])),
         ]));
 

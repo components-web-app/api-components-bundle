@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -23,7 +23,7 @@ final class AuditLogTraitTest extends FunctionalTestCase
     {
         static::bootKernel();
         self::deleteAuditRows();
-        $writer = static::getContainer()->get('silverback.api_components.audit_log.writer');
+        $writer = static::getContainer()->get('cwa_api.audit_log.writer');
         $writer->write(new AuditLogRecord(AuditLog::SIGN_IN));
         $writer->write(new AuditLogRecord(AuditLog::SIGN_OUT));
 

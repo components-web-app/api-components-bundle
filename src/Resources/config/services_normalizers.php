@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -69,7 +69,7 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.abstract_resource')
+        ->set('cwa_api.serializer.normalizer.abstract_resource')
         ->class(AbstractResourceNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -79,10 +79,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -480]);
-    $services->alias(AbstractResourceNormalizer::class, 'silverback.api_components.serializer.normalizer.abstract_resource');
+    $services->alias(AbstractResourceNormalizer::class, 'cwa_api.serializer.normalizer.abstract_resource');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.collection')
+        ->set('cwa_api.serializer.normalizer.collection')
         ->class(CollectionNormalizer::class)
         ->autoconfigure(false)
         ->args([
@@ -90,28 +90,28 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(CollectionQueryParameters::class),
         ])
         ->tag('serializer.normalizer', ['priority' => -481]);
-    $services->alias(CollectionNormalizer::class, 'silverback.api_components.serializer.normalizer.collection');
+    $services->alias(CollectionNormalizer::class, 'cwa_api.serializer.normalizer.collection');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.component_group')
+        ->set('cwa_api.serializer.normalizer.component_group')
         ->class(ComponentGroupNormalizer::class)
         ->autoconfigure(false)
         ->args([
             new Reference('api_platform.iri_converter'),
-            new Reference('silverback.api_components.helper.listed_component_positions'),
+            new Reference('cwa_api.helper.listed_component_positions'),
         ])
         ->tag('serializer.normalizer', ['priority' => -470]);
-    $services->alias(ComponentGroupNormalizer::class, 'silverback.api_components.serializer.normalizer.component_group');
+    $services->alias(ComponentGroupNormalizer::class, 'cwa_api.serializer.normalizer.component_group');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.layout_manifest')
+        ->set('cwa_api.serializer.normalizer.layout_manifest')
         ->class(LayoutManifestNormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -471]);
-    $services->alias(LayoutManifestNormalizer::class, 'silverback.api_components.serializer.normalizer.layout_manifest');
+    $services->alias(LayoutManifestNormalizer::class, 'cwa_api.serializer.normalizer.layout_manifest');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.component_position')
+        ->set('cwa_api.serializer.normalizer.component_position')
         ->class(ComponentPositionNormalizer::class)
         ->autoconfigure(false)
         ->args([
@@ -125,23 +125,23 @@ return static function (ContainerConfigurator $configurator) {
             '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('serializer.normalizer', ['priority' => -482]);
-    $services->alias(ComponentPositionNormalizer::class, 'silverback.api_components.serializer.normalizer.component_position');
+    $services->alias(ComponentPositionNormalizer::class, 'cwa_api.serializer.normalizer.component_position');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.data_uri')
+        ->set('cwa_api.serializer.normalizer.data_uri')
         ->class(DataUriNormalizer::class)
         ->decorate('serializer.normalizer.data_uri')
         ->autoconfigure(false)
         ->args(
             [
-                new Reference('silverback.api_components.serializer.normalizer.data_uri.inner'),
+                new Reference('cwa_api.serializer.normalizer.data_uri.inner'),
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -483]);
-    $services->alias(DataUriNormalizer::class, 'silverback.api_components.serializer.normalizer.data_uri');
+    $services->alias(DataUriNormalizer::class, 'cwa_api.serializer.normalizer.data_uri');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.link')
+        ->set('cwa_api.serializer.normalizer.link')
         ->class(LinkNormalizer::class)
         ->autoconfigure(false)
         ->args([
@@ -150,10 +150,10 @@ return static function (ContainerConfigurator $configurator) {
             '$responseExpiry' => new Reference(ResponseExpiry::class),
         ])
         ->tag('serializer.normalizer', ['priority' => -484]);
-    $services->alias(LinkNormalizer::class, 'silverback.api_components.serializer.normalizer.link');
+    $services->alias(LinkNormalizer::class, 'cwa_api.serializer.normalizer.link');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.metadata')
+        ->set('cwa_api.serializer.normalizer.metadata')
         ->class(MetadataNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -163,10 +163,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -500]);
-    $services->alias(MetadataNormalizer::class, 'silverback.api_components.serializer.normalizer.metadata');
+    $services->alias(MetadataNormalizer::class, 'cwa_api.serializer.normalizer.metadata');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.persisted')
+        ->set('cwa_api.serializer.normalizer.persisted')
         ->class(PersistedNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -174,14 +174,14 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(EntityManagerInterface::class),
                 new Reference(ResourceClassResolverInterface::class),
                 new Reference(ResourceMetadataProvider::class),
-                new Reference('silverback.api_components.helper.realtime.last_write_resolver'),
+                new Reference('cwa_api.helper.realtime.last_write_resolver'),
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -485]);
-    $services->alias(PersistedNormalizer::class, 'silverback.api_components.serializer.normalizer.persisted');
+    $services->alias(PersistedNormalizer::class, 'cwa_api.serializer.normalizer.persisted');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.publishable')
+        ->set('cwa_api.serializer.normalizer.publishable')
         ->class(PublishableNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -194,40 +194,40 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UploadableFileManager::class),
                 new Reference(ResourceMetadataProvider::class),
                 new Reference(EventDispatcherInterface::class),
-                new Reference('silverback.metadata_provider.page_data'),
+                new Reference('cwa_api.metadata_provider.page_data'),
                 new Reference(DraftWriteGuard::class),
             ]
         )->tag('serializer.normalizer', ['priority' => -400]);
-    $services->alias(PublishableNormalizer::class, 'silverback.api_components.serializer.normalizer.publishable');
+    $services->alias(PublishableNormalizer::class, 'cwa_api.serializer.normalizer.publishable');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.page_data')
+        ->set('cwa_api.serializer.normalizer.page_data')
         ->class(PageDataNormalizer::class)
         ->autoconfigure(false)
         ->args(
             [
-                new Reference('silverback.metadata_factory.page_data'),
+                new Reference('cwa_api.metadata_factory.page_data'),
                 new Reference(ResourceMetadataProvider::class),
             ]
         )->tag('serializer.normalizer', ['priority' => -486]);
-    $services->alias(PageDataNormalizer::class, 'silverback.api_components.serializer.normalizer.page_data');
+    $services->alias(PageDataNormalizer::class, 'cwa_api.serializer.normalizer.page_data');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.resource_manifest')
+        ->set('cwa_api.serializer.normalizer.resource_manifest')
         ->class(ResourceManifestNormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -487]);
-    $services->alias(ResourceManifestNormalizer::class, 'silverback.api_components.serializer.normalizer.resource_manifest');
+    $services->alias(ResourceManifestNormalizer::class, 'cwa_api.serializer.normalizer.resource_manifest');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.route_children')
+        ->set('cwa_api.serializer.normalizer.route_children')
         ->class(RouteChildrenNormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -488]);
-    $services->alias(RouteChildrenNormalizer::class, 'silverback.api_components.serializer.normalizer.route_children');
+    $services->alias(RouteChildrenNormalizer::class, 'cwa_api.serializer.normalizer.route_children');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.route')
+        ->set('cwa_api.serializer.normalizer.route')
         ->class(RouteNormalizer::class)
         ->args([
             new Reference(RouteLiveResolver::class),
@@ -238,63 +238,63 @@ return static function (ContainerConfigurator $configurator) {
         ])
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -489]);
-    $services->alias(RouteNormalizer::class, 'silverback.api_components.serializer.normalizer.route');
+    $services->alias(RouteNormalizer::class, 'cwa_api.serializer.normalizer.route');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.template_page')
+        ->set('cwa_api.serializer.normalizer.template_page')
         ->class(TemplatePageNormalizer::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.helper.page.template_page_data_counter'),
+            new Reference('cwa_api.helper.page.template_page_data_counter'),
             new Reference(PublishableStatusChecker::class),
             new Reference(ResourceMetadataProvider::class),
         ])
         ->tag('serializer.normalizer', ['priority' => -490]);
-    $services->alias(TemplatePageNormalizer::class, 'silverback.api_components.serializer.normalizer.template_page');
+    $services->alias(TemplatePageNormalizer::class, 'cwa_api.serializer.normalizer.template_page');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.page_ui_component')
+        ->set('cwa_api.serializer.normalizer.page_ui_component')
         ->class(PageUiComponentNormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -491]);
-    $services->alias(PageUiComponentNormalizer::class, 'silverback.api_components.serializer.normalizer.page_ui_component');
+    $services->alias(PageUiComponentNormalizer::class, 'cwa_api.serializer.normalizer.page_ui_component');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.embedded_route')
+        ->set('cwa_api.serializer.normalizer.embedded_route')
         ->class(EmbeddedRouteDenormalizer::class)
         ->autoconfigure(false)
         ->args([new Reference(RouteRepository::class)])
         ->tag('serializer.normalizer', ['priority' => -492]);
-    $services->alias(EmbeddedRouteDenormalizer::class, 'silverback.api_components.serializer.normalizer.embedded_route');
+    $services->alias(EmbeddedRouteDenormalizer::class, 'cwa_api.serializer.normalizer.embedded_route');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.rich_text')
+        ->set('cwa_api.serializer.normalizer.rich_text')
         ->class(RichTextDenormalizer::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.helper.rich_text_cleaner'),
+            new Reference('cwa_api.helper.rich_text_cleaner'),
             new Reference('doctrine'),
             new Reference(UploadableAttributeReader::class),
         ])
         ->tag('serializer.normalizer', ['priority' => -398]);
-    $services->alias(RichTextDenormalizer::class, 'silverback.api_components.serializer.normalizer.rich_text');
+    $services->alias(RichTextDenormalizer::class, 'cwa_api.serializer.normalizer.rich_text');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.nested_write')
+        ->set('cwa_api.serializer.normalizer.nested_write')
         ->class(NestedWriteDenormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -399]);
-    $services->alias(NestedWriteDenormalizer::class, 'silverback.api_components.serializer.normalizer.nested_write');
+    $services->alias(NestedWriteDenormalizer::class, 'cwa_api.serializer.normalizer.nested_write');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.unresolvable_relation')
+        ->set('cwa_api.serializer.normalizer.unresolvable_relation')
         ->class(UnresolvableRelationDenormalizer::class)
         ->autoconfigure(false)
         ->tag('serializer.normalizer', ['priority' => -390]);
-    $services->alias(UnresolvableRelationDenormalizer::class, 'silverback.api_components.serializer.normalizer.unresolvable_relation');
+    $services->alias(UnresolvableRelationDenormalizer::class, 'cwa_api.serializer.normalizer.unresolvable_relation');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.timestamped')
+        ->set('cwa_api.serializer.normalizer.timestamped')
         ->class(TimestampedNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -305,10 +305,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -493]);
-    $services->alias(TimestampedNormalizer::class, 'silverback.api_components.serializer.normalizer.timestamped');
+    $services->alias(TimestampedNormalizer::class, 'cwa_api.serializer.normalizer.timestamped');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.uploadable')
+        ->set('cwa_api.serializer.normalizer.uploadable')
         ->class(UploadableNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -320,10 +320,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('serializer.normalizer', ['priority' => -494]);
-    $services->alias(UploadableNormalizer::class, 'silverback.api_components.serializer.normalizer.uploadable');
+    $services->alias(UploadableNormalizer::class, 'cwa_api.serializer.normalizer.uploadable');
 
     $services
-        ->set('silverback.api_components.serializer.normalizer.user')
+        ->set('cwa_api.serializer.normalizer.user')
         ->class(UserNormalizer::class)
         ->autoconfigure(false)
         ->args(
@@ -335,11 +335,11 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(CurrentUserMatcher::class),
                 new Reference(TwoFactorMethods::class),
                 new Reference(SsoUserProviders::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
-                new Reference('silverback.api_components.session.idle_timeout'),
+                new Reference('cwa_api.session.idle_timeout'),
             ]
         )
         ->arg('$publishableStatusChecker', new Reference(PublishableStatusChecker::class))
-        ->arg('$currentSessionEnd', new Reference('silverback.api_components.session.current_session_end'))
+        ->arg('$currentSessionEnd', new Reference('cwa_api.session.current_session_end'))
         ->tag('serializer.normalizer', ['priority' => -495]);
-    $services->alias(UserNormalizer::class, 'silverback.api_components.serializer.normalizer.user');
+    $services->alias(UserNormalizer::class, 'cwa_api.serializer.normalizer.user');
 };

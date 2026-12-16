@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -34,8 +34,8 @@ use Cwa\ApiBundle\Security\PublishablePermissions;
 final readonly class ContentWriteSecurityResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
     public const string OPT_OUT_EXTRA_PROPERTY = 'publishable_permission';
-    public const string PUBLISH_ONLY_EXTRA_PROPERTY = 'silverback_publish_only';
-    public const string DRAFT_PERMISSION_EXTRA_PROPERTY = 'silverback_draft_permission';
+    public const string PUBLISH_ONLY_EXTRA_PROPERTY = 'cwa_api_publish_only';
+    public const string DRAFT_PERMISSION_EXTRA_PROPERTY = 'cwa_api_draft_permission';
 
     private const array CONTENT_CLASSES = [
         Page::class,

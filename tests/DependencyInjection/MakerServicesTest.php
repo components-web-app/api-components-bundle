@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -30,10 +30,10 @@ class MakerServicesTest extends TestCase
 {
     public static function makerProvider(): iterable
     {
-        yield 'make:api-component' => ['silverback.api_components.maker.make_api_component', MakeApiComponent::class];
-        yield 'make:page-data' => ['silverback.api_components.maker.make_page_data', MakePageData::class];
-        yield 'make:cwa-scaffold' => ['silverback.api_components.maker.make_cwa_scaffold', MakeCwaScaffold::class];
-        yield 'make:rename-component' => ['silverback.api_components.maker.make_rename_component', MakeRenameComponent::class];
+        yield 'make:api-component' => ['cwa_api.maker.make_api_component', MakeApiComponent::class];
+        yield 'make:page-data' => ['cwa_api.maker.make_page_data', MakePageData::class];
+        yield 'make:cwa-scaffold' => ['cwa_api.maker.make_cwa_scaffold', MakeCwaScaffold::class];
+        yield 'make:rename-component' => ['cwa_api.maker.make_rename_component', MakeRenameComponent::class];
     }
 
     #[DataProvider('makerProvider')]
@@ -65,7 +65,7 @@ class MakerServicesTest extends TestCase
         $this->setSyntheticServices($container);
         $container->set('doctrine.migrations.dependency_factory', $dependencyFactory);
 
-        $maker = $container->get('silverback.api_components.maker.make_rename_component');
+        $maker = $container->get('cwa_api.maker.make_rename_component');
         self::assertSame($dependencyFactory, (new \ReflectionProperty(MakeRenameComponent::class, 'migrationsDependencyFactory'))->getValue($maker));
     }
 
@@ -75,7 +75,7 @@ class MakerServicesTest extends TestCase
         $container->compile();
         $this->setSyntheticServices($container);
 
-        $maker = $container->get('silverback.api_components.maker.make_rename_component');
+        $maker = $container->get('cwa_api.maker.make_rename_component');
         self::assertNull((new \ReflectionProperty(MakeRenameComponent::class, 'migrationsDependencyFactory'))->getValue($maker));
     }
 

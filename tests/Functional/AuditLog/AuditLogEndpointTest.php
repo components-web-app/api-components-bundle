@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -162,6 +162,6 @@ final class AuditLogEndpointTest extends FunctionalTestCase
 
     private static function write(AuditLogRecord $record): void
     {
-        static::getContainer()->get('silverback.api_components.audit_log.writer')->write($record);
+        static::getContainer()->get('cwa_api.audit_log.writer')->write($record);
     }
 }

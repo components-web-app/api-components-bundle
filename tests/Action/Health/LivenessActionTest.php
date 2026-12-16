@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -58,7 +58,7 @@ class LivenessActionTest extends TestCase
         self::assertTrue($definition->isPublic());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([], $definition->getArguments());
-        self::assertSame(LivenessAction::class, (string) $container->getAlias('silverback.api_components.action.health_live'));
+        self::assertSame(LivenessAction::class, (string) $container->getAlias('cwa_api.action.health_live'));
     }
 
     public function test_the_route_answers_only_get_at_the_bundle_liveness_path(): void

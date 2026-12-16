@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -265,7 +265,7 @@ class MercureResourcePublisherTest extends TestCase
         $container = new ContainerBuilder();
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../src/Resources/config')))->load('services_doctrine_orm_mercure_publisher.php');
 
-        $definition = $container->getDefinition('silverback.api_components.mercure.resource_publisher');
+        $definition = $container->getDefinition('cwa_api.mercure.resource_publisher');
 
         foreach (['$logger' => 'logger', '$messageBus' => 'messenger.default_bus', '$sendersLocator' => 'messenger.senders_locator', '$tokenStorage' => 'security.token_storage'] as $argument => $id) {
             $reference = $definition->getArgument($argument);
@@ -274,9 +274,9 @@ class MercureResourcePublisherTest extends TestCase
             self::assertSame(ContainerInterface::NULL_ON_INVALID_REFERENCE, $reference->getInvalidBehavior());
         }
         $lastWriteResolver = $definition->getArgument('$lastWriteResolver');
-        self::assertSame('silverback.api_components.helper.realtime.last_write_resolver', (string) $lastWriteResolver);
+        self::assertSame('cwa_api.helper.realtime.last_write_resolver', (string) $lastWriteResolver);
         self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $lastWriteResolver->getInvalidBehavior());
-        self::assertSame('silverback.api_components.message_handler.publish_mercure_updates', (string) $definition->getArgument('$publishUpdatesHandler'));
+        self::assertSame('cwa_api.message_handler.publish_mercure_updates', (string) $definition->getArgument('$publishUpdatesHandler'));
         self::assertSame([['event' => 'kernel.terminate', 'method' => 'onKernelTerminate']], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
     }

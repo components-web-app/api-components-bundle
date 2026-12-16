@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -36,26 +36,41 @@ use Lexik\Bundle\JWTAuthenticationBundle\Events;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();
-    $id = 'silverback.api_components.session.';
+    $id = 'cwa_api.session.';
 
     $services->set($id . 'idle_timeout_site_setting', IdleTimeoutSiteSetting::class)
-        ->args([service('silverback.doctrine.repository.site_config_parameter')])
+        ->args([service('cwa_api.doctrine.repository.site_config_parameter')])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(IdleTimeoutSiteSetting::class, $id . 'idle_timeout_site_setting');
 
     $services->set($id . 'idle_timeout', IdleTimeout::class)
-        ->args([service('security.role_hierarchy'), IdleTimeout::DEFAULT_MINUTES, IdleTimeout::DEFAULT_ROLES, service($id . 'idle_timeout_site_setting')]);
+        ->args([
+            '$roleHierarchy' => service('security.role_hierarchy'),
+            '$defaultMinutes' => abstract_arg('user.idle_timeout.default_minutes'),
+            '$roles' => abstract_arg('user.idle_timeout.roles'),
+            '$siteSetting' => service($id . 'idle_timeout_site_setting'),
+        ]);
     $services->alias(IdleTimeout::class, $id . 'idle_timeout');
 
     $services->set($id . 'max_age', SessionMaxAge::class)
-        ->args([SessionMaxAge::DEFAULT_DAYS]);
+        ->args(['$days' => abstract_arg('user.session_max_age_days')]);
 
     $services->set($id . 'current_session_end', CurrentSessionEnd::class)
-        ->args([service('security.token_storage'), '', service($id . 'max_age')])
+        ->args([
+            '$tokenStorage' => service('security.token_storage'),
+            '$storage' => service('cwa_api.refresh_token.storage'),
+            '$maxAge' => service($id . 'max_age'),
+        ])
         ->tag('kernel.reset', ['method' => 'reset']);
 
     $services->set($id . 'idle_session_guard', IdleSessionGuard::class)
-        ->args(['', service($id . 'idle_timeout'), service('clock'), service('silverback.api_components.audit_log'), service($id . 'max_age')]);
+        ->args([
+            '$storage' => service('cwa_api.refresh_token.storage'),
+            '$idleTimeout' => service($id . 'idle_timeout'),
+            '$clock' => service('clock'),
+            '$auditLog' => service('cwa_api.audit_log'),
+            '$maxAge' => service($id . 'max_age'),
+        ]);
     $services->alias(IdleSessionGuard::class, $id . 'idle_session_guard');
 
     $services->set($id . 'idle_timeout_roles_listener', IdleTimeoutRolesListener::class)
@@ -64,118 +79,123 @@ return static function (ContainerConfigurator $configurator): void {
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush]);
 
     $services->set($id . 'liveness_listener', SessionLivenessListener::class)
-        ->args(['', service('request_stack'), service($id . 'idle_session_guard'), service($id . 'current_session_end')])
+        ->args([
+            '$storage' => service('cwa_api.refresh_token.storage'),
+            '$requestStack' => service('request_stack'),
+            '$idleSessionGuard' => service($id . 'idle_session_guard'),
+            '$currentSessionEnd' => service($id . 'current_session_end'),
+        ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_AUTHENTICATED, 'method' => 'onJWTAuthenticated']);
 
     $services->set($id . 'sign_out_everywhere', SignOutEverywhere::class)
         ->args([
-            '',
-            service('silverback.api_components.two_factor.store'),
-            service('silverback.api_components.audit_log'),
-            service('silverback.api_components.mcp.sign_in.connections')->nullOnInvalid(),
+            '$storage' => service('cwa_api.refresh_token.storage'),
+            '$twoFactorStore' => service('cwa_api.two_factor.store'),
+            '$auditLog' => service('cwa_api.audit_log'),
+            '$connections' => service('cwa_api.mcp.sign_in.connections')->nullOnInvalid(),
         ]);
     $services->alias(SignOutEverywhere::class, $id . 'sign_out_everywhere');
 
     $services->set(SignOutEverywhereAction::class)
         ->args([
-            service('silverback.api_components.two_factor.requests'),
-            service('security.authorization_checker'),
-            service($id . 'sign_out_everywhere'),
-            '',
-            service('silverback.api_components.mercure.authorization'),
-            service('silverback.api_components.two_factor.cookies'),
-            service('silverback.api_components.sso.proof')->nullOnInvalid(),
+            '$requests' => service('cwa_api.two_factor.requests'),
+            '$authorizationChecker' => service('security.authorization_checker'),
+            '$signOutEverywhere' => service($id . 'sign_out_everywhere'),
+            '$cookieProvider' => service('cwa_api.jwt_cookie_provider'),
+            '$mercureAuthorization' => service('cwa_api.mercure.authorization'),
+            '$twoFactorCookies' => service('cwa_api.two_factor.cookies'),
+            '$ssoProof' => service('cwa_api.sso.proof')->nullOnInvalid(),
         ])
         ->public()
         ->tag('controller.service_arguments');
 
-    $services->set('silverback.api_components.privacy.export', PersonalDataExport::class)
+    $services->set('cwa_api.privacy.export', PersonalDataExport::class)
         ->args([
-            service('doctrine.orm.entity_manager'),
-            service('api_platform.iri_converter'),
-            service('silverback.api_components.audit_log.reader'),
-            service('security.role_hierarchy'),
-            service($id . 'idle_timeout'),
-            null,
-            service('silverback.api_components.repository.change_history_entry')->nullOnInvalid(),
-            service('silverback.api_components.mcp.sign_in.connections')->nullOnInvalid(),
-            service('silverback.api_components.mcp.sign_in.allowed_hosts')->nullOnInvalid(),
+            '$entityManager' => service('doctrine.orm.entity_manager'),
+            '$iriConverter' => service('api_platform.iri_converter'),
+            '$auditLogReader' => service('cwa_api.audit_log.reader'),
+            '$roleHierarchy' => service('security.role_hierarchy'),
+            '$idleTimeout' => service($id . 'idle_timeout'),
+            '$refreshTokenClass' => abstract_arg('refresh_token.options.class'),
+            '$changeHistory' => service('cwa_api.repository.change_history_entry')->nullOnInvalid(),
+            '$connections' => service('cwa_api.mcp.sign_in.connections')->nullOnInvalid(),
+            '$allowedHosts' => service('cwa_api.mcp.sign_in.allowed_hosts')->nullOnInvalid(),
         ]);
-    $services->alias(PersonalDataExport::class, 'silverback.api_components.privacy.export');
+    $services->alias(PersonalDataExport::class, 'cwa_api.privacy.export');
 
     $services->set(PersonalDataExportAction::class)
         ->args([
-            service('silverback.api_components.two_factor.requests'),
+            service('cwa_api.two_factor.requests'),
             service('security.authorization_checker'),
-            service('silverback.api_components.privacy.export'),
-            service('silverback.api_components.audit_log'),
-            service('silverback.api_components.privacy.step_up'),
+            service('cwa_api.privacy.export'),
+            service('cwa_api.audit_log'),
+            service('cwa_api.privacy.step_up'),
         ])
         ->public()
         ->tag('controller.service_arguments');
 
-    $services->set('silverback.api_components.privacy.step_up', PrivacyStepUp::class)
-        ->args([service('silverback.api_components.two_factor.requests'), service('silverback.api_components.two_factor.step_up')]);
+    $services->set('cwa_api.privacy.step_up', PrivacyStepUp::class)
+        ->args([service('cwa_api.two_factor.requests'), service('cwa_api.two_factor.step_up')]);
 
-    $services->set('silverback.api_components.privacy.erasure', UserErasure::class)
+    $services->set('cwa_api.privacy.erasure', UserErasure::class)
         ->args([
-            service('silverback.api_components.repository.audit_log_entry'),
-            service('silverback.api_components.audit_log'),
-            service('api_platform.iri_converter'),
-            null,
-            param('kernel.secret'),
-            service('silverback.api_components.repository.change_history_entry')->nullOnInvalid(),
+            '$auditLogStore' => service('cwa_api.repository.audit_log_entry'),
+            '$auditLog' => service('cwa_api.audit_log'),
+            '$iriConverter' => service('api_platform.iri_converter'),
+            '$userClass' => abstract_arg('user.class_name'),
+            '$secret' => param('kernel.secret'),
+            '$changeHistory' => service('cwa_api.repository.change_history_entry')->nullOnInvalid(),
         ]);
-    $services->alias(UserErasure::class, 'silverback.api_components.privacy.erasure');
+    $services->alias(UserErasure::class, 'cwa_api.privacy.erasure');
 
-    $services->set('silverback.api_components.privacy.deleter', UserDeleter::class)
+    $services->set('cwa_api.privacy.deleter', UserDeleter::class)
         ->args([
             service('doctrine.orm.entity_manager'),
-            service('silverback.api_components.helper.user.active_super_admins'),
+            service('cwa_api.helper.user.active_super_admins'),
             service($id . 'sign_out_everywhere'),
         ]);
-    $services->alias(UserDeleter::class, 'silverback.api_components.privacy.deleter');
+    $services->alias(UserDeleter::class, 'cwa_api.privacy.deleter');
 
-    $services->set('silverback.api_components.privacy.deletion_listener', UserDeletionListener::class)
-        ->args([service('silverback.api_components.privacy.erasure'), service('silverback.api_components.audit_log')])
+    $services->set('cwa_api.privacy.deletion_listener', UserDeletionListener::class)
+        ->args([service('cwa_api.privacy.erasure'), service('cwa_api.audit_log')])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush, 'priority' => -10])
         ->tag('kernel.reset', ['method' => 'reset']);
 
     $services->set(UserDeletionAction::class)
         ->args([
-            service('silverback.api_components.two_factor.requests'),
-            service('security.authorization_checker'),
-            service('silverback.api_components.privacy.step_up'),
-            service('silverback.api_components.privacy.deleter'),
-            service('silverback.api_components.privacy.erasure'),
-            service('silverback.api_components.audit_log'),
-            service('silverback.api_components.two_factor.cookies'),
-            '',
-            true,
-            service('silverback.api_components.mercure.authorization'),
-            service('silverback.api_components.sso.proof')->nullOnInvalid(),
+            '$requests' => service('cwa_api.two_factor.requests'),
+            '$authorizationChecker' => service('security.authorization_checker'),
+            '$stepUp' => service('cwa_api.privacy.step_up'),
+            '$deleter' => service('cwa_api.privacy.deleter'),
+            '$erasure' => service('cwa_api.privacy.erasure'),
+            '$auditLog' => service('cwa_api.audit_log'),
+            '$twoFactorCookies' => service('cwa_api.two_factor.cookies'),
+            '$cookieProvider' => service('cwa_api.jwt_cookie_provider'),
+            '$selfDeleteEnabled' => abstract_arg('user.self_delete.enabled'),
+            '$mercureAuthorization' => service('cwa_api.mercure.authorization'),
+            '$ssoProof' => service('cwa_api.sso.proof')->nullOnInvalid(),
         ])
         ->public()
         ->tag('controller.service_arguments');
 
-    $services->set('silverback.api_components.command.user_forget', UserForgetCommand::class)
+    $services->set('cwa_api.command.user_forget', UserForgetCommand::class)
         ->args([
-            service(UserRepositoryInterface::class),
-            service('doctrine.orm.entity_manager'),
-            null,
-            service('silverback.api_components.privacy.deleter'),
-            service('silverback.api_components.privacy.erasure'),
-            service('silverback.api_components.audit_log'),
+            '$users' => service(UserRepositoryInterface::class),
+            '$entityManager' => service('doctrine.orm.entity_manager'),
+            '$userClass' => abstract_arg('user.class_name'),
+            '$deleter' => service('cwa_api.privacy.deleter'),
+            '$erasure' => service('cwa_api.privacy.erasure'),
+            '$auditLog' => service('cwa_api.audit_log'),
         ])
         ->tag('console.command', ['command' => UserForgetCommand::NAME]);
 
-    $services->set('silverback.api_components.command.audit_log_pseudonym', AuditLogPseudonymCommand::class)
-        ->args([service('silverback.api_components.privacy.erasure')])
+    $services->set('cwa_api.command.audit_log_pseudonym', AuditLogPseudonymCommand::class)
+        ->args([service('cwa_api.privacy.erasure')])
         ->tag('console.command', ['command' => AuditLogPseudonymCommand::NAME]);
 
-    $services->set('silverback.api_components.validator.allowed_idle_timeout', AllowedIdleTimeoutValidator::class)
+    $services->set('cwa_api.validator.allowed_idle_timeout', AllowedIdleTimeoutValidator::class)
         ->args([service('doctrine'), service('security.token_storage'), service($id . 'idle_timeout')])
         ->tag('validator.constraint_validator');
-    $services->alias(AllowedIdleTimeoutValidator::class, 'silverback.api_components.validator.allowed_idle_timeout');
+    $services->alias(AllowedIdleTimeoutValidator::class, 'cwa_api.validator.allowed_idle_timeout');
 };

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -73,7 +73,7 @@ final class SsoLinkTest extends FunctionalTestCase
     {
         [$client] = self::signedInClient();
         $client->getKernelBrowser()->setServerParameter('REMOTE_ADDR', '2001:db8:aaaa:dddd::1');
-        $counter = static::getContainer()->get('silverback.api_components.security.attempt_counter');
+        $counter = static::getContainer()->get('cwa_api.security.attempt_counter');
         for ($i = 0; $i < SsoRateLimiter::LIMIT; ++$i) {
             $counter->consume(SsoRateLimiter::KEY_PREFIX . '20010db8aaaadddd', SsoRateLimiter::LIMIT, SsoRateLimiter::WINDOW_SECONDS);
         }

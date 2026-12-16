@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -27,9 +27,9 @@ use Symfony\Component\DependencyInjection\Reference;
 
 class PurgeHttpCacheCommandTest extends TestCase
 {
-    private const string SERVICE_ID = 'silverback.api_components.command.purge_http_cache';
-    private const string PURGE_ALL_ID = 'silverback.api_components.http_cache.purge_all';
-    private const string PURGER_ID = 'silverback.api_components.http_cache.purger';
+    private const string SERVICE_ID = 'cwa_api.command.purge_http_cache';
+    private const string PURGE_ALL_ID = 'cwa_api.http_cache.purge_all';
+    private const string PURGER_ID = 'cwa_api.http_cache.purger';
 
     public function test_the_command_is_registered_as_a_console_command_under_its_service_id(): void
     {

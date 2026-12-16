@@ -39,7 +39,7 @@ services:
     app.imagine.cache.resolver.local:
         class: Cwa\ApiBundle\Imagine\FlysystemCacheResolver
         arguments:
-            $filesystem: "@api_components.filesystem.in_memory"
+            $filesystem: "@cwa_api.filesystem.in_memory"
             $rootUrl: '%router.request_context.scheme%://%router.request_context.host%'
             $cachePrefix: 'media/cache'
             $visibility: 'private'
@@ -69,13 +69,13 @@ services:
         arguments:
             $kernel: '@kernel'
 
-    silverback.api_components.http_cache.warmer:
+    cwa_api.http_cache.warmer:
         class: Cwa\ApiBundle\HttpCache\Warm\HttpCacheWarmer
         autowire: false
         autoconfigure: false
         arguments:
             - '@Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\KernelHttpClient'
-            - '@silverback.api_components.http_cache.warm_resources'
+            - '@cwa_api.http_cache.warm_resources'
             - '@clock'
 
 #    ->set('messenger.transport.in_memory.factory', InMemoryTransportFactory::class)
@@ -84,7 +84,7 @@ services:
 
     # Test service to provide responses to the mock http client
     Cwa\ApiBundle\Tests\Functional\MockClientCallback: ~
-    silverback.api_components.security.breach_check_client: '@http_client'
+    cwa_api.security.breach_check_client: '@http_client'
     Cwa\ApiBundle\Tests\Functional\TestBundle\EventSubscriber\TemplatedEmailMessageEventSubscriber:
         tags:
             - { name: kernel.event_subscriber }

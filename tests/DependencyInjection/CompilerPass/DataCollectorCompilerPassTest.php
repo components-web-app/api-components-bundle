@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -25,9 +25,9 @@ use Symfony\Component\DependencyInjection\Reference;
 class DataCollectorCompilerPassTest extends TestCase
 {
     private const array COLLECTOR_IDS = [
-        'silverback.api_components.data_collector.data',
+        'cwa_api.data_collector.data',
         CwaCollectorData::class,
-        'silverback.api_components.data_collector',
+        'cwa_api.data_collector',
         CwaDataCollector::class,
     ];
 

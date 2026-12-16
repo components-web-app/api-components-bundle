@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -23,10 +23,10 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 class ApiPlatformCompilerPass implements CompilerPassInterface
 {
-    private const string HTTP_CACHE_PURGE_ALL = 'silverback.api_components.http_cache.purge_all';
-    private const string HTTP_CACHE_PURGER = 'silverback.api_components.http_cache.purger';
-    private const string PUBLIC_CONTENT_PURGER = 'silverback.api_components.http_cache.public_content_purger';
-    private const string PUBLIC_CONTENT_PURGE_LISTENER = 'silverback.api_components.event_listener.doctrine.public_content_purge';
+    private const string HTTP_CACHE_PURGE_ALL = 'cwa_api.http_cache.purge_all';
+    private const string HTTP_CACHE_PURGER = 'cwa_api.http_cache.purger';
+    private const string PUBLIC_CONTENT_PURGER = 'cwa_api.http_cache.public_content_purger';
+    private const string PUBLIC_CONTENT_PURGE_LISTENER = 'cwa_api.event_listener.doctrine.public_content_purge';
     private const string BUFFERED_PURGER = 'api_platform.http_cache.purger.buffered';
     private const string INVALIDATION_CLIENT_PREFIX = 'api_platform.invalidation_http_client.';
     private const string GRAPHQL_ENABLED = 'api_platform.graphql.enabled';
@@ -81,11 +81,11 @@ class ApiPlatformCompilerPass implements CompilerPassInterface
         $innerPurger = new Reference($decoratedService[1] ?? self::BUFFERED_PURGER . '.inner');
 
         if ($container->hasDefinition(self::HTTP_CACHE_PURGER)) {
-            $container->getDefinition(self::HTTP_CACHE_PURGER)->replaceArgument(1, $innerPurger);
+            $container->getDefinition(self::HTTP_CACHE_PURGER)->setArgument('$httpCachePurger', $innerPurger);
         }
 
         if ($container->hasDefinition(self::HTTP_CACHE_PURGE_ALL)) {
-            $container->getDefinition(self::HTTP_CACHE_PURGE_ALL)->replaceArgument(0, $innerPurger);
+            $container->getDefinition(self::HTTP_CACHE_PURGE_ALL)->setArgument('$purger', $innerPurger);
         }
     }
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -44,15 +44,15 @@ use Symfony\Component\Security\Http\SecurityEvents;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
-    $id = 'silverback.api_components.audit_log.';
+    $id = 'cwa_api.audit_log.';
 
     $services->set(AuditLogEntryRepository::class)
         ->args([service('doctrine')])
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.api_components.repository.audit_log_entry', AuditLogEntryRepository::class);
+    $services->alias('cwa_api.repository.audit_log_entry', AuditLogEntryRepository::class);
     $services->set($id . 'writer', AuditLogWriter::class)
-        ->args([service('silverback.api_components.repository.audit_log_entry'), service('clock'), service('logger')->nullOnInvalid()]);
-    $services->set('silverback.api_components.audit_log', AuditLog::class)
+        ->args([service('cwa_api.repository.audit_log_entry'), service('clock'), service('logger')->nullOnInvalid()]);
+    $services->set('cwa_api.audit_log', AuditLog::class)
         ->args([
             service($id . 'writer'),
             service('security.token_storage'),
@@ -62,35 +62,35 @@ return static function (ContainerConfigurator $configurator) {
             param('kernel.secret'),
             service($id . 'dispatcher'),
         ]);
-    $services->alias(AuditLog::class, 'silverback.api_components.audit_log');
+    $services->alias(AuditLog::class, 'cwa_api.audit_log');
     $services->set($id . 'forwarder', AuditLogForwarder::class)
         ->args([service('logger')->nullOnInvalid(), service('monolog.logger')->nullOnInvalid()])
         ->tag('monolog.logger', ['channel' => AuditLogForwarder::CHANNEL]);
     $services->set($id . 'alert_email_factory', AuditLogAlertEmailFactory::class)
-        ->args([service('twig'), AuditLogAlertEmailFactory::DEFAULT_SUBJECT, []]);
+        ->args(['$twig' => service('twig'), '$subject' => abstract_arg('audit_log.alerts.subject'), '$context' => abstract_arg('the email context')]);
     $services->alias(AuditLogAlertEmailFactory::class, $id . 'alert_email_factory');
     $services->set($id . 'alert_mailer', AuditLogAlertMailer::class)
         ->args([
-            service(MailerInterface::class),
-            service($id . 'alert_email_factory'),
-            service(RefererUrlResolver::class),
-            service(UserRepositoryInterface::class),
-            service('security.role_hierarchy'),
-            null,
-            AuditLogAlertMailer::DEFAULT_ADMIN_PAGE_PATH,
-            service('logger')->nullOnInvalid(),
+            '$mailer' => service(MailerInterface::class),
+            '$emailFactory' => service($id . 'alert_email_factory'),
+            '$urlResolver' => service(RefererUrlResolver::class),
+            '$userRepository' => service(UserRepositoryInterface::class),
+            '$roleHierarchy' => service('security.role_hierarchy'),
+            '$recipients' => abstract_arg('audit_log.alerts.recipients'),
+            '$adminPagePath' => abstract_arg('audit_log.alerts.admin_page_path'),
+            '$logger' => service('logger')->nullOnInvalid(),
         ]);
     $services->set($id . 'alerter', AuditLogAlerter::class)
         ->args([
-            service('silverback.api_components.security.attempt_counter'),
-            service('security.role_hierarchy'),
-            service($id . 'alert_mailer'),
-            [],
-            service('logger')->nullOnInvalid(),
+            '$counter' => service('cwa_api.security.attempt_counter'),
+            '$roleHierarchy' => service('security.role_hierarchy'),
+            '$mailer' => service($id . 'alert_mailer'),
+            '$rules' => abstract_arg('the audit_log.alerts rules'),
+            '$logger' => service('logger')->nullOnInvalid(),
         ]);
     $services->set($id . 'dispatcher', AuditLogDispatcher::class)
         ->args([
-            service('silverback.api_components.repository.audit_log_entry'),
+            service('cwa_api.repository.audit_log_entry'),
             service($id . 'reader'),
             service($id . 'forwarder'),
             service($id . 'alerter'),
@@ -103,10 +103,19 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(AuditLogDispatcher::class, $id . 'dispatcher');
     $services->set($id . 'reader', AuditLogReader::class)
-        ->args([service('silverback.api_components.repository.audit_log_entry'), service(IriConverterInterface::class), null]);
+        ->args([
+            '$store' => service('cwa_api.repository.audit_log_entry'),
+            '$iriConverter' => service(IriConverterInterface::class),
+            '$userClass' => abstract_arg('user.class_name'),
+        ]);
     $services->set($id . 'purger', AuditLogPurger::class)
-        ->args([service('silverback.api_components.repository.audit_log_entry'), service('clock'), null, null]);
-    $services->set('silverback.api_components.command.purge_audit_log', PurgeAuditLogCommand::class)
+        ->args([
+            '$store' => service('cwa_api.repository.audit_log_entry'),
+            '$clock' => service('clock'),
+            '$maxAgeDays' => abstract_arg('audit_log.max_age_days'),
+            '$clientAddressMaxAgeDays' => abstract_arg('audit_log.client_address_max_age_days'),
+        ]);
+    $services->set('cwa_api.command.purge_audit_log', PurgeAuditLogCommand::class)
         ->args([service($id . 'purger')])
         ->tag('console.command', ['command' => PurgeAuditLogCommand::NAME]);
     $services->set(AuditLogAction::class)
@@ -114,30 +123,35 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('controller.service_arguments');
     $services->set($id . 'account_listener', AccountAuditListener::class)
         ->args([
-            service('silverback.api_components.audit_log'),
+            service('cwa_api.audit_log'),
             service('security.token_storage'),
-            service('silverback.api_components.event_listener.console.fixture_load')->nullOnInvalid(),
+            service('cwa_api.event_listener.console.fixture_load')->nullOnInvalid(),
         ])
         ->tag('doctrine.event_listener', ['event' => Events::onFlush])
         ->tag('doctrine.event_listener', ['event' => Events::postFlush])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->set($id . 'sign_in_listener', SignInAuditListener::class)
-        ->args([service('silverback.api_components.audit_log'), service('request_stack')])
+        ->args([service('cwa_api.audit_log'), service('request_stack')])
         ->tag('kernel.event_listener', ['event' => JwtEvents::AUTHENTICATION_SUCCESS, 'method' => 'onAuthenticationSuccess'])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure'])
         ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'onLogout', 'priority' => 64]);
 
     $services->set($id . 'access_denied_listener', AccessDeniedAuditListener::class)
         ->args([
-            service('silverback.api_components.audit_log'),
+            service('cwa_api.audit_log'),
             service('security.token_storage'),
             service(ClientAddressResolverInterface::SERVICE_ID),
-            service('silverback.api_components.security.attempt_counter'),
+            service('cwa_api.security.attempt_counter'),
         ])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure']);
 
     $services->set($id . 'impersonation_listener', ImpersonationAuditListener::class)
-        ->args([service('silverback.api_components.audit_log'), service('security.token_storage'), service('silverback.api_components.security.attempt_counter'), 15])
+        ->args([
+            '$auditLog' => service('cwa_api.audit_log'),
+            '$tokenStorage' => service('security.token_storage'),
+            '$counter' => service('cwa_api.security.attempt_counter'),
+            '$windowMinutes' => abstract_arg('audit_log.alerts.impersonation_started.window_minutes'),
+        ])
         ->tag('kernel.event_listener', ['event' => SecurityEvents::SWITCH_USER, 'method' => 'onSwitchUser']);
 };

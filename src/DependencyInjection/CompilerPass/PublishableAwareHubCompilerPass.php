@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -17,8 +17,8 @@ use Symfony\Component\Mercure\HubInterface;
 
 final class PublishableAwareHubCompilerPass implements CompilerPassInterface
 {
-    public const string HUB_ID = 'silverback.api_components.mercure.publishable_aware_hub';
-    public const string HUB_NAME_PARAMETER = 'silverback.api_components.mercure.hub_name';
+    public const string HUB_ID = 'cwa_api.mercure.publishable_aware_hub';
+    public const string HUB_NAME_PARAMETER = 'cwa_api.mercure.hub_name';
     public const string DEFAULT_HUB_ID = self::HUB_ID . '.default';
     private const int DECORATION_PRIORITY = -1;
 

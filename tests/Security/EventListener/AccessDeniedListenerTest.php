@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -89,7 +89,7 @@ class AccessDeniedListenerTest extends TestCase
     private function makeRequest(bool $me, array $cookies): Request
     {
         $request = new Request(cookies: $cookies);
-        $request->attributes->set('_api_operation', new Get(name: '_api_me', extraProperties: $me ? ['silverback_me' => true] : []));
+        $request->attributes->set('_api_operation', new Get(name: '_api_me', extraProperties: $me ? ['cwa_api_me' => true] : []));
 
         return $request;
     }

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -47,7 +47,7 @@ class ConfigurationTest extends TestCase
     {
         return [
             'refresh_token' => [
-                'handler_id' => 'silverback.api_components.refresh_token.storage.doctrine',
+                'handler_id' => 'cwa_api.refresh_token.storage.doctrine',
                 'cookie_name' => 'api_components',
                 'ttl' => 604800,
                 'database_user_provider' => 'database',

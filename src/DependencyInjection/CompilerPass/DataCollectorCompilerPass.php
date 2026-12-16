@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -24,9 +24,9 @@ final class DataCollectorCompilerPass implements CompilerPassInterface
             return;
         }
 
-        $container->removeDefinition('silverback.api_components.data_collector');
+        $container->removeDefinition('cwa_api.data_collector');
         $container->removeAlias(CwaDataCollector::class);
-        $container->removeDefinition('silverback.api_components.data_collector.data');
+        $container->removeDefinition('cwa_api.data_collector.data');
         $container->removeAlias(CwaCollectorData::class);
     }
 }

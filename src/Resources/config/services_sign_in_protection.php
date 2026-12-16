@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -26,29 +26,38 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
-    $id = 'silverback.api_components.security.';
+    $id = 'cwa_api.security.';
 
     $services->set($id . 'breach_check_client', HttpClientInterface::class)
         ->factory([HttpClient::class, 'create'])
         ->args([PasswordPolicyValidator::REQUEST_OPTIONS]);
     $services->set($id . 'password_policy_validator', PasswordPolicyValidator::class)
-        ->args([0, true, service($id . 'breach_check_client')->nullOnInvalid(), service('logger')->nullOnInvalid(), service('request_stack')])
+        ->args([
+            '$minLength' => abstract_arg('user.password_policy.min_length'),
+            '$notCompromised' => abstract_arg('user.password_policy.not_compromised'),
+            '$httpClient' => service($id . 'breach_check_client')->nullOnInvalid(),
+            '$logger' => service('logger')->nullOnInvalid(),
+            '$requestStack' => service('request_stack'),
+        ])
         ->tag('validator.constraint_validator');
     $services->set($id . 'password_policy_action', PasswordPolicyAction::class)
-        ->args([0, true])
+        ->args([
+            '$minLength' => abstract_arg('user.password_policy.min_length'),
+            '$notCompromised' => abstract_arg('user.password_policy.not_compromised'),
+        ])
         ->public()
         ->tag('controller.service_arguments');
     $services->alias(PasswordPolicyAction::class, $id . 'password_policy_action')->public();
 
     $services->set($id . 'login_throttle_listener', LoginThrottleListener::class)
         ->args([
-            service($id . 'attempt_limiter'),
-            service(ClientAddressResolverInterface::SERVICE_ID),
-            service('request_stack'),
-            param('kernel.secret'),
-            true,
-            LoginThrottleListener::USER_LIMIT,
-            LoginThrottleListener::NETWORK_LIMIT,
+            '$limiter' => service($id . 'attempt_limiter'),
+            '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
+            '$requestStack' => service('request_stack'),
+            '$secret' => param('kernel.secret'),
+            '$enabled' => abstract_arg('user.login_throttling.enabled'),
+            '$userLimit' => abstract_arg('user.login_throttling.user_limit'),
+            '$networkLimit' => abstract_arg('user.login_throttling.network_limit'),
         ])
         ->tag('kernel.event_listener', ['event' => CheckPassportEvent::class, 'method' => 'onCheckPassport', 'priority' => 2080])
         ->tag('kernel.event_listener', ['event' => CheckPassportEvent::class, 'method' => 'onCheckPassportUser', 'priority' => 1024])
@@ -58,8 +67,13 @@ return static function (ContainerConfigurator $configurator) {
         ->decorate('lexik_jwt_authentication.handler.authentication_failure')
         ->args([service('.inner')]);
     $services->set($id . 'email_request_limiter', EmailRequestLimiter::class)
-        ->args([service($id . 'attempt_limiter'), service(ClientAddressResolverInterface::SERVICE_ID), param('kernel.secret'), EmailRequestLimiter::LIMIT]);
+        ->args([
+            '$limiter' => service($id . 'attempt_limiter'),
+            '$addresses' => service(ClientAddressResolverInterface::SERVICE_ID),
+            '$secret' => param('kernel.secret'),
+            '$limit' => abstract_arg('user.email_request_limit.network_limit'),
+        ]);
     $services->set($id . 'unknown_user_timing_listener', UnknownUserTimingListener::class)
-        ->args([service('security.password_hasher_factory'), ''])
+        ->args(['$hasherFactory' => service('security.password_hasher_factory'), '$userClass' => abstract_arg('user.class_name')])
         ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'onLoginFailure']);
 };

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -331,7 +331,7 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
-        ->set('silverback.doctrine.repository.page_data')
+        ->set('cwa_api.doctrine.repository.page_data')
         ->class(AbstractPageDataRepository::class)
         ->args(
             [
@@ -341,7 +341,8 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('doctrine.repository_service');
 
     $services
-        ->set(AbstractUserEmailFactory::class)
+        ->set('cwa_api.factory.user.mailer.abstract_email')
+        ->class(AbstractUserEmailFactory::class)
         ->abstract()
         ->args(
             [
@@ -355,7 +356,8 @@ return static function (ContainerConfigurator $configurator) {
         );
 
     $services
-        ->set(AttributeReader::class)
+        ->set('cwa_api.attribute_reader.abstract')
+        ->class(AttributeReader::class)
         ->abstract()
         ->args(
             [
@@ -364,113 +366,113 @@ return static function (ContainerConfigurator $configurator) {
         );
 
     $services
-        ->set('silverback.api_components.utility.api_resource_route_finder')
+        ->set('cwa_api.utility.api_resource_route_finder')
         ->class(ApiResourceRouteFinder::class)
         ->args(
             [
                 new Reference('api_platform.router'),
             ]
         );
-    $services->alias(ApiResourceRouteFinder::class, 'silverback.api_components.utility.api_resource_route_finder');
+    $services->alias(ApiResourceRouteFinder::class, 'cwa_api.utility.api_resource_route_finder');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.change_email_confirmation_email')
+        ->set('cwa_api.factory.user.mailer.change_email_confirmation_email')
         ->class(ChangeEmailConfirmationEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(ChangeEmailConfirmationEmailFactory::class, 'silverback.api_components.factory.user.mailer.change_email_confirmation_email');
+    $services->alias(ChangeEmailConfirmationEmailFactory::class, 'cwa_api.factory.user.mailer.change_email_confirmation_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.change_email_notice_email')
+        ->set('cwa_api.factory.user.mailer.change_email_notice_email')
         ->class(ChangeEmailNoticeEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(ChangeEmailNoticeEmailFactory::class, 'silverback.api_components.factory.user.mailer.change_email_notice_email');
+    $services->alias(ChangeEmailNoticeEmailFactory::class, 'cwa_api.factory.user.mailer.change_email_notice_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.two_factor_reset_email')
+        ->set('cwa_api.factory.user.mailer.two_factor_reset_email')
         ->class(TwoFactorResetEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(TwoFactorResetEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_reset_email');
+    $services->alias(TwoFactorResetEmailFactory::class, 'cwa_api.factory.user.mailer.two_factor_reset_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.two_factor_blocked_email')
+        ->set('cwa_api.factory.user.mailer.two_factor_blocked_email')
         ->class(TwoFactorBlockedEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(TwoFactorBlockedEmailFactory::class, 'silverback.api_components.factory.user.mailer.two_factor_blocked_email');
+    $services->alias(TwoFactorBlockedEmailFactory::class, 'cwa_api.factory.user.mailer.two_factor_blocked_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.sso_linked_email')
+        ->set('cwa_api.factory.user.mailer.sso_linked_email')
         ->class(SsoAccountLinkedEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(SsoAccountLinkedEmailFactory::class, 'silverback.api_components.factory.user.mailer.sso_linked_email');
+    $services->alias(SsoAccountLinkedEmailFactory::class, 'cwa_api.factory.user.mailer.sso_linked_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.sso_unlinked_email')
+        ->set('cwa_api.factory.user.mailer.sso_unlinked_email')
         ->class(SsoAccountUnlinkedEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(SsoAccountUnlinkedEmailFactory::class, 'silverback.api_components.factory.user.mailer.sso_unlinked_email');
+    $services->alias(SsoAccountUnlinkedEmailFactory::class, 'cwa_api.factory.user.mailer.sso_unlinked_email');
 
     $services
-        ->set('silverback.api_components.form.change_password_type')
+        ->set('cwa_api.form.change_password_type')
         ->class(ChangePasswordType::class)
         ->args(
             [
                 new Reference(Security::class),
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 '',
             ]
         )
         ->tag('form.type');
-    $services->alias(ChangePasswordType::class, 'silverback.api_components.form.change_password_type');
+    $services->alias(ChangePasswordType::class, 'cwa_api.form.change_password_type');
 
     $services
-        ->set('silverback.api_components.serializer.context_builder.cwa_resource')
+        ->set('cwa_api.serializer.context_builder.cwa_resource')
         ->class(CwaResourceContextBuilder::class)
         ->decorate('api_platform.serializer.context_builder')
         ->args(
             [
-                new Reference('silverback.api_components.serializer.context_builder.cwa_resource.inner'),
+                new Reference('cwa_api.serializer.context_builder.cwa_resource.inner'),
                 new Reference(RoleHierarchyInterface::class),
                 new Reference(Security::class),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(CwaResourceContextBuilder::class, 'silverback.api_components.serializer.context_builder.cwa_resource');
+    $services->alias(CwaResourceContextBuilder::class, 'cwa_api.serializer.context_builder.cwa_resource');
 
     $services
-        ->set('silverback.api_components.serializer.context_builder.component_position')
+        ->set('cwa_api.serializer.context_builder.component_position')
         ->class(ComponentPositionContextBuilder::class)
         ->decorate('api_platform.serializer.context_builder')
         ->args(
             [
-                new Reference('silverback.api_components.serializer.context_builder.component_position.inner'),
+                new Reference('cwa_api.serializer.context_builder.component_position.inner'),
                 new Reference(RoleHierarchyInterface::class),
                 new Reference(Security::class),
                 new Reference(PublishableStatusChecker::class),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(ComponentPositionContextBuilder::class, 'silverback.api_components.serializer.context_builder.component_position');
+    $services->alias(ComponentPositionContextBuilder::class, 'cwa_api.serializer.context_builder.component_position');
 
     $services
-        ->set('silverback.api_components.serializer.mapping_loader.cwa_resource')
+        ->set('cwa_api.serializer.mapping_loader.cwa_resource')
         ->class(CwaResourceLoader::class);
-    $services->alias(CwaResourceLoader::class, 'silverback.api_components.serializer.mapping_loader.cwa_resource');
+    $services->alias(CwaResourceLoader::class, 'cwa_api.serializer.mapping_loader.cwa_resource');
 
     $services
-        ->set('silverback.api_components.event_listener.form.change_password')
+        ->set('cwa_api.event_listener.form.change_password')
         ->class(ChangePasswordListener::class)
-        ->parent(EntityPersistFormListener::class)
+        ->parent('cwa_api.event_listener.form.abstract_entity_persist')
         ->tag('kernel.event_listener', ['event' => FormSuccessEvent::class]);
-    $services->alias(ChangePasswordListener::class, 'silverback.api_components.event_listener.form.change_password');
+    $services->alias(ChangePasswordListener::class, 'cwa_api.event_listener.form.change_password');
 
     $services
-        ->set('silverback.api_components.helper.collection.populator')
+        ->set('cwa_api.helper.collection.populator')
         ->class(CollectionPopulator::class)
         ->autoconfigure(false)
         ->args(
@@ -488,17 +490,17 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('api_platform.state_provider.parameter'),
             ]
         );
-    $services->alias(CollectionPopulator::class, 'silverback.api_components.helper.collection.populator');
+    $services->alias(CollectionPopulator::class, 'cwa_api.helper.collection.populator');
 
     $services
-        ->set('silverback.api_components.helper.collection.get_collection_operation_finder')
+        ->set('cwa_api.helper.collection.get_collection_operation_finder')
         ->class(GetCollectionOperationFinder::class)
         ->autoconfigure(false)
         ->args([new Reference('api_platform.metadata.resource.metadata_collection_factory')]);
-    $services->alias(GetCollectionOperationFinder::class, 'silverback.api_components.helper.collection.get_collection_operation_finder');
+    $services->alias(GetCollectionOperationFinder::class, 'cwa_api.helper.collection.get_collection_operation_finder');
 
     $services
-        ->set('silverback.api_components.helper.collection.query_parameters')
+        ->set('cwa_api.helper.collection.query_parameters')
         ->class(CollectionQueryParameters::class)
         ->autoconfigure(false)
         ->args([
@@ -508,205 +510,205 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.pagination'),
             new Reference(RequestStack::class),
         ]);
-    $services->alias(CollectionQueryParameters::class, 'silverback.api_components.helper.collection.query_parameters');
+    $services->alias(CollectionQueryParameters::class, 'cwa_api.helper.collection.query_parameters');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.collection_serialize')
+        ->set('cwa_api.api_platform.state_processor.collection_serialize')
         ->class(CollectionSerializeStateProcessor::class)
         ->decorate('api_platform.state_processor.serialize', null, 20)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.collection_serialize.inner'),
+                new Reference('cwa_api.api_platform.state_processor.collection_serialize.inner'),
                 new Reference(CollectionPopulator::class),
             ]
         );
-    $services->alias(CollectionSerializeStateProcessor::class, 'silverback.api_components.api_platform.state_processor.collection_serialize');
+    $services->alias(CollectionSerializeStateProcessor::class, 'cwa_api.api_platform.state_processor.collection_serialize');
 
     $services
-        ->set('silverback.api_components.helper.rich_text_cleaner')
+        ->set('cwa_api.helper.rich_text_cleaner')
         ->class(RichTextCleaner::class)
         ->autoconfigure(false);
-    $services->alias(RichTextCleaner::class, 'silverback.api_components.helper.rich_text_cleaner');
+    $services->alias(RichTextCleaner::class, 'cwa_api.helper.rich_text_cleaner');
 
     $services
-        ->set('silverback.api_components.helper.component_position_orderer')
+        ->set('cwa_api.helper.component_position_orderer')
         ->class(ComponentPositionOrderer::class);
-    $services->alias(ComponentPositionOrderer::class, 'silverback.api_components.helper.component_position_orderer');
+    $services->alias(ComponentPositionOrderer::class, 'cwa_api.helper.component_position_orderer');
 
     $services
-        ->set('silverback.api_components.helper.component_cycle_detector')
+        ->set('cwa_api.helper.component_cycle_detector')
         ->class(ComponentCycleDetector::class)
         ->args([
             new Reference(ManagerRegistry::class),
             new Reference(PublishableAttributeReader::class),
         ]);
-    $services->alias(ComponentCycleDetector::class, 'silverback.api_components.helper.component_cycle_detector');
+    $services->alias(ComponentCycleDetector::class, 'cwa_api.helper.component_cycle_detector');
 
     $services
-        ->set('silverback.api_components.helper.component_position_iri_resolver')
+        ->set('cwa_api.helper.component_position_iri_resolver')
         ->class(ComponentPositionIriResolver::class)
         ->args([new Reference(IriConverterInterface::class)]);
-    $services->alias(ComponentPositionIriResolver::class, 'silverback.api_components.helper.component_position_iri_resolver');
+    $services->alias(ComponentPositionIriResolver::class, 'cwa_api.helper.component_position_iri_resolver');
 
     $services
         ->set(ComponentGroupOrderStateProvider::class)
         ->args([
-            new Reference('silverback.doctrine.repository.component_group'),
-            new Reference('silverback.api_components.helper.listed_component_positions'),
-            new Reference('silverback.api_components.helper.component_position_orderer'),
+            new Reference('cwa_api.doctrine.repository.component_group'),
+            new Reference('cwa_api.helper.listed_component_positions'),
+            new Reference('cwa_api.helper.component_position_orderer'),
             new Reference(IriConverterInterface::class),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.component_group_order', ComponentGroupOrderStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.component_group_order', ComponentGroupOrderStateProvider::class);
 
     $services
         ->set(ComponentGroupOrderStateProcessor::class)
         ->args([
-            new Reference('silverback.doctrine.repository.component_group'),
-            new Reference('silverback.api_components.helper.component_position_orderer'),
-            new Reference('silverback.api_components.helper.component_position_iri_resolver'),
+            new Reference('cwa_api.doctrine.repository.component_group'),
+            new Reference('cwa_api.helper.component_position_orderer'),
+            new Reference('cwa_api.helper.component_position_iri_resolver'),
             new Reference(ComponentGroupOrderStateProvider::class),
             new Reference(ManagerRegistry::class),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.component_group_order', ComponentGroupOrderStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.component_group_order', ComponentGroupOrderStateProcessor::class);
 
     $services
-        ->set('silverback.api_components.helper.component_position_placer')
+        ->set('cwa_api.helper.component_position_placer')
         ->class(ComponentPositionPlacer::class)
         ->args([
-            new Reference('silverback.api_components.helper.component_position_orderer'),
-            new Reference('silverback.api_components.helper.component_position_iri_resolver'),
+            new Reference('cwa_api.helper.component_position_orderer'),
+            new Reference('cwa_api.helper.component_position_iri_resolver'),
         ]);
-    $services->alias(ComponentPositionPlacer::class, 'silverback.api_components.helper.component_position_placer');
+    $services->alias(ComponentPositionPlacer::class, 'cwa_api.helper.component_position_placer');
 
     $services
-        ->set('silverback.api_components.helper.component_move_request_resolver')
+        ->set('cwa_api.helper.component_move_request_resolver')
         ->class(ComponentMoveRequestResolver::class)
         ->args([new Reference(IriConverterInterface::class)]);
-    $services->alias(ComponentMoveRequestResolver::class, 'silverback.api_components.helper.component_move_request_resolver');
+    $services->alias(ComponentMoveRequestResolver::class, 'cwa_api.helper.component_move_request_resolver');
 
     $services
-        ->set('silverback.api_components.helper.component_move_access_checker')
+        ->set('cwa_api.helper.component_move_access_checker')
         ->class(ComponentMoveAccessChecker::class)
         ->args([
             new Reference('api_platform.metadata.resource.metadata_collection_factory'),
             new Reference('api_platform.security.resource_access_checker'),
             new Reference(ItemReadAccess::class),
         ]);
-    $services->alias(ComponentMoveAccessChecker::class, 'silverback.api_components.helper.component_move_access_checker');
+    $services->alias(ComponentMoveAccessChecker::class, 'cwa_api.helper.component_move_access_checker');
 
     $services
-        ->set('silverback.api_components.helper.component_mover')
+        ->set('cwa_api.helper.component_mover')
         ->class(ComponentMover::class)
         ->args([
             new Reference(ManagerRegistry::class),
             new Reference(PageDataMetadataFactoryInterface::class),
-            new Reference('silverback.api_components.helper.component_cycle_detector'),
-            new Reference('silverback.api_components.helper.component_position_placer'),
-            new Reference('silverback.api_components.helper.component_move_access_checker'),
+            new Reference('cwa_api.helper.component_cycle_detector'),
+            new Reference('cwa_api.helper.component_position_placer'),
+            new Reference('cwa_api.helper.component_move_access_checker'),
             new Reference(ValidatorInterface::class),
-            new Reference('silverback.helper.timestamped_data_persister'),
+            new Reference('cwa_api.helper.timestamped_data_persister'),
         ]);
-    $services->alias(ComponentMover::class, 'silverback.api_components.helper.component_mover');
+    $services->alias(ComponentMover::class, 'cwa_api.helper.component_mover');
 
     $services
         ->set(ComponentMoveStateProcessor::class)
         ->args([
-            new Reference('silverback.api_components.helper.component_move_request_resolver'),
-            new Reference('silverback.api_components.helper.component_mover'),
+            new Reference('cwa_api.helper.component_move_request_resolver'),
+            new Reference('cwa_api.helper.component_mover'),
             new Reference(IriConverterInterface::class),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_processor');
-    $services->alias('silverback.api_components.api_platform.state_processor.component_move', ComponentMoveStateProcessor::class);
+    $services->alias('cwa_api.api_platform.state_processor.component_move', ComponentMoveStateProcessor::class);
 
     $services
-        ->set('silverback.api_components.validator.component_position')
+        ->set('cwa_api.validator.component_position')
         ->class(ComponentPositionValidator::class)
         ->args([
             new Reference(IriConverterInterface::class),
-            new Reference('silverback.metadata_provider.page_data'),
+            new Reference('cwa_api.metadata_provider.page_data'),
             new Reference(ExplicitAllowOnlyAttributeReader::class),
-            new Reference('silverback.api_components.helper.listed_component_positions'),
-            new Reference('silverback.api_components.helper.component_position_iri_resolver'),
-            new Reference('silverback.api_components.helper.component_cycle_detector'),
+            new Reference('cwa_api.helper.listed_component_positions'),
+            new Reference('cwa_api.helper.component_position_iri_resolver'),
+            new Reference('cwa_api.helper.component_cycle_detector'),
             new Reference(ManagerRegistry::class),
         ])
         ->tag('validator.constraint_validator');
-    $services->alias(ComponentPositionValidator::class, 'silverback.api_components.validator.component_position');
+    $services->alias(ComponentPositionValidator::class, 'cwa_api.validator.component_position');
 
     $services
-        ->set('silverback.api_components.helper.listed_component_positions')
+        ->set('cwa_api.helper.listed_component_positions')
         ->class(ListedComponentPositions::class)
         ->args([new Reference(IriConverterInterface::class)]);
-    $services->alias(ListedComponentPositions::class, 'silverback.api_components.helper.listed_component_positions');
+    $services->alias(ListedComponentPositions::class, 'cwa_api.helper.listed_component_positions');
 
     $services
-        ->set('silverback.api_components.validator.acyclic_component_group_owners')
+        ->set('cwa_api.validator.acyclic_component_group_owners')
         ->class(AcyclicComponentGroupOwnersValidator::class)
-        ->args([new Reference('silverback.api_components.helper.component_cycle_detector')])
+        ->args([new Reference('cwa_api.helper.component_cycle_detector')])
         ->tag('validator.constraint_validator');
-    $services->alias(AcyclicComponentGroupOwnersValidator::class, 'silverback.api_components.validator.acyclic_component_group_owners');
+    $services->alias(AcyclicComponentGroupOwnersValidator::class, 'cwa_api.validator.acyclic_component_group_owners');
 
     $services
-        ->set('silverback.api_components.validator.added_component_positions')
+        ->set('cwa_api.validator.added_component_positions')
         ->class(AddedComponentPositionsValidator::class)
         ->tag('validator.constraint_validator');
-    $services->alias(AddedComponentPositionsValidator::class, 'silverback.api_components.validator.added_component_positions');
+    $services->alias(AddedComponentPositionsValidator::class, 'cwa_api.validator.added_component_positions');
 
     $services
-        ->set('silverback.api_components.validator.allowed_component_ui')
+        ->set('cwa_api.validator.allowed_component_ui')
         ->class(AllowedComponentUiValidator::class)
         ->args([
             new Reference(ResourceNameCollectionFactoryInterface::class),
             new Reference(IriConverterInterface::class),
         ])
         ->tag('validator.constraint_validator');
-    $services->alias(AllowedComponentUiValidator::class, 'silverback.api_components.validator.allowed_component_ui');
+    $services->alias(AllowedComponentUiValidator::class, 'cwa_api.validator.allowed_component_ui');
 
     $services
-        ->set('silverback.api_components.validator.component_ui_allowed_in_groups')
+        ->set('cwa_api.validator.component_ui_allowed_in_groups')
         ->class(ComponentUiAllowedInGroupsValidator::class)
         ->args([
             new Reference(ManagerRegistry::class),
-            new Reference('silverback.doctrine.repository.component_group'),
+            new Reference('cwa_api.doctrine.repository.component_group'),
             new Reference(PublishableAttributeReader::class),
             new Reference(IriConverterInterface::class),
         ])
         ->tag('validator.constraint_validator');
-    $services->alias(ComponentUiAllowedInGroupsValidator::class, 'silverback.api_components.validator.component_ui_allowed_in_groups');
+    $services->alias(ComponentUiAllowedInGroupsValidator::class, 'cwa_api.validator.component_ui_allowed_in_groups');
 
     $services
-        ->set('silverback.api_components.api_platform.property_metadata_factory.component')
+        ->set('cwa_api.api_platform.property_metadata_factory.component')
         ->class(ComponentPropertyMetadataFactory::class)
         ->decorate('api_platform.metadata.property.metadata_factory')
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.property_metadata_factory.component.inner'),
+                new Reference('cwa_api.api_platform.property_metadata_factory.component.inner'),
             ]
         );
-    $services->alias(ComponentPropertyMetadataFactory::class, 'silverback.api_components.api_platform.property_metadata_factory.component');
+    $services->alias(ComponentPropertyMetadataFactory::class, 'cwa_api.api_platform.property_metadata_factory.component');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.deny_access')
+        ->set('cwa_api.api_platform.state_provider.deny_access')
         ->class(DenyAccessStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -20)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.deny_access.inner'),
+                new Reference('cwa_api.api_platform.state_provider.deny_access.inner'),
                 new Reference(ItemReadAccess::class),
             ]
         );
-    $services->alias(DenyAccessStateProvider::class, 'silverback.api_components.api_platform.state_provider.deny_access');
+    $services->alias(DenyAccessStateProvider::class, 'cwa_api.api_platform.state_provider.deny_access');
 
     $services
         ->set(DownloadAction::class)
         ->public()
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.uploadable.download', DownloadAction::class)->public();
+    $services->alias('cwa_api.action.uploadable.download', DownloadAction::class)->public();
 
     $services
         ->set(HealthAction::class)
@@ -717,34 +719,34 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.health', HealthAction::class)->public();
+    $services->alias('cwa_api.action.health', HealthAction::class)->public();
 
     $services
         ->set(LivenessAction::class)
         ->public()
         ->autoconfigure(false)
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.health_live', LivenessAction::class)->public();
+    $services->alias('cwa_api.action.health_live', LivenessAction::class)->public();
 
     $services
-        ->set('silverback.api_components.helper.user.email_address_manager')
+        ->set('cwa_api.helper.user.email_address_manager')
         ->class(EmailAddressManager::class)
         ->args(
             [
                 new Reference(EntityManagerInterface::class),
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 new Reference(PasswordHasherFactoryInterface::class),
                 new Reference(UserDataProcessor::class),
                 new Reference(UserWriteNotifier::class),
             ]
         );
-    $services->alias(EmailAddressManager::class, 'silverback.api_components.helper.user.email_address_manager');
+    $services->alias(EmailAddressManager::class, 'cwa_api.helper.user.email_address_manager');
 
     $services
-        ->set('silverback.api_components.helper.user.current_user_matcher')
+        ->set('cwa_api.helper.user.current_user_matcher')
         ->class(CurrentUserMatcher::class)
         ->args([new Reference(TokenStorageInterface::class)]);
-    $services->alias(CurrentUserMatcher::class, 'silverback.api_components.helper.user.current_user_matcher');
+    $services->alias(CurrentUserMatcher::class, 'cwa_api.helper.user.current_user_matcher');
 
     $services
         ->set(EmailAddressConfirmAction::class)
@@ -755,17 +757,18 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.user.email_address_confirm', EmailAddressConfirmAction::class)->public();
+    $services->alias('cwa_api.action.user.email_address_confirm', EmailAddressConfirmAction::class)->public();
 
     $services
-        ->set(EntityPersistFormListener::class)
+        ->set('cwa_api.event_listener.form.abstract_entity_persist')
+        ->class(EntityPersistFormListener::class)
         ->abstract()
         ->call(
             'init',
             [
                 new Reference(ManagerRegistry::class),
                 new Reference(TimestampedAttributeReader::class),
-                new Reference('silverback.helper.timestamped_data_persister'),
+                new Reference('cwa_api.helper.timestamped_data_persister'),
                 new Reference(UserWriteNotifier::class),
                 new Reference(NormalizerInterface::class),
                 new Reference(UserDataProcessor::class),
@@ -774,86 +777,86 @@ return static function (ContainerConfigurator $configurator) {
         );
 
     $services
-        ->set('silverback.api_components.helper.uploadable.file_info_cache_manager')
+        ->set('cwa_api.helper.uploadable.file_info_cache_manager')
         ->class(FileInfoCacheManager::class)
         ->args(
             [
                 new Reference(FileInfoRepository::class),
             ]
         );
-    $services->alias(FileInfoCacheManager::class, 'silverback.api_components.helper.uploadable.file_info_cache_manager');
+    $services->alias(FileInfoCacheManager::class, 'cwa_api.helper.uploadable.file_info_cache_manager');
 
     $services
-        ->set('silverback.api_components.helper.page.ui_component_prefixer')
+        ->set('cwa_api.helper.page.ui_component_prefixer')
         ->class(PageUiComponentPrefixer::class)
         ->args([new Reference(PageRepository::class)]);
-    $services->alias(PageUiComponentPrefixer::class, 'silverback.api_components.helper.page.ui_component_prefixer');
+    $services->alias(PageUiComponentPrefixer::class, 'cwa_api.helper.page.ui_component_prefixer');
 
     $services
-        ->set('silverback.api_components.helper.page.manifest_tree_loader')
+        ->set('cwa_api.helper.page.manifest_tree_loader')
         ->class(ManifestTreeLoader::class)
         ->args([new Reference(ManagerRegistry::class), new Reference(PublishableAttributeReader::class)]);
-    $services->alias(ManifestTreeLoader::class, 'silverback.api_components.helper.page.manifest_tree_loader');
+    $services->alias(ManifestTreeLoader::class, 'cwa_api.helper.page.manifest_tree_loader');
 
     $services
-        ->set('silverback.api_components.helper.page.template_page_data_counter')
+        ->set('cwa_api.helper.page.template_page_data_counter')
         ->class(TemplatePageDataCounter::class)
-        ->args([new Reference('silverback.doctrine.repository.page_data')])
+        ->args([new Reference('cwa_api.doctrine.repository.page_data')])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(TemplatePageDataCounter::class, 'silverback.api_components.helper.page.template_page_data_counter');
+    $services->alias(TemplatePageDataCounter::class, 'cwa_api.helper.page.template_page_data_counter');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.template_page_data_count')
+        ->set('cwa_api.api_platform.state_provider.template_page_data_count')
         ->class(TemplatePageDataCountStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -70)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.template_page_data_count.inner'),
-                new Reference('silverback.api_components.helper.page.template_page_data_counter'),
+                new Reference('cwa_api.api_platform.state_provider.template_page_data_count.inner'),
+                new Reference('cwa_api.helper.page.template_page_data_counter'),
                 new Reference(PublishableStatusChecker::class),
             ]
         );
-    $services->alias(TemplatePageDataCountStateProvider::class, 'silverback.api_components.api_platform.state_provider.template_page_data_count');
+    $services->alias(TemplatePageDataCountStateProvider::class, 'cwa_api.api_platform.state_provider.template_page_data_count');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.manifest_tree')
+        ->set('cwa_api.api_platform.state_provider.manifest_tree')
         ->class(ManifestTreeStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -65)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.manifest_tree.inner'),
+                new Reference('cwa_api.api_platform.state_provider.manifest_tree.inner'),
                 new Reference(ManifestTreeLoader::class),
             ]
         );
-    $services->alias(ManifestTreeStateProvider::class, 'silverback.api_components.api_platform.state_provider.manifest_tree');
+    $services->alias(ManifestTreeStateProvider::class, 'cwa_api.api_platform.state_provider.manifest_tree');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.query_string')
+        ->set('cwa_api.api_platform.state_provider.query_string')
         ->class(QueryStringStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -80)
-        ->args([new Reference('silverback.api_components.api_platform.state_provider.query_string.inner')]);
-    $services->alias(QueryStringStateProvider::class, 'silverback.api_components.api_platform.state_provider.query_string');
+        ->args([new Reference('cwa_api.api_platform.state_provider.query_string.inner')]);
+    $services->alias(QueryStringStateProvider::class, 'cwa_api.api_platform.state_provider.query_string');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.publish_permission')
+        ->set('cwa_api.api_platform.state_provider.publish_permission')
         ->class(PublishPermissionStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -15)
-        ->args([new Reference('silverback.api_components.api_platform.state_provider.publish_permission.inner'), new Reference(PublishableStatusChecker::class)]);
-    $services->alias(PublishPermissionStateProvider::class, 'silverback.api_components.api_platform.state_provider.publish_permission');
+        ->args([new Reference('cwa_api.api_platform.state_provider.publish_permission.inner'), new Reference(PublishableStatusChecker::class)]);
+    $services->alias(PublishPermissionStateProvider::class, 'cwa_api.api_platform.state_provider.publish_permission');
 
     $services
-        ->set('silverback.api_components.command.prefix_page_ui_components')
+        ->set('cwa_api.command.prefix_page_ui_components')
         ->class(PrefixPageUiComponentsCommand::class)
         ->autoconfigure(false)
         ->args([new Reference(PageUiComponentPrefixer::class)])
         ->tag('console.command', ['command' => 'cwa:api:prefix-page-ui-components']);
-    $services->alias(PrefixPageUiComponentsCommand::class, 'silverback.api_components.command.prefix_page_ui_components');
+    $services->alias(PrefixPageUiComponentsCommand::class, 'cwa_api.command.prefix_page_ui_components');
 
-    $services->set('silverback.api_components.imagine.php_memory_limit')->class(PhpMemoryLimit::class);
-    $services->alias(PhpMemoryLimit::class, 'silverback.api_components.imagine.php_memory_limit');
+    $services->set('cwa_api.imagine.php_memory_limit')->class(PhpMemoryLimit::class);
+    $services->alias(PhpMemoryLimit::class, 'cwa_api.imagine.php_memory_limit');
 
     $services
-        ->set('silverback.api_components.repository.file_info')
+        ->set('cwa_api.repository.file_info')
         ->class(FileInfoRepository::class)
         ->args(
             [
@@ -861,33 +864,33 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias(FileInfoRepository::class, 'silverback.api_components.repository.file_info');
+    $services->alias(FileInfoRepository::class, 'cwa_api.repository.file_info');
 
     $services
-        ->set('silverback.api_components.flysystem.filesystem_factory')
+        ->set('cwa_api.flysystem.filesystem_factory')
         ->class(FilesystemFactory::class)
         ->args([tagged_locator(FilesystemProvider::FILESYSTEM_ADAPTER_TAG, 'alias')]);
-    $services->alias(FilesystemFactory::class, 'silverback.api_components.flysystem.filesystem_factory');
+    $services->alias(FilesystemFactory::class, 'cwa_api.flysystem.filesystem_factory');
 
     $services
-        ->set('silverback.api_components.flysystem.filesystem_provider')
+        ->set('cwa_api.flysystem.filesystem_provider')
         ->class(FilesystemProvider::class)
         ->args([tagged_locator(FilesystemProvider::FILESYSTEM_TAG, 'alias')]);
-    $services->alias(FilesystemProvider::class, 'silverback.api_components.flysystem.filesystem_provider');
+    $services->alias(FilesystemProvider::class, 'cwa_api.flysystem.filesystem_provider');
 
     $services
-        ->set('silverback.api_components.imagine.flysystem_data_loader')
+        ->set('cwa_api.imagine.flysystem_data_loader')
         ->class(FlysystemDataLoader::class)
         ->args(
             [
                 new Reference(FilesystemProvider::class),
             ]
         )
-        ->tag('liip_imagine.binary.loader', ['loader' => 'silverback.api_components.liip_imagine.binary.loader']);
-    $services->alias(FlysystemDataLoader::class, 'silverback.api_components.imagine.flysystem_data_loader');
+        ->tag('liip_imagine.binary.loader', ['loader' => 'cwa_api.liip_imagine.binary.loader']);
+    $services->alias(FlysystemDataLoader::class, 'cwa_api.imagine.flysystem_data_loader');
 
     $services
-        ->set('silverback.api_components.command.form_cache_purge')
+        ->set('cwa_api.command.form_cache_purge')
         ->class(FormCachePurgeCommand::class)
         ->tag('console.command')
         ->args(
@@ -896,10 +899,10 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(EventDispatcherInterface::class),
             ]
         );
-    $services->alias(FormCachePurgeCommand::class, 'silverback.api_components.command.form_cache_purge');
+    $services->alias(FormCachePurgeCommand::class, 'cwa_api.command.form_cache_purge');
 
     $services
-        ->set('silverback.api_components.helper.form.form_cache_purger')
+        ->set('cwa_api.helper.form.form_cache_purger')
         ->class(FormCachePurger::class)
         ->args(
             [
@@ -907,10 +910,10 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(EventDispatcherInterface::class),
             ]
         );
-    $services->alias(FormCachePurger::class, 'silverback.api_components.helper.form.form_cache_purger');
+    $services->alias(FormCachePurger::class, 'cwa_api.helper.form.form_cache_purger');
 
     $services
-        ->set('silverback.api_components.event_listener.api.form')
+        ->set('cwa_api.event_listener.api.form')
         ->class(FormApiEventListener::class)
         ->args(
             [
@@ -918,25 +921,25 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND, 'method' => 'onPostRespond']);
-    $services->alias(FormApiEventListener::class, 'silverback.api_components.event_listener.api.form');
+    $services->alias(FormApiEventListener::class, 'cwa_api.event_listener.api.form');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.form_serialize')
+        ->set('cwa_api.api_platform.state_processor.form_serialize')
         ->class(FormSerializeStateProcessor::class)
         ->decorate('api_platform.state_processor.serialize', null, 10)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.form_serialize.inner'),
+                new Reference('cwa_api.api_platform.state_processor.form_serialize.inner'),
                 new Reference(FormViewFactory::class),
                 new Reference(FormSubmitHelper::class),
                 new Reference(SerializeFormatResolver::class),
                 new Reference(SerializerInterface::class),
             ]
         );
-    $services->alias(FormSerializeStateProcessor::class, 'silverback.api_components.api_platform.state_processor.form_serialize');
+    $services->alias(FormSerializeStateProcessor::class, 'cwa_api.api_platform.state_processor.form_serialize');
 
     $services
-        ->set('silverback.api_components.helper.form.form_submit')
+        ->set('cwa_api.helper.form.form_submit')
         ->class(FormSubmitHelper::class)
         ->args(
             [
@@ -944,10 +947,10 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(EventDispatcherInterface::class),
             ]
         );
-    $services->alias(FormSubmitHelper::class, 'silverback.api_components.helper.form.form_submit');
+    $services->alias(FormSubmitHelper::class, 'cwa_api.helper.form.form_submit');
 
     $services
-        ->set('silverback.api_components.validator.form_type_class')
+        ->set('cwa_api.validator.form_type_class')
         ->class(FormTypeClassValidator::class)
         ->tag('validator.constraint_validator')
         ->args(
@@ -955,10 +958,10 @@ return static function (ContainerConfigurator $configurator) {
                 '$formTypes' => new TaggedIteratorArgument('cwa_api.form_type'),
             ]
         );
-    $services->alias(FormTypeClassValidator::class, 'silverback.api_components.validator.form_type_class');
+    $services->alias(FormTypeClassValidator::class, 'cwa_api.validator.form_type_class');
 
     $services
-        ->set('silverback.api_components.factory.form.form_view')
+        ->set('cwa_api.factory.form.form_view')
         ->class(FormViewFactory::class)
         ->args(
             [
@@ -967,10 +970,10 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UrlHelper::class),
             ]
         );
-    $services->alias(FormViewFactory::class, 'silverback.api_components.factory.form.form_view');
+    $services->alias(FormViewFactory::class, 'cwa_api.factory.form.form_view');
 
     $services
-        ->set('silverback.api_components.event_listener.imagine')
+        ->set('cwa_api.event_listener.imagine')
         ->class(ImagineEventListener::class)
         ->args(
             [
@@ -979,18 +982,18 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('kernel.event_listener', ['event' => ImagineStoreEvent::class, 'method' => 'onStore'])
         ->tag('kernel.event_listener', ['event' => ImagineRemoveEvent::class, 'method' => 'onRemove']);
-    $services->alias(ImagineEventListener::class, 'silverback.api_components.event_listener.imagine');
+    $services->alias(ImagineEventListener::class, 'cwa_api.event_listener.imagine');
 
     $services
-        ->set('silverback.api_components.api_platform.property_metadata_factory.imagine_filters')
+        ->set('cwa_api.api_platform.property_metadata_factory.imagine_filters')
         ->class(ImagineFiltersPropertyMetadataFactory::class)
         ->decorate('api_platform.metadata.property.metadata_factory')
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.property_metadata_factory.imagine_filters.inner'),
+                new Reference('cwa_api.api_platform.property_metadata_factory.imagine_filters.inner'),
             ]
         );
-    $services->alias(ImagineFiltersPropertyMetadataFactory::class, 'silverback.api_components.api_platform.property_metadata_factory.imagine_filters');
+    $services->alias(ImagineFiltersPropertyMetadataFactory::class, 'cwa_api.api_platform.property_metadata_factory.imagine_filters');
 
     $services
         ->set(LayoutRepository::class)
@@ -1000,10 +1003,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.api_components.repository.layout', LayoutRepository::class);
+    $services->alias('cwa_api.repository.layout', LayoutRepository::class);
 
     $services
-        ->set('silverback.api_components.factory.uploadable.media_object')
+        ->set('cwa_api.factory.uploadable.media_object')
         ->class(MediaObjectFactory::class)
         ->args(
             [
@@ -1019,47 +1022,47 @@ return static function (ContainerConfigurator $configurator) {
                 null,
             ]
         );
-    $services->alias(MediaObjectFactory::class, 'silverback.api_components.factory.uploadable.media_object');
+    $services->alias(MediaObjectFactory::class, 'cwa_api.factory.uploadable.media_object');
 
     $services
-        ->set('silverback.api_components.event_listener.mailer.message')
+        ->set('cwa_api.event_listener.mailer.message')
         ->class(MessageEventListener::class)
         ->tag('kernel.event_listener', ['event' => MessageEvent::class, 'priority' => -10]);
-    $services->alias(MessageEventListener::class, 'silverback.api_components.event_listener.mailer.message');
+    $services->alias(MessageEventListener::class, 'cwa_api.event_listener.mailer.message');
 
     $services
-        ->set('silverback.api_components.event_listener.form.new_email_address')
+        ->set('cwa_api.event_listener.form.new_email_address')
         ->class(NewEmailAddressListener::class)
-        ->parent(EntityPersistFormListener::class)
+        ->parent('cwa_api.event_listener.form.abstract_entity_persist')
         ->tag('kernel.event_listener', ['event' => FormSuccessEvent::class]);
-    $services->alias(NewEmailAddressListener::class, 'silverback.api_components.event_listener.form.new_email_address');
+    $services->alias(NewEmailAddressListener::class, 'cwa_api.event_listener.form.new_email_address');
 
     $services
-        ->set('silverback.api_components.form.new_email_address_type')
+        ->set('cwa_api.form.new_email_address_type')
         ->class(NewEmailAddressType::class)
         ->args(
             [
                 new Reference(Security::class),
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 '',
             ]
         )
         ->tag('form.type');
-    $services->alias(NewEmailAddressType::class, 'silverback.api_components.form.new_email_address_type');
+    $services->alias(NewEmailAddressType::class, 'cwa_api.form.new_email_address_type');
 
     $services
-        ->set('silverback.api_components.validator.new_email_address')
+        ->set('cwa_api.validator.new_email_address')
         ->class(NewEmailAddressValidator::class)
         ->args(
             [
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
             ]
         )
         ->tag('validator.constraint_validator');
-    $services->alias(NewEmailAddressValidator::class, 'silverback.api_components.validator.new_email_address');
+    $services->alias(NewEmailAddressValidator::class, 'cwa_api.validator.new_email_address');
 
     $services
-        ->set('silverback.api_components.validator.new_email_address_requires_password')
+        ->set('cwa_api.validator.new_email_address_requires_password')
         ->class(NewEmailAddressRequiresPasswordValidator::class)
         ->args(
             [
@@ -1067,17 +1070,17 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('validator.constraint_validator');
-    $services->alias(NewEmailAddressRequiresPasswordValidator::class, 'silverback.api_components.validator.new_email_address_requires_password');
+    $services->alias(NewEmailAddressRequiresPasswordValidator::class, 'cwa_api.validator.new_email_address_requires_password');
 
     $services
-        ->set('silverback.api_components.validator.account_change_step_up')
+        ->set('cwa_api.validator.account_change_step_up')
         ->class(AccountChangeStepUpValidator::class)
         ->args(['$factor' => new Reference(AccountChangeFactor::class)])
         ->tag('validator.constraint_validator');
-    $services->alias(AccountChangeStepUpValidator::class, 'silverback.api_components.validator.account_change_step_up');
+    $services->alias(AccountChangeStepUpValidator::class, 'cwa_api.validator.account_change_step_up');
 
     $services
-        ->set('silverback.api_components.validator.assignable_roles')
+        ->set('cwa_api.validator.assignable_roles')
         ->class(AssignableRolesValidator::class)
         ->args(
             [
@@ -1087,46 +1090,46 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('validator.constraint_validator');
-    $services->alias(AssignableRolesValidator::class, 'silverback.api_components.validator.assignable_roles');
+    $services->alias(AssignableRolesValidator::class, 'cwa_api.validator.assignable_roles');
 
     $services
-        ->set('silverback.api_components.validator.unique_user_identifiers')
+        ->set('cwa_api.validator.unique_user_identifiers')
         ->class(UniqueUserIdentifiersValidator::class)
         ->args(
             [
                 new Reference(ManagerRegistry::class),
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
             ]
         )
         ->tag('validator.constraint_validator');
-    $services->alias(UniqueUserIdentifiersValidator::class, 'silverback.api_components.validator.unique_user_identifiers');
+    $services->alias(UniqueUserIdentifiersValidator::class, 'cwa_api.validator.unique_user_identifiers');
 
     $services
-        ->set('silverback.api_components.data_provider.page_data')
+        ->set('cwa_api.data_provider.page_data')
         ->class(PageDataProvider::class)
         ->args([
             new Reference(RequestStack::class),
-            new Reference('silverback.doctrine.repository.route'),
+            new Reference('cwa_api.doctrine.repository.route'),
             new Reference('api_platform.iri_converter'),
-            new Reference('silverback.metadata_provider.page_data'),
-            new Reference('silverback.doctrine.repository.page_data'),
+            new Reference('cwa_api.metadata_provider.page_data'),
+            new Reference('cwa_api.doctrine.repository.page_data'),
             new Reference('security.helper'),
         ]);
-    $services->alias(PageDataProvider::class, 'silverback.api_components.data_provider.page_data');
+    $services->alias(PageDataProvider::class, 'cwa_api.data_provider.page_data');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.password_changed_email')
+        ->set('cwa_api.factory.user.mailer.password_changed_email')
         ->class(PasswordChangedEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(PasswordChangedEmailFactory::class, 'silverback.api_components.factory.user.mailer.password_changed_email');
+    $services->alias(PasswordChangedEmailFactory::class, 'cwa_api.factory.user.mailer.password_changed_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.password_reset_email')
+        ->set('cwa_api.factory.user.mailer.password_reset_email')
         ->class(PasswordResetEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(PasswordResetEmailFactory::class, 'silverback.api_components.factory.user.mailer.password_reset_email');
+    $services->alias(PasswordResetEmailFactory::class, 'cwa_api.factory.user.mailer.password_reset_email');
 
     $services
         ->set(PasswordRequestAction::class)
@@ -1136,93 +1139,93 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UserDataProcessor::class),
                 new Reference(EntityManagerInterface::class),
                 new Reference(UserMailer::class),
-                new Reference('silverback.api_components.security.email_request_limiter'),
+                new Reference('cwa_api.security.email_request_limiter'),
             ]
         )
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.user.password_request', PasswordRequestAction::class)->public();
+    $services->alias('cwa_api.action.user.password_request', PasswordRequestAction::class)->public();
 
     $services
-        ->set('silverback.api_components.form.password_update_type')
+        ->set('cwa_api.form.password_update_type')
         ->class(PasswordUpdateType::class)
         ->args(
             [
                 new Reference('request_stack'),
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 '',
             ]
         )
         ->tag('form.type');
-    $services->alias(PasswordUpdateType::class, 'silverback.api_components.form.password_update_type');
+    $services->alias(PasswordUpdateType::class, 'cwa_api.form.password_update_type');
 
     $services
-        ->set('silverback.api_components.event_listener.form.password_update')
+        ->set('cwa_api.event_listener.form.password_update')
         ->class(PasswordUpdateListener::class)
-        ->parent(EntityPersistFormListener::class)
+        ->parent('cwa_api.event_listener.form.abstract_entity_persist')
         ->args(
             [
                 new Reference(UserDataProcessor::class),
             ]
         )
         ->tag('kernel.event_listener', ['event' => FormSuccessEvent::class]);
-    $services->alias(PasswordUpdateListener::class, 'silverback.api_components.event_listener.form.password_update');
+    $services->alias(PasswordUpdateListener::class, 'cwa_api.event_listener.form.password_update');
 
     $services
-        ->set('silverback.api_components.attribute_reader.publishable')
+        ->set('cwa_api.attribute_reader.publishable')
         ->class(PublishableAttributeReader::class)
-        ->parent(AttributeReader::class);
-    $services->alias(PublishableAttributeReader::class, 'silverback.api_components.attribute_reader.publishable');
+        ->parent('cwa_api.attribute_reader.abstract');
+    $services->alias(PublishableAttributeReader::class, 'cwa_api.attribute_reader.publishable');
 
     $services
-        ->set('silverback.api_components.attribute_reader.explicit_allow_only')
+        ->set('cwa_api.attribute_reader.explicit_allow_only')
         ->class(ExplicitAllowOnlyAttributeReader::class)
-        ->parent(AttributeReader::class);
-    $services->alias(ExplicitAllowOnlyAttributeReader::class, 'silverback.api_components.attribute_reader.explicit_allow_only');
+        ->parent('cwa_api.attribute_reader.abstract');
+    $services->alias(ExplicitAllowOnlyAttributeReader::class, 'cwa_api.attribute_reader.explicit_allow_only');
 
     $services
-        ->set('silverback.api_components.attribute_reader.route_prefix')
+        ->set('cwa_api.attribute_reader.route_prefix')
         ->class(RoutePrefixAttributeReader::class)
-        ->parent(AttributeReader::class);
-    $services->alias(RoutePrefixAttributeReader::class, 'silverback.api_components.attribute_reader.route_prefix');
+        ->parent('cwa_api.attribute_reader.abstract');
+    $services->alias(RoutePrefixAttributeReader::class, 'cwa_api.attribute_reader.route_prefix');
 
     $services
-        ->set('silverback.api_components.helper.route_prefix_resolver')
+        ->set('cwa_api.helper.route_prefix_resolver')
         ->class(RoutePrefixResolver::class)
         ->args([new Reference(RoutePrefixAttributeReader::class)]);
-    $services->alias(RoutePrefixResolver::class, 'silverback.api_components.helper.route_prefix_resolver');
+    $services->alias(RoutePrefixResolver::class, 'cwa_api.helper.route_prefix_resolver');
 
     $services
-        ->set('silverback.api_components.validator.route_path_start')
+        ->set('cwa_api.validator.route_path_start')
         ->class(RoutePathStartValidator::class)
         ->args([
             new Reference(RoutePrefixResolver::class),
             new Reference(ManagerRegistry::class),
         ])
         ->tag('validator.constraint_validator');
-    $services->alias(RoutePathStartValidator::class, 'silverback.api_components.validator.route_path_start');
+    $services->alias(RoutePathStartValidator::class, 'cwa_api.validator.route_path_start');
 
     $services
-        ->set('silverback.api_components.validator.route_path_characters')
+        ->set('cwa_api.validator.route_path_characters')
         ->class(RoutePathCharactersValidator::class)
         ->args([new Reference(ManagerRegistry::class)])
         ->tag('validator.constraint_validator');
-    $services->alias(RoutePathCharactersValidator::class, 'silverback.api_components.validator.route_path_characters');
+    $services->alias(RoutePathCharactersValidator::class, 'cwa_api.validator.route_path_characters');
 
     $services
-        ->set('silverback.api_components.serializer.context_builder.publishable')
+        ->set('cwa_api.serializer.context_builder.publishable')
         ->class(PublishableContextBuilder::class)
         ->decorate('api_platform.serializer.context_builder')
         ->args(
             [
-                new Reference('silverback.api_components.serializer.context_builder.publishable.inner'),
+                new Reference('cwa_api.serializer.context_builder.publishable.inner'),
                 new Reference(PublishableStatusChecker::class),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(PublishableContextBuilder::class, 'silverback.api_components.serializer.context_builder.publishable');
+    $services->alias(PublishableContextBuilder::class, 'cwa_api.serializer.context_builder.publishable');
 
     $services
-        ->set('silverback.api_components.event_listener.api.publishable')
+        ->set('cwa_api.event_listener.api.publishable')
         ->class(PublishableEventListener::class)
         ->args(
             [
@@ -1232,10 +1235,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND, 'method' => 'onPostRespond']);
-    $services->alias(PublishableEventListener::class, 'silverback.api_components.event_listener.api.publishable');
+    $services->alias(PublishableEventListener::class, 'cwa_api.event_listener.api.publishable');
 
     $services
-        ->set('silverback.api_components.helper.publishable.draft_merger')
+        ->set('cwa_api.helper.publishable.draft_merger')
         ->class(PublishableDraftMerger::class)
         ->args(
             [
@@ -1244,73 +1247,73 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(UploadableFileManager::class),
             ]
         );
-    $services->alias(PublishableDraftMerger::class, 'silverback.api_components.helper.publishable.draft_merger');
+    $services->alias(PublishableDraftMerger::class, 'cwa_api.helper.publishable.draft_merger');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.publishable_read')
+        ->set('cwa_api.api_platform.state_provider.publishable_read')
         ->class(PublishableReadStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -30)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.publishable_read.inner'),
+                new Reference('cwa_api.api_platform.state_provider.publishable_read.inner'),
                 new Reference(PublishableStatusChecker::class),
                 new Reference(PublishableDraftMerger::class),
             ]
         );
-    $services->alias(PublishableReadStateProvider::class, 'silverback.api_components.api_platform.state_provider.publishable_read');
+    $services->alias(PublishableReadStateProvider::class, 'cwa_api.api_platform.state_provider.publishable_read');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.publishable_deserialize')
+        ->set('cwa_api.api_platform.state_provider.publishable_deserialize')
         ->class(PublishableDeserializeStateProvider::class)
         ->decorate('api_platform.state_provider.deserialize', null, -10)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.publishable_deserialize.inner'),
+                new Reference('cwa_api.api_platform.state_provider.publishable_deserialize.inner'),
                 new Reference(PublishableStatusChecker::class),
                 new Reference('doctrine'),
             ]
         );
-    $services->alias(PublishableDeserializeStateProvider::class, 'silverback.api_components.api_platform.state_provider.publishable_deserialize');
+    $services->alias(PublishableDeserializeStateProvider::class, 'cwa_api.api_platform.state_provider.publishable_deserialize');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.publishable_write')
+        ->set('cwa_api.api_platform.state_processor.publishable_write')
         ->class(PublishableWriteStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 10)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.publishable_write.inner'),
+                new Reference('cwa_api.api_platform.state_processor.publishable_write.inner'),
                 new Reference(PublishableStatusChecker::class),
                 new Reference(PublishableDraftMerger::class),
             ]
         );
-    $services->alias(PublishableWriteStateProcessor::class, 'silverback.api_components.api_platform.state_processor.publishable_write');
+    $services->alias(PublishableWriteStateProcessor::class, 'cwa_api.api_platform.state_processor.publishable_write');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.resource_version')
+        ->set('cwa_api.api_platform.state_provider.resource_version')
         ->class(ResourceVersionStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -60)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.resource_version.inner'),
+                new Reference('cwa_api.api_platform.state_provider.resource_version.inner'),
             ]
         );
-    $services->alias(ResourceVersionStateProvider::class, 'silverback.api_components.api_platform.state_provider.resource_version');
+    $services->alias(ResourceVersionStateProvider::class, 'cwa_api.api_platform.state_provider.resource_version');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.resource_version_conflict')
+        ->set('cwa_api.api_platform.state_processor.resource_version_conflict')
         ->class(ResourceVersionConflictStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 5)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.resource_version_conflict.inner'),
+                new Reference('cwa_api.api_platform.state_processor.resource_version_conflict.inner'),
                 new Reference(ManagerRegistry::class),
                 new Reference(PublishableAttributeReader::class),
             ]
         );
-    $services->alias(ResourceVersionConflictStateProcessor::class, 'silverback.api_components.api_platform.state_processor.resource_version_conflict');
+    $services->alias(ResourceVersionConflictStateProcessor::class, 'cwa_api.api_platform.state_processor.resource_version_conflict');
 
     $services
-        ->set('silverback.api_components.event_listener.api.resource_version_response')
+        ->set('cwa_api.event_listener.api.resource_version_response')
         ->class(ResourceVersionResponseListener::class)
         ->args(
             [
@@ -1321,28 +1324,28 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -10, 'method' => 'onKernelResponse'])
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 20, 'method' => 'onKernelException']);
-    $services->alias(ResourceVersionResponseListener::class, 'silverback.api_components.event_listener.api.resource_version_response');
+    $services->alias(ResourceVersionResponseListener::class, 'cwa_api.event_listener.api.resource_version_response');
 
     $services
-        ->set('silverback.api_components.event_listener.http.security_headers')
+        ->set('cwa_api.event_listener.http.security_headers')
         ->class(SecurityHeadersListener::class)
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -200, 'method' => 'onKernelResponse']);
 
     $services
-        ->set('silverback.api_components.helper.publishable.draft_write_guard')
+        ->set('cwa_api.helper.publishable.draft_write_guard')
         ->class(DraftWriteGuard::class)
         ->args([new Reference(PublishableStatusChecker::class), new Reference(ManagerRegistry::class)]);
-    $services->alias(DraftWriteGuard::class, 'silverback.api_components.helper.publishable.draft_write_guard');
+    $services->alias(DraftWriteGuard::class, 'cwa_api.helper.publishable.draft_write_guard');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.draft_write')
+        ->set('cwa_api.api_platform.state_processor.draft_write')
         ->class(DraftWriteStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 4)
-        ->args([new Reference('silverback.api_components.api_platform.state_processor.draft_write.inner'), new Reference(DraftWriteGuard::class)]);
-    $services->alias(DraftWriteStateProcessor::class, 'silverback.api_components.api_platform.state_processor.draft_write');
+        ->args([new Reference('cwa_api.api_platform.state_processor.draft_write.inner'), new Reference(DraftWriteGuard::class)]);
+    $services->alias(DraftWriteStateProcessor::class, 'cwa_api.api_platform.state_processor.draft_write');
 
     $services
-        ->set('silverback.api_components.helper.publishable.status_checker')
+        ->set('cwa_api.helper.publishable.status_checker')
         ->class(PublishableStatusChecker::class)
         ->args(
             [
@@ -1352,40 +1355,40 @@ return static function (ContainerConfigurator $configurator) {
                 '',
             ]
         );
-    $services->alias(PublishableStatusChecker::class, 'silverback.api_components.helper.publishable.status_checker');
+    $services->alias(PublishableStatusChecker::class, 'cwa_api.helper.publishable.status_checker');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.publishable')
+        ->set('cwa_api.doctrine.event_listener.publishable')
         ->class(PublishableListener::class)
         ->args([new Reference(PublishableAttributeReader::class)])
         ->tag('doctrine.event_listener', ['event' => 'loadClassMetadata']);
-    $services->alias(PublishableListener::class, 'silverback.api_components.doctrine.event_listener.publishable');
+    $services->alias(PublishableListener::class, 'cwa_api.doctrine.event_listener.publishable');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.mapped_superclass_discriminator_map')
+        ->set('cwa_api.doctrine.event_listener.mapped_superclass_discriminator_map')
         ->class(MappedSuperclassDiscriminatorMapListener::class)
         ->autoconfigure(false)
         ->tag('doctrine.event_listener', ['event' => 'loadClassMetadata', 'method' => 'loadClassMetadata']);
-    $services->alias(MappedSuperclassDiscriminatorMapListener::class, 'silverback.api_components.doctrine.event_listener.mapped_superclass_discriminator_map');
+    $services->alias(MappedSuperclassDiscriminatorMapListener::class, 'cwa_api.doctrine.event_listener.mapped_superclass_discriminator_map');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.draft_component_reference')
+        ->set('cwa_api.doctrine.event_listener.draft_component_reference')
         ->class(DraftComponentReferenceListener::class)
         ->args([new Reference(PublishableAttributeReader::class)])
         ->autoconfigure(false)
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush, 'priority' => 100]);
-    $services->alias(DraftComponentReferenceListener::class, 'silverback.api_components.doctrine.event_listener.draft_component_reference');
+    $services->alias(DraftComponentReferenceListener::class, 'cwa_api.doctrine.event_listener.draft_component_reference');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.user_session_expiry')
+        ->set('cwa_api.doctrine.event_listener.user_session_expiry')
         ->class(UserSessionExpiryListener::class)
-        ->args(['', new Reference('security.token_storage')])
+        ->args(['$storage' => new Reference('cwa_api.refresh_token.storage'), '$tokenStorage' => new Reference('security.token_storage')])
         ->autoconfigure(false)
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postUpdate]);
-    $services->alias(UserSessionExpiryListener::class, 'silverback.api_components.doctrine.event_listener.user_session_expiry');
+    $services->alias(UserSessionExpiryListener::class, 'cwa_api.doctrine.event_listener.user_session_expiry');
 
     $services
-        ->set('silverback.api_components.mercure.authorization')
+        ->set('cwa_api.mercure.authorization')
         ->class(MercureAuthorization::class)
         ->args(
             [
@@ -1406,7 +1409,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]
         );
-    $services->alias(MercureAuthorization::class, 'silverback.api_components.mercure.authorization');
+    $services->alias(MercureAuthorization::class, 'cwa_api.mercure.authorization');
 
     $services
         ->set(PublishableAwareHubCompilerPass::HUB_ID)
@@ -1424,7 +1427,7 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(PublishableAwareHub::class, PublishableAwareHubCompilerPass::HUB_ID);
 
     $services
-        ->set('silverback.api_components.doctrine.orm.extension.publishable')
+        ->set('cwa_api.doctrine.orm.extension.publishable')
         ->class(PublishableExtension::class)
         ->args(
             [
@@ -1436,24 +1439,24 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->tag('api_platform.doctrine.orm.query_extension.item', ['priority' => 100])
         ->tag('api_platform.doctrine.orm.query_extension.collection');
-    $services->alias(PublishableExtension::class, 'silverback.api_components.doctrine.orm.extension.publishable');
+    $services->alias(PublishableExtension::class, 'cwa_api.doctrine.orm.extension.publishable');
 
     $services
-        ->set('silverback.api_components.validator.publishable')
+        ->set('cwa_api.validator.publishable')
         ->class(PublishableValidator::class)
         ->decorate('api_platform.validator')
         ->args(
             [
-                new Reference('silverback.api_components.validator.publishable.inner'),
+                new Reference('cwa_api.validator.publishable.inner'),
                 new Reference(PublishableStatusChecker::class),
             ]
         );
-    $services->alias(PublishableValidator::class, 'silverback.api_components.validator.publishable');
+    $services->alias(PublishableValidator::class, 'cwa_api.validator.publishable');
 
     $services
-        ->set('silverback.api_components.serializer.mapping_loader.publishable')
+        ->set('cwa_api.serializer.mapping_loader.publishable')
         ->class(PublishableLoader::class);
-    $services->alias(PublishableLoader::class, 'silverback.api_components.serializer.mapping_loader.publishable');
+    $services->alias(PublishableLoader::class, 'cwa_api.serializer.mapping_loader.publishable');
 
     $services
         ->set(AccessTokenRefreshCompilerPass::CHECKER_ID)
@@ -1464,35 +1467,35 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(AccessTokenRefreshChecker::class, AccessTokenRefreshCompilerPass::CHECKER_ID);
 
     $services
-        ->set('silverback.security.jwt_manager')
+        ->set('cwa_api.security.jwt_manager')
         ->class(JWTManager::class)
         ->decorate('lexik_jwt_authentication.jwt_manager')
         ->args(
             [
-                new Reference('silverback.security.jwt_manager.inner'),
-                new Reference('event_dispatcher'),
-                '',
-                '',
-                new Reference(AccessTokenRefreshCompilerPass::CHECKER_ID),
-                new Reference('silverback.api_components.security.user_checker'),
-                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-                new Reference('silverback.api_components.session.idle_session_guard'),
-                new Reference('silverback.api_components.audit_log'),
+                '$decorated' => new Reference('cwa_api.security.jwt_manager.inner'),
+                '$dispatcher' => new Reference('event_dispatcher'),
+                '$userProvider' => abstract_arg('the user provider named by refresh_token.database_user_provider'),
+                '$storage' => new Reference('cwa_api.refresh_token.storage'),
+                '$refreshChecker' => new Reference(AccessTokenRefreshCompilerPass::CHECKER_ID),
+                '$userChecker' => new Reference('cwa_api.security.user_checker'),
+                '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                '$idleSessionGuard' => new Reference('cwa_api.session.idle_session_guard'),
+                '$auditLog' => new Reference('cwa_api.audit_log'),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(JWTManager::class, 'silverback.security.jwt_manager');
+    $services->alias(JWTManager::class, 'cwa_api.security.jwt_manager');
 
     $services
-        ->set('silverback.security.jwt_event_listener')
+        ->set('cwa_api.security.jwt_event_listener')
         ->class(JWTEventListener::class)
         ->args(
             [
-                new Reference('security.role_hierarchy'),
-                '',
-                new Reference(MercureAuthorization::class),
-                new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
-                new Reference(TwoFactorProof::class),
+                '$roleHierarchy' => new Reference('security.role_hierarchy'),
+                '$cookieProvider' => new Reference('cwa_api.jwt_cookie_provider'),
+                '$mercureAuthorization' => new Reference(MercureAuthorization::class),
+                '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                '$twoFactorProof' => new Reference(TwoFactorProof::class),
             ]
         )
         ->tag('kernel.event_listener', ['event' => Events::AUTHENTICATION_SUCCESS, 'method' => 'onJWTAuthenticationSuccess'])
@@ -1501,39 +1504,39 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => JWTRefreshedEvent::class, 'method' => 'onJWTRefreshed'])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse'])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(JWTEventListener::class, 'silverback.security.jwt_event_listener');
+    $services->alias(JWTEventListener::class, 'cwa_api.security.jwt_event_listener');
 
     $services->set(ClientIpAddressResolver::SERVICE_ID, ClientIpAddressResolver::class);
     $services->alias(ClientIpAddressResolver::class, ClientIpAddressResolver::SERVICE_ID);
 
     $services
-        ->set('silverback.security.jwt_clear_token_listener')
+        ->set('cwa_api.security.jwt_clear_token_listener')
         ->class(JWTClearTokenListener::class)
         ->args([
-            '',
-            new Reference(MercureAuthorization::class),
-            new Reference('api_platform.metadata.resource.metadata_collection_factory'),
-            new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$cookieProvider' => new Reference('cwa_api.jwt_cookie_provider'),
+            '$mercureAuthorization' => new Reference(MercureAuthorization::class),
+            '$resourceMetadataCollectionFactory' => new Reference('api_platform.metadata.resource.metadata_collection_factory'),
+            '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('kernel.event_listener', ['event' => Events::JWT_INVALID, 'method' => 'onJwtInvalid'])
         ->tag('kernel.event_listener', ['event' => Events::JWT_EXPIRED, 'method' => 'onJwtExpired'])
         ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onKernelResponse']);
-    $services->alias(JWTClearTokenListener::class, 'silverback.security.jwt_clear_token_listener');
+    $services->alias(JWTClearTokenListener::class, 'cwa_api.security.jwt_clear_token_listener');
 
     $services
-        ->set('silverback.security.logout_listener')
+        ->set('cwa_api.security.logout_listener')
         ->class(LogoutListener::class)
         ->args(
             [
-                '',
-                '',
-                new Reference(MercureAuthorization::class),
+                '$storage' => new Reference('cwa_api.refresh_token.storage'),
+                '$cookieProvider' => new Reference('cwa_api.jwt_cookie_provider'),
+                '$mercureAuthorization' => new Reference(MercureAuthorization::class),
             ]
         )
         ->tag('kernel.event_listener', ['event' => LogoutEvent::class]);
 
     $services
-        ->set('silverback.security.access_denied_listener')
+        ->set('cwa_api.security.access_denied_listener')
         ->class(AccessDeniedListener::class)
         ->args(
             [
@@ -1543,17 +1546,17 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND, 'method' => 'onPostRespond']);
 
     $services
-        ->set('silverback.api_components.refresh_token.storage.doctrine', DoctrineRefreshTokenStorage::class)
+        ->set('cwa_api.refresh_token.storage.doctrine', DoctrineRefreshTokenStorage::class)
         ->args(
             [
                 new Reference('doctrine'),
-                '%silverback.api_components.refresh_token.ttl%',
+                '%cwa_api.refresh_token.ttl%',
             ]
         );
-    $services->alias(DoctrineRefreshTokenStorage::class, 'silverback.api_components.refresh_token.storage.doctrine');
+    $services->alias(DoctrineRefreshTokenStorage::class, 'cwa_api.refresh_token.storage.doctrine');
 
     $services
-        ->set('silverback.api_components.validator.resource_iri')
+        ->set('cwa_api.validator.resource_iri')
         ->class(ResourceIriValidator::class)
         ->args(
             [
@@ -1561,10 +1564,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('validator.constraint_validator');
-    $services->alias(ResourceIriValidator::class, 'silverback.api_components.validator.resource_iri');
+    $services->alias(ResourceIriValidator::class, 'cwa_api.validator.resource_iri');
 
     $services
-        ->set('silverback.api_components.helper.referer_url_resolver')
+        ->set('cwa_api.helper.referer_url_resolver')
         ->class(RefererUrlResolver::class)
         ->args(
             [
@@ -1573,21 +1576,21 @@ return static function (ContainerConfigurator $configurator) {
                 '$defaultOrigin' => null,
             ]
         );
-    $services->alias(RefererUrlResolver::class, 'silverback.api_components.helper.referer_url_resolver');
+    $services->alias(RefererUrlResolver::class, 'cwa_api.helper.referer_url_resolver');
 
     $services
-        ->set('silverback.command.refresh_tokens_expire')
+        ->set('cwa_api.command.refresh_tokens_expire')
         ->class(RefreshTokensExpireCommand::class)
         ->tag('console.command')
         ->args(
             [
-                '',
-                new Reference('silverback.repository.user'),
+                '$storage' => new Reference('cwa_api.refresh_token.storage'),
+                '$repository' => new Reference('cwa_api.repository.user'),
             ]
         );
 
     $services
-        ->set('silverback.api_components.event_listener.resource_changed')
+        ->set('cwa_api.event_listener.resource_changed')
         ->class(ResourceChangedEventListener::class)
         ->tag('kernel.event_listener', ['event' => ResourceChangedEvent::class])
         ->args(
@@ -1595,20 +1598,20 @@ return static function (ContainerConfigurator $configurator) {
                 '$resourceChangedPropagators' => new TaggedIteratorArgument('cwa_api.resource_changed_propagator'),
             ]
         );
-    $services->alias(ResourceChangedEventListener::class, 'silverback.api_components.event_listener.resource_changed');
+    $services->alias(ResourceChangedEventListener::class, 'cwa_api.event_listener.resource_changed');
 
     $services
-        ->set('silverback.api_components.serializer.resource_metadata_provider')
+        ->set('cwa_api.serializer.resource_metadata_provider')
         ->class(ResourceMetadataProvider::class)
         ->tag('kernel.reset', ['method' => 'reset'])
-        ->tag('silverback.api_components.caller_scoped_state');
-    $services->alias(ResourceMetadataProvider::class, 'silverback.api_components.serializer.resource_metadata_provider');
+        ->tag('cwa_api.caller_scoped_state');
+    $services->alias(ResourceMetadataProvider::class, 'cwa_api.serializer.resource_metadata_provider');
 
     $services
         ->set(RouteStateProvider::class)
         ->args(
             [
-                new Reference('silverback.doctrine.repository.route'),
+                new Reference('cwa_api.doctrine.repository.route'),
                 new Reference('api_platform.state_provider'),
                 new Reference(RouteLiveResolver::class),
                 new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -1616,7 +1619,7 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.route', RouteStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.route', RouteStateProvider::class);
 
     $services
         ->set(BundleVersionStateProvider::class)
@@ -1627,38 +1630,38 @@ return static function (ContainerConfigurator $configurator) {
         ->set(RouteChildrenStateProvider::class)
         ->args(
             [
-                new Reference('silverback.doctrine.repository.route'),
+                new Reference('cwa_api.doctrine.repository.route'),
                 new Reference(ManagerRegistry::class),
                 new Reference(IriConverterInterface::class),
             ]
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.route_children', RouteChildrenStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.route_children', RouteChildrenStateProvider::class);
 
     $services
         ->set(ComponentGroupStateProvider::class)
         ->args(
             [
-                new Reference('silverback.doctrine.repository.component_group'),
+                new Reference('cwa_api.doctrine.repository.component_group'),
                 new Reference('api_platform.state_provider'),
             ]
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.component_group', ComponentGroupStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.component_group', ComponentGroupStateProvider::class);
 
     $services
         ->set(LayoutStateProvider::class)
         ->args(
             [
-                new Reference('silverback.api_components.repository.layout'),
+                new Reference('cwa_api.repository.layout'),
                 new Reference('api_platform.state_provider'),
             ]
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.layout', LayoutStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.layout', LayoutStateProvider::class);
 
     $services
         ->set(FormStateProvider::class)
@@ -1669,52 +1672,52 @@ return static function (ContainerConfigurator $configurator) {
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.form', FormStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.form', FormStateProvider::class);
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.route_redirect')
+        ->set('cwa_api.api_platform.state_processor.route_redirect')
         ->class(RouteRedirectStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 50)
         ->args([
-            new Reference('silverback.api_components.api_platform.state_processor.route_redirect.inner'),
-            new Reference('silverback.helper.route_generator'),
+            new Reference('cwa_api.api_platform.state_processor.route_redirect.inner'),
+            new Reference('cwa_api.helper.route_generator'),
             new Reference(ManagerRegistry::class),
             new Reference(RouteCascadePlanner::class),
         ]);
-    $services->alias(RouteRedirectStateProcessor::class, 'silverback.api_components.api_platform.state_processor.route_redirect');
+    $services->alias(RouteRedirectStateProcessor::class, 'cwa_api.api_platform.state_processor.route_redirect');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.routable_move')
+        ->set('cwa_api.api_platform.state_processor.routable_move')
         ->class(RoutableMoveStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 55)
         ->args([
-            new Reference('silverback.api_components.api_platform.state_processor.routable_move.inner'),
+            new Reference('cwa_api.api_platform.state_processor.routable_move.inner'),
             new Reference(ManagerRegistry::class),
             new Reference(RouteMovePlanner::class),
             new Reference(RouteCascadePlanner::class),
         ]);
-    $services->alias(RoutableMoveStateProcessor::class, 'silverback.api_components.api_platform.state_processor.routable_move');
+    $services->alias(RoutableMoveStateProcessor::class, 'cwa_api.api_platform.state_processor.routable_move');
 
     $services
-        ->set('silverback.api_components.helper.route_cascade_planner')
+        ->set('cwa_api.helper.route_cascade_planner')
         ->class(RouteCascadePlanner::class)
         ->args([
-            new Reference('silverback.helper.route_generator'),
+            new Reference('cwa_api.helper.route_generator'),
             new Reference(ValidatorInterface::class),
         ]);
-    $services->alias(RouteCascadePlanner::class, 'silverback.api_components.helper.route_cascade_planner');
+    $services->alias(RouteCascadePlanner::class, 'cwa_api.helper.route_cascade_planner');
 
     $services
-        ->set('silverback.api_components.helper.route_move_planner')
+        ->set('cwa_api.helper.route_move_planner')
         ->class(RouteMovePlanner::class)
         ->args([
             new Reference(RoutePrefixResolver::class),
             new Reference(RouteCascadePlanner::class),
         ]);
-    $services->alias(RouteMovePlanner::class, 'silverback.api_components.helper.route_move_planner');
+    $services->alias(RouteMovePlanner::class, 'cwa_api.helper.route_move_planner');
 
     $services
-        ->set('silverback.api_components.doctrine.orm.extension.route')
+        ->set('cwa_api.doctrine.orm.extension.route')
         ->class(RouteExtension::class)
         ->args(
             [
@@ -1726,62 +1729,62 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
-    $services->alias(RouteExtension::class, 'silverback.api_components.doctrine.orm.extension.route');
+    $services->alias(RouteExtension::class, 'cwa_api.doctrine.orm.extension.route');
 
     $services
-        ->set('silverback.api_components.helper.route.live_resolver')
+        ->set('cwa_api.helper.route.live_resolver')
         ->class(RouteLiveResolver::class)
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(RouteLiveResolver::class, 'silverback.api_components.helper.route.live_resolver');
+    $services->alias(RouteLiveResolver::class, 'cwa_api.helper.route.live_resolver');
 
     $services
-        ->set('silverback.api_components.http_cache.response_expiry')
+        ->set('cwa_api.http_cache.response_expiry')
         ->class(ResponseExpiry::class)
         ->args(['$requestStack' => new Reference(RequestStack::class)])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(ResponseExpiry::class, 'silverback.api_components.http_cache.response_expiry');
+    $services->alias(ResponseExpiry::class, 'cwa_api.http_cache.response_expiry');
 
     $services
-        ->set('silverback.api_components.helper.route.ancestor_gate_resolver')
+        ->set('cwa_api.helper.route.ancestor_gate_resolver')
         ->class(RouteAncestorGateResolver::class)
         ->args([
             new Reference(RouteRepository::class),
         ]);
-    $services->alias(RouteAncestorGateResolver::class, 'silverback.api_components.helper.route.ancestor_gate_resolver');
+    $services->alias(RouteAncestorGateResolver::class, 'cwa_api.helper.route.ancestor_gate_resolver');
 
     $services
-        ->set('silverback.api_components.helper.route.reachability_resolver')
+        ->set('cwa_api.helper.route.reachability_resolver')
         ->class(RouteReachabilityResolver::class)
         ->args([
             new Reference('doctrine'),
             new Reference('security.helper'),
         ])
-        ->tag('silverback.api_components.caller_scoped_state');
-    $services->alias(RouteReachabilityResolver::class, 'silverback.api_components.helper.route.reachability_resolver');
+        ->tag('cwa_api.caller_scoped_state');
+    $services->alias(RouteReachabilityResolver::class, 'cwa_api.helper.route.reachability_resolver');
 
     $services
-        ->set('silverback.api_components.event_listener.api.unpublished_route_exception')
+        ->set('cwa_api.event_listener.api.unpublished_route_exception')
         ->class(UnpublishedRouteExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 10, 'method' => 'onKernelException']);
-    $services->alias(UnpublishedRouteExceptionListener::class, 'silverback.api_components.event_listener.api.unpublished_route_exception');
+    $services->alias(UnpublishedRouteExceptionListener::class, 'cwa_api.event_listener.api.unpublished_route_exception');
 
     $services
-        ->set('silverback.api_components.event_listener.api.publish_permission_exception')
+        ->set('cwa_api.event_listener.api.publish_permission_exception')
         ->class(PublishPermissionExceptionListener::class)
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 11, 'method' => 'onKernelException']);
 
     $services
-        ->set('silverback.helper.route_generator')
+        ->set('cwa_api.helper.route_generator')
         ->class(RouteGenerator::class)
         ->args([
             new Reference('cocur_slugify'),
             new Reference(ManagerRegistry::class),
-            new Reference('silverback.helper.timestamped_data_persister'),
-            new Reference('silverback.doctrine.repository.route'),
+            new Reference('cwa_api.helper.timestamped_data_persister'),
+            new Reference('cwa_api.doctrine.repository.route'),
             new Reference(ValidatorInterface::class),
             new Reference(RoutePrefixResolver::class),
         ]);
-    $services->alias(RouteGeneratorInterface::class, 'silverback.helper.route_generator');
+    $services->alias(RouteGeneratorInterface::class, 'cwa_api.helper.route_generator');
 
     $services
         ->set(RouteRepository::class)
@@ -1791,7 +1794,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.doctrine.repository.route', RouteRepository::class);
+    $services->alias('cwa_api.doctrine.repository.route', RouteRepository::class);
 
     $services
         ->set(PageRepository::class)
@@ -1801,7 +1804,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.doctrine.repository.page', PageRepository::class);
+    $services->alias('cwa_api.doctrine.repository.page', PageRepository::class);
 
     $services
         ->set(CollaborationStateRepository::class)
@@ -1812,7 +1815,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.doctrine.repository.collaboration_state', CollaborationStateRepository::class);
+    $services->alias('cwa_api.doctrine.repository.collaboration_state', CollaborationStateRepository::class);
 
     $services
         ->set(SiteConfigParameterRepository::class)
@@ -1822,10 +1825,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.doctrine.repository.site_config_parameter', SiteConfigParameterRepository::class);
+    $services->alias('cwa_api.doctrine.repository.site_config_parameter', SiteConfigParameterRepository::class);
 
     $services
-        ->set('silverback.api_components.security.voter.route')
+        ->set('cwa_api.security.voter.route')
         ->class(RouteVoter::class)
         ->args([
             '',
@@ -1835,29 +1838,29 @@ return static function (ContainerConfigurator $configurator) {
             '$publicationPermission' => '',
         ])
         ->tag('security.voter');
-    $services->alias(RouteVoter::class, 'silverback.api_components.security.voter.route');
+    $services->alias(RouteVoter::class, 'cwa_api.security.voter.route');
 
     $services
-        ->set('silverback.api_components.security.voter.site_config_parameter')
+        ->set('cwa_api.security.voter.site_config_parameter')
         ->class(SiteConfigParameterVoter::class)
         ->args([
             '',
             new Reference(AuthorizationCheckerInterface::class),
         ])
         ->tag('security.voter');
-    $services->alias(SiteConfigParameterVoter::class, 'silverback.api_components.security.voter.site_config_parameter');
+    $services->alias(SiteConfigParameterVoter::class, 'cwa_api.security.voter.site_config_parameter');
 
     $services
-        ->set('silverback.api_components.security.voter.user_management')
+        ->set('cwa_api.security.voter.user_management')
         ->class(UserManagementVoter::class)
         ->args([
             new Reference(RoleHierarchyInterface::class),
         ])
         ->tag('security.voter');
-    $services->alias(UserManagementVoter::class, 'silverback.api_components.security.voter.user_management');
+    $services->alias(UserManagementVoter::class, 'cwa_api.security.voter.user_management');
 
     $services
-        ->set('silverback.api_components.doctrine.orm.extension.routable')
+        ->set('cwa_api.doctrine.orm.extension.routable')
         ->class(RoutableExtension::class)
         ->args(
             [
@@ -1869,10 +1872,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('api_platform.doctrine.orm.query_extension.collection');
-    $services->alias(RoutableExtension::class, 'silverback.api_components.doctrine.orm.extension.routable');
+    $services->alias(RoutableExtension::class, 'cwa_api.doctrine.orm.extension.routable');
 
     $services
-        ->set('silverback.api_components.security.voter.routable')
+        ->set('cwa_api.security.voter.routable')
         ->class(RoutableVoter::class)
         ->args([
             '$securityStr' => '',
@@ -1881,45 +1884,45 @@ return static function (ContainerConfigurator $configurator) {
             '$authorizationChecker' => new Reference(AuthorizationCheckerInterface::class),
         ])
         ->tag('security.voter');
-    $services->alias(RoutableVoter::class, 'silverback.api_components.security.voter.routable');
+    $services->alias(RoutableVoter::class, 'cwa_api.security.voter.routable');
 
     $services
-        ->set('silverback.api_components.security.item_read_access')
+        ->set('cwa_api.security.item_read_access')
         ->class(ItemReadAccess::class)
         ->args([new Reference(AuthorizationCheckerInterface::class)]);
-    $services->alias(ItemReadAccess::class, 'silverback.api_components.security.item_read_access');
+    $services->alias(ItemReadAccess::class, 'cwa_api.security.item_read_access');
 
     $services
-        ->set('silverback.api_components.security.voter.resource_manifest')
+        ->set('cwa_api.security.voter.resource_manifest')
         ->class(ResourceManifestVoter::class)
         ->args([new Reference(Security::class)])
         ->tag('security.voter');
-    $services->alias(ResourceManifestVoter::class, 'silverback.api_components.security.voter.resource_manifest');
+    $services->alias(ResourceManifestVoter::class, 'cwa_api.security.voter.resource_manifest');
 
     $services
         ->set(ResourceManifestStateProvider::class)
         ->args([
-            new Reference('silverback.doctrine.repository.route'),
+            new Reference('cwa_api.doctrine.repository.route'),
             new Reference(EntityManagerInterface::class),
             new Reference(RouteLiveResolver::class),
         ])
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.resource_manifest', ResourceManifestStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.resource_manifest', ResourceManifestStateProvider::class);
 
     $services
-        ->set('silverback.api_components.api_platform.metadata.resource.routing_prefix_factory')
+        ->set('cwa_api.api_platform.metadata.resource.routing_prefix_factory')
         ->class(RoutingPrefixResourceMetadataCollectionFactory::class)
         ->decorate('api_platform.metadata.resource.metadata_collection_factory')
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.metadata.resource.routing_prefix_factory.inner'),
+                new Reference('cwa_api.api_platform.metadata.resource.routing_prefix_factory.inner'),
             ]
         );
-    $services->alias(RoutingPrefixResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.routing_prefix_factory');
+    $services->alias(RoutingPrefixResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.routing_prefix_factory');
 
     $services
-        ->set('silverback.api_components.serializer.format_resolver')
+        ->set('cwa_api.serializer.format_resolver')
         ->class(SerializeFormatResolver::class)
         ->args(
             [
@@ -1927,10 +1930,10 @@ return static function (ContainerConfigurator $configurator) {
                 'jsonld',
             ]
         );
-    $services->alias(SerializeFormatResolver::class, 'silverback.api_components.serializer.format_resolver');
+    $services->alias(SerializeFormatResolver::class, 'cwa_api.serializer.format_resolver');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.table_prefix')
+        ->set('cwa_api.doctrine.event_listener.table_prefix')
         ->class(TablePrefixExtension::class)
         ->args(
             [
@@ -1938,28 +1941,28 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.event_listener', ['event' => 'loadClassMetadata']);
-    $services->alias(TablePrefixExtension::class, 'silverback.api_components.doctrine.event_listener.table_prefix');
+    $services->alias(TablePrefixExtension::class, 'cwa_api.doctrine.event_listener.table_prefix');
 
     $services
-        ->set('silverback.api_components.attribute_reader.timestamped')
+        ->set('cwa_api.attribute_reader.timestamped')
         ->class(TimestampedAttributeReader::class)
-        ->parent(AttributeReader::class);
-    $services->alias(TimestampedAttributeReader::class, 'silverback.api_components.attribute_reader.timestamped');
+        ->parent('cwa_api.attribute_reader.abstract');
+    $services->alias(TimestampedAttributeReader::class, 'cwa_api.attribute_reader.timestamped');
 
     $services
-        ->set('silverback.api_components.serializer.context_builder.timestamped')
+        ->set('cwa_api.serializer.context_builder.timestamped')
         ->class(TimestampedContextBuilder::class)
         ->decorate('api_platform.serializer.context_builder', null, -1)
         ->args(
             [
-                new Reference('silverback.api_components.serializer.context_builder.timestamped.inner'),
+                new Reference('cwa_api.serializer.context_builder.timestamped.inner'),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(TimestampedContextBuilder::class, 'silverback.api_components.serializer.context_builder.timestamped');
+    $services->alias(TimestampedContextBuilder::class, 'cwa_api.serializer.context_builder.timestamped');
 
     $services
-        ->set('silverback.helper.timestamped_data_persister')
+        ->set('cwa_api.helper.timestamped_data_persister')
         ->class(TimestampedDataPersister::class)
         ->args(
             [
@@ -1967,7 +1970,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(TimestampedAttributeReader::class),
             ]
         );
-    $services->alias(TimestampedDataPersister::class, 'silverback.helper.timestamped_data_persister');
+    $services->alias(TimestampedDataPersister::class, 'cwa_api.helper.timestamped_data_persister');
 
     $getTimestampedListenerTagArgs = static function ($event) {
         return [
@@ -1976,7 +1979,7 @@ return static function (ContainerConfigurator $configurator) {
         ];
     };
     $services
-        ->set('silverback.api_components.doctrine.event_listener.timestamped')
+        ->set('cwa_api.doctrine.event_listener.timestamped')
         ->class(TimestampedListener::class)
         ->args(
             [
@@ -1984,25 +1987,25 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.event_listener', $getTimestampedListenerTagArgs('loadClassMetadata'));
-    $services->alias(TimestampedListener::class, 'silverback.api_components.doctrine.event_listener.timestamped');
+    $services->alias(TimestampedListener::class, 'cwa_api.doctrine.event_listener.timestamped');
 
     $services
-        ->set('silverback.api_components.serializer.mapping_loader.timestamped')
+        ->set('cwa_api.serializer.mapping_loader.timestamped')
         ->class(TimestampedLoader::class);
-    $services->alias(TimestampedLoader::class, 'silverback.api_components.serializer.mapping_loader.timestamped');
+    $services->alias(TimestampedLoader::class, 'cwa_api.serializer.mapping_loader.timestamped');
 
     $services
-        ->set('silverback.api_components.validator.mapping_loader.timestamped')
+        ->set('cwa_api.validator.mapping_loader.timestamped')
         ->class(TimestampedValidatorMappingLoader::class)
         ->args(
             [
                 new Reference(TimestampedAttributeReader::class),
             ]
         );
-    $services->alias(TimestampedValidatorMappingLoader::class, 'silverback.api_components.validator.mapping_loader.timestamped');
+    $services->alias(TimestampedValidatorMappingLoader::class, 'cwa_api.validator.mapping_loader.timestamped');
 
     $services
-        ->set('silverback.api_components.validator.mapping_loader.uploadable')
+        ->set('cwa_api.validator.mapping_loader.uploadable')
         ->class(UploadableValidatorMappingLoader::class)
         ->args(
             [
@@ -2010,49 +2013,49 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableAttributeReader::class),
             ]
         );
-    $services->alias(UploadableValidatorMappingLoader::class, 'silverback.api_components.validator.mapping_loader.uploadable');
+    $services->alias(UploadableValidatorMappingLoader::class, 'cwa_api.validator.mapping_loader.uploadable');
 
     $services
-        ->set('silverback.api_components.validator.requires_uploaded_file')
+        ->set('cwa_api.validator.requires_uploaded_file')
         ->class(RequiresUploadedFileValidator::class)
         ->tag('validator.constraint_validator');
-    $services->alias(RequiresUploadedFileValidator::class, 'silverback.api_components.validator.requires_uploaded_file');
+    $services->alias(RequiresUploadedFileValidator::class, 'cwa_api.validator.requires_uploaded_file');
 
     $services
-        ->set('silverback.api_components.validator.uploaded_image')
+        ->set('cwa_api.validator.uploaded_image')
         ->class(UploadedImageValidator::class)
-        ->args(['$limits' => new Reference('silverback.api_components.helper.upload_limits')])
+        ->args(['$limits' => new Reference('cwa_api.helper.upload_limits')])
         ->tag('validator.constraint_validator');
-    $services->alias(UploadedImageValidator::class, 'silverback.api_components.validator.uploaded_image');
+    $services->alias(UploadedImageValidator::class, 'cwa_api.validator.uploaded_image');
 
     $services
-        ->set('silverback.api_components.helper.upload_limits')
+        ->set('cwa_api.helper.upload_limits')
         ->class(UploadLimits::class)
         ->args([
             '$imageMaxPixels' => abstract_arg('uploadable.image_max_pixels'),
             '$imageMaxSize' => abstract_arg('uploadable.image_max_size'),
             '$profiles' => abstract_arg('uploadable.profiles'),
         ]);
-    $services->alias(UploadLimits::class, 'silverback.api_components.helper.upload_limits');
+    $services->alias(UploadLimits::class, 'cwa_api.helper.upload_limits');
 
     $services
-        ->set('silverback.api_components.validator.uploaded_file')
+        ->set('cwa_api.validator.uploaded_file')
         ->class(UploadedFileValidator::class)
-        ->args(['$limits' => new Reference('silverback.api_components.helper.upload_limits')])
+        ->args(['$limits' => new Reference('cwa_api.helper.upload_limits')])
         ->tag('validator.constraint_validator');
-    $services->alias(UploadedFileValidator::class, 'silverback.api_components.validator.uploaded_file');
+    $services->alias(UploadedFileValidator::class, 'cwa_api.validator.uploaded_file');
 
     $services
-        ->set('silverback.api_components.validator.timestamped')
+        ->set('cwa_api.validator.timestamped')
         ->class(TimestampedValidator::class)
         ->decorate('api_platform.validator')
         ->args(
             [
-                new Reference('silverback.api_components.validator.timestamped.inner'),
+                new Reference('cwa_api.validator.timestamped.inner'),
                 new Reference(TimestampedAttributeReader::class),
             ]
         );
-    $services->alias(TimestampedValidator::class, 'silverback.api_components.validator.timestamped');
+    $services->alias(TimestampedValidator::class, 'cwa_api.validator.timestamped');
 
     $services
         ->set(UploadAction::class)
@@ -2061,69 +2064,69 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             '$publishableNormalizer' => new Reference(PublishableNormalizer::class),
         ]);
-    $services->alias('silverback.api_components.action.uploadable.upload', UploadAction::class)->public();
+    $services->alias('cwa_api.action.uploadable.upload', UploadAction::class)->public();
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.upload')
+        ->set('cwa_api.api_platform.state_provider.upload')
         ->class(UploadStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -50)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.upload.inner'),
+                new Reference('cwa_api.api_platform.state_provider.upload.inner'),
                 new Reference(UploadAction::class),
                 new Reference(UploadableFileManager::class),
                 new Reference(PublishableStatusChecker::class),
             ]
         );
-    $services->alias(UploadStateProvider::class, 'silverback.api_components.api_platform.state_provider.upload');
+    $services->alias(UploadStateProvider::class, 'cwa_api.api_platform.state_provider.upload');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.download')
+        ->set('cwa_api.api_platform.state_provider.download')
         ->class(DownloadStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -50)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.download.inner'),
+                new Reference('cwa_api.api_platform.state_provider.download.inner'),
                 new Reference(DownloadAction::class),
                 new Reference(UploadableAttributeReader::class),
                 new Reference(UploadableFileManager::class),
             ]
         );
-    $services->alias(DownloadStateProvider::class, 'silverback.api_components.api_platform.state_provider.download');
+    $services->alias(DownloadStateProvider::class, 'cwa_api.api_platform.state_provider.download');
 
     $services
-        ->set('silverback.api_components.attribute_reader.uploadable')
+        ->set('cwa_api.attribute_reader.uploadable')
         ->class(UploadableAttributeReader::class)
-        ->parent(AttributeReader::class);
-    $services->alias(UploadableAttributeReader::class, 'silverback.api_components.attribute_reader.uploadable');
+        ->parent('cwa_api.attribute_reader.abstract');
+    $services->alias(UploadableAttributeReader::class, 'cwa_api.attribute_reader.uploadable');
 
     $services
-        ->set('silverback.api_components.serializer.context_builder.uploadable')
+        ->set('cwa_api.serializer.context_builder.uploadable')
         ->class(UploadableContextBuilder::class)
         ->decorate('api_platform.serializer.context_builder', null, -1)
         ->args(
             [
-                new Reference('silverback.api_components.serializer.context_builder.uploadable.inner'),
+                new Reference('cwa_api.serializer.context_builder.uploadable.inner'),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(UploadableContextBuilder::class, 'silverback.api_components.serializer.context_builder.uploadable');
+    $services->alias(UploadableContextBuilder::class, 'cwa_api.serializer.context_builder.uploadable');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.uploadable_write')
+        ->set('cwa_api.api_platform.state_processor.uploadable_write')
         ->class(UploadableWriteStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 20)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.uploadable_write.inner'),
+                new Reference('cwa_api.api_platform.state_processor.uploadable_write.inner'),
                 new Reference(UploadableAttributeReader::class),
                 new Reference(UploadableFileManager::class),
             ]
         );
-    $services->alias(UploadableWriteStateProcessor::class, 'silverback.api_components.api_platform.state_processor.uploadable_write');
+    $services->alias(UploadableWriteStateProcessor::class, 'cwa_api.api_platform.state_processor.uploadable_write');
 
     $services
-        ->set('silverback.api_components.helper.uploadable.file_manager')
+        ->set('cwa_api.helper.uploadable.file_manager')
         ->class(UploadableFileManager::class)
         ->args(
             [
@@ -2137,10 +2140,10 @@ return static function (ContainerConfigurator $configurator) {
                 null,
             ]
         );
-    $services->alias(UploadableFileManager::class, 'silverback.api_components.helper.uploadable.file_manager');
+    $services->alias(UploadableFileManager::class, 'cwa_api.helper.uploadable.file_manager');
 
     $services
-        ->set('silverback.api_components.helper.uploadable.cache_control')
+        ->set('cwa_api.helper.uploadable.cache_control')
         ->class(UploadableCacheControl::class)
         ->args([
             new Reference(FilesystemFactory::class),
@@ -2148,10 +2151,10 @@ return static function (ContainerConfigurator $configurator) {
             null,
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(UploadableCacheControl::class, 'silverback.api_components.helper.uploadable.cache_control');
+    $services->alias(UploadableCacheControl::class, 'cwa_api.helper.uploadable.cache_control');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.uploadable')
+        ->set('cwa_api.doctrine.event_listener.uploadable')
         ->class(UploadableListener::class)
         ->args(
             [
@@ -2159,10 +2162,10 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.event_listener', ['event' => 'loadClassMetadata']);
-    $services->alias(UploadableListener::class, 'silverback.api_components.doctrine.event_listener.uploadable');
+    $services->alias(UploadableListener::class, 'cwa_api.doctrine.event_listener.uploadable');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.uploadable_file_deletion')
+        ->set('cwa_api.doctrine.event_listener.uploadable_file_deletion')
         ->class(UploadableFileDeletionListener::class)
         ->args(
             [
@@ -2175,57 +2178,57 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(UploadableFileDeletionListener::class, 'silverback.api_components.doctrine.event_listener.uploadable_file_deletion');
+    $services->alias(UploadableFileDeletionListener::class, 'cwa_api.doctrine.event_listener.uploadable_file_deletion');
 
     $services
-        ->set('silverback.api_components.serializer.mapping_loader.uploadable')
+        ->set('cwa_api.serializer.mapping_loader.uploadable')
         ->class(UploadableLoader::class)
         ->args(
             [
                 new Reference(UploadableAttributeReader::class),
             ]
         );
-    $services->alias(UploadableLoader::class, 'silverback.api_components.serializer.mapping_loader.uploadable');
+    $services->alias(UploadableLoader::class, 'cwa_api.serializer.mapping_loader.uploadable');
 
     $services
-        ->set('silverback.api_components.api_platform.metadata.resource.uploadable_factory')
+        ->set('cwa_api.api_platform.metadata.resource.uploadable_factory')
         ->class(UploadableResourceMetadataCollectionFactory::class)
         ->decorate('api_platform.metadata.resource.metadata_collection_factory')
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.metadata.resource.uploadable_factory.inner'),
+                new Reference('cwa_api.api_platform.metadata.resource.uploadable_factory.inner'),
                 new Reference(UploadableAttributeReader::class),
                 new Reference('api_platform.path_segment_name_generator'),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(UploadableResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.uploadable_factory');
+    $services->alias(UploadableResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.uploadable_factory');
 
     $services
-        ->set('silverback.api_components.security.user_checker')
+        ->set('cwa_api.security.user_checker')
         ->class(UserChecker::class)
         ->args(
             [
                 '',
             ]
         );
-    $services->alias(UserChecker::class, 'silverback.api_components.security.user_checker');
+    $services->alias(UserChecker::class, 'cwa_api.security.user_checker');
 
     $services
-        ->set('silverback.api_components.serializer.context_builder.user')
+        ->set('cwa_api.serializer.context_builder.user')
         ->class(UserContextBuilder::class)
         ->decorate('api_platform.serializer.context_builder')
         ->args(
             [
-                new Reference('silverback.api_components.serializer.context_builder.user.inner'),
+                new Reference('cwa_api.serializer.context_builder.user.inner'),
                 new Reference(AuthorizationCheckerInterface::class),
             ]
         )
         ->autoconfigure(false);
-    $services->alias(UserContextBuilder::class, 'silverback.api_components.serializer.context_builder.user');
+    $services->alias(UserContextBuilder::class, 'cwa_api.serializer.context_builder.user');
 
     $services
-        ->set('silverback.api_components.command.user_create')
+        ->set('cwa_api.command.user_create')
         ->class(UserCreateCommand::class)
         ->tag('console.command')
         ->args(
@@ -2234,158 +2237,158 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('validator'),
             ]
         );
-    $services->alias(UserCreateCommand::class, 'silverback.api_components.command.user_create');
+    $services->alias(UserCreateCommand::class, 'cwa_api.command.user_create');
 
-    $services->set('silverback.api_components.command.generate_fixtures', GenerateFixturesCommand::class)
+    $services->set('cwa_api.command.generate_fixtures', GenerateFixturesCommand::class)
         ->tag('console.command')
         ->args([
-            new Reference('silverback.api_components.fixture.scaffold_generator'),
-            new Reference('silverback.api_components.fixture.asset_store_factory'),
+            new Reference('cwa_api.fixture.scaffold_generator'),
+            new Reference('cwa_api.fixture.asset_store_factory'),
         ]);
 
-    $services->alias(GenerateFixturesCommand::class, 'silverback.api_components.command.generate_fixtures');
+    $services->alias(GenerateFixturesCommand::class, 'cwa_api.command.generate_fixtures');
 
-    $services->set('silverback.api_components.command.prune_fixture_assets', PruneFixtureAssetsCommand::class)
+    $services->set('cwa_api.command.prune_fixture_assets', PruneFixtureAssetsCommand::class)
         ->tag('console.command')
         ->args([
-            new Reference('silverback.api_components.fixture.asset_store_factory'),
+            new Reference('cwa_api.fixture.asset_store_factory'),
         ]);
 
-    $services->alias(PruneFixtureAssetsCommand::class, 'silverback.api_components.command.prune_fixture_assets');
+    $services->alias(PruneFixtureAssetsCommand::class, 'cwa_api.command.prune_fixture_assets');
 
-    $services->set('silverback.api_components.command.delete_stored_files', DeleteStoredFilesCommand::class)
+    $services->set('cwa_api.command.delete_stored_files', DeleteStoredFilesCommand::class)
         ->tag('console.command')
         ->args([
             new Reference(FilesystemProvider::class),
         ]);
 
-    $services->alias(DeleteStoredFilesCommand::class, 'silverback.api_components.command.delete_stored_files');
+    $services->alias(DeleteStoredFilesCommand::class, 'cwa_api.command.delete_stored_files');
 
     $services
         ->set(UserStateProvider::class)
         ->args(
             [
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 new Reference(Security::class),
             ]
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.user', UserStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.user', UserStateProvider::class);
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.user_enabled_email')
+        ->set('cwa_api.factory.user.mailer.user_enabled_email')
         ->class(UserEnabledEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(UserEnabledEmailFactory::class, 'silverback.api_components.factory.user.mailer.user_enabled_email');
+    $services->alias(UserEnabledEmailFactory::class, 'cwa_api.factory.user.mailer.user_enabled_email');
 
     $services
-        ->set('silverback.api_components.helper.user.write_notifier')
+        ->set('cwa_api.helper.user.write_notifier')
         ->class(UserWriteNotifier::class)
         ->args(
             [
                 new Reference(UserMailer::class),
             ]
         );
-    $services->alias(UserWriteNotifier::class, 'silverback.api_components.helper.user.write_notifier');
+    $services->alias(UserWriteNotifier::class, 'cwa_api.helper.user.write_notifier');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.user_notification')
+        ->set('cwa_api.api_platform.state_processor.user_notification')
         ->class(UserNotificationStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 15)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.user_notification.inner'),
+                new Reference('cwa_api.api_platform.state_processor.user_notification.inner'),
                 new Reference(UserWriteNotifier::class),
             ]
         );
-    $services->alias(UserNotificationStateProcessor::class, 'silverback.api_components.api_platform.state_processor.user_notification');
+    $services->alias(UserNotificationStateProcessor::class, 'cwa_api.api_platform.state_processor.user_notification');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.user_password')
+        ->set('cwa_api.api_platform.state_processor.user_password')
         ->class(UserPasswordStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 16)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.user_password.inner'),
+                new Reference('cwa_api.api_platform.state_processor.user_password.inner'),
                 new Reference(UserDataProcessor::class),
             ]
         );
-    $services->alias(UserPasswordStateProcessor::class, 'silverback.api_components.api_platform.state_processor.user_password');
+    $services->alias(UserPasswordStateProcessor::class, 'cwa_api.api_platform.state_processor.user_password');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.account_change_step_up')
+        ->set('cwa_api.api_platform.state_processor.account_change_step_up')
         ->class(AccountChangeStepUpStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 14)
         ->args(
             [
-                '$decorated' => new Reference('silverback.api_components.api_platform.state_processor.account_change_step_up.inner'),
+                '$decorated' => new Reference('cwa_api.api_platform.state_processor.account_change_step_up.inner'),
                 '$factor' => new Reference(AccountChangeFactor::class),
             ]
         );
-    $services->alias(AccountChangeStepUpStateProcessor::class, 'silverback.api_components.api_platform.state_processor.account_change_step_up');
+    $services->alias(AccountChangeStepUpStateProcessor::class, 'cwa_api.api_platform.state_processor.account_change_step_up');
 
     $services
-        ->set('silverback.api_components.helper.user.active_super_admins')
+        ->set('cwa_api.helper.user.active_super_admins')
         ->class(ActiveSuperAdmins::class)
         ->args(
             [
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 new Reference(RoleHierarchyInterface::class),
             ]
         );
-    $services->alias(ActiveSuperAdmins::class, 'silverback.api_components.helper.user.active_super_admins');
+    $services->alias(ActiveSuperAdmins::class, 'cwa_api.helper.user.active_super_admins');
 
     $services->set(AttemptCountRepository::class)->args([new Reference('doctrine')])->tag('doctrine.repository_service');
-    $services->alias('silverback.api_components.repository.attempt_count', AttemptCountRepository::class);
-    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('silverback.api_components.repository.attempt_count'), new Reference('clock')]);
-    $services->alias(AttemptCounter::class, 'silverback.api_components.security.attempt_counter');
-    $services->set('silverback.api_components.security.attempt_limiter', AttemptLimiter::class)
+    $services->alias('cwa_api.repository.attempt_count', AttemptCountRepository::class);
+    $services->set('cwa_api.security.attempt_counter', AttemptCounter::class)->args([new Reference('cwa_api.repository.attempt_count'), new Reference('clock')]);
+    $services->alias(AttemptCounter::class, 'cwa_api.security.attempt_counter');
+    $services->set('cwa_api.security.attempt_limiter', AttemptLimiter::class)
         ->args([
-            '$counter' => new Reference('silverback.api_components.security.attempt_counter'),
+            '$counter' => new Reference('cwa_api.security.attempt_counter'),
             '$clock' => new Reference('clock'),
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(AttemptLimiter::class, 'silverback.api_components.security.attempt_limiter');
+    $services->alias(AttemptLimiter::class, 'cwa_api.security.attempt_limiter');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.last_super_admin')
+        ->set('cwa_api.api_platform.state_processor.last_super_admin')
         ->class(LastSuperAdminStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 17)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.last_super_admin.inner'),
+                new Reference('cwa_api.api_platform.state_processor.last_super_admin.inner'),
                 new Reference(ManagerRegistry::class),
-                new Reference('silverback.api_components.helper.user.active_super_admins'),
+                new Reference('cwa_api.helper.user.active_super_admins'),
             ]
         );
-    $services->alias(LastSuperAdminStateProcessor::class, 'silverback.api_components.api_platform.state_processor.last_super_admin');
+    $services->alias(LastSuperAdminStateProcessor::class, 'cwa_api.api_platform.state_processor.last_super_admin');
 
     $services
-        ->set('silverback.api_components.factory.user')
+        ->set('cwa_api.factory.user')
         ->class(UserFactory::class)
         ->args(
             [
                 new Reference(EntityManagerInterface::class),
                 new Reference(ValidatorInterface::class),
-                new Reference('silverback.repository.user'),
-                new Reference('silverback.helper.timestamped_data_persister'),
+                new Reference('cwa_api.repository.user'),
+                new Reference('cwa_api.helper.timestamped_data_persister'),
                 new Reference(UserPasswordHasherInterface::class),
                 '',
             ]
         );
-    $services->alias(UserFactory::class, 'silverback.api_components.factory.user');
+    $services->alias(UserFactory::class, 'cwa_api.factory.user');
 
     $services
-        ->set('silverback.api_components.form.user_login_type')
+        ->set('cwa_api.form.user_login_type')
         ->class(UserLoginType::class)
         ->args([new Reference(RouterInterface::class)])
         ->tag('form.type');
-    $services->alias(UserLoginType::class, 'silverback.api_components.form.user_login_type');
+    $services->alias(UserLoginType::class, 'cwa_api.form.user_login_type');
 
     $services
-        ->set('silverback.api_components.helper.user.mailer')
+        ->set('cwa_api.helper.user.mailer')
         ->class(UserMailer::class)
         ->args(
             [
@@ -2409,22 +2412,22 @@ return static function (ContainerConfigurator $configurator) {
                 '',
             ]
         );
-    $services->alias(UserMailer::class, 'silverback.api_components.helper.user.mailer');
+    $services->alias(UserMailer::class, 'cwa_api.helper.user.mailer');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.username_changed_email')
+        ->set('cwa_api.factory.user.mailer.username_changed_email')
         ->class(UsernameChangedEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(UsernameChangedEmailFactory::class, 'silverback.api_components.factory.user.mailer.username_changed_email');
+    $services->alias(UsernameChangedEmailFactory::class, 'cwa_api.factory.user.mailer.username_changed_email');
 
     $services
-        ->set('silverback.api_components.helper.user.data_processor')
+        ->set('cwa_api.helper.user.data_processor')
         ->class(UserDataProcessor::class)
         ->args(
             [
                 new Reference(UserPasswordHasherInterface::class),
-                new Reference('silverback.repository.user'),
+                new Reference('cwa_api.repository.user'),
                 new Reference(PasswordHasherFactoryInterface::class),
                 '',
                 '',
@@ -2434,29 +2437,29 @@ return static function (ContainerConfigurator $configurator) {
                 300,
             ]
         );
-    $services->alias(UserDataProcessor::class, 'silverback.api_components.helper.user.data_processor');
+    $services->alias(UserDataProcessor::class, 'cwa_api.helper.user.data_processor');
 
     $services
-        ->set('silverback.api_components.validator.user_password')
+        ->set('cwa_api.validator.user_password')
         ->class(UserPasswordValidator::class)
         ->args([
             new Reference(TokenStorageInterface::class),
             new Reference(PasswordHasherFactoryInterface::class),
-            new Reference('silverback.repository.user'),
-            new Reference('silverback.api_components.sso.proof'),
+            new Reference('cwa_api.repository.user'),
+            new Reference('cwa_api.sso.proof'),
         ])
         ->decorate('security.validator.user_password');
-    $services->alias(UserPasswordValidator::class, 'silverback.api_components.validator.user_password');
+    $services->alias(UserPasswordValidator::class, 'cwa_api.validator.user_password');
 
     $services
-        ->set('silverback.api_components.event_listener.form.user_register')
+        ->set('cwa_api.event_listener.form.user_register')
         ->class(UserRegisterListener::class)
-        ->parent(EntityPersistFormListener::class)
+        ->parent('cwa_api.event_listener.form.abstract_entity_persist')
         ->tag('kernel.event_listener', ['event' => FormSuccessEvent::class]);
-    $services->alias(UserRegisterListener::class, 'silverback.api_components.event_listener.form.user_register');
+    $services->alias(UserRegisterListener::class, 'cwa_api.event_listener.form.user_register');
 
     $services
-        ->set('silverback.api_components.form.user_register_type')
+        ->set('cwa_api.form.user_register_type')
         ->class(UserRegisterType::class)
         ->args(
             [
@@ -2464,7 +2467,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('form.type');
-    $services->alias(UserRegisterType::class, 'silverback.api_components.form.user_register_type');
+    $services->alias(UserRegisterType::class, 'cwa_api.form.user_register_type');
 
     $services
         ->set(UserRepositoryInterface::class)
@@ -2478,37 +2481,37 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.repository.user', UserRepositoryInterface::class);
+    $services->alias('cwa_api.repository.user', UserRepositoryInterface::class);
 
     $services
-        ->set('silverback.api_components.api_platform.metadata.resource.user_factory')
+        ->set('cwa_api.api_platform.metadata.resource.user_factory')
         ->class(UserResourceMetadataCollectionFactory::class)
         ->decorate('api_platform.metadata.resource.metadata_collection_factory')
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.metadata.resource.user_factory.inner'),
+                new Reference('cwa_api.api_platform.metadata.resource.user_factory.inner'),
             ]
         );
-    $services->alias(UserResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.user_factory');
+    $services->alias(UserResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.user_factory');
 
     $services
-        ->set('silverback.api_components.api_platform.metadata.resource.content_write_security_factory')
+        ->set('cwa_api.api_platform.metadata.resource.content_write_security_factory')
         ->class(ContentWriteSecurityResourceMetadataCollectionFactory::class)
         ->decorate('api_platform.metadata.resource.metadata_collection_factory', null, -1)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.metadata.resource.content_write_security_factory.inner'),
+                new Reference('cwa_api.api_platform.metadata.resource.content_write_security_factory.inner'),
                 new Reference(PublishableAttributeReader::class),
             ]
         );
-    $services->alias(ContentWriteSecurityResourceMetadataCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.content_write_security_factory');
+    $services->alias(ContentWriteSecurityResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.content_write_security_factory');
 
     $services
-        ->set('silverback.api_components.api_platform.metadata.resource.enabled_components_factory')
+        ->set('cwa_api.api_platform.metadata.resource.enabled_components_factory')
         ->class(EnabledComponentsResourceNameCollectionFactory::class)
         ->decorate('api_platform.metadata.resource.name_collection_factory', null, -5)
-        ->args([new Reference('silverback.api_components.api_platform.metadata.resource.enabled_components_factory.inner')]);
-    $services->alias(EnabledComponentsResourceNameCollectionFactory::class, 'silverback.api_components.api_platform.metadata.resource.enabled_components_factory');
+        ->args([new Reference('cwa_api.api_platform.metadata.resource.enabled_components_factory.inner')]);
+    $services->alias(EnabledComponentsResourceNameCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.enabled_components_factory');
 
     $services
         ->set(VerifyEmailAddressAction::class)
@@ -2519,7 +2522,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.user.verify_email_address', VerifyEmailAddressAction::class)->public();
+    $services->alias('cwa_api.action.user.verify_email_address', VerifyEmailAddressAction::class)->public();
 
     $services
         ->set(ResendVerifyEmailAddressAction::class)
@@ -2528,10 +2531,10 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(UserMailer::class),
             new Reference(UserDataProcessor::class),
             new Reference(EntityManagerInterface::class),
-            new Reference('silverback.api_components.security.email_request_limiter'),
+            new Reference('cwa_api.security.email_request_limiter'),
         ])
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.user.resend_verify_email_address', ResendVerifyEmailAddressAction::class)->public();
+    $services->alias('cwa_api.action.user.resend_verify_email_address', ResendVerifyEmailAddressAction::class)->public();
 
     $services
         ->set(ResendVerifyNewEmailAddressAction::class)
@@ -2540,27 +2543,27 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(UserMailer::class),
             new Reference(UserDataProcessor::class),
             new Reference(EntityManagerInterface::class),
-            new Reference('silverback.api_components.security.email_request_limiter'),
+            new Reference('cwa_api.security.email_request_limiter'),
         ])
         ->tag('controller.service_arguments');
-    $services->alias('silverback.api_components.action.user.resend_verify_new_email_address', ResendVerifyNewEmailAddressAction::class)->public();
+    $services->alias('cwa_api.action.user.resend_verify_new_email_address', ResendVerifyNewEmailAddressAction::class)->public();
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.verify_email')
+        ->set('cwa_api.factory.user.mailer.verify_email')
         ->class(VerifyEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(VerifyEmailFactory::class, 'silverback.api_components.factory.user.mailer.verify_email');
+    $services->alias(VerifyEmailFactory::class, 'cwa_api.factory.user.mailer.verify_email');
 
     $services
-        ->set('silverback.api_components.factory.user.mailer.welcome_email')
+        ->set('cwa_api.factory.user.mailer.welcome_email')
         ->class(WelcomeEmailFactory::class)
-        ->parent(AbstractUserEmailFactory::class)
+        ->parent('cwa_api.factory.user.mailer.abstract_email')
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(WelcomeEmailFactory::class, 'silverback.api_components.factory.user.mailer.welcome_email');
+    $services->alias(WelcomeEmailFactory::class, 'cwa_api.factory.user.mailer.welcome_email');
 
     $services
-        ->set('silverback.metadata_factory.page_data')
+        ->set('cwa_api.metadata_factory.page_data')
         ->class(PageDataMetadataFactory::class)
         ->args(
             [
@@ -2570,47 +2573,47 @@ return static function (ContainerConfigurator $configurator) {
         );
 
     $services
-        ->alias(PageDataMetadataFactoryInterface::class, 'silverback.metadata_factory.page_data');
+        ->alias(PageDataMetadataFactoryInterface::class, 'cwa_api.metadata_factory.page_data');
 
     $services
-        ->set('silverback.metadata_factory.page_data.cached')
-        ->decorate('silverback.metadata_factory.page_data')
+        ->set('cwa_api.metadata_factory.page_data.cached')
+        ->decorate('cwa_api.metadata_factory.page_data')
         ->class(CachedPageDataMetadataFactory::class)
         ->args(
             [
                 new Reference('api_platform.cache.metadata.resource'),
-                new Reference('silverback.metadata_factory.page_data.cached.inner'),
+                new Reference('cwa_api.metadata_factory.page_data.cached.inner'),
             ]
         );
 
     $services
-        ->set('silverback.metadata.api.component_resource_metadata_factory')
+        ->set('cwa_api.metadata.api.component_resource_metadata_factory')
         ->class(ComponentResourceMetadataFactory::class)
         ->decorate('api_platform.metadata.resource.metadata_collection_factory')
         ->args(
             [
-                new Reference('silverback.metadata.api.component_resource_metadata_factory.inner'),
+                new Reference('cwa_api.metadata.api.component_resource_metadata_factory.inner'),
                 new Reference('api_platform.path_segment_name_generator'),
             ]
         );
-    $services->alias(ComponentResourceMetadataFactory::class, 'silverback.metadata.api.component_resource_metadata_factory');
+    $services->alias(ComponentResourceMetadataFactory::class, 'cwa_api.metadata.api.component_resource_metadata_factory');
 
     $services
-        ->set('silverback.metadata_factory.component_usage')
+        ->set('cwa_api.metadata_factory.component_usage')
         ->class(ComponentUsageMetadataFactory::class)
         ->args(
             [
-                new Reference('silverback.doctrine.repository.component_position'),
+                new Reference('cwa_api.doctrine.repository.component_position'),
                 new Reference(PageDataProvider::class),
                 new Reference(PublishableStatusChecker::class),
                 new Reference('doctrine'),
-                new Reference('silverback.api_components.helper.component_usage_locator'),
-                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference('cwa_api.helper.component_usage_locator'),
+                new Reference('cwa_api.helper.component_relations'),
             ]
         );
 
     $services
-        ->set('silverback.api_components.helper.component_relations')
+        ->set('cwa_api.helper.component_relations')
         ->class(ComponentRelations::class)
         ->args(
             [
@@ -2618,43 +2621,43 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference(PublishableAttributeReader::class),
             ]
         );
-    $services->alias(ComponentRelations::class, 'silverback.api_components.helper.component_relations');
+    $services->alias(ComponentRelations::class, 'cwa_api.helper.component_relations');
 
     $services
-        ->set('silverback.api_components.helper.component_placements')
+        ->set('cwa_api.helper.component_placements')
         ->class(ComponentPlacements::class)
         ->args(
             [
                 new Reference('doctrine'),
-                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference('cwa_api.helper.component_relations'),
                 new Reference(PageDataProvider::class),
             ]
         );
-    $services->alias(ComponentPlacements::class, 'silverback.api_components.helper.component_placements');
+    $services->alias(ComponentPlacements::class, 'cwa_api.helper.component_placements');
 
     $services
-        ->set('silverback.api_components.helper.component_usage_locator')
+        ->set('cwa_api.helper.component_usage_locator')
         ->class(ComponentUsageLocator::class)
         ->args(
             [
                 new Reference('doctrine'),
-                new Reference('silverback.api_components.helper.component_relations'),
+                new Reference('cwa_api.helper.component_relations'),
                 new Reference('api_platform.iri_converter'),
             ]
         );
-    $services->alias(ComponentUsageLocator::class, 'silverback.api_components.helper.component_usage_locator');
+    $services->alias(ComponentUsageLocator::class, 'cwa_api.helper.component_usage_locator');
 
     $services
-        ->set('silverback.api_components.api_platform.state_provider.component_usage')
+        ->set('cwa_api.api_platform.state_provider.component_usage')
         ->class(ComponentUsageStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -40)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_provider.component_usage.inner'),
-                new Reference('silverback.metadata_factory.component_usage'),
+                new Reference('cwa_api.api_platform.state_provider.component_usage.inner'),
+                new Reference('cwa_api.metadata_factory.component_usage'),
             ]
         );
-    $services->alias(ComponentUsageStateProvider::class, 'silverback.api_components.api_platform.state_provider.component_usage');
+    $services->alias(ComponentUsageStateProvider::class, 'cwa_api.api_platform.state_provider.component_usage');
 
     $services
         ->set(ComponentPositionRepository::class)
@@ -2664,7 +2667,7 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.doctrine.repository.component_position', ComponentPositionRepository::class);
+    $services->alias('cwa_api.doctrine.repository.component_position', ComponentPositionRepository::class);
 
     $services
         ->set(ComponentGroupRepository::class)
@@ -2674,108 +2677,108 @@ return static function (ContainerConfigurator $configurator) {
             ]
         )
         ->tag('doctrine.repository_service');
-    $services->alias('silverback.doctrine.repository.component_group', ComponentGroupRepository::class);
+    $services->alias('cwa_api.doctrine.repository.component_group', ComponentGroupRepository::class);
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.deleted_resource')
+        ->set('cwa_api.api_platform.state_processor.deleted_resource')
         ->class(DeletedResourceStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 30)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.deleted_resource.inner'),
-                new Reference('silverback.helper.orphaned_resource_helper'),
+                new Reference('cwa_api.api_platform.state_processor.deleted_resource.inner'),
+                new Reference('cwa_api.helper.orphaned_resource_helper'),
             ]
         );
-    $services->alias(DeletedResourceStateProcessor::class, 'silverback.api_components.api_platform.state_processor.deleted_resource');
+    $services->alias(DeletedResourceStateProcessor::class, 'cwa_api.api_platform.state_processor.deleted_resource');
 
     $services
-        ->set('silverback.helper.orphaned_resource_helper')
+        ->set('cwa_api.helper.orphaned_resource_helper')
         ->class(OrphanedResourceHelper::class)
         ->args(
             [
-                new Reference('silverback.metadata_factory.page_data'),
-                new Reference('silverback.metadata_factory.component_usage'),
+                new Reference('cwa_api.metadata_factory.page_data'),
+                new Reference('cwa_api.metadata_factory.component_usage'),
                 new Reference(ManagerRegistry::class),
-                new Reference('silverback.api_components.attribute_reader.publishable'),
-                new Reference('silverback.api_components.data_provider.page_data'),
+                new Reference('cwa_api.attribute_reader.publishable'),
+                new Reference('cwa_api.data_provider.page_data'),
             ]
         );
 
     $services
-        ->set('silverback.event_listener.api.position_remove')
+        ->set('cwa_api.event_listener.api.position_remove')
         ->class(ComponentPositionEventListener::class)
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND, 'method' => 'onPostRespond']);
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.component_position_removal')
+        ->set('cwa_api.api_platform.state_processor.component_position_removal')
         ->class(ComponentPositionRemovalStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 40)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.component_position_removal.inner'),
+                new Reference('cwa_api.api_platform.state_processor.component_position_removal.inner'),
                 new Reference(ManagerRegistry::class),
                 new Reference(PublishableStatusChecker::class),
             ]
         );
-    $services->alias(ComponentPositionRemovalStateProcessor::class, 'silverback.api_components.api_platform.state_processor.component_position_removal');
+    $services->alias(ComponentPositionRemovalStateProcessor::class, 'cwa_api.api_platform.state_processor.component_position_removal');
 
     $services
-        ->set('silverback.api_components.api_platform.state_processor.component_position_placement')
+        ->set('cwa_api.api_platform.state_processor.component_position_placement')
         ->class(ComponentPositionPlacementStateProcessor::class)
         ->decorate('api_platform.state_processor.locator', null, 60)
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.state_processor.component_position_placement.inner'),
-                new Reference('silverback.api_components.helper.component_position_placer'),
+                new Reference('cwa_api.api_platform.state_processor.component_position_placement.inner'),
+                new Reference('cwa_api.helper.component_position_placer'),
             ]
         );
-    $services->alias(ComponentPositionPlacementStateProcessor::class, 'silverback.api_components.api_platform.state_processor.component_position_placement');
+    $services->alias(ComponentPositionPlacementStateProcessor::class, 'cwa_api.api_platform.state_processor.component_position_placement');
 
     $services
-        ->set('silverback.api_components.event_listener.api.cache_headers')
+        ->set('cwa_api.event_listener.api.cache_headers')
         ->class(CacheHeadersEventListener::class)
         ->args(
             [
                 '$tokenStorage' => new Reference(TokenStorageInterface::class),
-                '$routeRepository' => new Reference('silverback.doctrine.repository.route'),
+                '$routeRepository' => new Reference('cwa_api.doctrine.repository.route'),
                 '$responseExpiry' => new Reference(ResponseExpiry::class),
                 '$scheduledExpiryResourceClasses' => [],
             ]
         )
         ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => EventPriorities::POST_RESPOND - 1, 'method' => 'onPostRespond']);
-    $services->alias(CacheHeadersEventListener::class, 'silverback.api_components.event_listener.api.cache_headers');
+    $services->alias(CacheHeadersEventListener::class, 'cwa_api.event_listener.api.cache_headers');
 
     $services
-        ->set('silverback.metadata_provider.page_data')
+        ->set('cwa_api.metadata_provider.page_data')
         ->class(PageDataMetadataProvider::class)
         ->args([
             new Reference('api_platform.metadata.resource.name_collection_factory'),
-            new Reference('silverback.metadata_factory.page_data'),
+            new Reference('cwa_api.metadata_factory.page_data'),
         ]);
 
     $services
         ->set(PageDataMetadataStateProvider::class)
         ->args(
             [
-                new Reference('silverback.metadata_factory.page_data'),
-                new Reference('silverback.metadata_provider.page_data'),
+                new Reference('cwa_api.metadata_factory.page_data'),
+                new Reference('cwa_api.metadata_provider.page_data'),
             ]
         )
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
-    $services->alias('silverback.api_components.api_platform.state_provider.page_data_metadata', PageDataMetadataStateProvider::class);
+    $services->alias('cwa_api.api_platform.state_provider.page_data_metadata', PageDataMetadataStateProvider::class);
 
     $services
-        ->set('silverback.api_components.helper.sub_request_kernel')
+        ->set('cwa_api.helper.sub_request_kernel')
         ->class(SubRequestKernel::class)
         ->args([
             new Reference('http_kernel'),
             new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
-    $services->alias(SubRequestKernel::class, 'silverback.api_components.helper.sub_request_kernel');
+    $services->alias(SubRequestKernel::class, 'cwa_api.helper.sub_request_kernel');
 
     $services
-        ->set('silverback.api_components.helper.access_controlled_kernel')
+        ->set('cwa_api.helper.access_controlled_kernel')
         ->class(AccessControlledKernel::class)
         ->autoconfigure(false)
         ->args([
@@ -2784,16 +2787,16 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.helper.access_controlled_sub_request_kernel')
+        ->set('cwa_api.helper.access_controlled_sub_request_kernel')
         ->class(SubRequestKernel::class)
         ->autoconfigure(false)
         ->args([
-            '$httpKernel' => new Reference('silverback.api_components.helper.access_controlled_kernel'),
+            '$httpKernel' => new Reference('cwa_api.helper.access_controlled_kernel'),
             '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
 
     $services
-        ->set('silverback.security.voter.component_voter')
+        ->set('cwa_api.security.voter.component_voter')
         ->class(ComponentVoter::class)
         ->args([
             new Reference(PageDataProvider::class),
@@ -2803,18 +2806,18 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(PublishableStatusChecker::class),
             new Reference('doctrine'),
             new Reference(RouteReachabilityResolver::class),
-            new Reference('silverback.api_components.helper.component_placements'),
+            new Reference('cwa_api.helper.component_placements'),
             new Reference('api_platform.security.resource_access_checker'),
         ])
         ->tag('security.voter');
-    $services->alias(ComponentVoter::class, 'silverback.security.voter.component_voter');
+    $services->alias(ComponentVoter::class, 'cwa_api.security.voter.component_voter');
 
     $services
-        ->set('silverback.hydra.normalizer.versioned_documentation')
+        ->set('cwa_api.hydra.normalizer.versioned_documentation')
         ->class(VersionedDocumentationNormalizer::class)
         ->decorate('api_platform.hydra.normalizer.documentation')
         ->args([
-            new Reference('silverback.hydra.normalizer.versioned_documentation.inner'),
+            new Reference('cwa_api.hydra.normalizer.versioned_documentation.inner'),
             new Reference(ResourceNameCollectionFactoryInterface::class),
             new Reference(ResourceMetadataCollectionFactoryInterface::class),
             new Reference(ExplicitAllowOnlyAttributeReader::class),
@@ -2822,45 +2825,45 @@ return static function (ContainerConfigurator $configurator) {
         ]);
 
     $services
-        ->set('silverback.api_components.api_platform.uuid_uri_variable_transformer')
+        ->set('cwa_api.api_platform.uuid_uri_variable_transformer')
         ->class(UuidUriVariableTransformer::class)
         ->decorate('api_platform.ramsey_uuid.uri_variables.transformer.uuid')
         ->args(
             [
-                new Reference('silverback.api_components.api_platform.uuid_uri_variable_transformer.inner'),
+                new Reference('cwa_api.api_platform.uuid_uri_variable_transformer.inner'),
             ]
         );
-    $services->alias(UuidUriVariableTransformer::class, 'silverback.api_components.api_platform.uuid_uri_variable_transformer');
+    $services->alias(UuidUriVariableTransformer::class, 'cwa_api.api_platform.uuid_uri_variable_transformer');
 
     $services
-        ->set('silverback.api_components.api_platform.iri_converter')
+        ->set('cwa_api.api_platform.iri_converter')
         ->class(IriConverter::class)
         ->decorate('api_platform.iri_converter')
         ->args([
-            new Reference('silverback.api_components.api_platform.iri_converter.inner'),
+            new Reference('cwa_api.api_platform.iri_converter.inner'),
             new Reference('api_platform.metadata.resource.metadata_collection_factory'),
         ]);
-    $services->alias('silverback.iri_converter', 'silverback.api_components.api_platform.iri_converter');
-    $services->alias(IriConverter::class, 'silverback.api_components.api_platform.iri_converter');
-    $services->alias(IriConverterInterface::class, 'silverback.api_components.api_platform.iri_converter');
+    $services->alias('cwa_api.iri_converter', 'cwa_api.api_platform.iri_converter');
+    $services->alias(IriConverter::class, 'cwa_api.api_platform.iri_converter');
+    $services->alias(IriConverterInterface::class, 'cwa_api.api_platform.iri_converter');
 
     $services
-        ->set('silverback.api_components.mercure.iri_converter')
+        ->set('cwa_api.mercure.iri_converter')
         ->class(MercureIriConverter::class)
         ->args([
             new Reference('api_platform.iri_converter'),
             new Reference(PublishableStatusChecker::class),
         ]);
-    $services->alias(MercureIriConverter::class, 'silverback.api_components.mercure.iri_converter');
+    $services->alias(MercureIriConverter::class, 'cwa_api.mercure.iri_converter');
 
     $services
-        ->set('silverback.api_components.doctrine.event_listener.sqlite_foreign_key_enabler')
+        ->set('cwa_api.doctrine.event_listener.sqlite_foreign_key_enabler')
         ->class(SqlLiteForeignKeyEnabler::class)
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::preFlush]);
-    $services->alias(SqlLiteForeignKeyEnabler::class, 'silverback.api_components.doctrine.event_listener.sqlite_foreign_key_enabler');
+    $services->alias(SqlLiteForeignKeyEnabler::class, 'cwa_api.doctrine.event_listener.sqlite_foreign_key_enabler');
 
     $services
-        ->set('silverback.api_components.event_listener.doctrine.propagate_updates_listener')
+        ->set('cwa_api.event_listener.doctrine.propagate_updates_listener')
         ->class(PropagateUpdatesListener::class)
         ->args([
             new Reference('api_platform.iri_converter'),
@@ -2868,24 +2871,24 @@ return static function (ContainerConfigurator $configurator) {
             new TaggedIteratorArgument('cwa_api.resource_changed_propagator'),
             new Reference('api_platform.resource_class_resolver'),
             new Reference(PageDataProvider::class),
-            new Reference('silverback.doctrine.repository.component_position'),
+            new Reference('cwa_api.doctrine.repository.component_position'),
             new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference('silverback.api_components.event_listener.console.fixture_load'),
+            new Reference('cwa_api.event_listener.console.fixture_load'),
             new Reference(PublishableAttributeReader::class),
-            new Reference('silverback.api_components.helper.link_holders'),
+            new Reference('cwa_api.helper.link_holders'),
         ])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush])
         ->tag('doctrine.event_listener', ['event' => DoctrineEvents::postFlush])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(PropagateUpdatesListener::class, 'silverback.api_components.event_listener.doctrine.propagate_updates_listener');
+    $services->alias(PropagateUpdatesListener::class, 'cwa_api.event_listener.doctrine.propagate_updates_listener');
 
     $services
-        ->set('silverback.api_components.helper.link_holders')
+        ->set('cwa_api.helper.link_holders')
         ->class(LinkHolders::class);
-    $services->alias(LinkHolders::class, 'silverback.api_components.helper.link_holders');
+    $services->alias(LinkHolders::class, 'cwa_api.helper.link_holders');
 
     $services
-        ->set('silverback.api_components.fixture.cwa_fixture_builder')
+        ->set('cwa_api.fixture.cwa_fixture_builder')
         ->class(CwaFixtureBuilder::class)
         ->args([
             new Reference(TimestampedDataPersister::class),
@@ -2894,34 +2897,34 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(UploadableFileManager::class),
             new Reference(UploadableAttributeReader::class),
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            new Reference('silverback.api_components.event_listener.console.console_output'),
+            new Reference('cwa_api.event_listener.console.console_output'),
             new Reference(PublishableAttributeReader::class),
-            new Reference('silverback.api_components.fixture.asset_loader'),
+            new Reference('cwa_api.fixture.asset_loader'),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(CwaFixtureBuilder::class, 'silverback.api_components.fixture.cwa_fixture_builder');
+    $services->alias(CwaFixtureBuilder::class, 'cwa_api.fixture.cwa_fixture_builder');
 
     $services
-        ->set('silverback.api_components.fixture.asset_store_factory')
+        ->set('cwa_api.fixture.asset_store_factory')
         ->class(FixtureAssetStoreFactory::class)
         ->autoconfigure(false)
         ->args([
             '$filesystemProvider' => new Reference(FilesystemProvider::class),
         ]);
-    $services->alias(FixtureAssetStoreFactory::class, 'silverback.api_components.fixture.asset_store_factory');
+    $services->alias(FixtureAssetStoreFactory::class, 'cwa_api.fixture.asset_store_factory');
 
     $services
-        ->set('silverback.api_components.fixture.asset_loader')
+        ->set('cwa_api.fixture.asset_loader')
         ->class(FixtureAssetLoader::class)
         ->autoconfigure(false)
         ->args([
-            new Reference('silverback.api_components.fixture.asset_store_factory'),
+            new Reference('cwa_api.fixture.asset_store_factory'),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(FixtureAssetLoader::class, 'silverback.api_components.fixture.asset_loader');
+    $services->alias(FixtureAssetLoader::class, 'cwa_api.fixture.asset_loader');
 
     $services
-        ->set('silverback.api_components.fixture.scaffold_generator')
+        ->set('cwa_api.fixture.scaffold_generator')
         ->class(ScaffoldGenerator::class)
         ->autoconfigure(false)
         ->args([
@@ -2932,39 +2935,39 @@ return static function (ContainerConfigurator $configurator) {
             new Reference(TimestampedAttributeReader::class),
             new Reference(FilesystemProvider::class),
         ]);
-    $services->alias(ScaffoldGenerator::class, 'silverback.api_components.fixture.scaffold_generator');
+    $services->alias(ScaffoldGenerator::class, 'cwa_api.fixture.scaffold_generator');
 
     $services
-        ->set('silverback.api_components.event_listener.console.console_output')
+        ->set('cwa_api.event_listener.console.console_output')
         ->class(ConsoleOutputListener::class)
         ->autoconfigure(false)
         ->tag('kernel.event_listener', ['event' => ConsoleEvents::COMMAND, 'method' => 'onConsoleCommand'])
         ->tag('kernel.event_listener', ['event' => ConsoleEvents::TERMINATE, 'method' => 'onConsoleTerminate'])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(ConsoleOutputListener::class, 'silverback.api_components.event_listener.console.console_output');
+    $services->alias(ConsoleOutputListener::class, 'cwa_api.event_listener.console.console_output');
 
     $services
-        ->set('silverback.api_components.event_listener.console.fixture_load')
+        ->set('cwa_api.event_listener.console.fixture_load')
         ->class(FixtureLoadListener::class)
         ->autoconfigure(false)
         ->args([
-            '$httpCachePurgeAll' => new Reference('silverback.api_components.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            '$httpCachePurgeAll' => new Reference('cwa_api.http_cache.purge_all', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$imagineEnabled' => false,
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ])
         ->tag('kernel.event_listener', ['event' => ConsoleEvents::COMMAND, 'method' => 'onConsoleCommand'])
         ->tag('kernel.event_listener', ['event' => ConsoleEvents::TERMINATE, 'method' => 'onConsoleTerminate'])
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(FixtureLoadListener::class, 'silverback.api_components.event_listener.console.fixture_load');
+    $services->alias(FixtureLoadListener::class, 'cwa_api.event_listener.console.fixture_load');
 
     $services
-        ->set('silverback.api_components.fixture.html_content_placeholder')
+        ->set('cwa_api.fixture.html_content_placeholder')
         ->class(HtmlContentPlaceholder::class)
         ->public();
-    $services->alias(HtmlContentPlaceholder::class, 'silverback.api_components.fixture.html_content_placeholder');
+    $services->alias(HtmlContentPlaceholder::class, 'cwa_api.fixture.html_content_placeholder');
 
     $services
-        ->set('silverback.api_components.uploadable.url_generator.api')
+        ->set('cwa_api.uploadable.url_generator.api')
         ->class(ApiUrlGenerator::class)
         ->args([
             new Reference(IriConverterInterface::class),
@@ -2973,28 +2976,28 @@ return static function (ContainerConfigurator $configurator) {
         ->tag(UploadableUrlGeneratorInterface::TAG, ['alias' => 'api']);
 
     $services
-        ->set('silverback.api_components.uploadable.url_generator.public')
+        ->set('cwa_api.uploadable.url_generator.public')
         ->class(PublicUrlGenerator::class)
         ->tag(UploadableUrlGeneratorInterface::TAG, ['alias' => 'public']);
 
     $services
-        ->set('silverback.api_components.uploadable.url_generator.temporary')
+        ->set('cwa_api.uploadable.url_generator.temporary')
         ->class(TemporaryUrlGenerator::class)
         ->tag(UploadableUrlGeneratorInterface::TAG, ['alias' => 'temporary']);
 
     $services
-        ->set('silverback.api_components.data_collector.data')
+        ->set('cwa_api.data_collector.data')
         ->class(CwaCollectorData::class)
         ->tag('kernel.reset', ['method' => 'reset']);
-    $services->alias(CwaCollectorData::class, 'silverback.api_components.data_collector.data');
+    $services->alias(CwaCollectorData::class, 'cwa_api.data_collector.data');
 
     $services
-        ->set('silverback.api_components.data_collector')
+        ->set('cwa_api.data_collector')
         ->class(CwaDataCollector::class)
         ->args([new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE)])
         ->tag('data_collector', [
             'template' => '@CwaApi/Collector/cwa.html.twig',
             'id' => 'cwa',
         ]);
-    $services->alias(CwaDataCollector::class, 'silverback.api_components.data_collector');
+    $services->alias(CwaDataCollector::class, 'cwa_api.data_collector');
 };

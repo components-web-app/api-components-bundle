@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Silverback API Components Bundle Project
+ * This file is part of the CWA API Bundle
  *
  * (c) Daniel West <daniel@silverback.is>
  *
@@ -48,11 +48,11 @@ use Symfony\Component\Messenger\MessageBusInterface;
 class ContentHealthServicesTest extends TestCase
 {
     private const string BUS_ID = 'messenger.default_bus';
-    private const string DETECTOR_ID = 'silverback.api_components.health_check.content.orphan_scanner';
-    private const string HANDLER_ID = 'silverback.api_components.message_handler.check_content_health';
-    private const string STORE_ID = 'silverback.api_components.repository.content_health_report';
-    private const string NOTIFIER_ID = 'silverback.api_components.health_check.content.notifier';
-    private const string EMAIL_FACTORY_ID = 'silverback.api_components.factory.health_check.content_orphans_changed_email';
+    private const string DETECTOR_ID = 'cwa_api.health_check.content.orphan_scanner';
+    private const string HANDLER_ID = 'cwa_api.message_handler.check_content_health';
+    private const string STORE_ID = 'cwa_api.repository.content_health_report';
+    private const string NOTIFIER_ID = 'cwa_api.health_check.content.notifier';
+    private const string EMAIL_FACTORY_ID = 'cwa_api.factory.health_check.content_orphans_changed_email';
 
     public function test_the_report_is_stored_through_doctrine(): void
     {
@@ -63,7 +63,7 @@ class ContentHealthServicesTest extends TestCase
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame([ManagerRegistry::class], array_map('strval', $definition->getArguments()));
         self::assertSame(self::STORE_ID, (string) $container->getAlias(ContentHealthReportRepository::class));
-        self::assertSame(self::STORE_ID, (string) $container->getAlias('silverback.api_components.health_check.content.report_store'));
+        self::assertSame(self::STORE_ID, (string) $container->getAlias('cwa_api.health_check.content.report_store'));
         self::assertTrue($definition->hasTag('doctrine.repository_service'));
     }
 
@@ -106,7 +106,7 @@ class ContentHealthServicesTest extends TestCase
         self::assertSame(ContentOrphanScanner::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, 'silverback.api_components.attribute_reader.publishable', IriConverterInterface::class, 'silverback.api_components.helper.component_relations'],
+            [ManagerRegistry::class, 'cwa_api.attribute_reader.publishable', IriConverterInterface::class, 'cwa_api.helper.component_relations'],
             array_map('strval', $definition->getArguments())
         );
         self::assertSame(self::DETECTOR_ID, (string) $container->getAlias(ContentOrphanScanner::class));
@@ -126,8 +126,8 @@ class ContentHealthServicesTest extends TestCase
 
         self::assertTrue($container->getDefinition(ContentHealthScanStateProcessor::class)->hasTag('api_platform.state_processor'));
         self::assertTrue($container->getDefinition(ContentHealthReportStateProvider::class)->hasTag('api_platform.state_provider'));
-        self::assertSame(ContentHealthScanStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.content_health_scan'));
-        self::assertSame(ContentHealthReportStateProvider::class, (string) $container->getAlias('silverback.api_components.api_platform.state_provider.content_health_report'));
+        self::assertSame(ContentHealthScanStateProcessor::class, (string) $container->getAlias('cwa_api.api_platform.state_processor.content_health_scan'));
+        self::assertSame(ContentHealthReportStateProvider::class, (string) $container->getAlias('cwa_api.api_platform.state_provider.content_health_report'));
     }
 
     public function test_the_processor_dispatches_the_scan_message_on_the_default_bus(): void
@@ -187,7 +187,7 @@ class ContentHealthServicesTest extends TestCase
 
     public function test_the_scan_command_is_registered_under_its_name(): void
     {
-        $definition = $this->loadContainer()->getDefinition('silverback.api_components.command.check_content_health');
+        $definition = $this->loadContainer()->getDefinition('cwa_api.command.check_content_health');
 
         self::assertSame(CheckContentHealthCommand::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
@@ -341,7 +341,7 @@ class ContentHealthServicesTest extends TestCase
         $container->set(self::NOTIFIER_ID, $notifier);
         $deleter = $this->createStub(ContentOrphanDeleter::class);
         $deleter->method('delete')->willReturn(new ContentOrphanDeletion());
-        $container->set('silverback.api_components.health_check.content.deleter', $deleter);
+        $container->set('cwa_api.health_check.content.deleter', $deleter);
         $request = new ContentOrphanDeletion();
         $request->all = true;
 
@@ -358,22 +358,22 @@ class ContentHealthServicesTest extends TestCase
 
         self::assertTrue($definition->hasTag('api_platform.state_processor'));
         self::assertFalse($definition->isAutoconfigured());
-        self::assertSame(['silverback.api_components.health_check.content.deleter', self::HANDLER_ID], array_map('strval', $definition->getArguments()));
-        self::assertSame(ContentOrphanDeletionStateProcessor::class, (string) $container->getAlias('silverback.api_components.api_platform.state_processor.content_orphan_deletion'));
+        self::assertSame(['cwa_api.health_check.content.deleter', self::HANDLER_ID], array_map('strval', $definition->getArguments()));
+        self::assertSame(ContentOrphanDeletionStateProcessor::class, (string) $container->getAlias('cwa_api.api_platform.state_processor.content_orphan_deletion'));
     }
 
     public function test_the_deleter_is_wired_explicitly(): void
     {
         $container = $this->loadContainer();
-        $definition = $container->getDefinition('silverback.api_components.health_check.content.deleter');
+        $definition = $container->getDefinition('cwa_api.health_check.content.deleter');
 
         self::assertSame(ContentOrphanDeleter::class, $definition->getClass());
         self::assertFalse($definition->isAutoconfigured());
         self::assertSame(
-            [ManagerRegistry::class, self::DETECTOR_ID, 'silverback.helper.orphaned_resource_helper', IriConverterInterface::class, 'silverback.api_components.change_history.requested_deletions'],
+            [ManagerRegistry::class, self::DETECTOR_ID, 'cwa_api.helper.orphaned_resource_helper', IriConverterInterface::class, 'cwa_api.change_history.requested_deletions'],
             array_map('strval', $definition->getArguments())
         );
-        self::assertSame('silverback.api_components.health_check.content.deleter', (string) $container->getAlias(ContentOrphanDeleter::class));
+        self::assertSame('cwa_api.health_check.content.deleter', (string) $container->getAlias(ContentOrphanDeleter::class));
     }
 
     public function test_the_deletion_processor_deletes_the_selection_then_refreshes_the_stored_report(): void
@@ -383,7 +383,7 @@ class ContentHealthServicesTest extends TestCase
         $result = new ContentOrphanDeletion(['componentGroups' => ['/_/component_groups/1'], 'componentPositions' => [], 'components' => []]);
         $deleter = $this->createMock(ContentOrphanDeleter::class);
         $deleter->expects(self::once())->method('delete')->with(['/_/component_groups/1'])->willReturn($result);
-        $container->set('silverback.api_components.health_check.content.deleter', $deleter);
+        $container->set('cwa_api.health_check.content.deleter', $deleter);
         $request = new ContentOrphanDeletion();
         $request->iris = ['/_/component_groups/1'];
 
@@ -397,7 +397,7 @@ class ContentHealthServicesTest extends TestCase
         $container->set(self::DETECTOR_ID, $this->detectorReturning([]));
         $deleter = $this->createMock(ContentOrphanDeleter::class);
         $deleter->expects(self::once())->method('delete')->with(null)->willReturn(new ContentOrphanDeletion());
-        $container->set('silverback.api_components.health_check.content.deleter', $deleter);
+        $container->set('cwa_api.health_check.content.deleter', $deleter);
         $request = new ContentOrphanDeletion();
         $request->all = true;
         $request->iris = ['/ignored'];
@@ -408,7 +408,7 @@ class ContentHealthServicesTest extends TestCase
     public function test_the_deletion_processor_refuses_anything_but_a_deletion_request(): void
     {
         $container = $this->loadContainer();
-        $container->set('silverback.api_components.health_check.content.deleter', $this->createStub(ContentOrphanDeleter::class));
+        $container->set('cwa_api.health_check.content.deleter', $this->createStub(ContentOrphanDeleter::class));
 
         $this->expectException(\InvalidArgumentException::class);
         $container->get(ContentOrphanDeletionStateProcessor::class)->process(null, new Post());
