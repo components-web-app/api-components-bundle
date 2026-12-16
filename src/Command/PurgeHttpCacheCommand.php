@@ -15,6 +15,7 @@ use Silverback\ApiComponentsBundle\Exception\HttpCacheFlushFailedException;
 use Silverback\ApiComponentsBundle\Exception\HttpCachePurgeFailedException;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCacheFlusher;
 use Silverback\ApiComponentsBundle\HttpCache\HttpCachePurger;
+use Silverback\ApiComponentsBundle\Utility\CacheTag;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -76,12 +77,12 @@ final class PurgeHttpCacheCommand extends Command
         $tags = array_values(array_unique($tags));
 
         foreach ($tags as $tag) {
-            if ('' === $tag) {
+            if (CacheTag::EMPTY_MESSAGE === CacheTag::violation($tag)) {
                 $output->writeln('<error>A cache tag cannot be empty</error>');
 
                 return Command::INVALID;
             }
-            if (preg_match('/[\s,]/', $tag)) {
+            if (null !== CacheTag::violation($tag)) {
                 $output->writeln(\sprintf('<error>A cache tag cannot contain a space or a comma: "%s"</error>', $tag));
 
                 return Command::INVALID;
