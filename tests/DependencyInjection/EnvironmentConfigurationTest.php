@@ -22,7 +22,7 @@ use Silverback\ApiComponentsBundle\DependencyInjection\Config\EnvPlaceholder;
 use Silverback\ApiComponentsBundle\DependencyInjection\Configuration;
 use Silverback\ApiComponentsBundle\DependencyInjection\SilverbackApiComponentsExtension;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Sso\Provider\OidcProvider;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\TwoFactorPolicy;
@@ -112,7 +112,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'audit log age' => [['audit_log', 'max_age_days'], $int, '30', 30, 'silverback.api_components.audit_log.purger', 2];
         yield 'audit log address age' => [['audit_log', 'client_address_max_age_days'], $int, '7', 7, 'silverback.api_components.audit_log.purger', 3];
         yield 'change history entries' => [['change_history', 'max_entries'], $int, '500', 500, 'silverback.api_components.change_history.purger', 3];
-        yield 'recipients' => [['orphaned_resources', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', OrphanedResourceNotifier::class, '$recipients'];
+        yield 'recipients' => [['health_check', 'content', 'notify', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', ContentOrphanNotifier::class, '$recipients'];
         yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, 5];
         yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
         yield 'two-factor setup deadline' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, TwoFactorSetupSkip::class, 3];
@@ -125,7 +125,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'passkey origin' => [['two_factor', 'passkeys', 'allowed_origins'], [$string], 'https://a.test', ['https://a.test'], 'silverback.api_components.two_factor.passkeys', 2];
         yield 'impersonation window' => [['audit_log', 'alerts', 'impersonation_started', 'window_minutes'], $int, '30', 30, 'silverback.api_components.audit_log.impersonation_listener', 3];
         yield 'audit log alert recipients' => [['audit_log', 'alerts', 'recipients'], $string, 'a@a.test,b@b.test', 'a@a.test,b@b.test', 'silverback.api_components.audit_log.alert_mailer', 5];
-        yield 'a recipient in a list' => [['orphaned_resources', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], OrphanedResourceNotifier::class, '$recipients'];
+        yield 'a recipient in a list' => [['health_check', 'content', 'notify', 'recipients'], [$string, 'b@b.test'], 'a@a.test', ['a@a.test', 'b@b.test'], ContentOrphanNotifier::class, '$recipients'];
     }
 
     /**

@@ -22,9 +22,9 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMulti
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class ImagineVariantGeneratorTest extends OrphanedResourceDatabaseTestCase
+class ImagineVariantGeneratorTest extends ContentHealthDatabaseTestCase
 {
     use ImagineVariantGeneratorTestTrait;
 

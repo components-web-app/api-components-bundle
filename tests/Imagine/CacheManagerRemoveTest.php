@@ -22,11 +22,11 @@ use Silverback\ApiComponentsBundle\Helper\Uploadable\FileInfoCacheManager;
 use Silverback\ApiComponentsBundle\Imagine\CacheManager;
 use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\RouterInterface;
 
-class CacheManagerRemoveTest extends OrphanedResourceDatabaseTestCase
+class CacheManagerRemoveTest extends ContentHealthDatabaseTestCase
 {
     private Filesystem $cache;
     private CacheManager $cacheManager;

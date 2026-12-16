@@ -20,9 +20,9 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyCompo
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class ComponentRelationsTest extends OrphanedResourceDatabaseTestCase
+class ComponentRelationsTest extends ContentHealthDatabaseTestCase
 {
     public function test_every_relation_between_components_is_found_from_the_component_declaring_it(): void
     {

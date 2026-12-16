@@ -58,10 +58,10 @@ final class AdminRolesTest extends FunctionalTestCase
     public static function cmsAdminRequests(): iterable
     {
         yield 'a component create' => ['POST', '/component/dummy_html_contents', '{"html": "<p>Hello</p>"}', 'application/ld+json', 201];
-        yield 'the orphaned resource scan' => ['POST', '/_/orphaned_resources/scan', null, 'application/ld+json', 202];
-        yield 'the orphaned resource report' => ['GET', '/_/orphaned_resources', null, 'application/ld+json', 404];
-        yield 'the orphaned file scan' => ['POST', '/_/orphaned_files/scan', null, 'application/ld+json', 202];
-        yield 'the orphaned file report' => ['GET', '/_/orphaned_files', null, 'application/ld+json', 404];
+        yield 'the orphaned resource scan' => ['POST', '/_/content_health/scan', null, 'application/ld+json', 202];
+        yield 'the orphaned resource report' => ['GET', '/_/content_health', null, 'application/ld+json', 404];
+        yield 'the orphaned file scan' => ['POST', '/_/uploadable_health/scan', null, 'application/ld+json', 202];
+        yield 'the orphaned file report' => ['GET', '/_/uploadable_health', null, 'application/ld+json', 404];
         yield 'the rendered HTML purge' => ['POST', '/_/rendered_html/purge', null, 'application/ld+json', 204];
         yield 'the collaboration states' => ['GET', '/_/collaboration_states', null, 'application/ld+json', 200];
         yield 'a realtime event' => ['POST', '/_/realtime', '{"clientId": "0b9f7a3e-2c4d-4e5f-8a6b-7c8d9e0f1a2b", "event": "presence", "data": {}}', 'application/json', 202];

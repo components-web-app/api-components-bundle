@@ -37,7 +37,7 @@ use Silverback\ApiComponentsBundle\Event\FormSuccessEvent;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Form\FormSuccessEventListenerInterface;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
@@ -61,8 +61,8 @@ use Silverback\ApiComponentsBundle\Form\Type\User\NewEmailAddressType;
 use Silverback\ApiComponentsBundle\Form\Type\User\PasswordUpdateType;
 use Silverback\ApiComponentsBundle\Form\Type\User\UserRegisterType;
 use Silverback\ApiComponentsBundle\Helper\AuditLog\Alert\AuditLogAlerter;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
 use Silverback\ApiComponentsBundle\Helper\Sso\IdToken\IdTokenValidator;
@@ -269,12 +269,12 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$allowedOrigins', $config['user']['email_links']['allowed_origins']);
         $definition->setArgument('$defaultOrigin', $config['user']['email_links']['default_origin']);
 
-        $definition = $container->findDefinition(OrphanedResourceNotifier::class);
-        $definition->setArgument('$recipients', $config['orphaned_resources']['notify']['recipients']);
-        $definition->setArgument('$adminPagePath', $config['orphaned_resources']['notify']['admin_page_path']);
+        $definition = $container->findDefinition(ContentOrphanNotifier::class);
+        $definition->setArgument('$recipients', $config['health_check']['content']['notify']['recipients']);
+        $definition->setArgument('$adminPagePath', $config['health_check']['content']['notify']['admin_page_path']);
 
-        $definition = $container->findDefinition(OrphanedResourcesChangedEmailFactory::class);
-        $definition->setArgument('$subject', $config['orphaned_resources']['notify']['subject']);
+        $definition = $container->findDefinition(ContentOrphansChangedEmailFactory::class);
+        $definition->setArgument('$subject', $config['health_check']['content']['notify']['subject']);
         $definition->setArgument('$context', self::emailContext($config));
 
         $definition = $container->findDefinition(UploadableCacheControl::class);
@@ -293,9 +293,9 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $definition->setArgument('$adapter', $config['fixtures']['assets']['adapter']);
         $definition->setArgument('$prefix', $config['fixtures']['assets']['prefix']);
 
-        $definition = $container->findDefinition(OrphanedFileDetector::class);
-        $definition->setArgument('$minimumAge', $config['orphaned_files']['minimum_age']);
-        $definition->setArgument('$excludedPaths', $config['orphaned_files']['excluded_paths']);
+        $definition = $container->findDefinition(UploadableHealthChecker::class);
+        $definition->setArgument('$minimumAge', $config['health_check']['uploadable']['minimum_age']);
+        $definition->setArgument('$excludedPaths', $config['health_check']['uploadable']['excluded_paths']);
 
         $container->findDefinition('silverback.api_components.api_platform.uuid_uri_variable_transformer')->setArgument('$acceptAnyIdentifier', $config['uuid_uri_variables']['accept_any_identifier']);
 
@@ -507,8 +507,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
 
         $loader->load('services_doctrine_orm_http_cache_purger.php');
         $loader->load('services_doctrine_orm_mercure_publisher.php');
-        $loader->load('services_orphaned_resources.php');
-        $loader->load('services_orphaned_files.php');
+        $loader->load('services_health_check.php');
         $loader->load('services_stored_file_metadata.php');
         $loader->load('services_realtime.php');
         $loader->load('services_audit_log.php');

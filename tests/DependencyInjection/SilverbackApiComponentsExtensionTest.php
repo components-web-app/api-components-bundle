@@ -35,7 +35,7 @@ use Silverback\ApiComponentsBundle\Entity\Core\SiteConfigParameter;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\EventListener\Console\FixtureLoadListener;
 use Silverback\ApiComponentsBundle\EventListener\Mailer\MessageEventListener;
-use Silverback\ApiComponentsBundle\Factory\OrphanedResource\OrphanedResourcesChangedEmailFactory;
+use Silverback\ApiComponentsBundle\Factory\HealthCheck\ContentOrphansChangedEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\Uploadable\MediaObjectFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailConfirmationEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\Mailer\ChangeEmailNoticeEmailFactory;
@@ -47,9 +47,9 @@ use Silverback\ApiComponentsBundle\Factory\User\Mailer\WelcomeEmailFactory;
 use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
 use Silverback\ApiComponentsBundle\Fixture\Asset\FixtureAssetStoreFactory;
 use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\OrphanedFileDetector;
-use Silverback\ApiComponentsBundle\Helper\OrphanedFile\StoredFileConstraintChecker;
-use Silverback\ApiComponentsBundle\Helper\OrphanedResource\OrphanedResourceNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableConstraintScanner;
+use Silverback\ApiComponentsBundle\Helper\HealthCheck\Uploadable\UploadableHealthChecker;
 use Silverback\ApiComponentsBundle\Helper\Page\PageUiComponentPrefixer;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
 use Silverback\ApiComponentsBundle\Helper\RefererUrlResolver;
@@ -483,7 +483,7 @@ class SilverbackApiComponentsExtensionTest extends TestCase
             self::assertSame($id, (string) $container->getAlias($class));
             self::assertSame(['$limits' => 'silverback.api_components.helper.upload_limits'], array_map('strval', $validator->getArguments()));
         }
-        self::assertSame('silverback.api_components.helper.upload_limits', (string) $this->argument($container, StoredFileConstraintChecker::class, '$limits'));
+        self::assertSame('silverback.api_components.helper.upload_limits', (string) $this->argument($container, UploadableConstraintScanner::class, '$limits'));
     }
 
     public function test_by_default_the_upload_limits_are_the_default_pixel_limit_with_no_size_limit_and_no_profiles(): void
@@ -1010,12 +1010,12 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     public function test_the_orphaned_files_configuration_reaches_the_detector(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_files'] = ['minimum_age' => 60, 'excluded_paths' => ['exports/']];
+        $config['health_check']['uploadable'] = ['minimum_age' => 60, 'excluded_paths' => ['exports/']];
 
         [$container] = $this->load($config);
 
-        self::assertSame(60, $this->argument($container, OrphanedFileDetector::class, '$minimumAge'));
-        self::assertSame(['exports/'], $this->argument($container, OrphanedFileDetector::class, '$excludedPaths'));
+        self::assertSame(60, $this->argument($container, UploadableHealthChecker::class, '$minimumAge'));
+        self::assertSame(['exports/'], $this->argument($container, UploadableHealthChecker::class, '$excludedPaths'));
     }
 
     public function test_no_class_accepts_any_uri_identifier_by_default(): void
@@ -1039,16 +1039,16 @@ class SilverbackApiComponentsExtensionTest extends TestCase
     {
         [$container] = $this->load(self::minimalConfig());
 
-        self::assertSame([], $this->argument($container, OrphanedResourceNotifier::class, '$recipients'));
-        self::assertSame('/_cwa/orphaned', $this->argument($container, OrphanedResourceNotifier::class, '$adminPagePath'));
-        self::assertSame('Orphaned resources changed on {{ website_name }}', $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$subject'));
-        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$context'));
+        self::assertSame([], $this->argument($container, ContentOrphanNotifier::class, '$recipients'));
+        self::assertSame('/_cwa/orphaned', $this->argument($container, ContentOrphanNotifier::class, '$adminPagePath'));
+        self::assertSame('Orphaned resources changed on {{ website_name }}', $this->argument($container, ContentOrphansChangedEmailFactory::class, '$subject'));
+        self::assertSame(['website_name' => 'Test Website', 'email_logo' => '@SilverbackApiComponents/assets/images/email_logo.png', 'email_logo_width' => null], $this->argument($container, ContentOrphansChangedEmailFactory::class, '$context'));
     }
 
     public function test_orphaned_resource_notification_configuration_reaches_the_notifier(): void
     {
         $config = self::minimalConfig();
-        $config['orphaned_resources']['notify'] = [
+        $config['health_check']['content']['notify'] = [
             'recipients' => ['admin@example.com'],
             'admin_page_path' => '/admin/orphans',
             'subject' => 'Orphans',
@@ -1056,9 +1056,9 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         [$container] = $this->load($config);
 
-        self::assertSame(['admin@example.com'], $this->argument($container, OrphanedResourceNotifier::class, '$recipients'));
-        self::assertSame('/admin/orphans', $this->argument($container, OrphanedResourceNotifier::class, '$adminPagePath'));
-        self::assertSame('Orphans', $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$subject'));
+        self::assertSame(['admin@example.com'], $this->argument($container, ContentOrphanNotifier::class, '$recipients'));
+        self::assertSame('/admin/orphans', $this->argument($container, ContentOrphanNotifier::class, '$adminPagePath'));
+        self::assertSame('Orphans', $this->argument($container, ContentOrphansChangedEmailFactory::class, '$subject'));
     }
 
     public function test_emails_with_no_from_are_sent_from_mailer_email_by_default(): void
@@ -1088,6 +1088,6 @@ class SilverbackApiComponentsExtensionTest extends TestCase
 
         $expected = ['website_name' => 'Test Website', 'email_logo' => 'emails/logo.png', 'email_logo_width' => 200];
         self::assertSame($expected, $this->argument($container, UserMailer::class, '$context'));
-        self::assertSame($expected, $this->argument($container, OrphanedResourcesChangedEmailFactory::class, '$context'));
+        self::assertSame($expected, $this->argument($container, ContentOrphansChangedEmailFactory::class, '$context'));
     }
 }

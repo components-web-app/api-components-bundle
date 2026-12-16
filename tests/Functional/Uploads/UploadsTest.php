@@ -336,7 +336,7 @@ final class UploadsTest extends FunctionalTestCase
         $iri = self::iriOf($resource);
         $files = self::assertStoredFilesOfResourceExist($resource);
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_resources/delete', '{"all": true}');
+        self::requestJsonLd($client, 'POST', '/_/content_health/delete', '{"all": true}');
 
         self::assertResponseStatusCodeSame(200);
         self::assertResourceNotExists($iri);

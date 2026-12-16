@@ -23,9 +23,9 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyCompo
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class ManifestTreeLoaderTest extends OrphanedResourceDatabaseTestCase
+class ManifestTreeLoaderTest extends ContentHealthDatabaseTestCase
 {
     public function test_a_routed_pages_tree_is_loaded_in_two_queries_per_owner_level_and_then_walked_without_any(): void
     {

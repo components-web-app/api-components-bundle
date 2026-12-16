@@ -13,9 +13,9 @@ namespace Silverback\ApiComponentsBundle\Tests\Repository;
 
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-final class LayoutRepositoryTest extends OrphanedResourceDatabaseTestCase
+final class LayoutRepositoryTest extends ContentHealthDatabaseTestCase
 {
     public function test_a_layout_is_found_by_its_reference(): void
     {

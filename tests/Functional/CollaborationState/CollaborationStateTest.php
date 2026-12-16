@@ -456,7 +456,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $component = self::createComponent();
         self::createState($component, 'html');
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_resources/delete', ['iris' => [self::iriOf($component)]]);
+        self::requestJsonLd($client, 'POST', '/_/content_health/delete', ['iris' => [self::iriOf($component)]]);
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('deleted.components', [self::iriOf($component)]);
@@ -470,8 +470,8 @@ final class CollaborationStateTest extends FunctionalTestCase
         $component = self::createComponent();
         self::createState($component, 'html');
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_resources/scan');
-        $client->request('GET', '/_/orphaned_resources');
+        self::requestJsonLd($client, 'POST', '/_/content_health/scan');
+        $client->request('GET', '/_/content_health');
 
         self::assertJsonNodeSame('components', [self::iriOf($component)]);
     }

@@ -163,7 +163,7 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         self::clearHistory();
         static::rebootKernel();
 
-        self::requestJsonLd($client, 'POST', '/_/orphaned_resources/delete', ['iris' => [$iri]]);
+        self::requestJsonLd($client, 'POST', '/_/content_health/delete', ['iris' => [$iri]]);
         self::assertResponseStatusCodeSame(200);
 
         self::assertSame([[$iri, 'delete']], array_map(static fn (array $entry): array => [$entry['resource'], $entry['kind']], self::historyEntries($client)));

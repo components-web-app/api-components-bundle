@@ -17,7 +17,7 @@ use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\After;
 use Silverback\ApiComponentsBundle\Helper\Uploadable\UploadableFileManager;
-use Silverback\ApiComponentsBundle\Repository\Report\OrphanedFileReportRepository;
+use Silverback\ApiComponentsBundle\Repository\Report\UploadableHealthReportRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Silverback\ApiComponentsBundle\Tests\Functional\Trait\JsonTrait;
@@ -178,13 +178,13 @@ trait UploadsAreaTrait
      */
     protected static function requestOrphanedFilesDeletion(Client $client, array $paths): ResponseInterface
     {
-        return static::requestJsonLd($client, 'POST', '/_/orphaned_files/delete', ['paths' => $paths]);
+        return static::requestJsonLd($client, 'POST', '/_/uploadable_health/delete', ['paths' => $paths]);
     }
 
-    protected static function orphanedFileReportStore(): OrphanedFileReportRepository
+    protected static function orphanedFileReportStore(): UploadableHealthReportRepository
     {
         static::getEntityManager()->clear();
 
-        return static::getContainer()->get(OrphanedFileReportRepository::class);
+        return static::getContainer()->get(UploadableHealthReportRepository::class);
     }
 }

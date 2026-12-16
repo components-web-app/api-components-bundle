@@ -19,9 +19,9 @@ use Silverback\ApiComponentsBundle\Helper\Page\TemplatePageDataCounter;
 use Silverback\ApiComponentsBundle\Repository\Core\AbstractPageDataRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class TemplatePageDataCounterTest extends OrphanedResourceDatabaseTestCase
+class TemplatePageDataCounterTest extends ContentHealthDatabaseTestCase
 {
     public function test_a_template_page_counts_the_page_data_of_every_class_using_it(): void
     {

@@ -38,7 +38,7 @@ if (!class_exists(ApiTestCase::class)) {
 
 abstract class FunctionalTestCase extends ApiTestCase
 {
-    private const array RESET_ENV = ['EMAIL_LINK_DEFAULT_ORIGIN', 'ORPHANED_RESOURCES_NOTIFY_RECIPIENTS'];
+    private const array RESET_ENV = ['EMAIL_LINK_DEFAULT_ORIGIN', 'HEALTH_CHECK_CONTENT_NOTIFY_RECIPIENTS'];
 
     private const string UPLOADS_SUBDIRECTORY_ENV = 'TEST_UPLOADS_SUBDIRECTORY';
 

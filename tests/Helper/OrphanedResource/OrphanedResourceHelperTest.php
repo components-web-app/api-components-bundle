@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource;
+namespace Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content;
 
 use Silverback\ApiComponentsBundle\DataProvider\PageDataProvider;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
@@ -23,7 +23,7 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyCompo
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 
-class OrphanedResourceHelperTest extends OrphanedResourceDatabaseTestCase
+class OrphanedResourceHelperTest extends ContentHealthDatabaseTestCase
 {
     private OrphanedResourceHelper $helper;
 

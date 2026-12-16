@@ -32,7 +32,7 @@ final class ConsoleTraitTest extends FunctionalTestCase
 
     public function test_a_command_can_run_verbosely(): void
     {
-        $tester = self::runConsoleCommand('silverback:api-components:scan-orphaned', ['--no-notify' => true], OutputInterface::VERBOSITY_VERBOSE);
+        $tester = self::runConsoleCommand('silverback:api-components:check-content-health', ['--no-notify' => true], OutputInterface::VERBOSITY_VERBOSE);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertSame(OutputInterface::VERBOSITY_VERBOSE, $tester->getOutput()->getVerbosity());
@@ -46,7 +46,7 @@ final class ConsoleTraitTest extends FunctionalTestCase
             $seen[] = 'console.command';
         });
 
-        $tester = self::runApplication(['command' => 'silverback:api-components:scan-orphaned', '--no-notify' => true]);
+        $tester = self::runApplication(['command' => 'silverback:api-components:check-content-health', '--no-notify' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertSame(['console.command'], $seen);

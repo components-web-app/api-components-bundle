@@ -15,9 +15,9 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Tools\SchemaTool;
 use Silverback\ApiComponentsBundle\Entity\Core\FileInfo;
 use Silverback\ApiComponentsBundle\Repository\Core\FileInfoRepository;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 
-class FileInfoRepositoryTest extends OrphanedResourceDatabaseTestCase
+class FileInfoRepositoryTest extends ContentHealthDatabaseTestCase
 {
     public function test_nothing_has_file_info_in_an_empty_table(): void
     {

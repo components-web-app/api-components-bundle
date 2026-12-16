@@ -30,14 +30,14 @@ use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMulti
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\RouterInterface;
 
 require_once __DIR__ . '/../../Flysystem/cloud_adapter_stubs.php';
 
-class StoredFileMetadataRewriterTest extends OrphanedResourceDatabaseTestCase
+class StoredFileMetadataRewriterTest extends ContentHealthDatabaseTestCase
 {
     private const string ORIGINAL = 'public, max-age=31536000, immutable';
     private const string IMAGINE = 'public, max-age=2592000';

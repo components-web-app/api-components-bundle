@@ -17,13 +17,13 @@ use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Imagine\ResidentMemory;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyMultipleUploadable;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithImagineFilters;
-use Silverback\ApiComponentsBundle\Tests\Helper\OrphanedResource\OrphanedResourceDatabaseTestCase;
+use Silverback\ApiComponentsBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
 use Silverback\ApiComponentsBundle\Tests\Helper\Uploadable\ImagineVariantGeneratorTestTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
-class ImagineGenerateCommandTest extends OrphanedResourceDatabaseTestCase
+class ImagineGenerateCommandTest extends ContentHealthDatabaseTestCase
 {
     use ImagineVariantGeneratorTestTrait;
 
