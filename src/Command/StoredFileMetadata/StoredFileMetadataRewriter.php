@@ -48,7 +48,7 @@ final class StoredFileMetadataRewriter
     public function uploadableClasses(): array
     {
         $classes = [];
-        foreach ($this->uploadableMetadata($this->getEntityManager(FileInfo::class)) as $metadata) {
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($this->getEntityManager(FileInfo::class)) as $metadata) {
             $classes[] = $metadata->getName();
         }
 
@@ -64,7 +64,7 @@ final class StoredFileMetadataRewriter
     {
         $entityManager = $this->getEntityManager(FileInfo::class);
         $done = [];
-        foreach ($this->uploadableMetadata($entityManager) as $metadata) {
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($entityManager) as $metadata) {
             if ($classes && !array_filter($classes, static fn (string $class): bool => is_a($metadata->getName(), $class, true))) {
                 continue;
             }
@@ -198,18 +198,5 @@ final class StoredFileMetadataRewriter
     private static function mimeTypeOf(string $content): string
     {
         return (string) (new \finfo(\FILEINFO_MIME_TYPE))->buffer($content);
-    }
-
-    /**
-     * @return iterable<ClassMetadata<object>>
-     */
-    private function uploadableMetadata(EntityManagerInterface $entityManager): iterable
-    {
-        foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
-            if ($metadata->isMappedSuperclass || $metadata->getReflectionClass()->isAbstract() || !$this->uploadableAttributeReader->isConfigured($metadata->getName())) {
-                continue;
-            }
-            yield $metadata;
-        }
     }
 }

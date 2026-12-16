@@ -52,7 +52,7 @@ final class ImagineVariantGenerator
     public function uploadableClasses(): array
     {
         $classes = [];
-        foreach ($this->uploadableMetadata($this->getEntityManager(FileInfo::class)) as $metadata) {
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($this->getEntityManager(FileInfo::class)) as $metadata) {
             $classes[] = $metadata->getName();
         }
 
@@ -69,7 +69,7 @@ final class ImagineVariantGenerator
     public function generate(array $classes = [], array $filters = [], bool $dryRun = false, ?\Closure $proceed = null): \Generator
     {
         $entityManager = $this->getEntityManager(FileInfo::class);
-        foreach ($this->uploadableMetadata($entityManager) as $metadata) {
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($entityManager) as $metadata) {
             if ($classes && !array_filter($classes, static fn (string $class): bool => is_a($metadata->getName(), $class, true))) {
                 continue;
             }
@@ -242,19 +242,6 @@ final class ImagineVariantGenerator
         ]);
         foreach ($filters as $filter) {
             yield $variant($filter, ImagineVariantStatus::Failed);
-        }
-    }
-
-    /**
-     * @return iterable<ClassMetadata<object>>
-     */
-    private function uploadableMetadata(EntityManagerInterface $entityManager): iterable
-    {
-        foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
-            if ($metadata->isMappedSuperclass || $metadata->getReflectionClass()->isAbstract() || !$this->uploadableAttributeReader->isConfigured($metadata->getName())) {
-                continue;
-            }
-            yield $metadata;
         }
     }
 }

@@ -237,10 +237,7 @@ class OrphanedFileDetector
      */
     private function uploadableFields(EntityManagerInterface $entityManager): iterable
     {
-        foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
-            if ($metadata->isMappedSuperclass || $metadata->getReflectionClass()->isAbstract() || !$this->uploadableAttributeReader->isConfigured($metadata->getName())) {
-                continue;
-            }
+        foreach ($this->uploadableAttributeReader->concreteUploadableClasses($entityManager) as $metadata) {
             yield [$metadata, iterator_to_array($this->uploadableAttributeReader->getConfiguredProperties($metadata->getName()))];
         }
     }
