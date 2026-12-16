@@ -11,6 +11,7 @@
 
 namespace Silverback\ApiComponentsBundle\Tests\Mcp;
 
+use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
@@ -39,13 +40,16 @@ use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
 use Silverback\ApiComponentsBundle\Mcp\AssistantContext;
 use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
 use Silverback\ApiComponentsBundle\Mcp\ContentApi;
-use Silverback\ApiComponentsBundle\Mcp\ContentTools;
 use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
-use Silverback\ApiComponentsBundle\Mcp\State\ToolStateProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\ContentToolsProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\HistoryToolsProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\LiveToolsProcessor;
+use Silverback\ApiComponentsBundle\Mcp\State\ReadToolsProcessor;
 use Silverback\ApiComponentsBundle\Mcp\ToolGate;
 use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
 use Silverback\ApiComponentsBundle\Mcp\ToolRequest;
 use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
+use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
@@ -56,8 +60,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
-#[CoversClass(ContentTools::class)]
-#[CoversClass(ToolStateProcessor::class)]
+#[CoversClass(ReadToolsProcessor::class)]
+#[CoversClass(ContentToolsProcessor::class)]
+#[CoversClass(LiveToolsProcessor::class)]
+#[CoversClass(HistoryToolsProcessor::class)]
+#[CoversClass(ToolRunner::class)]
 #[CoversClass(ToolRequest::class)]
 #[CoversClass(ToolResponse::class)]
 final class ContentToolsTest extends ContentToolsTestCase
@@ -312,6 +319,22 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->tools()->call(new \stdClass());
     }
 
+    public function test_each_processor_runs_only_the_tools_of_its_family(): void
+    {
+        $this->isLive = true;
+        $refusals = [];
+        foreach ($this->processors() as $processor) {
+            try {
+                $processor->call(new \stdClass());
+            } catch (\LogicException $exception) {
+                $refusals[] = $exception->getMessage();
+            }
+        }
+
+        self::assertSame(['stdClass is not a read tool.', 'stdClass is not a content tool.', 'stdClass is not a live changes tool.', 'stdClass is not a change history tool.'], $refusals);
+        self::assertNull($this->sent);
+    }
+
     public function test_a_tool_result_carries_the_response_its_notes_and_what_is_logged(): void
     {
         $this->refusedListing = '/users';
@@ -380,10 +403,15 @@ final class ContentToolsTest extends ContentToolsTestCase
     {
         $this->requestStack->getMainRequest()?->attributes->set('_route', $route);
 
-        return (new ToolStateProcessor($this->tools(), $this->requestStack, new ToolGate(new AssistantContext($this->requestStack, new TokenStorage()), false)))->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
+        $tools = $this->processors();
+
+        return $tools[ReadToolsProcessor::class]->process($tool, new McpTool(), [], ['mcp_data' => $arguments]);
     }
 
-    private function tools(bool $changeHistoryEnabled = true): ContentTools
+    /**
+     * @return array<class-string, ReadToolsProcessor|ContentToolsProcessor|LiveToolsProcessor|HistoryToolsProcessor>
+     */
+    private function processors(bool $changeHistoryEnabled = true): array
     {
         $this->sent = null;
         $kernel = self::createStub(HttpKernelInterface::class);
@@ -395,17 +423,46 @@ final class ContentToolsTest extends ContentToolsTestCase
 
             return $this->response;
         });
+        $runner = new ToolRunner($this->requestStack, new ToolGate(new AssistantContext($this->requestStack, new TokenStorage()), false));
+        $contentApi = new ContentApi(new SubRequestKernel($kernel), $this->requestStack, $this->registry, []);
+        $iriResolver = $this->iriResolver();
+        $publishableComponents = $this->publishableComponents();
+        $liveChanges = $this->liveChanges();
 
-        return new ContentTools(
-            new InputCleaner(new RichTextCleaner()),
-            new ContentApi(new SubRequestKernel($kernel), $this->requestStack, $this->registry, []),
-            $this->iriResolver(),
-            new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
-            $this->publishableComponents(),
-            $this->hiddenContentChecker(),
-            $this->liveChanges(),
-            $changeHistoryEnabled,
-        );
+        return [
+            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver),
+            ContentToolsProcessor::class => new ContentToolsProcessor(
+                $runner,
+                new InputCleaner(new RichTextCleaner()),
+                $contentApi,
+                $iriResolver,
+                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+                $publishableComponents,
+                $this->hiddenContentChecker(),
+                $liveChanges,
+            ),
+            LiveToolsProcessor::class => new LiveToolsProcessor($runner, $contentApi, $iriResolver, $publishableComponents, $liveChanges),
+            HistoryToolsProcessor::class => new HistoryToolsProcessor($runner, $contentApi, $changeHistoryEnabled),
+        ];
+    }
+
+    private function tools(bool $changeHistoryEnabled = true): object
+    {
+        $processors = $this->processors($changeHistoryEnabled);
+
+        return new class($processors) {
+            public function __construct(private readonly array $processors)
+            {
+            }
+
+            public function call(object $tool): ToolResponse
+            {
+                $resource = (new \ReflectionClass($tool))->getAttributes(ApiResource::class)[0] ?? null;
+                $processor = null === $resource ? ContentToolsProcessor::class : array_values($resource->newInstance()->getMcp())[0]->getProcessor();
+
+                return $this->processors[$processor]->call($tool);
+            }
+        };
     }
 
     /**

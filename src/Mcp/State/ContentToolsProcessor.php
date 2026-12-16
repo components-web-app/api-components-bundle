@@ -9,59 +9,44 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\ApiComponentsBundle\Mcp;
+namespace Silverback\ApiComponentsBundle\Mcp\State;
 
-use Ramsey\Uuid\Uuid;
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\ProcessorInterface;
+use Mcp\Schema\Result\CallToolResult;
 use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentGroup;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\AddComponent;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreateComponentGroup;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\CreatePage;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\GetResource;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListChanges;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListPages;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ListRoutes;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\MoveComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\PublishComponent;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\ReorderComponentGroup;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\RestoreVersion;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveAt;
-use Silverback\ApiComponentsBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Silverback\ApiComponentsBundle\Mcp\ApiResource\UpdateComponent;
-use Silverback\ApiComponentsBundle\Serializer\Normalizer\PublishableNormalizer;
+use Silverback\ApiComponentsBundle\Mcp\ComponentFields;
+use Silverback\ApiComponentsBundle\Mcp\ContentApi;
+use Silverback\ApiComponentsBundle\Mcp\ContentIriResolver;
+use Silverback\ApiComponentsBundle\Mcp\HiddenContentChecker;
+use Silverback\ApiComponentsBundle\Mcp\InputCleaner;
+use Silverback\ApiComponentsBundle\Mcp\LiveChanges;
+use Silverback\ApiComponentsBundle\Mcp\PublishableComponents;
+use Silverback\ApiComponentsBundle\Mcp\ToolRefusedException;
+use Silverback\ApiComponentsBundle\Mcp\ToolResponse;
+use Silverback\ApiComponentsBundle\Mcp\ToolRunner;
 use Symfony\Component\HttpFoundation\Response;
 
-final readonly class ContentTools
+/**
+ * @implements ProcessorInterface<object, CallToolResult>
+ */
+final readonly class ContentToolsProcessor implements ProcessorInterface
 {
-    public const array NAMES = [
-        ListRoutes::TOOL,
-        ListPages::TOOL,
-        GetResource::TOOL,
-        CreatePage::TOOL,
-        CreateComponentGroup::TOOL,
-        AddComponent::TOOL,
-        UpdateComponent::TOOL,
-        PublishComponent::TOOL,
-        SetRouteLiveAt::TOOL,
-        SetRouteLiveUntil::TOOL,
-        MoveComponent::TOOL,
-        ReorderComponentGroup::TOOL,
-        ListChanges::TOOL,
-        RestoreVersion::TOOL,
-    ];
-
-    private const string NOW = 'now';
-    private const string CHANGES = '/_/change_history_entries';
     private const string PUBLIC_GROUP = 'Visitors can see this place, now or on a scheduled date, and a new component group has no draft. An admin has to add it in the CMS.';
     private const string PUBLIC_PLACE = 'Visitors can see this place, now or on a scheduled date, and a component added to it takes a place visitors see even while it is a draft. An admin has to add it in the CMS.';
     private const string PUBLIC_COMPONENT = 'Visitors can see this place, now or on a scheduled date, and this type of component has no draft. An admin has to make the change in the CMS.';
 
     public function __construct(
+        private ToolRunner $runner,
         private InputCleaner $inputCleaner,
         private ContentApi $contentApi,
         private ContentIriResolver $iriResolver,
@@ -69,16 +54,19 @@ final readonly class ContentTools
         private PublishableComponents $publishableComponents,
         private HiddenContentChecker $hiddenContentChecker,
         private LiveChanges $liveChanges,
-        private bool $changeHistoryEnabled = false,
     ) {
+    }
+
+    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): CallToolResult
+    {
+        return $this->runner->run($data, $context, $this->call(...));
     }
 
     public function call(object $tool): ToolResponse
     {
         if (!$tool instanceof CreatePage && !$tool instanceof CreateComponentGroup && !$tool instanceof AddComponent && !$tool instanceof UpdateComponent) {
-            return $this->send($tool);
+            throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class));
         }
-
         $input = $this->inputCleaner->clean(get_object_vars($tool));
         $tool = clone $tool;
         foreach ($input->values as $argument => $value) {
@@ -89,55 +77,28 @@ final readonly class ContentTools
         return [] === $input->changed ? $response : $response->withNote(\sprintf('Markup that is not allowed was removed or rewritten in: %s. Check the saved values.', implode(', ', $input->changed)));
     }
 
-    private function write(object $tool): ToolResponse
+    private function write(CreatePage|CreateComponentGroup|AddComponent|UpdateComponent $tool): ToolResponse
     {
         try {
-            return $this->send($tool);
+            return match (true) {
+                $tool instanceof CreatePage => $this->createPage($tool),
+                $tool instanceof CreateComponentGroup => $this->createComponentGroup($tool),
+                $tool instanceof AddComponent => $this->addComponent($tool),
+                $tool instanceof UpdateComponent => $this->updateComponent($tool),
+            };
         } catch (ToolRefusedException $exception) {
-            $target = $tool->iri ?? $tool->group ?? $tool->owner ?? null;
+            $target = match (true) {
+                $tool instanceof UpdateComponent => $tool->iri,
+                $tool instanceof AddComponent => $tool->group,
+                $tool instanceof CreateComponentGroup => $tool->owner,
+                $tool instanceof CreatePage => null,
+            };
             if (null === $target || null !== $exception->iri || Response::HTTP_NOT_FOUND === $exception->status) {
                 throw $exception;
             }
 
             throw new ToolRefusedException($exception->getMessage(), $exception->status, $target);
         }
-    }
-
-    private function send(object $tool): ToolResponse
-    {
-        return match (true) {
-            $tool instanceof ListRoutes => $this->list(Route::class, ['search' => $tool->search, 'page' => $tool->page]),
-            $tool instanceof ListPages => $this->list(Page::class, ['search' => $tool->search, 'isTemplate' => null === $tool->isTemplate ? null : (int) $tool->isTemplate, 'page' => $tool->page]),
-            $tool instanceof GetResource => $this->getResource($tool),
-            $tool instanceof CreatePage => $this->createPage($tool),
-            $tool instanceof CreateComponentGroup => $this->createComponentGroup($tool),
-            $tool instanceof AddComponent => $this->addComponent($tool),
-            $tool instanceof UpdateComponent => $this->updateComponent($tool),
-            $tool instanceof PublishComponent => $this->publishComponent($tool),
-            $tool instanceof SetRouteLiveAt => $this->setRouteDate($tool->iri, 'liveAt', $tool->liveAt),
-            $tool instanceof SetRouteLiveUntil => $this->setRouteDate($tool->iri, 'liveUntil', $tool->liveUntil),
-            $tool instanceof MoveComponent => $this->moveComponent($tool),
-            $tool instanceof ReorderComponentGroup => $this->reorderComponentGroup($tool),
-            $tool instanceof ListChanges => $this->listChanges($tool),
-            $tool instanceof RestoreVersion => $this->restoreVersion($tool),
-            default => throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class)),
-        };
-    }
-
-    /**
-     * @param class-string                   $class
-     * @param array<string, string|int|null> $query
-     */
-    private function list(string $class, array $query): ToolResponse
-    {
-        return $this->contentApi->get($this->iriResolver->collection($class), array_filter($query, static fn (string|int|null $value): bool => null !== $value));
-    }
-
-    private function getResource(GetResource $tool): ToolResponse
-    {
-        $this->iriResolver->assertItem($tool->iri);
-
-        return $this->contentApi->get($tool->iri);
     }
 
     private function createPage(CreatePage $tool): ToolResponse
@@ -214,63 +175,6 @@ final readonly class ContentTools
         }
 
         return $this->contentApi->patch($tool->iri, $tool->fields);
-    }
-
-    private function publishComponent(PublishComponent $tool): ToolResponse
-    {
-        $this->liveChanges->assertAllowed();
-        $component = $this->iriResolver->resource($tool->iri, AbstractComponent::class);
-        $draft = $this->publishableComponents->draftToPublish($component) ?? throw new ToolRefusedException('This component has no draft to publish.', 409, $tool->iri);
-
-        return $this->contentApi->patch($this->iriResolver->iri($draft), [$this->publishableComponents->publicationField($draft::class) => $tool->at ?? PublishableNormalizer::PUBLISH_NOW]);
-    }
-
-    private function setRouteDate(string $iri, string $field, ?string $date): ToolResponse
-    {
-        $this->liveChanges->assertAllowed();
-        $this->iriResolver->assertItem($iri, Route::class);
-
-        return $this->contentApi->patch($iri, [$field => self::NOW === $date ? new \DateTimeImmutable()->format(\DATE_ATOM) : $date]);
-    }
-
-    private function moveComponent(MoveComponent $tool): ToolResponse
-    {
-        $this->liveChanges->assertAllowed();
-        $this->iriResolver->assertItem($tool->iri, AbstractComponent::class);
-
-        return $this->contentApi->post($tool->iri . '/move', ['from' => $tool->from, 'to' => $tool->to]);
-    }
-
-    private function listChanges(ListChanges $tool): ToolResponse
-    {
-        $this->assertChangeHistoryEnabled();
-
-        return $this->contentApi->get(self::CHANGES, array_filter(['resource' => $tool->resource, 'mine' => $tool->mine ? 'true' : null, 'kind' => $tool->kind, 'page' => $tool->page], static fn (string|int|null $value): bool => null !== $value));
-    }
-
-    private function restoreVersion(RestoreVersion $tool): ToolResponse
-    {
-        $this->assertChangeHistoryEnabled();
-        if (!Uuid::isValid($tool->id)) {
-            throw new ToolRefusedException('There is no such change.', Response::HTTP_NOT_FOUND);
-        }
-
-        return $this->contentApi->post(self::CHANGES . '/' . $tool->id . '/restore', []);
-    }
-
-    private function assertChangeHistoryEnabled(): void
-    {
-        if (!$this->changeHistoryEnabled) {
-            throw new ToolRefusedException('The change history is not turned on for this site.', Response::HTTP_NOT_FOUND);
-        }
-    }
-
-    private function reorderComponentGroup(ReorderComponentGroup $tool): ToolResponse
-    {
-        $this->liveChanges->assertAllowed();
-        $this->iriResolver->assertItem($tool->group, ComponentGroup::class);
-
-        return $this->contentApi->patch($tool->group . '/order', ['componentPositions' => $tool->componentPositions]);
     }
 
     /**
