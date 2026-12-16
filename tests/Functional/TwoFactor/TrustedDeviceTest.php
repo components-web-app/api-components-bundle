@@ -69,9 +69,13 @@ final class TrustedDeviceTest extends FunctionalTestCase
         self::signIn($client);
         self::assertSame(['twoFactor' => ['methods' => ['totp', 'recovery'], 'trustedDeviceDays' => 7]], $client->getResponse()->toArray());
 
+        $before = time();
         self::postJson($client, '/2fa/verify', ['code' => self::totpCode($secret), 'trustDevice' => true]);
+        $after = time();
 
-        self::assertEqualsWithDelta(time() + 7 * 86400, self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE)->getExpiresTime(), 5);
+        $expires = self::responseCookie(TwoFactorCookies::TRUSTED_DEVICE)->getExpiresTime();
+        self::assertGreaterThanOrEqual($before + 7 * 86400, $expires);
+        self::assertLessThanOrEqual($after + 7 * 86400, $expires);
     }
 
     public function test_a_browser_is_trusted_only_when_asked(): void
