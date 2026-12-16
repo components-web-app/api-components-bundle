@@ -20,6 +20,7 @@ use Silverback\ApiComponentsBundle\Action\User\PasswordRequestAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\ResendVerifyNewEmailAddressAction;
 use Silverback\ApiComponentsBundle\Action\User\VerifyEmailAddressAction;
+use Silverback\ApiComponentsBundle\Security\Http\CrossSiteGuard;
 
 return static function (RoutingConfigurator $routes): void {
     $routes
@@ -36,22 +37,26 @@ return static function (RoutingConfigurator $routes): void {
     $routes
         ->add(SignOutEverywhereAction::SELF_ROUTE, SignOutEverywhereAction::SELF_PATH)
         ->methods(['POST'])
-        ->controller([SignOutEverywhereAction::class, 'self']);
+        ->controller([SignOutEverywhereAction::class, 'self'])
+        ->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);
 
     $routes
         ->add(SignOutEverywhereAction::USER_ROUTE, SignOutEverywhereAction::USER_PATH)
         ->methods(['POST'])
-        ->controller([SignOutEverywhereAction::class, 'user']);
+        ->controller([SignOutEverywhereAction::class, 'user'])
+        ->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);
 
     $routes
         ->add(PersonalDataExportAction::SELF_ROUTE, PersonalDataExportAction::SELF_PATH)
         ->methods(['POST'])
-        ->controller([PersonalDataExportAction::class, 'self']);
+        ->controller([PersonalDataExportAction::class, 'self'])
+        ->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);
 
     $routes
         ->add(PersonalDataExportAction::USER_ROUTE, PersonalDataExportAction::USER_PATH)
         ->methods(['POST'])
-        ->controller([PersonalDataExportAction::class, 'user']);
+        ->controller([PersonalDataExportAction::class, 'user'])
+        ->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);
 
     $routes
         ->add('api_components_password_reset_request', '/password/reset/request/{username}')
@@ -81,10 +86,12 @@ return static function (RoutingConfigurator $routes): void {
     $routes
         ->add(UserDeletionAction::SELF_ROUTE, UserDeletionAction::SELF_PATH)
         ->methods(['POST'])
-        ->controller([UserDeletionAction::class, 'self']);
+        ->controller([UserDeletionAction::class, 'self'])
+        ->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);
 
     $routes
         ->add(UserDeletionAction::FORGET_ROUTE, UserDeletionAction::FORGET_PATH)
         ->methods(['POST'])
-        ->controller([UserDeletionAction::class, 'forget']);
+        ->controller([UserDeletionAction::class, 'forget'])
+        ->defaults(CrossSiteGuard::JSON_ONLY_ROUTE_DEFAULTS);
 };
