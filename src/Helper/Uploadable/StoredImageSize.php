@@ -32,20 +32,18 @@ final class StoredImageSize
      */
     public static function fromLocalCopy(FilesystemOperator $filesystem, string $path, callable $read): mixed
     {
-        $source = $filesystem->readStream($path);
-        $copy = tmpfile();
+        $copy = tmpfile() ?: throw new \RuntimeException('A temporary file could not be created to read a stored file.');
         try {
-            if (false === $copy) {
-                throw new \RuntimeException('A temporary file could not be created to read a stored file.');
+            $source = $filesystem->readStream($path);
+            try {
+                stream_copy_to_stream($source, $copy);
+            } finally {
+                fclose($source);
             }
-            stream_copy_to_stream($source, $copy);
 
             return $read(stream_get_meta_data($copy)['uri']);
         } finally {
-            fclose($source);
-            if (false !== $copy) {
-                fclose($copy);
-            }
+            fclose($copy);
         }
     }
 
