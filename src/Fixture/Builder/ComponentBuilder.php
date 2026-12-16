@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Fixture\Builder;
 
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
 
-class ComponentBuilder
+final class ComponentBuilder
 {
     /** @var array<string, GroupBuilder> */
     private array $groupBuilders = [];
@@ -81,7 +81,11 @@ class ComponentBuilder
         return $this;
     }
 
-    /** @return list<array{string, string|PageBuilder|PageDataBuilder}> */
+    /**
+     * @internal
+     *
+     * @return list<array{string, string|PageBuilder|PageDataBuilder}>
+     */
     public function getRouteLinks(): array
     {
         return $this->routeLinks;
@@ -97,13 +101,21 @@ class ComponentBuilder
         return $this;
     }
 
-    /** @return list<IriLink> */
+    /**
+     * @internal
+     *
+     * @return list<IriLink>
+     */
     public function getIriLinks(): array
     {
         return $this->iriLinks;
     }
 
-    /** @return list<AbstractComponent> */
+    /**
+     * @internal
+     *
+     * @return list<AbstractComponent>
+     */
     public function getDrafts(): array
     {
         return $this->drafts;
@@ -114,7 +126,11 @@ class ComponentBuilder
         return $this->component;
     }
 
-    /** @return array<string, GroupBuilder> */
+    /**
+     * @internal
+     *
+     * @return array<string, GroupBuilder>
+     */
     public function getGroupBuilders(): array
     {
         return $this->groupBuilders;

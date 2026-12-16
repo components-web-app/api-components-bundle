@@ -256,7 +256,7 @@ parameters:
 			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
 			identifier: notIdentical.alwaysFalse
 			count: 1
-			path: src/Fixture/CwaFixtureBuilder.php
+			path: src/Fixture/Load/FixtureRouteWriter.php
 
 		-
 			message: '#^Instanceof between Silverback\\ApiComponentsBundle\\Entity\\User\\AbstractUser and Silverback\\ApiComponentsBundle\\Entity\\User\\AbstractUser will always evaluate to true\.$#'
