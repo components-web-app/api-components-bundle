@@ -95,11 +95,11 @@ trait PageSiteTrait
      *
      * @return array{layout: Layout, group: ComponentGroup, component: DummyComponent, position: ComponentPosition}
      */
-    protected static function usePagesWithLayoutHoldingAComponent(array $pages): array
+    protected static function usePagesWithLayoutHoldingAComponent(array $pages, string $reference = 'shared-layout'): array
     {
-        $layout = static::newLayout('shared-layout');
+        $layout = static::newLayout($reference);
         static::persistAndFlush($layout);
-        $created = static::createComponentGroupWithComponents(1, 'layout_top');
+        $created = static::createComponentGroupWithComponents(1, $reference . '_top');
         $manager = static::getEntityManager();
         $managedLayout = $manager->find(Layout::class, $layout->getId());
         $managedLayout->addComponentGroup($manager->find(ComponentGroup::class, $created['group']->getId()));

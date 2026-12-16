@@ -12,6 +12,7 @@
 namespace Silverback\ApiComponentsBundle\Tests\HttpCache;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Doctrine\Common\Collections\Collection;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\Core\AbstractPage;
@@ -82,13 +83,12 @@ class ManifestKeyResolverTest extends TestCase
         self::assertSame([], $this->resolver->resolve(new Route()));
     }
 
-    public function test_a_layout_resolves_to_every_page_that_uses_it(): void
+    public function test_a_layout_resolves_to_its_own_key_and_never_reads_the_pages_using_it(): void
     {
-        $layout = new Layout();
-        $layout->pages->add($first = $this->createPage());
-        $layout->pages->add($second = $this->createPage());
+        $layout = $this->createLayout();
+        $layout->pages = $this->unreadCollection();
 
-        self::assertSame([$this->iri($first), $this->iri($second)], $this->resolver->resolve($layout));
+        self::assertSame([$this->iri($layout)], $this->resolver->resolve($layout));
     }
 
     public function test_a_component_group_resolves_to_the_pages_it_is_placed_in(): void
@@ -99,15 +99,15 @@ class ManifestKeyResolverTest extends TestCase
         self::assertSame([$this->iri($page)], $this->resolver->resolve($group));
     }
 
-    public function test_a_component_group_resolves_through_a_layout_to_that_layouts_pages(): void
+    public function test_a_component_group_in_a_layout_resolves_to_the_layouts_key_and_never_reads_its_pages(): void
     {
-        $layout = new Layout();
-        $layout->pages->add($page = $this->createPage());
+        $layout = $this->createLayout();
+        $layout->pages = $this->unreadCollection();
 
         $group = $this->createComponentGroup();
         $group->layouts->add($layout);
 
-        self::assertSame([$this->iri($page)], $this->resolver->resolve($group));
+        self::assertSame([$this->iri($layout)], $this->resolver->resolve($group));
     }
 
     public function test_a_component_position_resolves_through_its_group(): void
@@ -188,15 +188,19 @@ class ManifestKeyResolverTest extends TestCase
 
     public function test_a_page_reached_by_two_paths_yields_one_key(): void
     {
-        $page = $this->createPage();
-        $group = $this->createComponentGroup();
-        $group->pages->add($page);
+        $outerGroup = $this->createComponentGroup();
+        $outerGroup->pages->add($page = $this->createPage());
 
-        $layout = new Layout();
-        $layout->pages->add($page);
-        $group->layouts->add($layout);
+        $parentComponent = new DummyComponent();
+        $parentPosition = new ComponentPosition();
+        $parentPosition->componentGroup = $outerGroup;
+        $parentComponent->addComponentPosition($parentPosition);
 
-        self::assertSame([$this->iri($page)], $this->resolver->resolve($group));
+        $innerGroup = $this->createComponentGroup();
+        $innerGroup->pages->add($page);
+        $innerGroup->components->add($parentComponent);
+
+        self::assertSame([$this->iri($page)], $this->resolver->resolve($innerGroup));
     }
 
     public function test_a_component_is_not_a_structural_resource_and_resolves_to_no_keys(): void
@@ -234,6 +238,27 @@ class ManifestKeyResolverTest extends TestCase
         $reflection->setValue($group, Uuid::uuid4());
 
         return $group;
+    }
+
+    private function createLayout(): Layout
+    {
+        $layout = new Layout();
+        $reflection = new \ReflectionProperty($layout, 'id');
+        $reflection->setValue($layout, Uuid::uuid4());
+
+        return $layout;
+    }
+
+    /**
+     * @return Collection<int, Page>
+     */
+    private function unreadCollection(): Collection
+    {
+        $collection = $this->createMock(Collection::class);
+        $collection->expects(self::never())->method('getIterator');
+        $collection->expects(self::never())->method('toArray');
+
+        return $collection;
     }
 
     private function createPage(): Page
