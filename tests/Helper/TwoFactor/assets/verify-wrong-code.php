@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 require dirname(__DIR__, 4) . '/vendor/autoload.php';
 
 $entityManager = AttemptCounterDatabase::entityManager(json_decode((string) getenv('ATTEMPT_COUNTER_DATABASE'), true, flags: \JSON_THROW_ON_ERROR));
-$limiter = new FailedCodeLimiter(new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($entityManager), new NativeClock()), new NativeClock()), new ClientIpAddressResolver(), AttemptCounterDatabase::registry($entityManager));
+$limiter = new FailedCodeLimiter(new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::store($entityManager), new NativeClock()), new NativeClock()), new ClientIpAddressResolver(), AttemptCounterDatabase::store($entityManager));
 $user = (new User())->setUsername('editor');
 (new ReflectionProperty($user, 'id'))->setValue($user, Uuid::fromString($argv[1]));
 $entityManager->getConnection()->executeQuery('SELECT 1');

@@ -14,10 +14,11 @@ namespace Silverback\ApiComponentsBundle\Helper\TwoFactor;
 use Doctrine\ORM\EntityManagerInterface;
 use ParagonIE\ConstantTime\Base32;
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorPasskey;
 use Silverback\ApiComponentsBundle\Entity\TwoFactor\TwoFactorRecoveryCode;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Security\DerivedKey;
 
 final readonly class TwoFactorStore
@@ -33,6 +34,8 @@ final readonly class TwoFactorStore
 
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private TwoFactorRecoveryCodeRepository $recoveryCodes,
+        private TwoFactorPasskeyRepository $passkeys,
         private SecretBox $secretBox,
         private ClockInterface $clock,
         #[\SensitiveParameter]
@@ -60,7 +63,7 @@ final readonly class TwoFactorStore
 
     public function claimTotpStep(AbstractUser $user, int $step): bool
     {
-        $claimed = 1 === $this->entityManager->createQuery(\sprintf('UPDATE %s u SET u.twoFactorLastTotpStep = :step WHERE u.id = :id AND (u.twoFactorLastTotpStep IS NULL OR u.twoFactorLastTotpStep < :step)', $this->rootClass($user)))
+        $claimed = 1 === $this->entityManager->createQuery(\sprintf('UPDATE %s u SET u.twoFactorLastTotpStep = :step WHERE u.id = :id AND (u.twoFactorLastTotpStep IS NULL OR u.twoFactorLastTotpStep < :step)', $this->entityManager->getClassMetadata($user::class)->rootEntityName))
             ->setParameter('step', $step)
             ->setParameter('id', $user->getId(), 'uuid')
             ->execute();
@@ -87,9 +90,8 @@ final readonly class TwoFactorStore
     {
         $user->setTwoFactorEnabled(false)->setTwoFactorSecret(null)->setTwoFactorLastTotpStep(null)->setTwoFactorSetupSkippedAt(null)->bumpTwoFactorStamp();
         $this->entityManager->flush();
-        foreach ([TwoFactorRecoveryCode::class, TwoFactorPasskey::class] as $class) {
-            $this->entityManager->createQuery(\sprintf('DELETE FROM %s e WHERE e.user = :user', $class))->setParameter('user', $user->getId(), 'uuid')->execute();
-        }
+        $this->recoveryCodes->deleteAllOf($user);
+        $this->passkeys->deleteAllOf($user);
     }
 
     public function skipSetup(AbstractUser $user): void
@@ -111,7 +113,7 @@ final readonly class TwoFactorStore
      */
     public function replaceRecoveryCodes(AbstractUser $user): array
     {
-        $this->entityManager->createQuery(\sprintf('DELETE FROM %s e WHERE e.user = :user', TwoFactorRecoveryCode::class))->setParameter('user', $user->getId(), 'uuid')->execute();
+        $this->recoveryCodes->deleteAllOf($user);
         $codes = [];
         $now = $this->clock->now();
         while (\count($codes) < self::RECOVERY_CODE_COUNT) {
@@ -140,15 +142,12 @@ final readonly class TwoFactorStore
             return false;
         }
 
-        return 1 === $this->entityManager->createQuery(\sprintf('DELETE FROM %s e WHERE e.user = :user AND e.hash = :hash', TwoFactorRecoveryCode::class))
-            ->setParameter('user', $user->getId(), 'uuid')
-            ->setParameter('hash', $this->recoveryHash($user, $normalised))
-            ->execute();
+        return $this->recoveryCodes->deleteOne($user, $this->recoveryHash($user, $normalised));
     }
 
     public function recoveryCodeCount(AbstractUser $user): int
     {
-        return (int) $this->entityManager->createQuery(\sprintf('SELECT COUNT(e.hash) FROM %s e WHERE e.user = :user', TwoFactorRecoveryCode::class))->setParameter('user', $user->getId(), 'uuid')->getSingleScalarResult();
+        return $this->recoveryCodes->countOf($user);
     }
 
     /**
@@ -156,16 +155,12 @@ final readonly class TwoFactorStore
      */
     public function passkeys(AbstractUser $user): array
     {
-        return $this->entityManager->getRepository(TwoFactorPasskey::class)->findBy(['user' => $user->getId()], ['createdAt' => 'ASC']);
+        return $this->passkeys->findAllOf($user);
     }
 
     public function passkey(AbstractUser $user, string $id): ?TwoFactorPasskey
     {
-        if (!Uuid::isValid($id)) {
-            return null;
-        }
-
-        return $this->entityManager->getRepository(TwoFactorPasskey::class)->findOneBy(['user' => $user->getId(), 'id' => $id]);
+        return $this->passkeys->findOneOf($user, $id);
     }
 
     public function addPasskey(TwoFactorPasskey $passkey): void
@@ -182,20 +177,7 @@ final readonly class TwoFactorStore
 
     public function claimPasskeyUse(TwoFactorPasskey $passkey, int $issuedAt, int $signCount, ?bool $backupStatus, ?bool $uvInitialized): bool
     {
-        $now = $this->clock->now();
-        $claimed = 1 === $this->entityManager->createQuery(\sprintf('UPDATE %s p SET p.lastChallengeAt = :issuedAt, p.signCount = :signCount, p.backupStatus = :backupStatus, p.uvInitialized = :uvInitialized, p.lastUsedAt = :now WHERE p.id = :id AND (p.lastChallengeAt IS NULL OR p.lastChallengeAt < :issuedAt)', TwoFactorPasskey::class))
-            ->setParameter('issuedAt', $issuedAt)
-            ->setParameter('signCount', $signCount)
-            ->setParameter('backupStatus', $backupStatus)
-            ->setParameter('uvInitialized', $uvInitialized)
-            ->setParameter('now', $now, 'datetime_immutable')
-            ->setParameter('id', $passkey->getId(), 'uuid')
-            ->execute();
-        if ($claimed) {
-            $this->entityManager->refresh($passkey);
-        }
-
-        return $claimed;
+        return $this->passkeys->claimUse($passkey, $issuedAt, $signCount, $backupStatus, $uvInitialized, $this->clock->now());
     }
 
     /**
@@ -243,10 +225,5 @@ final readonly class TwoFactorStore
     private static function context(AbstractUser $user): string
     {
         return 'user:' . $user->getId();
-    }
-
-    private function rootClass(AbstractUser $user): string
-    {
-        return $this->entityManager->getClassMetadata($user::class)->rootEntityName;
     }
 }

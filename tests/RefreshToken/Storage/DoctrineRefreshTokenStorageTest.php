@@ -18,11 +18,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\DoctrineRefreshTokenStorage;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
+use Silverback\ApiComponentsBundle\Repository\Core\RefreshTokenRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\RefreshToken;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\ApiComponentsBundle\Tests\Helper\Session\SessionDatabaseTrait;
 
 #[CoversClass(DoctrineRefreshTokenStorage::class)]
+#[CoversClass(RefreshTokenRepository::class)]
 final class DoctrineRefreshTokenStorageTest extends TestCase
 {
     use SessionDatabaseTrait;
@@ -46,14 +48,14 @@ final class DoctrineRefreshTokenStorageTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('silverback_api_components.refresh_token.ttl must be at least 1 second, got 0.');
 
-        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 0, ['class' => 'App\Entity\RefreshToken']);
+        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 0, ['class' => 'App\Entity\RefreshToken'], $this->createStub(RefreshTokenRepository::class));
     }
 
     public function test_a_ttl_of_one_second_is_accepted(): void
     {
         $this->expectNotToPerformAssertions();
 
-        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 1, ['class' => 'App\Entity\RefreshToken']);
+        new DoctrineRefreshTokenStorage($this->createStub(ManagerRegistry::class), 1, ['class' => 'App\Entity\RefreshToken'], $this->createStub(RefreshTokenRepository::class));
     }
 
     public function test_signing_in_records_activity_now_in_utc(): void

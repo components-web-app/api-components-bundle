@@ -20,9 +20,12 @@ use Silverback\ApiComponentsBundle\DataProvider\StateProvider\SsoProvidersStateP
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
 use Silverback\ApiComponentsBundle\Entity\Sso\SsoIdentity;
 use Silverback\ApiComponentsBundle\Helper\Sso\SsoUserProviders;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 
 #[CoversClass(SsoUserProviders::class)]
+#[CoversClass(SsoIdentityRepository::class)]
 #[CoversClass(SsoProvidersStateProvider::class)]
 final class SsoUserProvidersTest extends TestCase
 {
@@ -39,7 +42,7 @@ final class SsoUserProvidersTest extends TestCase
         $this->link($both, 'google', 'g');
         $this->link($both, 'github', 'h');
         $plain = $this->persistUser('plain');
-        $providers = new SsoUserProviders($this->entityManager);
+        $providers = new SsoUserProviders(new SsoIdentityRepository(AttemptCounterDatabase::registry($this->entityManager)));
 
         $providers->prefetch([$both, $plain, 'not a user']);
         $this->unlinkAll($both);
@@ -54,7 +57,7 @@ final class SsoUserProvidersTest extends TestCase
     {
         $user = $this->persistUser();
         $this->link($user);
-        $providers = new SsoUserProviders($this->entityManager);
+        $providers = new SsoUserProviders(new SsoIdentityRepository(AttemptCounterDatabase::registry($this->entityManager)));
         $providers->prefetch([$user]);
         $this->unlinkAll($user);
 
@@ -67,7 +70,7 @@ final class SsoUserProvidersTest extends TestCase
     {
         $user = $this->persistUser();
         $this->link($user);
-        $providers = new SsoUserProviders($this->entityManager);
+        $providers = new SsoUserProviders(new SsoIdentityRepository(AttemptCounterDatabase::registry($this->entityManager)));
 
         self::assertSame(['google'], $providers->of($user));
         $this->unlinkAll($user);
@@ -76,7 +79,7 @@ final class SsoUserProvidersTest extends TestCase
 
     public function test_an_unsaved_user_has_no_providers(): void
     {
-        self::assertSame([], (new SsoUserProviders($this->entityManager))->of(new User()));
+        self::assertSame([], (new SsoUserProviders(new SsoIdentityRepository(AttemptCounterDatabase::registry($this->entityManager))))->of(new User()));
     }
 
     public function test_only_a_user_collection_is_prefetched(): void
@@ -87,7 +90,7 @@ final class SsoUserProvidersTest extends TestCase
 
         foreach ([[new Get(class: User::class), false], [new GetCollection(class: Page::class), false], [new GetCollection(class: User::class), true]] as [$operation, $isPrefetched]) {
             $this->link($user);
-            $providers = new SsoUserProviders($this->entityManager);
+            $providers = new SsoUserProviders(new SsoIdentityRepository(AttemptCounterDatabase::registry($this->entityManager)));
             self::assertSame([$user], (new SsoProvidersStateProvider($inner, $providers))->provide($operation));
             $this->unlinkAll($user);
             self::assertSame($isPrefetched ? ['google'] : [], $providers->of($user));

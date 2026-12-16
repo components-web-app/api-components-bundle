@@ -13,11 +13,12 @@ namespace Silverback\ApiComponentsBundle\Entity\TwoFactor;
 
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 
 /**
  * @internal
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: TwoFactorRecoveryCodeRepository::class)]
 #[ORM\Table(name: 'two_factor_recovery_code')]
 class TwoFactorRecoveryCode implements TwoFactorEntityInterface
 {

@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\ApiComponentsBundle\Exception\AttemptLimitException;
 use Silverback\ApiComponentsBundle\Helper\TwoFactor\FailedCodeLimiter;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Security\AttemptCounter;
 use Silverback\ApiComponentsBundle\Security\AttemptLimiter;
 use Silverback\ApiComponentsBundle\Security\ClientIpAddressResolver;
@@ -28,6 +29,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 #[CoversClass(FailedCodeLimiter::class)]
+#[CoversClass(AttemptCountRepository::class)]
 final class FailedCodeLimiterTest extends TestCase
 {
     use RouteDatabaseTrait;
@@ -277,7 +279,7 @@ final class FailedCodeLimiterTest extends TestCase
 
     private function limiter(): FailedCodeLimiter
     {
-        return new FailedCodeLimiter(new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::registry($this->entityManager), $this->clock), $this->clock), new ClientIpAddressResolver(), AttemptCounterDatabase::registry($this->entityManager));
+        return new FailedCodeLimiter(new AttemptLimiter(new AttemptCounter(AttemptCounterDatabase::store($this->entityManager), $this->clock), $this->clock), new ClientIpAddressResolver(), AttemptCounterDatabase::store($this->entityManager));
     }
 
     /**

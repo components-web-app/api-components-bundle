@@ -14,11 +14,12 @@ namespace Silverback\ApiComponentsBundle\Entity\Sso;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 
 /**
  * @internal
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: SsoIdentityRepository::class)]
 #[ORM\Table(name: 'sso_identity')]
 #[ORM\UniqueConstraint(name: 'sso_identity_subject', columns: ['provider', 'subject'])]
 #[ORM\UniqueConstraint(name: 'sso_identity_user_provider', columns: ['user_id', 'provider'])]

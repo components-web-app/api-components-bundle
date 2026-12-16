@@ -13,7 +13,7 @@ namespace Silverback\ApiComponentsBundle\Tests\Serializer\Normalizer;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +29,7 @@ use Silverback\ApiComponentsBundle\Mercure\MercureAuthorization;
 use Silverback\ApiComponentsBundle\Mercure\MercureResourcePublisher;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\LiveSession;
 use Silverback\ApiComponentsBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
+use Silverback\ApiComponentsBundle\Repository\Sso\SsoIdentityRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Serializer\Normalizer\UserNormalizer;
 use Silverback\ApiComponentsBundle\Serializer\ResourceMetadata\ResourceMetadataProvider;
@@ -102,7 +103,7 @@ final class UserNormalizerTest extends TestCase
     public function test_only_a_user_admin_read_carries_the_linked_providers(array $context, bool $isCarried): void
     {
         $user = new User('member');
-        $providers = new SsoUserProviders($this->createStub(EntityManagerInterface::class));
+        $providers = new SsoUserProviders(new SsoIdentityRepository($this->createStub(ManagerRegistry::class)));
 
         $output = $this->createNormalizer($user, outputsRoles: false, ssoProviders: $providers)->normalize($user, null, $context);
 

@@ -20,9 +20,12 @@ use Silverback\ApiComponentsBundle\Mcp\SignIn\AllowedHosts;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Connections;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Silverback\ApiComponentsBundle\Mcp\SignIn\SignInUrls;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorPasskeyRepository;
+use Silverback\ApiComponentsBundle\Repository\TwoFactor\TwoFactorRecoveryCodeRepository;
 use Silverback\ApiComponentsBundle\Security\AdminRoles;
 use Silverback\ApiComponentsBundle\Security\UserChecker;
 use Silverback\ApiComponentsBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\ApiComponentsBundle\Tests\Security\AttemptCounterDatabase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
@@ -81,7 +84,7 @@ final class SignOutEverywhereTest extends TestCase
             $this->auditLog,
         ) : null;
 
-        return new SignOutEverywhere($this->storage, new TwoFactorStore($this->entityManager, new SecretBox(bin2hex(random_bytes(16))), $this->clock, bin2hex(random_bytes(16))), $this->auditLog, $connections);
+        return new SignOutEverywhere($this->storage, new TwoFactorStore($this->entityManager, new TwoFactorRecoveryCodeRepository(AttemptCounterDatabase::registry($this->entityManager)), new TwoFactorPasskeyRepository(AttemptCounterDatabase::registry($this->entityManager)), new SecretBox(bin2hex(random_bytes(16))), $this->clock, bin2hex(random_bytes(16))), $this->auditLog, $connections);
     }
 
     private function persistConnection(User $user): void

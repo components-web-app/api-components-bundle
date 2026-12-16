@@ -190,6 +190,8 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
                 ->register(RefreshTokenRepository::class)
                 ->setArguments([new Reference('doctrine'), $config['refresh_token']['options']['class']])
                 ->addTag('doctrine.repository_service');
+            $container->getDefinition('silverback.api_components.refresh_token.storage.doctrine')
+                ->setArgument('$tokens', new Reference(RefreshTokenRepository::class));
         }
 
         $definition = $container->getDefinition('silverback.command.refresh_tokens_expire');
@@ -622,7 +624,7 @@ class SilverbackApiComponentsExtension extends Extension implements PrependExten
         $container->getDefinition($id . 'setup_skip')
             ->replaceArgument(2, $twoFactor['setup_skip_days'])
             ->replaceArgument(3, $twoFactor['enforce_setup_deadline']);
-        $container->getDefinition($id . 'store')->replaceArgument(4, $twoFactor['enforce_setup_deadline']);
+        $container->getDefinition($id . 'store')->setArgument('$keepFirstSetupSkip', $twoFactor['enforce_setup_deadline']);
         $container->getDefinition($id . 'passkeys')
             ->replaceArgument(0, $twoFactor['passkeys']['rp_id'])
             ->replaceArgument(1, $config['website_name'])

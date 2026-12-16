@@ -116,7 +116,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'two-factor required roles enforced' => [['two_factor', 'enforce_required_roles'], $bool, '0', false, TwoFactorPolicy::class, 5];
         yield 'two-factor required roles' => [['two_factor', 'required_roles'], [$string], 'ROLE_ADMIN', ['ROLE_ADMIN'], TwoFactorPolicy::class, 1];
         yield 'two-factor setup deadline' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, TwoFactorSetupSkip::class, 3];
-        yield 'two-factor setup deadline in the store' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, 'silverback.api_components.two_factor.store', 4];
+        yield 'two-factor setup deadline in the store' => [['two_factor', 'enforce_setup_deadline'], $bool, '1', true, 'silverback.api_components.two_factor.store', '$keepFirstSetupSkip'];
         yield 'two-factor setup skip days' => [['two_factor', 'setup_skip_days'], $int, '7', 7, TwoFactorSetupSkip::class, 2];
         yield 'trusted device days' => [['two_factor', 'trusted_device', 'lifetime_days'], $int, '7', 7, TwoFactorPolicy::class, 3];
         yield 'trusted device for required roles' => [['two_factor', 'trusted_device', 'required_roles'], $bool, '1', true, TwoFactorPolicy::class, 4];

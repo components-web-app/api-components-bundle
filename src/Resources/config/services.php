@@ -238,6 +238,7 @@ use Silverback\ApiComponentsBundle\Repository\Core\LayoutRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\PageRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\RouteRepository;
 use Silverback\ApiComponentsBundle\Repository\Core\SiteConfigParameterRepository;
+use Silverback\ApiComponentsBundle\Repository\Security\AttemptCountRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepository;
 use Silverback\ApiComponentsBundle\Repository\User\UserRepositoryInterface;
 use Silverback\ApiComponentsBundle\Security\AccessTokenRefreshChecker;
@@ -2336,7 +2337,9 @@ return static function (ContainerConfigurator $configurator) {
         );
     $services->alias(ActiveSuperAdmins::class, 'silverback.api_components.helper.user.active_super_admins');
 
-    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('doctrine'), new Reference('clock')]);
+    $services->set(AttemptCountRepository::class)->args([new Reference('doctrine')])->tag('doctrine.repository_service');
+    $services->alias('silverback.api_components.repository.attempt_count', AttemptCountRepository::class);
+    $services->set('silverback.api_components.security.attempt_counter', AttemptCounter::class)->args([new Reference('silverback.api_components.repository.attempt_count'), new Reference('clock')]);
     $services->alias(AttemptCounter::class, 'silverback.api_components.security.attempt_counter');
     $services->set('silverback.api_components.security.attempt_limiter', AttemptLimiter::class)
         ->args([
