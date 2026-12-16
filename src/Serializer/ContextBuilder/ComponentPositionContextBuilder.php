@@ -14,6 +14,7 @@ namespace Silverback\ApiComponentsBundle\Serializer\ContextBuilder;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use Silverback\ApiComponentsBundle\Entity\Core\ComponentPosition;
 use Silverback\ApiComponentsBundle\Helper\Publishable\PublishableStatusChecker;
+use Silverback\ApiComponentsBundle\Serializer\CwaGroups;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
@@ -42,14 +43,9 @@ final class ComponentPositionContextBuilder implements SerializerContextBuilderI
         if (ComponentPosition::class !== $context['resource_class']) {
             return $context;
         }
-        $rw = $normalization ? 'read' : 'write';
-        $context['groups'][] = \sprintf('ComponentPosition:%s', $rw);
         $user = $this->security->getUser();
+        $context['groups'] = [...($context['groups'] ?? []), ...CwaGroups::for(ComponentPosition::class, $normalization, null === $user ? [] : $this->roleHierarchy->getReachableRoleNames($user->getRoles()))];
         if ($user) {
-            $reachableRoles = $this->roleHierarchy->getReachableRoleNames($user->getRoles());
-            foreach ($reachableRoles as $reachableRole) {
-                $context['groups'][] = \sprintf('ComponentPosition:%s:%s', $rw, strtolower($reachableRole));
-            }
             if ($normalization && $this->publishableStatusChecker->isGranted(ComponentPosition::class)) {
                 $context['groups'][] = self::DRAFT_READ_GROUP;
             }
