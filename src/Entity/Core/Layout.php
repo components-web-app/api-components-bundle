@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\QueryParameter;
 use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\ApiPlatform\Parameter\AssociationCountSortFilter;
 use Cwa\ApiBundle\DataProvider\StateProvider\LayoutStateProvider;
 use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
@@ -45,7 +46,8 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
     order: ['createdAt' => 'DESC'],
     parameters: [
         'search' => new QueryParameter(filter: new FreeTextQueryFilter(new OrFilter(new PartialSearchFilter())), properties: ['reference', 'uiComponent']),
-        'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['createdAt', 'reference']),
+        'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['createdAt', 'modifiedAt', 'reference']),
+        'order[pageCount]' => new QueryParameter(filter: new AssociationCountSortFilter(), property: 'pages'),
     ],
     provider: LayoutStateProvider::class,
 )]

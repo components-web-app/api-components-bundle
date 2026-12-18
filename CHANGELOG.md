@@ -4,6 +4,15 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+
+- Lists sort by more fields: pages and every page data class by `order[modifiedAt]` and `order[route.path]` (those with no route last in both directions), and layouts by `order[modifiedAt]` and `order[pageCount]`, the number of pages using the layout. Page data gets them from the bundle beside any sort the class declares, and each list names its sorts in `search.mapping`. No migration ([#798](https://github.com/components-web-app/api-components-bundle/pull/798))
+
+### Fixed
+
+- Lists of pages, page data, layouts and routes are ordered by `id` after any other order, so rows with the same value are no longer repeated or missed between pages of results ([#798](https://github.com/components-web-app/api-components-bundle/pull/798))
+- The `change_history` configuration description says who may read and restore it ([#798](https://github.com/components-web-app/api-components-bundle/pull/798))
+
 ## [2.0.0-alpha.71](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.70...2.0.0-alpha.71) - 2026-12-18
 
 ### Fixed

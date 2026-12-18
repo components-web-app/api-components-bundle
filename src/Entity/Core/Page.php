@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Entity\Core;
 
+use ApiPlatform\Doctrine\Common\Filter\OrderFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Doctrine\Orm\Filter\FreeTextQueryFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrFilter;
@@ -42,7 +43,8 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
     order: ['createdAt' => 'DESC'],
     parameters: [
         'search' => new QueryParameter(filter: new FreeTextQueryFilter(new OrFilter(new PartialSearchFilter())), properties: ['title', 'reference', 'uiComponent']),
-        'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['createdAt', 'reference']),
+        'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['createdAt', 'modifiedAt', 'reference']),
+        'order[route.path]' => new QueryParameter(filter: new SortFilter(OrderFilterInterface::NULLS_ALWAYS_LAST), property: 'route.path'),
         'isTemplate' => new QueryParameter(filter: new ExactFilter(), constraints: [new Assert\All([new Assert\Choice(choices: ['0', '1'])])], castToArray: true, castToNativeType: true, castFn: [BooleanQueryValue::class, 'cast']),
     ],
 )]

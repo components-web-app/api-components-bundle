@@ -126,7 +126,7 @@ class ToolContentTest extends FunctionalTestCase
 
         self::assertSame([$pageData], array_column($added['collection']['member'], '@id'));
         self::assertSame([$pageData], array_column($read['collection']['member'], '@id'));
-        self::assertSame(['page', 'perPage'], $read['_metadata']['collection']['queryParameters']);
+        self::assertSame(['order[modifiedAt]', 'order[route.path]', 'page', 'perPage'], $read['_metadata']['collection']['queryParameters']);
     }
 
     public function test_a_form_is_read_without_its_fields_choices_or_values(): void
