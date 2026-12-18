@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.72](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.71...2.0.0-alpha.72) - 2026-12-18
+
 ### Added
 
 - Lists sort by more fields: pages and every page data class by `order[modifiedAt]` and `order[route.path]` (those with no route last in both directions), and layouts by `order[modifiedAt]` and `order[pageCount]`, the number of pages using the layout. Page data gets them from the bundle beside any sort the class declares, and each list names its sorts in `search.mapping`. No migration ([#798](https://github.com/components-web-app/api-components-bundle/pull/798))
