@@ -52,7 +52,7 @@ class OtherServerTest extends FunctionalTestCase
             'add_component' => ['group' => $layout, 'type' => 'a', 'fields' => ['a' => 1]],
             'update_component' => ['iri' => $layout, 'fields' => ['a' => 1]],
         ] as $name => $arguments) {
-            self::assertSame('Access Denied.', self::callTool($client, $name, $arguments, self::OTHER)['error']['message'] ?? null, $name);
+            self::assertSame('Access Denied.', self::accessDenial(self::callTool($client, $name, $arguments, self::OTHER)), $name);
         }
         self::assertSame(0, self::countEntities(Page::class));
         self::assertSame(['greet'], self::listTools($client, self::OTHER));

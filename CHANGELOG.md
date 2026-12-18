@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+
+- The MCP tests accept a refused tool call as a tool error, as API Platform 5.0.15 returns it, as well as a JSON-RPC error ([#797](https://github.com/components-web-app/api-components-bundle/pull/797))
+
 ## [2.0.0-alpha.70](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.69...2.0.0-alpha.70) - 2026-12-16
 
 ### Breaking

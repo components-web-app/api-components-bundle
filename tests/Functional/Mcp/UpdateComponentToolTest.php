@@ -96,7 +96,7 @@ class UpdateComponentToolTest extends FunctionalTestCase
         $call = self::callTool($client, 'update_component', ['iri' => $iri, 'fields' => ['reference' => 'Cardiff']]);
 
         self::assertSame([], $tools['result']['tools']);
-        self::assertSame('Access Denied.', $call['error']['message']);
+        self::assertSame('Access Denied.', self::accessDenial($call));
         self::assertSame(1, self::countEntities(DummyPublishableComponent::class));
     }
 
