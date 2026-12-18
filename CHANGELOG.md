@@ -9,6 +9,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The upgrade steps for the `Cwa\ApiBundle` rename in 2.0.0-alpha.70 now include rewriting `_acb_form.form_type`, which holds the form type's class: `UPDATE _acb_form SET form_type = REPLACE(form_type, 'Silverback\ApiComponentsBundle\', 'Cwa\ApiBundle\') WHERE form_type LIKE 'Silverback%';` (backslashes doubled on MySQL and MariaDB) ([#796](https://github.com/components-web-app/api-components-bundle/pull/796))
 - A form submit (`POST {form}/submit`) to a form that does not exist is a 404, as its `GET` and `PATCH` are, instead of a 201 with no form ([#796](https://github.com/components-web-app/api-components-bundle/pull/796))
 
+### Tooling
+
+- The MCP tests accept a refused tool call as a tool error, as API Platform 5.0.15 returns it, as well as a JSON-RPC error ([#797](https://github.com/components-web-app/api-components-bundle/pull/797))
+
 ## [2.0.0-alpha.70](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.69...2.0.0-alpha.70) - 2026-12-16
 
 ### Breaking
