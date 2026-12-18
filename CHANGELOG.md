@@ -6,7 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Fixed
 
-- A form submit (`POST {form}/submit`) to a form that does not exist is a 404, as its `GET` and `PATCH` are, instead of a 201 with no form PR_LINK
+- A form submit (`POST {form}/submit`) to a form that does not exist is a 404, as its `GET` and `PATCH` are, instead of a 201 with no form ([#796](https://github.com/components-web-app/api-components-bundle/pull/796))
 
 ## [2.0.0-alpha.70](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.69...2.0.0-alpha.70) - 2026-12-16
 
