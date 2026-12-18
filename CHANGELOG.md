@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.71](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.70...2.0.0-alpha.71) - 2026-12-18
+
 ### Fixed
 
 - The upgrade steps for the `Cwa\ApiBundle` rename in 2.0.0-alpha.70 now include rewriting `_acb_form.form_type`, which holds the form type's class: `UPDATE _acb_form SET form_type = REPLACE(form_type, 'Silverback\ApiComponentsBundle\', 'Cwa\ApiBundle\') WHERE form_type LIKE 'Silverback%';` (backslashes doubled on MySQL and MariaDB) ([#796](https://github.com/components-web-app/api-components-bundle/pull/796))
