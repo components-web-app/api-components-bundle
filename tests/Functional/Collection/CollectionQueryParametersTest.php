@@ -49,7 +49,7 @@ final class CollectionQueryParametersTest extends FunctionalTestCase
     {
         yield 'a resource with a search filter and client pagination' => ['/dummy_resource_with_filters', ['page', 'pagination', 'perPage', 'reference']];
         yield 'a resource with query parameters and order parameters' => ['/_/routes', ['order[createdAt]', 'order[path]', 'page', 'pageData', 'pages', 'pagination', 'perPage', 'search']];
-        yield 'a resource with a boolean query parameter' => ['/_/pages', ['isTemplate', 'order[createdAt]', 'order[reference]', 'page', 'perPage', 'search']];
+        yield 'a resource with a boolean query parameter' => ['/_/pages', ['isTemplate', 'order[createdAt]', 'order[modifiedAt]', 'order[reference]', 'order[route.path]', 'page', 'perPage', 'search']];
         yield 'a resource with no filters' => ['/component/dummy_components', ['page', 'perPage']];
         yield 'a resource with client pagination and no filters' => ['/dummy_resource_with_paginations', ['page', 'pagination', 'perPage']];
     }

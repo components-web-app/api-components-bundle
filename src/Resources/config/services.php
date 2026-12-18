@@ -33,6 +33,7 @@ use Cwa\ApiBundle\ApiPlatform\Metadata\Property\ImagineFiltersPropertyMetadataFa
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\PageDataSortResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\RoutingPrefixResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
@@ -96,6 +97,7 @@ use Cwa\ApiBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPa
 use Cwa\ApiBundle\Doctrine\Extension\ORM\PublishableExtension;
 use Cwa\ApiBundle\Doctrine\Extension\ORM\RoutableExtension;
 use Cwa\ApiBundle\Doctrine\Extension\ORM\RouteExtension;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\StableOrderExtension;
 use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Cwa\ApiBundle\Event\FormSuccessEvent;
 use Cwa\ApiBundle\Event\ImagineRemoveEvent;
@@ -1860,6 +1862,13 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias(UserManagementVoter::class, 'cwa_api.security.voter.user_management');
 
     $services
+        ->set('cwa_api.doctrine.orm.extension.stable_order')
+        ->class(StableOrderExtension::class)
+        ->autoconfigure(false)
+        ->tag('api_platform.doctrine.orm.query_extension.collection', ['priority' => -48]);
+    $services->alias(StableOrderExtension::class, 'cwa_api.doctrine.orm.extension.stable_order');
+
+    $services
         ->set('cwa_api.doctrine.orm.extension.routable')
         ->class(RoutableExtension::class)
         ->args(
@@ -1909,6 +1918,13 @@ return static function (ContainerConfigurator $configurator) {
         ->autoconfigure(false)
         ->tag('api_platform.state_provider');
     $services->alias('cwa_api.api_platform.state_provider.resource_manifest', ResourceManifestStateProvider::class);
+
+    $services
+        ->set('cwa_api.api_platform.metadata.resource.page_data_sort_factory')
+        ->class(PageDataSortResourceMetadataCollectionFactory::class)
+        ->decorate('api_platform.metadata.resource.metadata_collection_factory', null, 1001)
+        ->args([new Reference('.inner')]);
+    $services->alias(PageDataSortResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.page_data_sort_factory');
 
     $services
         ->set('cwa_api.api_platform.metadata.resource.routing_prefix_factory')
