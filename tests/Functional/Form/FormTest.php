@@ -34,6 +34,23 @@ final class FormTest extends FunctionalTestCase
         self::assertJsonMatchesSchemaFile('form.schema.json');
     }
 
+    #[DataProvider('submitsToAFormThatDoesNotExist')]
+    public function test_submitting_a_form_that_does_not_exist_is_a_404(string $method, string $id): void
+    {
+        $client = static::createClient();
+
+        self::requestJsonLd($client, $method, '/component/forms/' . $id . '/submit', '{}');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public static function submitsToAFormThatDoesNotExist(): iterable
+    {
+        yield 'a POST to an unknown uuid' => ['POST', '0b9a7c3e-5f4d-4e2a-9c1b-8d7e6f5a4b3c'];
+        yield 'a PATCH to an unknown uuid' => ['PATCH', '0b9a7c3e-5f4d-4e2a-9c1b-8d7e6f5a4b3c'];
+        yield 'a POST to an id that is not a uuid' => ['POST', 'not-a-form'];
+    }
+
     #[DataProvider('singleFieldValidations')]
     public function test_i_can_validate_a_single_form_field(string $name, int $status): void
     {
