@@ -78,6 +78,18 @@ trait McpTrait
     }
 
     /**
+     * @param array<string, mixed> $message
+     */
+    protected static function accessDenial(array $message): ?string
+    {
+        if (isset($message['error'])) {
+            return $message['error']['message'] ?? null;
+        }
+
+        return ($message['result']['isError'] ?? false) ? ($message['result']['content'][0]['text'] ?? null) : null;
+    }
+
+    /**
      * @param array<string, mixed> $arguments
      */
     protected static function assertToolRefuses(string $expected, Client $client, string $name, array $arguments, string $endpoint = '/mcp'): void
