@@ -14,7 +14,10 @@ namespace Cwa\ApiBundle\Tests\DataProvider\StateProvider;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\State\ProviderInterface;
 use Cwa\ApiBundle\DataProvider\StateProvider\FormStateProvider;
+use Cwa\ApiBundle\Entity\Component\Form;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class FormStateProviderTest extends TestCase
 {
@@ -23,6 +26,25 @@ class FormStateProviderTest extends TestCase
         $default = $this->createMock(ProviderInterface::class);
         $default->expects(self::never())->method('provide');
 
-        self::assertNull((new FormStateProvider($default))->provide(new Get(), ['id' => 'not-a-uuid']));
+        $this->expectException(NotFoundHttpException::class);
+        (new FormStateProvider($default))->provide(new Get(), ['id' => 'not-a-uuid']);
+    }
+
+    public function test_a_uuid_no_form_has_is_not_found(): void
+    {
+        $default = $this->createStub(ProviderInterface::class);
+        $default->method('provide')->willReturn(null);
+
+        $this->expectException(NotFoundHttpException::class);
+        (new FormStateProvider($default))->provide(new Get(), ['id' => Uuid::uuid4()]);
+    }
+
+    public function test_a_stored_form_is_returned(): void
+    {
+        $form = new Form();
+        $default = $this->createStub(ProviderInterface::class);
+        $default->method('provide')->willReturn($form);
+
+        self::assertSame($form, (new FormStateProvider($default))->provide(new Get(), ['id' => Uuid::uuid4()]));
     }
 }

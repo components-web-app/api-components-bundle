@@ -19,6 +19,7 @@ use ApiPlatform\State\ProviderInterface;
 use Cwa\ApiBundle\Entity\Component\Form;
 use Cwa\ApiBundle\Form\Type\User\PasswordUpdateType;
 use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @author Daniel West <daniel@silverback.is>
@@ -46,10 +47,11 @@ final class FormStateProvider implements ProviderInterface
             return $dummyFormComponent;
         }
 
-        if (\is_string($id)) {
-            return null;
+        $form = \is_string($id) ? null : $this->defaultProvider->provide($operation->withProvider(ItemProvider::class), $uriVariables, $context);
+        if (null === $form) {
+            throw new NotFoundHttpException('Not Found');
         }
 
-        return $this->defaultProvider->provide($operation->withProvider(ItemProvider::class), $uriVariables, $context);
+        return $form;
     }
 }
