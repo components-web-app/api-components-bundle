@@ -11,7 +11,6 @@ permissions:
 env:
   COMPOSER_ALLOW_SUPERUSER: '1'
   INFECTION_VERSION: '0.35.4'
-  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   infection:
@@ -20,9 +19,11 @@ jobs:
     timeout-minutes: 70
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         env:
             GD_CONFIGURE_OPTS: --enable-gd=shared,/usr --with-external-gd --with-jpeg --with-freetype
             GD_LIBS: libjpeg-dev libpng-dev
@@ -37,7 +38,7 @@ jobs:
         id: composercache
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Cache dependencies
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composercache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
@@ -59,7 +60,7 @@ jobs:
         run: ./infection.phar --min-covered-msi=80 --threads=30 --only-covering-test-cases
       - name: Upload Infection Mutation Logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: infection-logs-php8.5
           path: build/logs/infection*
