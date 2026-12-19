@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+
+- Admin list filters, each taking one value and named in `search.mapping`: `routeStatus` on pages and every page data class (`live`, `scheduled`, `not_live`, `ended`, `no_route`, `public_without_route`, with the dates a route inherits from its ancestors; templates match none), and `accountStatus` (`active`, `unverified`, `disabled`) and `roleLevel` (the level of the roles a user reaches) on users. Page data and user classes get them from the bundle beside any parameter the class declares. No migration ([#799](https://github.com/components-web-app/api-components-bundle/pull/799))
+
 ## [2.0.0-alpha.72](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.71...2.0.0-alpha.72) - 2026-12-18
 
 ### Added

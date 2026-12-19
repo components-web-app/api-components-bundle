@@ -30,13 +30,14 @@ use Cwa\ApiBundle\ApiPlatform\Api\IriConverter;
 use Cwa\ApiBundle\ApiPlatform\Api\MercureIriConverter;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Property\ComponentPropertyMetadataFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Property\ImagineFiltersPropertyMetadataFactory;
+use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\AdminListResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ComponentResourceMetadataFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\EnabledComponentsResourceNameCollectionFactory;
-use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\PageDataSortResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\RoutingPrefixResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UploadableResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\UserResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\ApiPlatform\Parameter\RoleLevelFilter;
 use Cwa\ApiBundle\ApiPlatform\Serializer\VersionedDocumentationNormalizer;
 use Cwa\ApiBundle\AttributeReader\AttributeReader;
 use Cwa\ApiBundle\AttributeReader\ExplicitAllowOnlyAttributeReader;
@@ -1920,11 +1921,17 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias('cwa_api.api_platform.state_provider.resource_manifest', ResourceManifestStateProvider::class);
 
     $services
-        ->set('cwa_api.api_platform.metadata.resource.page_data_sort_factory')
-        ->class(PageDataSortResourceMetadataCollectionFactory::class)
+        ->set(RoleLevelFilter::class)
+        ->autoconfigure(false)
+        ->args([new Reference(RoleHierarchyInterface::class)])
+        ->tag('api_platform.filter');
+
+    $services
+        ->set('cwa_api.api_platform.metadata.resource.admin_list_factory')
+        ->class(AdminListResourceMetadataCollectionFactory::class)
         ->decorate('api_platform.metadata.resource.metadata_collection_factory', null, 1001)
         ->args([new Reference('.inner')]);
-    $services->alias(PageDataSortResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.page_data_sort_factory');
+    $services->alias(AdminListResourceMetadataCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.admin_list_factory');
 
     $services
         ->set('cwa_api.api_platform.metadata.resource.routing_prefix_factory')

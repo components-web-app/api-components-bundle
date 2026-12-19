@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Repository\Core;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Helper\Route\RouteStatus;
 use Cwa\ApiBundle\Utility\RouteSecurityPattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -113,6 +114,25 @@ class RouteRepository extends ServiceEntityRepository
         );
 
         return array_values(array_map(static fn ($id) => (string) $id, $result->fetchFirstColumn()));
+    }
+
+    /**
+     * @return array<string, RouteStatus>
+     */
+    public function findStatusesOfRoutesNotLive(\DateTimeInterface $now): array
+    {
+        $manager = $this->getEntityManager();
+        $rows = $manager->getConnection()->executeQuery(
+            $this->statusesNotLiveSql($manager),
+            ['now' => \DateTimeImmutable::createFromInterface($now)],
+            ['now' => Types::DATETIME_IMMUTABLE]
+        )->fetchAllKeyValue();
+
+        return array_map(static fn (int|string $rank): RouteStatus => match ((int) $rank) {
+            3 => RouteStatus::NotLive,
+            2 => RouteStatus::Ended,
+            default => RouteStatus::Scheduled,
+        }, $rows);
     }
 
     public function createPathsShortestFirstQueryBuilder(?int $limit): QueryBuilder
@@ -216,6 +236,41 @@ class RouteRepository extends ServiceEntityRepository
     private function gatedIdsSql(EntityManagerInterface $manager): string
     {
         $routeMetadata = $manager->getClassMetadata(Route::class);
+        $liveAt = $routeMetadata->getColumnName('liveAt');
+        $liveUntil = $routeMetadata->getColumnName('liveUntil');
+
+        return <<<SQL
+            {$this->ancestorRoutesSql($manager)}
+            SELECT DISTINCT c.route_id
+            FROM cwa_ancestor_route c
+            WHERE c.$liveAt IS NULL OR c.$liveAt > :now OR c.$liveUntil <= :now
+            SQL;
+    }
+
+    private function statusesNotLiveSql(EntityManagerInterface $manager): string
+    {
+        $routeMetadata = $manager->getClassMetadata(Route::class);
+        $routeTable = $routeMetadata->getTableName();
+        $routeId = $routeMetadata->getSingleIdentifierColumnName();
+        $liveAt = $routeMetadata->getColumnName('liveAt');
+        $liveUntil = $routeMetadata->getColumnName('liveUntil');
+
+        return <<<SQL
+            {$this->ancestorRoutesSql($manager)}
+            SELECT c.route_id, MAX(CASE WHEN c.$liveAt IS NULL THEN 3 WHEN c.$liveUntil <= :now THEN 2 ELSE 1 END) AS status
+            FROM (
+                SELECT r.$routeId AS route_id, r.$liveAt, r.$liveUntil FROM $routeTable r
+                UNION ALL
+                SELECT ancestor.route_id, ancestor.$liveAt, ancestor.$liveUntil FROM cwa_ancestor_route ancestor
+            ) c
+            WHERE c.$liveAt IS NULL OR c.$liveAt > :now OR c.$liveUntil <= :now
+            GROUP BY c.route_id
+            SQL;
+    }
+
+    private function ancestorRoutesSql(EntityManagerInterface $manager): string
+    {
+        $routeMetadata = $manager->getClassMetadata(Route::class);
         $pageMetadata = $manager->getClassMetadata(Page::class);
         $pageDataMetadata = $manager->getClassMetadata(AbstractPageData::class);
 
@@ -252,13 +307,14 @@ class RouteRepository extends ServiceEntityRepository
                 LEFT JOIN $pageTable p ON p.$pageId = a.parent_page_id
                 LEFT JOIN $pageDataTable d ON d.$pageDataId = a.parent_page_data_id
                 WHERE a.parent_page_id IS NOT NULL OR a.parent_page_data_id IS NOT NULL
+            ),
+            cwa_ancestor_route AS (
+                SELECT a.route_id, ar.$routeLiveAt, ar.$routeLiveUntil
+                FROM cwa_route_ancestor a
+                LEFT JOIN $pageTable p ON p.$pageId = a.parent_page_id
+                LEFT JOIN $pageDataTable d ON d.$pageDataId = a.parent_page_data_id
+                INNER JOIN $routeTable ar ON ar.$routeId = COALESCE(p.$pageRoute, d.$pageDataRoute)
             )
-            SELECT DISTINCT a.route_id AS route_id
-            FROM cwa_route_ancestor a
-            LEFT JOIN $pageTable p ON p.$pageId = a.parent_page_id
-            LEFT JOIN $pageDataTable d ON d.$pageDataId = a.parent_page_data_id
-            INNER JOIN $routeTable ar ON ar.$routeId = COALESCE(p.$pageRoute, d.$pageDataRoute)
-            WHERE ar.$routeLiveAt IS NULL OR ar.$routeLiveAt > :now OR ar.$routeLiveUntil <= :now
             SQL;
     }
 
