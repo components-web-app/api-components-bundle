@@ -32,6 +32,11 @@ services:
     Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider\UnpersistedComponentStateProvider:
         tags: [ 'api_platform.state_provider' ]
 
+    Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider\DummyOutputStateProvider:
+        tags:
+            - { name: api_platform.state_provider }
+            - { name: api_platform.state_processor }
+
     Cwa\ApiBundle\Tests\Functional\TestBundle\StateProvider\PageByReferenceStateProvider:
         decorates: api_platform.doctrine.orm.state.item_provider
         arguments: ['@.inner', '@doctrine']

@@ -2532,7 +2532,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('cwa_api.api_platform.metadata.resource.enabled_components_factory')
         ->class(EnabledComponentsResourceNameCollectionFactory::class)
-        ->decorate('api_platform.metadata.resource.name_collection_factory', null, -5)
+        ->decorate('api_platform.metadata.resource.name_collection_factory', null, -4)
         ->args([new Reference('cwa_api.api_platform.metadata.resource.enabled_components_factory.inner')]);
     $services->alias(EnabledComponentsResourceNameCollectionFactory::class, 'cwa_api.api_platform.metadata.resource.enabled_components_factory');
 
