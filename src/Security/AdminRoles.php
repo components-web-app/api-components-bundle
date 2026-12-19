@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Security;
 final class AdminRoles
 {
     public const string SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
+    public const string ADMIN = 'ROLE_ADMIN';
     public const string CMS_ADMIN = 'ROLE_CMS_ADMIN';
     public const string CMS_EDITOR = 'ROLE_CMS_EDITOR';
     public const string USER_ADMIN = 'ROLE_USER_ADMIN';
@@ -22,8 +23,8 @@ final class AdminRoles
     public const string USER_ADMIN_SECURITY = "is_granted('ROLE_USER_ADMIN')";
 
     public const array HIERARCHY = [
-        self::SUPER_ADMIN => ['ROLE_ADMIN', self::USER_ADMIN, 'ROLE_ALLOWED_TO_SWITCH'],
-        'ROLE_ADMIN' => [self::CMS_ADMIN],
+        self::SUPER_ADMIN => [self::ADMIN, self::USER_ADMIN, 'ROLE_ALLOWED_TO_SWITCH'],
+        self::ADMIN => [self::CMS_ADMIN],
         self::CMS_ADMIN => [self::CMS_EDITOR, 'ROLE_USER'],
         self::CMS_EDITOR => ['ROLE_USER'],
         self::USER_ADMIN => ['ROLE_USER'],

@@ -21,6 +21,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\QueryParameter;
 use Cwa\ApiBundle\ApiPlatform\Parameter\BooleanQueryValue;
+use Cwa\ApiBundle\ApiPlatform\Parameter\RouteStatusFilter;
 use Cwa\ApiBundle\Entity\Utility\UiTrait;
 use Cwa\ApiBundle\Repository\Core\PageRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -45,6 +46,7 @@ use Symfony\Component\Validator\Mapping\ClassMetadata;
         'search' => new QueryParameter(filter: new FreeTextQueryFilter(new OrFilter(new PartialSearchFilter())), properties: ['title', 'reference', 'uiComponent']),
         'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['createdAt', 'modifiedAt', 'reference']),
         'order[route.path]' => new QueryParameter(filter: new SortFilter(OrderFilterInterface::NULLS_ALWAYS_LAST), property: 'route.path'),
+        'routeStatus' => new QueryParameter(filter: new RouteStatusFilter(), property: 'route'),
         'isTemplate' => new QueryParameter(filter: new ExactFilter(), constraints: [new Assert\All([new Assert\Choice(choices: ['0', '1'])])], castToArray: true, castToNativeType: true, castFn: [BooleanQueryValue::class, 'cast']),
     ],
 )]
