@@ -115,6 +115,8 @@ API behaviour gets a functional test in `tests/Functional/<Area>/<Topic>Test.php
 - **The Codecov upload count is pinned in `codecov.yml`** (`codecov.notify.after_n_builds` and `comment.after_n_builds`, now 2: the two `phpunit` coverage legs). Adding or removing a leg that runs `codecov/codecov-action` means updating both: too low and `codecov/project` fails on partial coverage before the last upload, too high and Codecov never reports. A branch without `/` also gets a `push` run (the `'*'` filter does not match `/`), whose uploads land on the same commit.
 - **The Stryker badge comes only from `main`.** `logs.stryker.badge: "main"` in `infection.json5` sends the score only for a non-PR build of exactly `main`; so the nightly run updates it; Infection itself refuses a pull request build, and the PR step does not get `STRYKER_DASHBOARD_API_KEY`. Before this was configured nothing was sent at all and the badge was stale.
 
+- **A workflow sets `permissions: contents: read`, and only a job that writes asks for more** (`release.yml`). No token goes in a workflow-level `env`: setup-php signs Composer in with its own `github-token` input. Every checkout sets `persist-credentials: false`, and every action is pinned to a commit with its version in a comment, which Dependabot updates.
+
 ### CI must not depend on network downloads it can avoid
 
 A gate that fails when a host is slow gets re-run until a real failure is waved through. Check whether it is already on disk or can be committed.
