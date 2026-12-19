@@ -6,6 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Tooling
 
+- Remove SymfonyInsight: its README badge and configuration ([#802](https://github.com/components-web-app/api-components-bundle/pull/802))
 - CI workflows run with read-only permissions, give tokens only to the steps that use them, and pin actions to a commit ([#801](https://github.com/components-web-app/api-components-bundle/pull/801))
 
 ## [2.0.0-alpha.74](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.73...2.0.0-alpha.74) - 2026-12-19
