@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.74](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.73...2.0.0-alpha.74) - 2026-12-19
+
 ### Fixed
 
 - On API Platform 5.1, an operation with a separate `output` class no longer returns a 500 ([#800](https://github.com/components-web-app/api-components-bundle/pull/800))
