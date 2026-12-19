@@ -1,7 +1,0 @@
-php_version: 8.5
-rules:
-    doctrine.public_doctrine_property:
-        enabled: false
-pre_composer_script: |
-    #!/bin/bash
-    # rm composer.lock
