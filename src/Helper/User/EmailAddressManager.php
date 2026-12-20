@@ -57,8 +57,8 @@ class EmailAddressManager
             throw new InvalidArgumentException('User not found');
         }
         $previousUser = clone $user;
-        $hasher = $this->passwordHasherFactory->getPasswordHasher($user);
-        if (!$hasher->verify($user->getNewEmailConfirmationToken(), $token)) {
+        $confirmationToken = $user->getNewEmailConfirmationToken();
+        if (null === $confirmationToken || !$this->passwordHasherFactory->getPasswordHasher($user)->verify($confirmationToken, $token)) {
             throw new InvalidArgumentException('Invalid token');
         }
 
