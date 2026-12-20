@@ -23,6 +23,25 @@ env:
   TEST_PROCESSES: '4'
 
 jobs:
+  security-scan:
+    name: Security scan (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan the code
+        run: |
+          code=0
+          .github/scripts/security-scan.sh || code=$?
+          if [ "$code" = 2 ]; then
+            echo "::warning::The security scan could not run."
+            exit 0
+          fi
+          exit "$code"
+
   php-cs-fixer:
     name: PHP-CS-Fixer (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest

@@ -1,0 +1,39 @@
+rules:
+  - id: cwa-client-address
+    message: Behind a CDN getClientIp() is an address many visitors share. Use ClientAddressResolverInterface.
+    severity: ERROR
+    languages: [php]
+    pattern-either:
+      - pattern: $R->getClientIp()
+      - pattern: $R->getClientIps()
+      - pattern: $_SERVER["REMOTE_ADDR"]
+      - pattern: $R->server->get("REMOTE_ADDR", ...)
+    paths:
+      include: ["**/src/**"]
+      exclude: ["**/src/Security/ClientIpAddressResolver.php"]
+  - id: cwa-no-store-without-private
+    message: Souin shares a bare no-store response between concurrent requests, so one visitor can get another's. Add private.
+    severity: ERROR
+    languages: [php]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $H->set("Cache-Control", "$V", ...)
+              - pattern: |
+                  [..., "Cache-Control" => "$V", ...]
+              - pattern: |
+                  header("$V", ...)
+          - metavariable-regex: {metavariable: $V, regex: "(?is)^(?!.*\\bprivate\\b).*\\bno-store\\b"}
+      - patterns:
+          - pattern-either:
+              - pattern: $R->headers->addCacheControlDirective("no-store", ...)
+              - pattern: |
+                  $R->setCache([..., "no_store" => true, ...])
+          - pattern-not-inside: |
+              $R->setPrivate();
+              ...
+          - pattern-not-inside: |
+              $R->headers->addCacheControlDirective("private", ...);
+              ...
+          - pattern-not: |
+              $R->setCache([..., "private" => true, ...])

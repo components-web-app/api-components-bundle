@@ -13,6 +13,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Tooling
 
 - A test lists who may use every API operation and route for each role, and fails when a new one has no expected access ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
+- A Semgrep security scan runs in CI, with rules for a bare `no-store` response and for reading the client address directly ([#803](https://github.com/components-web-app/api-components-bundle/pull/803))
 - Remove SymfonyInsight and Code Climate: their README badges and configuration ([#802](https://github.com/components-web-app/api-components-bundle/pull/802))
 - CI workflows run with read-only permissions, give tokens only to the steps that use them, and pin actions to a commit ([#801](https://github.com/components-web-app/api-components-bundle/pull/801))
 
