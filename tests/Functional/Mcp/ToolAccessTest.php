@@ -26,7 +26,7 @@ class ToolAccessTest extends FunctionalTestCase
     use PublishableTrait;
     use SiteTrait;
 
-    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'get_resource', 'list_changes', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'restore_version', 'set_route_live_at', 'set_route_live_until', 'update_component'];
+    private const array TOOLS = ['add_component', 'create_component_group', 'create_page', 'create_page_data', 'get_resource', 'list_changes', 'list_page_data_types', 'list_pages', 'list_routes', 'move_component', 'publish_component', 'reorder_component_group', 'restore_version', 'set_route_live_at', 'set_route_live_until', 'update_component'];
 
     public function test_a_cms_admin_is_offered_exactly_the_content_tools(): void
     {
@@ -44,6 +44,13 @@ class ToolAccessTest extends FunctionalTestCase
         self::assertSame($schemas['add_component']['properties']['copyFiles'], $schemas['update_component']['properties']['copyFiles']);
         self::assertSame(['object', 'object'], [$schemas['update_component']['properties']['copyFiles']['type'], $schemas['update_component']['properties']['copyFiles']['additionalProperties']['type']]);
         self::assertSame('object', $schemas['update_component']['properties']['fields']['type']);
+        self::assertSame(['type'], $schemas['add_component']['required']);
+        self::assertSame(['type', 'title', 'path', 'template', 'metaDescription', 'parent', 'fields'], array_keys($schemas['create_page_data']['properties']));
+        self::assertSame(['type', 'title', 'path'], $schemas['create_page_data']['required']);
+        self::assertSame([], $schemas['list_page_data_types']['properties'] ?? []);
+        $descriptions = array_column($tools, 'description', 'name');
+        self::assertStringContainsString('such as a blog article, news, an event or a product, use create_page_data instead', $descriptions['create_page']);
+        self::assertStringContainsString('such as a blog article, news, an event or a product', $descriptions['create_page_data']);
     }
 
     public function test_every_tool_refuses_a_user_who_is_not_a_cms_admin(): void
