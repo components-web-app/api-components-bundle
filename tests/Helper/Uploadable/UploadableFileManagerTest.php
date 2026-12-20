@@ -253,6 +253,41 @@ class UploadableFileManagerTest extends TestCase
         self::assertFalse($filesystem->fileExists('components/old-aaaaaaaa.png'));
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>, ?string, ?string, bool}>
+     */
+    public static function mergedFiles(): iterable
+    {
+        yield 'a copy of the same file' => [['a.png' => 'same', 'b.png' => 'same'], 'a.png', 'b.png', false];
+        yield 'the same path' => [['a.png' => 'same'], 'a.png', 'a.png', false];
+        yield 'no file before or after' => [[], null, null, false];
+        yield 'another file' => [['a.png' => 'first', 'b.png' => 'other'], 'a.png', 'b.png', true];
+        yield 'a first file' => [['b.png' => 'first'], null, 'b.png', true];
+        yield 'a removed file' => [['a.png' => 'first'], 'a.png', null, true];
+        yield 'a file whose earlier content is gone' => [['b.png' => 'first'], 'a.png', 'b.png', true];
+    }
+
+    /**
+     * @param array<string, string> $stored
+     */
+    #[DataProvider('mergedFiles')]
+    public function test_a_merge_marks_the_field_as_written_only_when_its_file_is_another_one(array $stored, ?string $previous, ?string $current, bool $isWritten): void
+    {
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        foreach ($stored as $path => $contents) {
+            $filesystem->write($path, $contents);
+        }
+        $manager = $this->createFileManager($filesystem);
+        $resource = new _LeakTestUploadable();
+        $resource->filename = $current;
+
+        $manager->deleteOrphanedFiles($resource, ['filename' => $previous]);
+
+        self::assertSame($isWritten, $manager->isFieldWritten($resource, 'filename'));
+        self::assertSame(null !== $current, null !== $current && $filesystem->fileExists($current));
+        self::assertFalse(null !== $previous && $previous !== $current && $filesystem->fileExists($previous));
+    }
+
     public function test_orphaned_file_deletion_is_a_no_op_for_a_resource_that_is_not_uploadable(): void
     {
         $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
@@ -573,6 +608,33 @@ class UploadableFileManagerTest extends TestCase
         self::assertFalse($filesystem->fileExists('old-aaaaaaaa.png'));
         self::assertTrue($filesystem->fileExists((string) $resource->filename));
         self::assertNull($resource->file);
+    }
+
+    public function test_a_stored_upload_and_a_removed_file_mark_only_their_own_field_of_their_own_object_as_written_until_a_reset(): void
+    {
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $filesystem->write('old-aaaaaaaa.png', 'the removed file');
+        $manager = $this->createFileManager($filesystem);
+        $uploaded = new _TwoFieldTestUploadable();
+        $uploaded->secondFile = $this->upload('image.png', 'photo.png');
+        $removed = new _LeakTestUploadable();
+        $removed->filename = 'old-aaaaaaaa.png';
+        $untouched = new _LeakTestUploadable();
+        $untouched->filename = 'kept-aaaaaaaa.png';
+        $manager->addDeletedField($removed, 'filename');
+
+        $manager->persistFiles($uploaded);
+        $manager->persistFiles($removed);
+        $manager->persistFiles($untouched);
+
+        self::assertSame([false, true, true, false], [$manager->isFieldWritten($uploaded, 'filename'), $manager->isFieldWritten($uploaded, 'secondFilename'), $manager->isFieldWritten($removed, 'filename'), $manager->isFieldWritten($untouched, 'filename')]);
+        $manager->reset();
+        self::assertSame([false, false], [$manager->isFieldWritten($uploaded, 'secondFilename'), $manager->isFieldWritten($removed, 'filename')]);
+        $manager->addDeletedField($removed, 'filename');
+        $manager->reset();
+        $removed->filename = 'still-aaaaaaaa.png';
+        $manager->persistFiles($removed);
+        self::assertSame('still-aaaaaaaa.png', $removed->filename, 'A reset forgets a deleted field marker too.');
     }
 
     public function test_an_upload_whose_tokenised_name_is_taken_is_given_another_token(): void

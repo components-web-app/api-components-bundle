@@ -68,6 +68,7 @@ return static function (ContainerConfigurator $configurator) {
             service('security.token_storage'),
             service('request_stack'),
             service($id . 'requested_deletions'),
+            service('cwa_api.helper.uploadable.file_manager'),
             service('cwa_api.event_listener.console.fixture_load')->nullOnInvalid(),
         ])
         ->tag('doctrine.event_listener', ['event' => Events::onFlush])
