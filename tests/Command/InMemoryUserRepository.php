@@ -42,6 +42,12 @@ final class InMemoryUserRepository implements UserRepositoryInterface
 
     public function findOneByUsernameAndNewEmailAddress(string $username, string $email): ?AbstractUser
     {
+        foreach ($this->matches(static fn (AbstractUser $user): string => $user->getUsername(), $username) as $user) {
+            if (strtolower((string) $user->getNewEmailAddress()) === strtolower(trim($email))) {
+                return $user;
+            }
+        }
+
         return null;
     }
 
