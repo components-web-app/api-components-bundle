@@ -27,6 +27,7 @@ class ComponentPosition extends Constraint
     public string $fullMessage = 'The component group `{{ reference }}` is full: it holds at most {{ limit }} component.|The component group `{{ reference }}` is full: it holds at most {{ limit }} components.';
     public string $anchorNotInGroupMessage = 'The position `{{ iri }}` is not in the component group `{{ reference }}`.';
     public string $anchorWithSortValueMessage = 'Send an anchor or a sortValue, not both: the server chooses the sortValue.';
+    public string $binnedMessage = 'This is in the bin. Restore it, or move its component to another place, before changing it.';
     public string $bothAnchorsMessage = 'Send either after or before, not both.';
     public string $cycleMessage = 'The component cannot be placed in the component group `{{ reference }}`: the group is inside the component.';
     public string $uiMessage = 'The UI `{{ ui }}` is not allowed for `{{ iri }}` in the component group `{{ reference }}`.';

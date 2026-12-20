@@ -87,6 +87,7 @@ return static function (ContainerConfigurator $configurator) {
             '$collectorData' => new Reference(CwaCollectorData::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             '$lastWriteResolver' => new Reference('cwa_api.helper.realtime.last_write_resolver'),
+            '$componentUsageFactory' => new Reference('cwa_api.metadata_factory.component_usage'),
         ])
         ->tag('cwa_api.resource_changed_propagator')
         ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE, 'method' => 'onKernelTerminate'])

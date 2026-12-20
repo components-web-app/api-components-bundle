@@ -172,7 +172,7 @@ final readonly class OrphanedResourceHelper
 
     private function hasSurvivingPosition(AbstractComponent $component): bool
     {
-        foreach ($component->getComponentPositions() as $position) {
+        foreach ($component->componentPositionsWithBinned() as $position) {
             if (!$this->isScheduledForDelete($position)) {
                 return true;
             }

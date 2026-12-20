@@ -125,6 +125,35 @@ class ChangeHistoryEntryRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<string> $iris
+     *
+     * @return list<array{iri: string, user: ?string, username: ?string}> the newest entry of each IRI
+     */
+    public function authorsOf(string $kind, array $iris): array
+    {
+        [$connection, $table, $columns] = $this->table();
+        $rows = $connection->createQueryBuilder()
+            ->select($columns['resourceIri'], $columns['user'], $columns['username'])
+            ->from($table)
+            ->where($columns['resourceIri'] . ' IN (:iris)')
+            ->andWhere($columns['kind'] . ' = :kind')
+            ->setParameter('iris', $iris, ArrayParameterType::STRING)
+            ->setParameter('kind', $kind)
+            ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        $authors = [];
+        foreach ($rows as $row) {
+            $iri = (string) $row[$columns['resourceIri']];
+            $authors[$iri] ??= ['iri' => $iri, 'user' => null === $row[$columns['user']] ? null : (string) $row[$columns['user']], 'username' => null === $row[$columns['username']] ? null : (string) $row[$columns['username']]];
+        }
+
+        return array_values($authors);
+    }
+
+    /**
      * @return list<string>
      */
     public function resourceClasses(): array

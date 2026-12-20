@@ -208,7 +208,7 @@ final class ComponentMover
         }
 
         $position = $from->componentPosition ?? (new ComponentPosition())->setComponent($held);
-        $position->componentGroup = $group;
+        $position->takeOutOfBin($group);
         $position->after = $to->after;
         $position->before = $to->before;
 

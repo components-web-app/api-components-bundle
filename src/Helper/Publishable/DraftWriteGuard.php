@@ -101,7 +101,7 @@ final class DraftWriteGuard
         $unitOfWork = $entityManager->getUnitOfWork();
         $family = array_filter([$data, $this->publishedVersion($data)]);
         $isNewDraft = $this->isNewDraft($data);
-        foreach ($data->getComponentPositions() as $position) {
+        foreach ($data->componentPositionsWithBinned() as $position) {
             if (!$entityManager->contains($position)) {
                 if (!$isNewDraft) {
                     throw self::refusal(self::NEW_DRAFT_ONLY);

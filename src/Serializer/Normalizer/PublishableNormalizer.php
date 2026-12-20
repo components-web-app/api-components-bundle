@@ -263,7 +263,7 @@ final class PublishableNormalizer implements NormalizerInterface, NormalizerAwar
     private function countLocations(object $component): int
     {
         $count = $this->registry->getManagerForClass(ComponentPosition::class)
-            ?->getRepository(ComponentPosition::class)->count(['component' => $component])
+            ?->getRepository(ComponentPosition::class)->count(['component' => $component, 'deletedAt' => null])
             ?? 0;
 
         foreach ($this->pageDataMetadataProvider->createAll() as $pageDataMetadata) {

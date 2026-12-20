@@ -163,6 +163,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $container->getDefinition('cwa_api.audit_log.alert_mailer')
             ->setArgument('$recipients', $alerts['recipients'])
             ->setArgument('$adminPagePath', $alerts['admin_page_path']);
+        $container->getDefinition('cwa_api.component_bin.retention')->setArgument('$maxAgeDays', $config['bin']['max_age_days']);
         $container->getDefinition('cwa_api.audit_log.alert_email_factory')
             ->setArgument('$subject', $alerts['subject'])
             ->setArgument('$context', self::emailContext($config));
@@ -481,6 +482,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $loader->load('services_health_check.php');
         $loader->load('services_realtime.php');
         $loader->load('services_audit_log.php');
+        $loader->load('services_component_bin.php');
         $loader->load('services_sign_in_protection.php');
         $loader->load('services_sessions.php');
 
@@ -609,6 +611,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         }
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_change_history.php');
         $container->getDefinition('cwa_api.change_history.reader')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition('cwa_api.change_history.authors')->setArgument('$userClass', $config['user']['class_name']);
         $container->getDefinition('cwa_api.change_history.purger')
             ->setArgument('$maxAgeDays', $history['max_age_days'])
             ->setArgument('$maxEntries', $history['max_entries']);

@@ -276,7 +276,7 @@ final class ComponentUsageLocator
         $positionRows = $entityManager->createQueryBuilder()
             ->select('IDENTITY(p.component) AS component', 'IDENTITY(p.componentGroup) AS grp', 'p.pageDataProperty AS pageDataProperty')
             ->from(ComponentPosition::class, 'p')
-            ->where(implode(' OR ', $holdsAnOwner))
+            ->where('(' . implode(' OR ', $holdsAnOwner) . ') AND p.componentGroup IS NOT NULL')
             ->getQuery()
             ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
             ->getResult();

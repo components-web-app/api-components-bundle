@@ -72,7 +72,7 @@ class ComponentVoter extends Voter
 
         $subject = $this->getPublishedSubject($subject);
 
-        ['pages' => $pages, 'pageData' => $pageData, 'heldBack' => $heldBack] = $this->componentPlacements->find($subject);
+        ['pages' => $pages, 'pageData' => $pageData, 'heldBack' => $heldBack, 'isBinned' => $isBinned] = $this->componentPlacements->find($subject);
 
         $routeVoteResult = $this->voteByRoute($pages);
         if ($routeVoteResult) {
@@ -89,8 +89,13 @@ class ComponentVoter extends Voter
             return true;
         }
 
-        if (!$heldBack && null === $routeVoteResult && null === $pageDataResult && null === $pageTemplateResult) {
-            return true;
+        if (null === $routeVoteResult && null === $pageDataResult && null === $pageTemplateResult) {
+            if ($isBinned) {
+                return $this->publishableStatusChecker->isGranted($subject);
+            }
+            if (!$heldBack) {
+                return true;
+            }
         }
 
         return $this->isGrantedWithoutRoute($subject);

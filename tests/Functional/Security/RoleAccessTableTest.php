@@ -198,6 +198,9 @@ final class RoleAccessTableTest extends FunctionalTestCase
             'GET /_/component_positions/{id}' => [self::everyone('position')],
             'PATCH /_/component_positions/{id}' => [self::only(self::PUBLISH_PERMISSION, 'position')],
             'DELETE /_/component_positions/{id}' => [self::only(self::PUBLISH_PERMISSION, 'position')],
+            'POST /_/component_positions/{id}/bin' => [self::only(self::PUBLISH_PERMISSION, 'position')],
+            'POST /_/component_positions/{id}/restore' => [self::only(self::PUBLISH_PERMISSION, 'position')],
+            'GET /_/component_bin' => [self::only(self::PUBLISH_PERMISSION)],
 
             'GET /_/abstract_components/{id}' => [self::everyone('liveHtml'), self::only(self::DRAFT_PERMISSION, 'draftPageHtml')],
             'GET /_/abstract_components/{id}/usage' => [self::only(self::DRAFT_PERMISSION, 'liveHtml')],

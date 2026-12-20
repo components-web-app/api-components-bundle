@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use Cwa\ApiBundle\ApiResource\ComponentGroupOrder;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionBinStateProcessor;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
@@ -111,6 +112,7 @@ final readonly class ContentWriteSecurityResourceMetadataCollectionFactory imple
         }
 
         return HttpOperation::METHOD_POST === $operation->getMethod()
+            && !isset($operation->getExtraProperties()[ComponentPositionBinStateProcessor::OPERATION_EXTRA_PROPERTY])
             && (is_a($resourceClass, ComponentPosition::class, true) || is_a($resourceClass, ComponentGroup::class, true));
     }
 
