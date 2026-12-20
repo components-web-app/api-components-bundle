@@ -32,6 +32,7 @@ final class CrossSiteRoutesTest extends FunctionalTestCase
         sort($jsonOnly);
 
         self::assertSame([
+            'api_components_audit_log_export',
             'api_components_delete_self',
             'api_components_personal_data_export',
             'api_components_sign_out_everywhere',

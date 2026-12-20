@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogUpdatePublisher;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Symfony\Component\Mercure\Update;
 
@@ -21,7 +22,7 @@ trait MercureTrait
      */
     protected static function mercureUpdates(): array
     {
-        return HubStub::getPublished();
+        return self::withoutAuditLogUpdates(HubStub::getPublished());
     }
 
     /**
@@ -29,7 +30,30 @@ trait MercureTrait
      */
     protected static function mercureUpdatesInLastRequest(): array
     {
-        return HubStub::getPublishedSinceRequestStart();
+        return self::withoutAuditLogUpdates(HubStub::getPublishedSinceRequestStart());
+    }
+
+    /**
+     * @return list<Update>
+     */
+    protected static function auditLogMercureUpdates(): array
+    {
+        return array_values(array_filter(HubStub::getPublished(), self::isAuditLogUpdate(...)));
+    }
+
+    /**
+     * @param list<Update> $updates
+     *
+     * @return list<Update>
+     */
+    private static function withoutAuditLogUpdates(array $updates): array
+    {
+        return array_values(array_filter($updates, static fn (Update $update): bool => !self::isAuditLogUpdate($update)));
+    }
+
+    private static function isAuditLogUpdate(Update $update): bool
+    {
+        return str_contains($update->getData(), AuditLogUpdatePublisher::TYPE);
     }
 
     /**

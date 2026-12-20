@@ -85,6 +85,24 @@ final class AuditLogQueryTest extends TestCase
         }
     }
 
+    public function test_an_entry_id_becomes_its_place_in_the_list_and_an_unknown_one_is_refused(): void
+    {
+        $this->write('sign_in');
+        $id = (string) $this->rows()[0]['id'];
+        $position = [(int) $this->rows()[0]['sequence'], $id];
+        $query = new AuditLogQuery($this->reader());
+
+        self::assertEquals(new AuditLogFilters(upTo: $position, newerThan: $position), $query->filters(['upTo' => $id, 'newerThan' => $id]));
+        foreach (['upTo', 'newerThan'] as $name) {
+            try {
+                $query->filters([$name => 'unknown']);
+                self::fail($name . ' was accepted.');
+            } catch (AuditLogQueryException $exception) {
+                self::assertSame([$name, $name . ' must be the id of an entry in the log.'], [$exception->parameter, $exception->getMessage()]);
+            }
+        }
+    }
+
     public function test_an_integer_has_a_default_and_a_limit(): void
     {
         self::assertSame([30, 1, 60], [AuditLogQuery::integer([], 'buckets', 30, 60), AuditLogQuery::integer(['buckets' => '1'], 'buckets', 30, 60), AuditLogQuery::integer(['buckets' => '60'], 'buckets', 30, 60)]);

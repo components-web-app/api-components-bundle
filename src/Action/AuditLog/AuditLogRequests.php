@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Action\AuditLog;
 use Cwa\ApiBundle\Exception\AuditLogQueryException;
 use Cwa\ApiBundle\Security\AdminRoles;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -24,15 +25,16 @@ final readonly class AuditLogRequests
     }
 
     /**
-     * @param \Closure(): array<string, mixed> $read
+     * @param \Closure(): (array<string, mixed>|Response) $read
      */
-    public function answer(\Closure $read): JsonResponse
+    public function answer(\Closure $read): Response
     {
         if (!$this->authorizationChecker->isGranted(AdminRoles::USER_ADMIN)) {
             throw new AccessDeniedException('Only a user admin can read the audit log.');
         }
         try {
-            $response = new JsonResponse($read());
+            $result = $read();
+            $response = $result instanceof Response ? $result : new JsonResponse($result);
         } catch (AuditLogQueryException $exception) {
             $response = new JsonResponse(['title' => 'Bad Request', 'status' => 400, 'detail' => $exception->getMessage(), 'parameter' => $exception->parameter], 400, ['Content-Type' => 'application/problem+json']);
         }

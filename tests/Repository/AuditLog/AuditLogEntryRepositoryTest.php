@@ -251,6 +251,27 @@ final class AuditLogEntryRepositoryTest extends TestCase
         self::assertSame(['sign_out'], $this->matching(new AuditLogFilters(['event' => [AuditLog::SIGN_IN, AuditLog::SIGN_OUT]], ['event' => [AuditLog::SIGN_IN]])));
     }
 
+    public function test_the_list_can_stop_at_an_entry_or_start_after_one_in_its_own_order_even_among_equal_sequences(): void
+    {
+        $events = [AuditLog::SIGN_IN, AuditLog::SIGN_OUT, AuditLog::STEP_UP, AuditLog::USER_CREATED, AuditLog::USER_DELETED];
+        foreach ([1, 2, 2, 2, 3] as $index => $sequence) {
+            $this->store()->insert(\sprintf('%08d-0000-4000-8000-000000000000', $index), $sequence, $this->clock->now(), new AuditLogRecord($events[$index]));
+        }
+        $listed = fn (AuditLogFilters $filters): array => array_column($this->reader()->list($filters, 1)['entries'], 'event');
+        $middle = $this->reader()->position('00000002-0000-4000-8000-000000000000');
+
+        self::assertSame([2, '00000002-0000-4000-8000-000000000000'], $middle);
+        self::assertNull($this->reader()->position('00000009-0000-4000-8000-000000000000'));
+        self::assertNull($this->reader()->position('not an id'));
+        self::assertSame([AuditLog::STEP_UP, AuditLog::SIGN_OUT, AuditLog::SIGN_IN], $listed(new AuditLogFilters(upTo: $middle)));
+        self::assertSame([AuditLog::USER_DELETED, AuditLog::USER_CREATED], $listed(new AuditLogFilters(newerThan: $middle)));
+        self::assertSame([AuditLog::USER_CREATED], $listed(new AuditLogFilters(upTo: $this->reader()->position('00000003-0000-4000-8000-000000000000'), newerThan: $middle)));
+        $counts = $this->counter()->count(new AuditLogFilters(['event' => [AuditLog::SIGN_IN]], newerThan: $middle), 1);
+        self::assertSame([0, [AuditLog::USER_CREATED, AuditLog::USER_DELETED]], [$counts['totalItems'], array_column($counts['values']['event'], 'value')]);
+        self::assertSame([AuditLog::USER_DELETED, AuditLog::USER_CREATED, AuditLog::STEP_UP], array_column([...$this->reader()->newest(new AuditLogFilters(), 3)], 'event'));
+        self::assertSame([AuditLog::SIGN_IN], array_column([...$this->reader()->newest(new AuditLogFilters(['event' => [AuditLog::SIGN_IN]]), 3)], 'event'));
+    }
+
     /**
      * @return iterable<string, array{list<string>, list<string>}>
      */

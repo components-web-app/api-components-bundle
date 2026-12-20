@@ -42,7 +42,7 @@ final readonly class AuditLogQuery
         }
         [$after, $before] = self::dates($query['createdAt'] ?? null);
 
-        return new AuditLogFilters($this->values($query, '%s'), $this->values($not, 'not[%s]'), self::words($query), $after, $before);
+        return new AuditLogFilters($this->values($query, '%s'), $this->values($not, 'not[%s]'), self::words($query), $after, $before, $this->position($query, 'upTo'), $this->position($query, 'newerThan'));
     }
 
     /**
@@ -115,6 +115,18 @@ final readonly class AuditLogQuery
         }
 
         return $words;
+    }
+
+    /**
+     * @param array<array-key, mixed> $query
+     *
+     * @return array{int, string}|null
+     */
+    private function position(array $query, string $name): ?array
+    {
+        $id = self::single($query, $name);
+
+        return null === $id ? null : $this->reader->position($id) ?? throw new AuditLogQueryException($name, \sprintf('%s must be the id of an entry in the log.', $name));
     }
 
     /**
