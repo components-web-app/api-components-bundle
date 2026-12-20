@@ -12,7 +12,9 @@
 namespace Symfony\Component\Routing\Loader\Configurator;
 
 use Cwa\ApiBundle\Action\AuditLog\AuditLogAction;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogCountsAction;
 
 return static function (RoutingConfigurator $routes): void {
     $routes->add(AuditLogAction::ROUTE, AuditLogAction::PATH)->methods(['GET'])->controller(AuditLogAction::class)->defaults(['_format' => 'json']);
+    $routes->add(AuditLogCountsAction::ROUTE, AuditLogCountsAction::PATH)->methods(['GET'])->controller(AuditLogCountsAction::class)->defaults(['_format' => 'json']);
 };

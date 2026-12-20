@@ -138,7 +138,7 @@ final class AuditLogReader
         ];
     }
 
-    private function userIri(string $id): ?string
+    public function userIri(string $id): ?string
     {
         $iri = null;
         if (Uuid::isValid($id)) {

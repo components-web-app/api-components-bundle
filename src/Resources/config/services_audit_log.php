@@ -13,14 +13,18 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Action\AuditLog\AuditLogAction;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogCountsAction;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogRequests;
 use Cwa\ApiBundle\Command\PurgeAuditLogCommand;
 use Cwa\ApiBundle\EventListener\AuditLog\AccountAuditListener;
 use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogCounter;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogDispatcher;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogPurger;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogQuery;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogWriter;
 use Cwa\ApiBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
@@ -119,8 +123,17 @@ return static function (ContainerConfigurator $configurator) {
         ->args([service($id . 'purger')])
         ->tag('console.command', ['command' => PurgeAuditLogCommand::NAME]);
     $services->set(AuditLogAction::class)
-        ->args([service($id . 'reader'), service('security.authorization_checker'), service('router')])
+        ->args([service($id . 'requests'), service($id . 'query'), service($id . 'reader'), service('router')])
         ->tag('controller.service_arguments');
+    $services->set(AuditLogCountsAction::class)
+        ->args([service($id . 'requests'), service($id . 'query'), service($id . 'counter'), service('router')])
+        ->tag('controller.service_arguments');
+    $services->set($id . 'requests', AuditLogRequests::class)
+        ->args([service('security.authorization_checker')]);
+    $services->set($id . 'query', AuditLogQuery::class)
+        ->args([service($id . 'reader')]);
+    $services->set($id . 'counter', AuditLogCounter::class)
+        ->args([service(AuditLogEntryRepository::class), service($id . 'reader'), service('clock')]);
     $services->set($id . 'account_listener', AccountAuditListener::class)
         ->args([
             service('cwa_api.audit_log'),
