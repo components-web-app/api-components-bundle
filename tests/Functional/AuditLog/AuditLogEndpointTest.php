@@ -106,18 +106,51 @@ final class AuditLogEndpointTest extends FunctionalTestCase
         self::assertCount(3, $events('createdAt[after]=2000-01-01T00:00:00Z'));
     }
 
+    public function test_a_list_of_values_an_excluded_value_and_a_search_narrow_the_list_and_its_counts_alike(): void
+    {
+        $client = static::createClient();
+        $admin = self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
+        self::deleteAuditRows();
+        self::write(new AuditLogRecord(AuditLog::SIGN_IN, AuditLog::FAILURE, clientAddress: '203.0.113.77', userAgent: 'Firefox'));
+        self::write(new AuditLogRecord(AuditLog::SIGN_IN, actorId: (string) $admin->getId(), actorUsername: 'new_user', userAgent: 'Firefox'));
+        self::write(new AuditLogRecord(AuditLog::SIGN_OUT, actorId: (string) $admin->getId(), actorUsername: 'new_user', userAgent: 'Firefox'));
+        self::write(new AuditLogRecord(AuditLog::PASSWORD_CHANGED, userAgent: 'Chrome'));
+        $query = 'event[]=sign_in&event[]=sign_out&not[clientAddress][]=203.0.113.77&q=firefox';
+
+        self::assertSame(['sign_out', 'sign_in'], array_column($client->request('GET', '/_/audit_log_entries?' . $query)->toArray()['entries'], 'event'));
+
+        $response = $client->request('GET', '/_/audit_log_entries/counts?buckets=1&' . $query);
+        self::assertResponseStatusCodeSame(200);
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        $counts = $response->toArray();
+        self::assertSame(['/_/audit_log_entries/counts', 'AuditLogCounts', 2, 0], [$counts['@id'], $counts['@type'], $counts['totalItems'], $counts['failures']]);
+        self::assertSame([2], array_column($counts['buckets'], 'success'));
+        self::assertSame([['value' => self::iriOf($admin), 'label' => 'new_user', 'count' => 2]], $counts['values']['actor']);
+    }
+
+    public function test_bad_counts_queries_and_callers_are_refused(): void
+    {
+        $client = static::createClient();
+        self::assertSame(401, $client->request('GET', '/_/audit_log_entries/counts')->getStatusCode());
+        self::loginWithRoles($client, ['ROLE_USER_ADMIN']);
+
+        self::assertSame('buckets', $client->request('GET', '/_/audit_log_entries/counts?buckets=61')->toArray(false)['parameter']);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('event', $client->request('GET', '/_/audit_log_entries/counts?event=coffee')->toArray(false)['parameter']);
+    }
+
     /**
      * @return iterable<string, array{string, string, string}>
      */
     public static function badQueries(): iterable
     {
-        yield 'a page of zero' => ['page=0', 'page', 'page must be a positive integer.'];
+        yield 'a page of zero' => ['page=0', 'page', 'page must be an integer from 1 to 999999.'];
         yield 'an unknown event' => ['event=coffee', 'event', 'event must be one of'];
         yield 'an unknown outcome' => ['outcome=maybe', 'outcome', 'outcome must be one of success, failure.'];
         yield 'an actor that is not a user' => ['actor=/_/pages/1', 'actor', 'actor must be the IRI of a user.'];
         yield 'a date that is not RFC 3339' => ['createdAt[after]=yesterday', 'createdAt[after]', 'createdAt[after] must be an RFC 3339 date and time.'];
         yield 'an unknown date bound' => ['createdAt[on]=2026-01-01T00:00:00Z', 'createdAt', 'createdAt takes only after and before.'];
-        yield 'a filter given twice' => ['event[]=sign_in', 'event', 'event must be a single value.'];
+        yield 'an unknown value in a list' => ['not[source][]=robot', 'not[source]', 'not[source] must be one of'];
         yield 'a date bound given twice' => ['createdAt[before][]=2026-01-01T00:00:00Z', 'createdAt[before]', 'createdAt[before] must be a single value.'];
     }
 

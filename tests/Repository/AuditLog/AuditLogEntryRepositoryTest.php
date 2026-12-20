@@ -16,6 +16,7 @@ use Cwa\ApiBundle\Command\PurgeAuditLogCommand;
 use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
 use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogCounter;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogLimits;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogPurger;
@@ -27,6 +28,7 @@ use Cwa\ApiBundle\Security\ClientIpAddressResolver;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Cwa\ApiBundle\Tests\Helper\AuditLog\AuditLogDatabaseTrait;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Clock\MockClock;
@@ -227,13 +229,130 @@ final class AuditLogEntryRepositoryTest extends TestCase
 
         $events = fn (AuditLogFilters $filters): array => array_column($this->reader()->list($filters, 1)['entries'], 'event');
 
-        self::assertSame(['password_changed', 'sign_in'], $events(new AuditLogFilters(actorId: self::ALICE)));
-        self::assertSame(['sign_in', 'sign_in'], $events(new AuditLogFilters(event: AuditLog::SIGN_IN)));
-        self::assertSame(['password_changed', 'sign_in'], $events(new AuditLogFilters(targetIri: '/users/' . self::BOB)));
-        self::assertSame(['sign_in'], $events(new AuditLogFilters(outcome: AuditLog::FAILURE)));
+        self::assertSame(['password_changed', 'sign_in'], $events(new AuditLogFilters(['actorId' => [self::ALICE]])));
+        self::assertSame(['sign_in', 'sign_in'], $events(new AuditLogFilters(['event' => [AuditLog::SIGN_IN]])));
+        self::assertSame(['password_changed', 'sign_in'], $events(new AuditLogFilters(['targetIri' => ['/users/' . self::BOB]])));
+        self::assertSame(['sign_in'], $events(new AuditLogFilters(['outcome' => [AuditLog::FAILURE]])));
         self::assertSame(['password_changed'], $events(new AuditLogFilters(after: new \DateTimeImmutable('2026-12-02 00:00:00'))));
         self::assertSame(['sign_in', 'sign_in'], $events(new AuditLogFilters(before: new \DateTimeImmutable('2026-12-02 00:00:00'))));
-        self::assertSame([], $events(new AuditLogFilters(actorId: self::BOB, outcome: AuditLog::SUCCESS)));
+        self::assertSame([], $events(new AuditLogFilters(['actorId' => [self::BOB], 'outcome' => [AuditLog::SUCCESS]])));
+    }
+
+    public function test_values_of_one_filter_are_alternatives_and_an_excluded_value_keeps_the_rows_with_none(): void
+    {
+        $this->record(AuditLog::SIGN_IN, address: '203.0.113.77', agent: 'Bot');
+        $this->record(AuditLog::SIGN_OUT, address: '192.0.2.1', agent: 'Browser');
+        $this->record(AuditLog::PASSWORD_CHANGED);
+
+        self::assertSame(['sign_in', 'sign_out'], $this->matching(new AuditLogFilters(['event' => [AuditLog::SIGN_IN, AuditLog::SIGN_OUT]])));
+        self::assertSame(['sign_in'], $this->matching(new AuditLogFilters(['event' => [AuditLog::SIGN_IN, AuditLog::SIGN_OUT], 'userAgent' => ['Bot']])));
+        self::assertSame(['password_changed', 'sign_out'], $this->matching(new AuditLogFilters([], ['clientAddress' => ['203.0.113.77']])));
+        self::assertSame(['password_changed'], $this->matching(new AuditLogFilters([], ['clientAddress' => ['203.0.113.77'], 'userAgent' => ['Browser']])));
+        self::assertSame(['sign_out'], $this->matching(new AuditLogFilters(['event' => [AuditLog::SIGN_IN, AuditLog::SIGN_OUT]], ['event' => [AuditLog::SIGN_IN]])));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'part of the username in any case' => [['LIC'], ['sign_in']];
+        yield 'the target' => [['sitetitle'], ['site_setting_changed']];
+        yield 'the assistant' => [['claude'], ['site_setting_changed']];
+        yield 'who acted as someone' => [['bob'], ['sign_in']];
+        yield 'the address' => [['203.0.113'], ['sign_in']];
+        yield 'the user agent' => [['firefox'], ['sign_in']];
+        yield 'the event in words' => [['site', 'setting'], ['site_setting_changed']];
+        yield 'the event as it is stored' => [['sign_in'], ['sign_in']];
+        yield 'the reason' => [['credentials'], ['sign_in']];
+        yield 'words in different fields' => [['alice', 'firefox', 'invalid'], ['sign_in']];
+        yield 'one word that is nowhere' => [['alice', 'claude'], []];
+        yield 'a percent sign is itself' => [['100%'], ['site_setting_changed']];
+        yield 'a percent sign is not a wildcard' => [['a%e'], []];
+        yield 'an underscore is not a wildcard' => [['sign_n'], []];
+        yield 'an exclamation mark is itself' => [['now!'], ['site_setting_changed']];
+        yield 'never the fingerprint' => [['ffff'], []];
+    }
+
+    /**
+     * @param list<string> $words
+     * @param list<string> $events
+     */
+    #[DataProvider('provideSearches')]
+    public function test_every_word_must_be_in_one_of_the_searched_fields(array $words, array $events): void
+    {
+        $this->writer()->write(new AuditLogRecord(AuditLog::SIGN_IN, AuditLog::FAILURE, 'invalid_credentials', self::ALICE, 'alice', clientAddress: '203.0.113.77', userAgent: 'Firefox', attemptFingerprint: 'ffff', impersonatorId: self::BOB, impersonatorUsername: 'bob'));
+        $this->writer()->write(new AuditLogRecord(AuditLog::SITE_SETTING_CHANGED, assistantId: 'a', assistantName: 'Claude', targetLabel: 'siteTitle', userAgent: '100% now!'));
+
+        self::assertSame($events, $this->matching(new AuditLogFilters(words: $words)));
+    }
+
+    public function test_the_counts_cover_the_matching_entries_and_each_list_ignores_only_its_own_filter(): void
+    {
+        $this->record(AuditLog::SIGN_IN, AuditLog::FAILURE, address: '203.0.113.77');
+        $this->clock->modify('+10 seconds');
+        $this->record(AuditLog::SIGN_IN, actor: self::ALICE, username: 'alice', address: '203.0.113.77');
+        $this->clock->modify('+10 seconds');
+        $this->record(AuditLog::SIGN_OUT, actor: self::ALICE, username: 'alice renamed', address: '192.0.2.1');
+        $this->clock->modify('+10 seconds');
+        $this->record(AuditLog::SIGN_IN, AuditLog::FAILURE, actor: self::BOB, username: 'bob', address: '192.0.2.1');
+
+        self::assertSame([
+            'totalItems' => 3,
+            'failures' => 2,
+            'from' => '2026-12-01T12:00:00+00:00',
+            'to' => '2026-12-01T12:00:30+00:00',
+            'buckets' => [
+                ['from' => '2026-12-01T12:00:00+00:00', 'to' => '2026-12-01T12:00:10+00:00', 'success' => 0, 'failure' => 1],
+                ['from' => '2026-12-01T12:00:10+00:00', 'to' => '2026-12-01T12:00:20+00:00', 'success' => 1, 'failure' => 0],
+                ['from' => '2026-12-01T12:00:20+00:00', 'to' => '2026-12-01T12:00:30+00:00', 'success' => 0, 'failure' => 1],
+            ],
+            'values' => [
+                'event' => [['value' => 'sign_in', 'count' => 3], ['value' => 'sign_out', 'count' => 1]],
+                'outcome' => [['value' => 'failure', 'count' => 2], ['value' => 'success', 'count' => 1]],
+                'source' => [['value' => 'anonymous', 'count' => 3]],
+                'clientAddress' => [['value' => '203.0.113.77', 'count' => 2], ['value' => '192.0.2.1', 'count' => 1]],
+                'actor' => [['value' => '/users/' . self::ALICE, 'label' => 'alice', 'count' => 1], ['value' => '/users/' . self::BOB, 'label' => 'bob', 'count' => 1]],
+            ],
+        ], $this->counter()->count(new AuditLogFilters(['event' => [AuditLog::SIGN_IN]]), 3));
+        self::assertSame(['/users/' . self::ALICE, 'alice renamed', 2], array_values($this->counter()->count(new AuditLogFilters(), 1)['values']['actor'][0]));
+        self::assertSame([['value' => 'sign_out', 'count' => 1]], $this->counter()->count(new AuditLogFilters([], ['event' => [AuditLog::SIGN_IN]]), 1)['values']['event']);
+    }
+
+    public function test_the_period_is_the_date_filter_up_to_now_or_the_first_and_last_matching_entries(): void
+    {
+        $count = fn (?string $after, ?string $before, int $buckets = 2): array => $this->counter()->count(new AuditLogFilters(after: null === $after ? null : new \DateTimeImmutable($after), before: null === $before ? null : new \DateTimeImmutable($before)), $buckets);
+        $period = static fn (array $counts): array => [$counts['from'], $counts['to'], \count($counts['buckets']), array_sum(array_column($counts['buckets'], 'success'))];
+
+        self::assertSame([null, null, 0, 0], $period($count(null, null)));
+        self::assertSame(['2026-12-01T11:00:00+00:00', '2026-12-01T12:00:00+00:00', 2, 0], $period($count('2026-12-01T13:00:00+02:00', null)));
+
+        $this->record(AuditLog::SIGN_IN);
+        self::assertSame(['2026-12-01T12:00:00+00:00', '2026-12-01T12:00:00+00:00', 1, 1], $period($count(null, null)));
+        $this->clock->modify('+3 seconds');
+        $this->record(AuditLog::SIGN_IN);
+        $this->clock->modify('+1 day');
+        self::assertSame(['2026-12-01T12:00:00+00:00', '2026-12-01T12:00:03+00:00', 3, 2], $period($count(null, null, 60)));
+        self::assertSame(['2026-12-01T12:00:00+00:00', '2026-12-05T00:00:00+00:00', 2, 2], $period($count(null, '2026-12-05T00:00:00Z')));
+        self::assertSame(['2026-12-01T12:00:01+00:00', '2026-12-02T12:00:03+00:00', 2, 1], $period($count('2026-12-01T12:00:01Z', null)));
+        self::assertSame(['2027-01-01T00:00:00+00:00', '2027-01-01T00:00:00+00:00', 1, 0], $period($count('2027-01-01T00:00:00Z', null)));
+        self::assertSame(['2026-12-05T00:00:00+00:00', '2026-12-01T00:00:00+00:00', 0, 0], $period($count('2026-12-05T00:00:00Z', '2026-12-01T00:00:00Z')));
+    }
+
+    public function test_every_event_is_counted_and_only_the_ten_most_common_addresses(): void
+    {
+        foreach (\array_slice(AuditLog::EVENTS, 0, 12) as $index => $event) {
+            $this->record($event, address: '192.0.2.' . $index);
+        }
+        $this->record(AuditLog::EVENTS[11], address: '192.0.2.11');
+
+        $values = $this->counter()->count(new AuditLogFilters(), 1)['values'];
+
+        self::assertCount(12, $values['event']);
+        self::assertSame(['value' => AuditLog::EVENTS[11], 'count' => 2], $values['event'][0]);
+        self::assertCount(10, $values['clientAddress']);
+        self::assertSame(['value' => '192.0.2.11', 'count' => 2], $values['clientAddress'][0]);
+        self::assertSame([], $values['actor']);
     }
 
     public function test_a_date_filter_is_compared_at_its_own_utc_offset(): void
@@ -365,6 +484,27 @@ final class AuditLogEntryRepositoryTest extends TestCase
 
         self::assertSame(0, $tester->execute([]));
         self::assertSame('Deleted 0 expired entries and cleared 1 client addresses.' . \PHP_EOL, $tester->getDisplay());
+    }
+
+    private function record(string $event, string $outcome = AuditLog::SUCCESS, ?string $actor = null, ?string $username = null, ?string $address = null, ?string $agent = null): void
+    {
+        $this->writer()->write(new AuditLogRecord($event, $outcome, actorId: $actor, actorUsername: $username, clientAddress: $address, userAgent: $agent, source: AuditLog::SOURCE_ANONYMOUS));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function matching(AuditLogFilters $filters): array
+    {
+        $events = array_column($this->reader()->list($filters, 1)['entries'], 'event');
+        sort($events);
+
+        return $events;
+    }
+
+    private function counter(): AuditLogCounter
+    {
+        return new AuditLogCounter($this->store(), $this->reader(), $this->clock);
     }
 
     private function purger(mixed $maxAgeDays, mixed $clientAddressMaxAgeDays): AuditLogPurger

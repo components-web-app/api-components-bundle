@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Repository\AuditLog;
 
 use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -29,6 +30,7 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class AuditLogEntryRepository extends ServiceEntityRepository
 {
+    private const array SEARCHED = ['actorUsername', 'targetLabel', 'assistantName', 'impersonatorUsername', 'clientAddress', 'userAgent', 'event', 'reason'];
     private const array CLEARED_ON_PSEUDONYMISE = ['clientAddress', 'userAgent', 'attemptFingerprint'];
 
     public function __construct(ManagerRegistry $registry)
@@ -113,6 +115,93 @@ class AuditLogEntryRepository extends ServiceEntityRepository
             ->fetchAllAssociative();
 
         return [$total, $this->rows($columns, $rows)];
+    }
+
+    /**
+     * @return array{total: int, failures: int, first: ?\DateTimeImmutable, last: ?\DateTimeImmutable}
+     */
+    public function totals(AuditLogFilters $filters): array
+    {
+        [$connection, $table, $columns] = $this->table();
+        $query = $connection->createQueryBuilder()
+            ->select('COUNT(*) AS total', \sprintf("SUM(CASE WHEN %s = '%s' THEN 1 ELSE 0 END) AS failures", $columns['outcome'], AuditLog::FAILURE), \sprintf('MIN(%s) AS first_at', $columns['createdAt']), \sprintf('MAX(%s) AS last_at', $columns['createdAt']))
+            ->from($table);
+        $this->applyFilters($query, $columns, $filters);
+        $row = $query->executeQuery()->fetchAssociative() ?: [];
+        $time = static function (mixed $value) use ($connection): ?\DateTimeImmutable {
+            $stored = $connection->convertToPHPValue($value, Types::DATETIME_IMMUTABLE);
+
+            return $stored instanceof \DateTimeImmutable ? new \DateTimeImmutable($stored->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) : null;
+        };
+
+        return ['total' => (int) ($row['total'] ?? 0), 'failures' => (int) ($row['failures'] ?? 0), 'first' => $time($row['first_at'] ?? null), 'last' => $time($row['last_at'] ?? null)];
+    }
+
+    /**
+     * @param list<\DateTimeImmutable> $bounds the start of each period after the first
+     *
+     * @return array<int, array<string, int>> counts by outcome, by the period's index
+     */
+    public function countByPeriod(AuditLogFilters $filters, array $bounds): array
+    {
+        [$connection, $table, $columns] = $this->table();
+        $entries = $connection->createQueryBuilder()->from($table);
+        $cases = '';
+        foreach ($bounds as $index => $bound) {
+            $cases .= \sprintf(' WHEN %s < :bound_%d THEN %d', $columns['createdAt'], $index, $index);
+            $entries->setParameter('bound_' . $index, self::utc($bound), Types::DATETIME_IMMUTABLE);
+        }
+        $entries->select($columns['outcome'] . ' AS outcome', ('' === $cases ? '0' : \sprintf('CASE%s ELSE %d END', $cases, \count($bounds))) . ' AS period');
+        $this->applyFilters($entries, $columns, $filters);
+
+        $counts = [];
+        foreach ($connection->executeQuery(\sprintf('SELECT period, outcome, COUNT(*) AS total FROM (%s) entries GROUP BY period, outcome', $entries->getSQL()), $entries->getParameters(), $entries->getParameterTypes())->fetchAllAssociative() as $row) {
+            $counts[(int) $row['period']][(string) $row['outcome']] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @return list<array{value: string, count: int}>
+     */
+    public function countByValue(AuditLogFilters $filters, string $field, int $limit): array
+    {
+        [$connection, $table, $columns] = $this->table();
+        $query = $connection->createQueryBuilder()
+            ->select($columns[$field] . ' AS value_counted', 'COUNT(*) AS total')
+            ->from($table)
+            ->where($columns[$field] . ' IS NOT NULL')
+            ->groupBy($columns[$field])
+            ->orderBy('total', 'DESC')
+            ->addOrderBy($columns[$field], 'ASC')
+            ->setMaxResults($limit);
+        $this->applyFilters($query, $columns, $filters);
+
+        return array_map(static fn (array $row): array => ['value' => (string) $row['value_counted'], 'count' => (int) $row['total']], $query->executeQuery()->fetchAllAssociative());
+    }
+
+    /**
+     * @return array<string, ?string> the username on each actor's newest matching entry, by id
+     */
+    public function latestActorNames(AuditLogFilters $filters): array
+    {
+        if ([] === ($filters->include['actorId'] ?? [])) {
+            return [];
+        }
+        [$connection, $table, $columns] = $this->table();
+        $newest = $connection->createQueryBuilder()
+            ->select($columns['actorId'] . ' AS actor', \sprintf('MAX(%s) AS newest', $columns['sequence']))
+            ->from($table)
+            ->groupBy($columns['actorId']);
+        $this->applyFilters($newest, $columns, $filters);
+
+        $names = [];
+        foreach ($connection->executeQuery(\sprintf('SELECT e.%1$s AS actor, e.%2$s AS name FROM %3$s e INNER JOIN (%4$s) n ON e.%1$s = n.actor AND e.%5$s = n.newest', $columns['actorId'], $columns['actorUsername'], $table, $newest->getSQL(), $columns['sequence']), $newest->getParameters(), $newest->getParameterTypes())->fetchAllAssociative() as $row) {
+            $names[(string) $row['actor']] = null === $row['name'] ? null : (string) $row['name'];
+        }
+
+        return $names;
     }
 
     /**
@@ -258,10 +347,15 @@ class AuditLogEntryRepository extends ServiceEntityRepository
      */
     private function applyFilters(QueryBuilder $query, array $columns, AuditLogFilters $filters): void
     {
-        foreach (['actorId' => $filters->actorId, 'event' => $filters->event, 'targetIri' => $filters->targetIri, 'outcome' => $filters->outcome] as $field => $value) {
-            if (null !== $value) {
-                $query->andWhere($columns[$field] . ' = :' . $field)->setParameter($field, $value);
-            }
+        foreach ($filters->include as $field => $values) {
+            $query->andWhere($columns[$field] . ' IN (:include_' . $field . ')')->setParameter('include_' . $field, $values, ArrayParameterType::STRING);
+        }
+        foreach ($filters->exclude as $field => $values) {
+            $query->andWhere('(' . $columns[$field] . ' IS NULL OR ' . $columns[$field] . ' NOT IN (:exclude_' . $field . '))')->setParameter('exclude_' . $field, $values, ArrayParameterType::STRING);
+        }
+        foreach ($filters->words as $index => $word) {
+            $query->andWhere('(' . implode(' OR ', array_map(static fn (string $field): string => \sprintf("LOWER(%s) LIKE LOWER(:word_%d) ESCAPE '!'", $columns[$field], $index), self::SEARCHED)) . ')')
+                ->setParameter('word_' . $index, '%' . strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%');
         }
         if (null !== $filters->after) {
             $query->andWhere($columns['createdAt'] . ' >= :after')->setParameter('after', self::utc($filters->after), Types::DATETIME_IMMUTABLE);
