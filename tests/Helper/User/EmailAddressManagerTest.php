@@ -76,6 +76,23 @@ class EmailAddressManagerTest extends TestCase
         }
     }
 
+    public function test_a_pending_email_address_with_no_token_is_not_confirmed(): void
+    {
+        $user = new User('bob', 'bob@example.com');
+        $user->setNewEmailAddress('new@example.com');
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::never())->method('flush');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid token');
+        try {
+            $this->createManager([$user], $entityManager)->confirmNewEmailAddress('bob', 'new@example.com', 'token');
+        } finally {
+            self::assertSame('bob@example.com', $user->getEmailAddress());
+            self::assertSame('new@example.com', $user->getNewEmailAddress());
+        }
+    }
+
     private function expectUserNotFound(): void
     {
         $this->expectException(InvalidArgumentException::class);

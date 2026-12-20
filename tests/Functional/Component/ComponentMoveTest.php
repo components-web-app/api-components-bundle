@@ -12,13 +12,16 @@
 namespace Cwa\ApiBundle\Tests\Functional\Component;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Entity\Component\Form;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyTimestampedComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithParentTypedComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\TestType;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\CacheTagsTrait;
@@ -60,6 +63,41 @@ final class ComponentMoveTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertGroupHoldsPositions($other['group'], 'X0 Y5 A6', $other + ['A' => $names['A']]);
+    }
+
+    #[DataProvider('timestampedComponents')]
+    public function test_a_timestamped_component_moved_to_another_group_keeps_its_dates(\Closure $create): void
+    {
+        $client = self::adminClient();
+        $names = self::createGroupWithPositions('A0');
+        $other = self::createGroupWithPositions('X0', 'other_collection');
+        $component = $create();
+        $position = self::addPositionTo($names['group'], $component, 1);
+        self::updateResource(self::componentOf($position), static function (DummyTimestampedComponent|Form $stored): void {
+            $stored->createdAt = new \DateTimeImmutable('2001-02-03 04:05:06');
+            $stored->modifiedAt = new \DateTime('2002-03-04 05:06:07');
+        });
+
+        self::move($client, self::componentOf($position), ['componentPosition' => $position], ['componentGroup' => $other['group'], 'after' => $other['X']]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('componentPosition', $position);
+        self::assertGroupHoldsPositions($other['group'], 'X0 B1', $other + ['B' => $position]);
+        $moved = self::findByIri(self::componentOf($position));
+        self::assertInstanceOf($component::class, $moved);
+        self::assertSame('2001-02-03 04:05:06', $moved->getCreatedAt()?->format('Y-m-d H:i:s'));
+        self::assertSame('2002-03-04 05:06:07', $moved->getModifiedAt()?->format('Y-m-d H:i:s'));
+    }
+
+    public static function timestampedComponents(): iterable
+    {
+        yield 'a component of the application' => [static fn (): DummyTimestampedComponent => new DummyTimestampedComponent()];
+        yield 'a form' => [static function (): Form {
+            $form = new Form();
+            $form->formType = TestType::class;
+
+            return $form;
+        }];
     }
 
     public function test_a_position_moved_to_another_group_purges_and_publishes_the_position_and_both_groups(): void

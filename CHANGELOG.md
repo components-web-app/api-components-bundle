@@ -17,10 +17,14 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Fixed
 
+- Moving a component with created and modified dates, such as a form, with `POST {component}/move` no longer returns a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
+- An email verification link for a user with no verification pending is a 404, as for an unknown user, instead of a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
+- Creating a site config parameter with no `key`, or an empty one, is a 422 on `key` ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - A data URI upload whose MIME type contains a digit, such as `video/mp4`, is accepted ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
 
 ### Tooling
 
+- A test lists who may use every API operation and route for each role, and fails when a new one has no expected access ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - A Semgrep security scan runs in CI, with rules for a bare `no-store` response and for reading the client address directly ([#803](https://github.com/components-web-app/api-components-bundle/pull/803))
 - Remove SymfonyInsight and Code Climate: their README badges and configuration ([#802](https://github.com/components-web-app/api-components-bundle/pull/802))
 - CI workflows run with read-only permissions, give tokens only to the steps that use them, and pin actions to a commit ([#801](https://github.com/components-web-app/api-components-bundle/pull/801))
