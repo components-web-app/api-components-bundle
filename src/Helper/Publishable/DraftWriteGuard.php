@@ -29,6 +29,9 @@ final class DraftWriteGuard
     public const string DELETE_PUBLISHED = 'Deleting published or scheduled content needs the permission to publish.';
     public const string NEW_DRAFT_ONLY = 'Without the permission to publish, a component can only be added to a group as a new draft.';
     public const string EMPTY_GROUP_ONLY = 'Without the permission to publish, a new component group must be empty.';
+    public const string OTHER_POSITION = 'Without the permission to publish, a component cannot take the place of another one.';
+    public const string OTHER_GROUP = 'Without the permission to publish, a component cannot take over a group it does not own.';
+    public const string SCHEDULED = 'This is scheduled to be published, so changing it needs the permission to publish.';
     public const array REASONS = [
         self::PUBLISH_REQUIRED => 'publish_permission_live_change',
         self::PUBLICATION_DATE => 'publish_permission_publish',
@@ -36,6 +39,9 @@ final class DraftWriteGuard
         self::DELETE_PUBLISHED => 'publish_permission_delete',
         self::NEW_DRAFT_ONLY => 'publish_permission_new_draft_only',
         self::EMPTY_GROUP_ONLY => 'publish_permission_empty_group',
+        self::OTHER_POSITION => 'publish_permission_other_position',
+        self::OTHER_GROUP => 'publish_permission_other_group',
+        self::SCHEDULED => 'publish_permission_scheduled',
     ];
 
     public function __construct(private readonly PublishableStatusChecker $checker, ManagerRegistry $registry)
@@ -85,15 +91,39 @@ final class DraftWriteGuard
 
             return;
         }
-        if (!$data instanceof AbstractComponent || $this->isNewDraft($data)) {
+        if ($this->checker->hasPublicationDate($data) && !$this->checker->isActivePublishedAt($data)) {
+            throw self::refusal(self::SCHEDULED);
+        }
+        if (!$data instanceof AbstractComponent) {
             return;
         }
         $entityManager = $this->getEntityManager($data);
+        $unitOfWork = $entityManager->getUnitOfWork();
+        $family = array_filter([$data, $this->publishedVersion($data)]);
+        $isNewDraft = $this->isNewDraft($data);
         foreach ($data->getComponentPositions() as $position) {
             if (!$entityManager->contains($position)) {
-                throw self::refusal(self::NEW_DRAFT_ONLY);
+                if (!$isNewDraft) {
+                    throw self::refusal(self::NEW_DRAFT_ONLY);
+                }
+                continue;
+            }
+            if (!$unitOfWork->isScheduledForInsert($position) && !\in_array($unitOfWork->getOriginalEntityData($position)['component'] ?? null, $family, true)) {
+                throw self::refusal(self::OTHER_POSITION);
             }
         }
+        foreach ($data->getComponentGroups() as $group) {
+            if ($entityManager->contains($group) && !$unitOfWork->isScheduledForInsert($group) && !array_any($family, static fn (AbstractComponent $owner): bool => $group->components->contains($owner))) {
+                throw self::refusal(self::OTHER_GROUP);
+            }
+        }
+    }
+
+    private function publishedVersion(AbstractComponent $component): ?AbstractComponent
+    {
+        $published = $this->getClassMetadata($component)->getFieldValue($component, $this->checker->getAttributeReader()->getConfiguration($component)->associationName);
+
+        return $published instanceof AbstractComponent ? $published : null;
     }
 
     private static function refusal(string $message): PublishPermissionRequiredException

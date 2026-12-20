@@ -128,7 +128,7 @@ final class ChangeHistoryRecorder implements ResetInterface
         }
         $reordered = [];
         foreach (array_filter($unitOfWork->getScheduledEntityUpdates(), self::isContent(...)) as $entity) {
-            $changeSet = $unitOfWork->getEntityChangeSet($entity);
+            $changeSet = array_filter($unitOfWork->getEntityChangeSet($entity), \is_array(...));
             if ($entity instanceof ComponentPosition && !isset($changeSet['componentGroup']) && isset($changeSet['sortValue']) && null !== $entity->componentGroup) {
                 $reordered[spl_object_id($entity->componentGroup)] = $entity->componentGroup;
             }

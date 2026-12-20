@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\AbstractPage;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
@@ -59,6 +60,7 @@ final class PublicContentPurger implements ResetInterface
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
         private readonly ComponentRelations $componentRelations,
+        private readonly PublishableAttributeReader $publishableAttributeReader,
     ) {
     }
 
@@ -204,10 +206,23 @@ final class PublicContentPurger implements ResetInterface
                     $this->collectStored($component, $entityManager);
                 }
             }
-            if ($entity instanceof AbstractComponent && [] !== $changes) {
+            if ($entity instanceof AbstractComponent && ([] !== $changes || $this->stopsBeingPublished($entity, $changeSet))) {
                 $this->collectComponent($entity);
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $changeSet
+     */
+    private function stopsBeingPublished(AbstractComponent $component, array $changeSet): bool
+    {
+        if (!$this->publishableAttributeReader->isConfigured($component)) {
+            return false;
+        }
+        $change = $changeSet[$this->publishableAttributeReader->getConfiguration($component)->fieldName] ?? null;
+
+        return \is_array($change) && PublicationDate::isActive($change[0]) && !PublicationDate::isActive($change[1]);
     }
 
     private function collectFromCollections(EntityManagerInterface $entityManager): void

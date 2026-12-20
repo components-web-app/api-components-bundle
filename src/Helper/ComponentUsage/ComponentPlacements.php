@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Helper\ComponentUsage;
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
@@ -18,6 +19,7 @@ use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Utility\ClassMetadataTrait;
+use Cwa\ApiBundle\Utility\PublicationDate;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
@@ -33,22 +35,24 @@ final class ComponentPlacements
         ManagerRegistry $registry,
         private readonly ComponentRelations $componentRelations,
         private readonly PageDataProvider $pageDataProvider,
+        private readonly PublishableAttributeReader $publishableAttributeReader,
     ) {
         $this->initRegistry($registry);
     }
 
     /**
-     * @return array{pages: list<Page>, pageData: list<AbstractPageData>}
+     * @return array{pages: list<Page>, pageData: list<AbstractPageData>, heldBack: bool}
      */
-    public function find(AbstractComponent $component): array
+    public function find(AbstractComponent $component, bool $throughInactive = false): array
     {
         if (null === $component->getId()) {
-            return ['pages' => [], 'pageData' => []];
+            return ['pages' => [], 'pageData' => [], 'heldBack' => false];
         }
 
         $visited = [];
         $groups = [];
         $pageData = [];
+        $inactive = [];
         $next = [$component->getId()->toString() => $this->getClassMetadata($component)->getName()];
 
         while ([] !== $next) {
@@ -60,7 +64,9 @@ final class ComponentPlacements
                 $above = $this->findAbove($next);
                 $groups += $above['groups'];
                 $unplaced += array_diff_key($next, $above['placed']);
-                $next = array_diff_key($above['owners'], $visited);
+                $owners = array_diff_key($above['owners'], $visited);
+                $inactive += $throughInactive ? [] : $this->findInactive($owners);
+                $next = array_diff_key($owners, $inactive);
             }
 
             foreach ($this->pageDataProvider->findPageDataHolding($climbed) as $holding) {
@@ -68,10 +74,38 @@ final class ComponentPlacements
                 $unplaced = array_diff_key($unplaced, array_flip($holding['components']));
             }
 
-            $next = array_diff_key($this->componentRelations->findHolders($unplaced), $visited);
+            $holders = array_diff_key($this->componentRelations->findHolders($unplaced), $visited);
+            $inactive += $throughInactive ? [] : $this->findInactive($holders);
+            $next = array_diff_key($holders, $inactive);
         }
 
-        return ['pages' => $this->findPages(array_keys($groups)), 'pageData' => $pageData];
+        return ['pages' => $this->findPages(array_keys($groups)), 'pageData' => $pageData, 'heldBack' => [] !== $inactive];
+    }
+
+    /**
+     * @param array<string, class-string> $components
+     *
+     * @return array<string, class-string>
+     */
+    private function findInactive(array $components): array
+    {
+        $inactive = [];
+        foreach (array_keys($this->componentRelations->publishedAssociations()) as $class) {
+            $publishable = array_filter($components, static fn (string $componentClass): bool => is_a($componentClass, $class, true));
+            if ([] === $publishable) {
+                continue;
+            }
+            $queryBuilder = $this->getEntityManager($class)->createQueryBuilder()
+                ->select('c.id')
+                ->from($class, 'c')
+                ->where('c.id IN (:ids)')
+                ->setParameter('ids', array_keys($publishable), ArrayParameterType::STRING);
+            PublicationDate::andWhereActive($queryBuilder, 'c', $this->publishableAttributeReader->getConfiguration($class)->fieldName);
+            $active = array_map(strval(...), $queryBuilder->getQuery()->getSingleColumnResult());
+            $inactive += array_diff_key($publishable, array_flip($active));
+        }
+
+        return $inactive;
     }
 
     /**

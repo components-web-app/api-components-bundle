@@ -12,11 +12,14 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Changed
 
+- An account that may edit drafts but not publish is refused (403) when it puts a component in a position another one holds, gives a component an existing group it does not own, or edits or uploads to content scheduled to be published, with the reasons `publish_permission_other_position`, `publish_permission_other_group` and `publish_permission_scheduled`
+- A component held only by a component that is not published is no longer readable by visitors, and unpublishing a component purges what it holds from the HTTP cache
 - An assistant's write of a field the API marks read-only is refused by name instead of being ignored ([#806](https://github.com/components-web-app/api-components-bundle/pull/806))
 - The assistant's `update_component` tool no longer requires `fields` ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
 
 ### Fixed
 
+- Editing a component with its positions in the body no longer fails in the change history
 - A layout, page or other dated resource that another write refers to by IRI keeps its created and modified dates, and is no longer saved again ([#807](https://github.com/components-web-app/api-components-bundle/pull/807))
 - Moving a component with created and modified dates, such as a form, with `POST {component}/move` no longer returns a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - An email verification link for a user with no verification pending is a 404, as for an unknown user, instead of a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))

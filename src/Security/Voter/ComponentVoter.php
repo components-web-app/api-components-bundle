@@ -72,7 +72,7 @@ class ComponentVoter extends Voter
 
         $subject = $this->getPublishedSubject($subject);
 
-        ['pages' => $pages, 'pageData' => $pageData] = $this->componentPlacements->find($subject);
+        ['pages' => $pages, 'pageData' => $pageData, 'heldBack' => $heldBack] = $this->componentPlacements->find($subject);
 
         $routeVoteResult = $this->voteByRoute($pages);
         if ($routeVoteResult) {
@@ -89,7 +89,7 @@ class ComponentVoter extends Voter
             return true;
         }
 
-        if (null === $routeVoteResult && null === $pageDataResult && null === $pageTemplateResult) {
+        if (!$heldBack && null === $routeVoteResult && null === $pageDataResult && null === $pageTemplateResult) {
             return true;
         }
 

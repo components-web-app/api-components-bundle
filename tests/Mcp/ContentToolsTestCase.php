@@ -21,6 +21,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
@@ -127,7 +128,7 @@ abstract class ContentToolsTestCase extends ContentHealthDatabaseTestCase
         $metadataProvider->method('createAll')->willReturn([$metadata]);
         $pageDataProvider = new PageDataProvider(new RequestStack(), self::createStub(RouteRepository::class), $this->iriConverter, $metadataProvider, new AbstractPageDataRepository($this->registry), self::createStub(Security::class));
 
-        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider), $this->componentRelations, $this->publishableComponents());
+        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider, new PublishableAttributeReader($this->registry)), $this->componentRelations, $this->publishableComponents());
     }
 
     protected function iriResolver(): ContentIriResolver

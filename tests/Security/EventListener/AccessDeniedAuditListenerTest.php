@@ -173,6 +173,9 @@ final class AccessDeniedAuditListenerTest extends TestCase
             'publish_permission_delete',
             'publish_permission_new_draft_only',
             'publish_permission_empty_group',
+            'publish_permission_other_position',
+            'publish_permission_other_group',
+            'publish_permission_scheduled',
         ], array_values(AccessDeniedAuditListener::EXPECTED_REASONS));
     }
 

@@ -57,7 +57,7 @@ final readonly class HiddenContentChecker
             return false;
         }
 
-        ['pages' => $pages, 'pageData' => $pageData] = $this->componentPlacements->find($component);
+        ['pages' => $pages, 'pageData' => $pageData] = $this->componentPlacements->find($component, throughInactive: true);
 
         return ([] !== $pages || [] !== $pageData) && $this->arePagesHidden([...$pages, ...$pageData]);
     }
