@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.75](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.74...2.0.0-alpha.75) - 2026-12-20
+
 ### Added
 
 - The assistant can create any page data type the site has, such as an article or a product, with a draft route (`create_page_data`), list the types (`list_page_data_types`), and fill a component property with a draft (`add_component` with `pageData` and `property`) ([#806](https://github.com/components-web-app/api-components-bundle/pull/806))
