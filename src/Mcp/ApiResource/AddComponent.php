@@ -48,4 +48,10 @@ final class AddComponent
      */
     #[ApiProperty(description: 'The fields of the component by name, uiComponent and uiClassNames included. A relation to one resource is its @id.')]
     public array $fields = [];
+
+    /**
+     * @var array<string, array<string, string>>
+     */
+    #[ApiProperty(description: 'Copies a file the site already has into an upload field of this component, by upload field: {"file": {"from": "<@id of a component>", "field": "<its upload field>"}}. Leave out field when both have the same name. The copy is a new file, so changing or deleting either component leaves the other. An upload field cannot be set in fields, and a web address or file data is refused.')]
+    public array $copyFiles = [];
 }

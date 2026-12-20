@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Tests\Functional\Trait;
 
+use ApiPlatform\Test\Client;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Entity\Core\FileInfo;
 use Cwa\ApiBundle\Flysystem\FilesystemProvider;
@@ -19,17 +20,44 @@ use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\After;
 use Symfony\Component\Filesystem\Filesystem as LocalFilesystem;
 use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\Serializer\Normalizer\DataUriNormalizer;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait UploadsTrait
 {
     use ResourceTrait;
 
+    /** @var list<string> */
+    private static array $uploadCopies = [];
+
     #[After]
     protected function removeStoredFiles(): void
     {
-        (new LocalFilesystem())->remove(static::uploadsDirectory());
+        (new LocalFilesystem())->remove([static::uploadsDirectory(), ...self::$uploadCopies]);
+        self::$uploadCopies = [];
+    }
+
+    /**
+     * @param array<string, string> $files the asset file to upload, by form field
+     */
+    protected static function uploadMultipart(Client $client, string $url, array $files): ResponseInterface
+    {
+        $uploads = [];
+        foreach ($files as $field => $name) {
+            $directory = sys_get_temp_dir() . '/acb_upload_' . bin2hex(random_bytes(8));
+            self::assertTrue(mkdir($directory));
+            self::$uploadCopies[] = $directory;
+            $copy = $directory . '/' . basename($name);
+            copy(static::assetPath($name), $copy);
+            $uploads[$field] = new UploadedFile($copy, $field, null, null, true);
+        }
+
+        return $client->request('POST', $url, [
+            'headers' => ['accept' => 'application/ld+json', 'content-type' => 'multipart/form-data'],
+            'extra' => ['files' => $uploads],
+        ]);
     }
 
     protected static function assetPath(string $name = 'image.png'): string

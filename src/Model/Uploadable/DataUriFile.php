@@ -39,7 +39,7 @@ class DataUriFile extends File
      */
     private function restoreToTemporary($encoded): string
     {
-        preg_match('/^(?:(?:data:(?:\/\/)?([A-Za-z]+\/[A-Za-z.\-\+]+)(?:;(base64))?,|)(?:(.+)|((?:[A-Za-z0-9+\/]{4})*(?:[A-Za-z0-9+\/]{2}==|[A-Za-z0-9+\/]{3}=)?)))$/', $encoded, $matches);
+        preg_match('/^(?:(?:data:(?:\/\/)?([A-Za-z]+\/[A-Za-z0-9.\-\+]+)(?:;(base64))?,|)(?:(.+)|((?:[A-Za-z0-9+\/]{4})*(?:[A-Za-z0-9+\/]{2}==|[A-Za-z0-9+\/]{3}=)?)))$/', $encoded, $matches);
 
         $mimeType = $matches[1];
         $base64Match = 'base64' === $matches[2];

@@ -26,12 +26,14 @@ use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\CwaFixtureTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\UploadsTrait;
 
 final class ChangeHistoryToolsTest extends FunctionalTestCase
 {
@@ -44,6 +46,7 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
     use ResourceTrait;
     use SignInTrait;
     use SiteTrait;
+    use UploadsTrait;
 
     public function test_a_change_by_an_assistant_names_the_user_and_the_assistant_even_after_it_is_disconnected(): void
     {
@@ -168,6 +171,26 @@ final class ChangeHistoryToolsTest extends FunctionalTestCase
 
         self::assertSame(['live', ['restorable' => false, 'reason' => 'not_kept', 'fields' => ['file']], 'First'], [$result['result'], $result['files'], $result['resource']['caption']]);
         self::assertSame('First', self::findByIri($component)->caption);
+    }
+
+    public function test_a_file_an_assistant_publishes_is_recorded_naming_the_user_and_the_assistant(): void
+    {
+        $client = self::createToolsClient();
+        $published = new DummyUploadableAndPublishable();
+        $published->setPublishedAt(new \DateTime('-1 day'));
+        $component = self::iriOf(self::createRoutedPageWithComponent('/assistant-file', self::createUploadable($published))['component']);
+        $first = self::storedPathOf(self::findByIri($component));
+        $user = self::signIn($client);
+        self::requestJsonLd($client, 'PATCH', $component, ['file' => self::dataUriOf('image.svg')]);
+        self::assertResponseIsSuccessful();
+        self::clearHistory();
+        self::connectAssistant($client, true);
+
+        self::callToolSuccessfully($client, 'publish_component', ['iri' => $component]);
+
+        $entry = self::withoutAssistant($client, static fn (): array => self::entriesFor($client, $component))[0];
+        self::assertSame(['publish', ['file' => $first], ['file' => self::storedPathOf(self::findByIri($component))]], [$entry['kind'], $entry['before'], $entry['after']]);
+        self::assertSame([self::iriOf($user), 'Claude'], [$entry['user']['@id'], $entry['agent']['name']]);
     }
 
     public function test_list_changes_filters_by_the_calling_admin_and_never_by_a_user(): void

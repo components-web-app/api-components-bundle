@@ -176,6 +176,27 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertSame('{"caption":"First"}', $this->sent[0]->getContent());
     }
 
+    public function test_a_version_with_another_file_lists_it_as_not_kept_and_never_sends_it(): void
+    {
+        $component = new DummyImageComponent();
+        $component->caption = 'Second';
+        $component->setFilename('images/second.png');
+        $this->entityManager->persist($component);
+        $this->entityManager->flush();
+        $iri = '/dummyimagecomponent/' . $component->getId();
+        $first = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['caption' => null, 'file' => null], ['caption' => 'First', 'file' => 'images/first.png'], class: DummyImageComponent::class);
+        $sameFile = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['caption' => 'First', 'file' => 'images/first.png'], ['caption' => 'Third', 'file' => 'images/second.png'], class: DummyImageComponent::class);
+        $this->entityManager->clear();
+
+        self::assertSame([
+            'caption' => ['now' => 'Second', 'restored' => 'First'],
+            'file' => ['now' => 'images/second.png', 'restored' => null, 'restorable' => false, 'reason' => 'not_kept'],
+        ], json_decode((string) $this->restore()->preview($first)->getContent(), true)['changes']);
+        self::assertSame(['caption' => ['now' => 'Second', 'restored' => 'Third']], json_decode((string) $this->restore()->preview($sameFile)->getContent(), true)['changes']);
+        self::assertSame(200, $this->restore()->restore($first)->getStatusCode());
+        self::assertSame('{"caption":"First"}', $this->sent[0]->getContent());
+    }
+
     public function test_the_restore_of_a_resource_with_no_upload_fields_has_no_file_notice(): void
     {
         $component = $this->component('<p>Second</p>');
@@ -851,7 +872,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
         $snapshots = new Snapshots($this->registry, $resolving, $this->recordedFields());
-        $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions());
+        $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions(), $this->uploadableFileManager());
         $requestStack ??= new RequestStack();
         if (null === $eventDispatcher) {
             $eventDispatcher = new EventDispatcher();

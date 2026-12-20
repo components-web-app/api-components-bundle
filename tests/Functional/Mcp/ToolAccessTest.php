@@ -39,8 +39,10 @@ class ToolAccessTest extends FunctionalTestCase
         $schemas = array_column($tools, 'inputSchema', 'name');
         ksort($schemas);
         self::assertSame(self::TOOLS, array_keys($schemas));
-        self::assertSame(['iri', 'fields'], array_keys($schemas['update_component']['properties']), json_encode($schemas));
-        self::assertEqualsCanonicalizing(['iri', 'fields'], $schemas['update_component']['required']);
+        self::assertSame(['iri', 'fields', 'copyFiles'], array_keys($schemas['update_component']['properties']), json_encode($schemas));
+        self::assertSame(['iri'], $schemas['update_component']['required']);
+        self::assertSame($schemas['add_component']['properties']['copyFiles'], $schemas['update_component']['properties']['copyFiles']);
+        self::assertSame(['object', 'object'], [$schemas['update_component']['properties']['copyFiles']['type'], $schemas['update_component']['properties']['copyFiles']['additionalProperties']['type']]);
         self::assertSame('object', $schemas['update_component']['properties']['fields']['type']);
     }
 

@@ -2162,7 +2162,8 @@ return static function (ContainerConfigurator $configurator) {
                 null,
                 null,
             ]
-        );
+        )
+        ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(UploadableFileManager::class, 'cwa_api.helper.uploadable.file_manager');
 
     $services

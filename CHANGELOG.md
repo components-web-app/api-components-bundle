@@ -4,11 +4,21 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+
+- The assistant's `add_component` and `update_component` tools take `copyFiles`, which copies a file another component already holds into an upload field, up to 10 MiB a call ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+- The change history records a replaced, added or removed file under its upload field, with the stored path before and after; the restore preview lists it as not restorable (`not_kept`) ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+
+### Changed
+
+- The assistant's `update_component` tool no longer requires `fields` ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+
 ### Fixed
 
 - Moving a component with created and modified dates, such as a form, with `POST {component}/move` no longer returns a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - An email verification link for a user with no verification pending is a 404, as for an unknown user, instead of a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - Creating a site config parameter with no `key`, or an empty one, is a 422 on `key` ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
+- A data URI upload whose MIME type contains a digit, such as `video/mp4`, is accepted ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
 
 ### Tooling
 
