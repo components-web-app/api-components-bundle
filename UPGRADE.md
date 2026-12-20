@@ -104,6 +104,6 @@ An account that may edit drafts but not publish is refused in more cases. The [a
 
 A component removed from a page can go in a bin and be restored. Run `cwa:api:purge-bin` on a schedule, or nothing in the bin is ever deleted for good. It removes what has been there longer than `bin.max_age_days`, 30 by default.
 
-## After the beta
+## During the beta
 
-Database changes only add to the schema. A breaking change comes with written steps in this file.
+The database structure can still change. Any change that needs more than a generated migration, and any other breaking change, comes with written steps in this file.
