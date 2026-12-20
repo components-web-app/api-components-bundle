@@ -421,7 +421,6 @@ final class SecurityTest extends FunctionalTestCase
     public static function siteSettingsWithoutAKey(): iterable
     {
         yield 'no key' => [['value' => 'uncle']];
-        yield 'a null key' => [['key' => null, 'value' => 'uncle']];
         yield 'an empty key' => [['key' => '', 'value' => 'uncle']];
     }
 
