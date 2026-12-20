@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.77](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.76...2.0.0-alpha.77) - 2026-12-20
+
 ### Breaking
 
 - `ComponentPosition::$componentGroup` can be null, for a position in the bin, and `component_group_id` is nullable. New columns `deleted_at` and `deleted_from_id` on the component position table: generate and run a migration (`doctrine:migrations:diff`) ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
