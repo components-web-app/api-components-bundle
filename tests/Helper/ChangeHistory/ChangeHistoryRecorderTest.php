@@ -101,6 +101,18 @@ final class ChangeHistoryRecorderTest extends TestCase
         self::assertSame([['update', null, '{"html":null}', '{"html":"<p>New<\/p>"}']], $this->summary());
     }
 
+    public function test_an_edit_that_also_replaces_the_positions_records_the_changed_fields(): void
+    {
+        $component = new DummyHtmlContent();
+        $this->persist($component);
+        $this->clearEntries();
+        $component->html = '<p>New</p>';
+        $component->setComponentPositions([]);
+        $this->entityManager->flush();
+
+        self::assertSame([['update', null, '{"html":null}', '{"html":"<p>New<\/p>"}']], $this->summary());
+    }
+
     public function test_a_write_that_changes_no_recorded_field_is_not_recorded(): void
     {
         $component = new DummyPublishableComponent();

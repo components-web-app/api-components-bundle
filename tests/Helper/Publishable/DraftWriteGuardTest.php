@@ -64,6 +64,9 @@ final class DraftWriteGuardTest extends TestCase
             DraftWriteGuard::DELETE_PUBLISHED => 'publish_permission_delete',
             DraftWriteGuard::NEW_DRAFT_ONLY => 'publish_permission_new_draft_only',
             DraftWriteGuard::EMPTY_GROUP_ONLY => 'publish_permission_empty_group',
+            DraftWriteGuard::OTHER_POSITION => 'publish_permission_other_position',
+            DraftWriteGuard::OTHER_GROUP => 'publish_permission_other_group',
+            DraftWriteGuard::SCHEDULED => 'publish_permission_scheduled',
         ], DraftWriteGuard::REASONS);
     }
 
@@ -182,6 +185,117 @@ final class DraftWriteGuardTest extends TestCase
         $draft->addComponentPosition($position);
 
         $this->guard()->assertMayWrite($draft, 'PATCH', null);
+        $this->expectNotToPerformAssertions();
+    }
+
+    private function storedPosition(?DummyPublishableComponent $component): ComponentPosition
+    {
+        $position = new ComponentPosition();
+        $position->component = $component;
+        $position->componentGroup = $this->storedGroup();
+        $position->setSortValue(0);
+        $position->setCreatedAt(new \DateTimeImmutable());
+        $position->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($position);
+        $this->entityManager->flush();
+
+        return $position;
+    }
+
+    private function storedGroup(DummyPublishableComponent ...$owners): ComponentGroup
+    {
+        $group = new ComponentGroup();
+        $group->reference = bin2hex(random_bytes(4));
+        $group->location = 'primary';
+        $group->setCreatedAt(new \DateTimeImmutable());
+        $group->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($group);
+        foreach ($owners as $owner) {
+            $owner->addComponentGroup($group);
+            $group->components->add($owner);
+        }
+        $this->entityManager->flush();
+
+        return $group;
+    }
+
+    public function test_a_drafts_only_account_may_not_put_a_component_in_a_position_another_component_holds(): void
+    {
+        $other = $this->storedPosition($this->published());
+        $empty = $this->storedPosition(null);
+        foreach ([new DummyPublishableComponent(), $this->draftOf($this->published())] as $component) {
+            foreach ([$other, $empty] as $position) {
+                $component->addComponentPosition($position);
+                self::assertRefused(DraftWriteGuard::OTHER_POSITION, fn () => $this->guard()->assertMayWrite($component, 'PATCH', null));
+                $this->guard(true)->assertMayWrite($component, 'PATCH', null);
+                $component->setComponentPositions([]);
+            }
+        }
+    }
+
+    public function test_a_drafts_only_account_may_send_the_positions_a_component_or_its_published_version_holds(): void
+    {
+        $published = $this->published();
+        $draft = $this->draftOf($published);
+        $neverPublished = new DummyPublishableComponent();
+        $this->entityManager->persist($neverPublished);
+        $this->entityManager->flush();
+
+        $draft->addComponentPosition($this->storedPosition($published));
+        $this->guard()->assertMayWrite($draft, 'PATCH', null);
+        $neverPublished->addComponentPosition($this->storedPosition($neverPublished));
+        $this->guard()->assertMayWrite($neverPublished, 'PATCH', null);
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function test_a_drafts_only_account_may_not_give_a_component_a_group_it_does_not_own(): void
+    {
+        $published = $this->published();
+        foreach ([new DummyPublishableComponent(), $this->draftOf($published), $published] as $component) {
+            $component->addComponentGroup($this->storedGroup($this->published()));
+            self::assertRefused(DraftWriteGuard::OTHER_GROUP, fn () => $this->guard()->assertMayWrite($component, 'PATCH', null));
+            $this->guard(true)->assertMayWrite($component, 'PATCH', null);
+        }
+    }
+
+    public function test_a_drafts_only_account_may_send_the_groups_a_component_or_its_published_version_owns_and_new_ones(): void
+    {
+        $published = $this->published();
+        $draft = $this->draftOf($published);
+        $draft->addComponentGroup($this->storedGroup($published));
+        $draft->addComponentGroup($this->storedGroup($draft));
+        $new = new ComponentGroup();
+        $this->entityManager->persist($new);
+        $draft->addComponentGroup($new);
+        $draft->addComponentGroup(new ComponentGroup());
+
+        $this->guard()->assertMayWrite($draft, 'PATCH', null);
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function test_a_drafts_only_account_may_not_edit_content_scheduled_to_be_published(): void
+    {
+        $scheduled = $this->published(new \DateTime('+1 day'));
+        $scheduledDraft = $this->draftOf($this->published());
+        $scheduledDraft->setPublishedAt(new \DateTime('+1 day'));
+        foreach ([$scheduled, $scheduledDraft] as $component) {
+            foreach (['PATCH', 'PUT', 'POST'] as $method) {
+                self::assertRefused(DraftWriteGuard::SCHEDULED, fn () => $this->guard()->assertMayWrite($component, $method, null));
+                $this->guard(true)->assertMayWrite($component, $method, null);
+            }
+        }
+        self::assertRefused(DraftWriteGuard::DELETE_PUBLISHED, fn () => $this->guard()->assertMayWrite($scheduled, 'DELETE', null));
+    }
+
+    public function test_a_drafts_only_account_may_edit_a_published_component_or_a_draft(): void
+    {
+        $published = $this->published();
+        $draft = $this->draftOf($published);
+        $guard = $this->guard();
+        foreach (['PATCH', 'PUT'] as $method) {
+            $guard->assertMayWrite($published, $method, null);
+            $guard->assertMayWrite($draft, $method, null);
+        }
         $this->expectNotToPerformAssertions();
     }
 
