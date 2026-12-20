@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.76](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.75...2.0.0-alpha.76) - 2026-12-20
+
 ### Added
 
 - The assistant can change the title, meta description and own fields of a page or page data visitors cannot see, or any with the live changes permission (`update_page`) ([#808](https://github.com/components-web-app/api-components-bundle/pull/808))
