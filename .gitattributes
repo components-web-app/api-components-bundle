@@ -9,3 +9,5 @@
 /phpunit.xml.dist export-ignore
 /travis.php.ini export-ignore
 /tests export-ignore
+/.semgrep export-ignore
+/.semgrepignore export-ignore

@@ -117,6 +117,8 @@ API behaviour gets a functional test in `tests/Functional/<Area>/<Topic>Test.php
 
 - **A workflow sets `permissions: contents: read`, and only a job that writes asks for more** (`release.yml`). No token goes in a workflow-level `env`: setup-php signs Composer in with its own `github-token` input. Every checkout sets `persist-credentials: false`, and every action is pinned to a commit with its version in a comment, which Dependabot updates.
 
+- **The Semgrep scan is `.github/scripts/security-scan.sh`**, run the same way locally and in CI: Semgrep's PHP, secrets and GitHub Actions rules at severity ERROR, plus `.semgrep/cwa.yaml`. It never prints the matched code, which could be a secret. A finding fails CI; a scan that cannot run, or that read no PHP file (exit 2), only warns, because its rules come from semgrep.dev. `tests/` is skipped: its tokens, keys and hashes are fixtures. A false alarm is marked `nosemgrep: <rule>` on its line.
+
 ### CI must not depend on network downloads it can avoid
 
 A gate that fails when a host is slow gets re-run until a real failure is waved through. Check whether it is already on disk or can be committed.
