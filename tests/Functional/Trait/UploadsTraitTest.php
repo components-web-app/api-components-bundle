@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Tests\Functional\Trait;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadable;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableRequiredOnPublish;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableWithAdminWrite;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\Depends;
 
@@ -35,6 +36,19 @@ final class UploadsTraitTest extends FunctionalTestCase
         self::assertSame([['local', $path]], self::assertStoredFilesOfResourceExist($resource));
         self::assertStringEndsWith('/public/uploads/phpunit-' . getmypid(), self::uploadsDirectory());
         self::assertFileExists(self::uploadsDirectory() . '/' . $path);
+    }
+
+    public function test_a_multipart_upload_sends_a_copy_of_the_asset_under_its_own_name(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $resource = self::createUploadable(new DummyUploadableWithAdminWrite());
+
+        $response = self::uploadMultipart($client, self::iriOf($resource) . '/upload', ['file' => 'image.svg']);
+
+        self::assertSame(201, $response->getStatusCode(), $response->getContent(false));
+        self::assertMatchesRegularExpression('/^image-[0-9a-f]{8}\.svg$/', self::storedPathOf($resource));
+        self::assertFileExists(self::assetPath('image.svg'));
     }
 
     public function test_every_field_named_is_uploaded(): void

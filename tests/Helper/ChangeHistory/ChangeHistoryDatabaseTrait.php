@@ -30,6 +30,7 @@ use Cwa\ApiBundle\Helper\ChangeHistory\FieldAccess;
 use Cwa\ApiBundle\Helper\ChangeHistory\RecordedFields;
 use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Cwa\ApiBundle\Security\AdminRoles;
 use Cwa\ApiBundle\Serializer\MappingLoader\CwaResourceLoader;
@@ -61,6 +62,9 @@ trait ChangeHistoryDatabaseTrait
     private ManagerRegistry $registry;
     private MockClock $clock;
     private PublishableAttributeReader $publishableAttributeReader;
+
+    /** @var list<array{object, string}> */
+    private array $writtenUploadFields = [];
 
     private function setUpChangeHistoryDatabase(): void
     {
@@ -108,6 +112,14 @@ trait ChangeHistoryDatabaseTrait
     private function repository(): ChangeHistoryEntryRepository
     {
         return new ChangeHistoryEntryRepository($this->registry);
+    }
+
+    private function uploadableFileManager(): UploadableFileManager
+    {
+        $manager = $this->createStub(UploadableFileManager::class);
+        $manager->method('isFieldWritten')->willReturnCallback(fn (object $object, string $field): bool => \in_array([$object, $field], $this->writtenUploadFields, true));
+
+        return $manager;
     }
 
     private function writer(): ChangeHistoryWriter

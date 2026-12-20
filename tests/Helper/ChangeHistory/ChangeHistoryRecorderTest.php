@@ -22,7 +22,9 @@ use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
 use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
@@ -53,7 +55,7 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->requestStack = new RequestStack();
         $this->requestedDeletions = new RequestedDeletions();
         $this->fixtureLoad = new FixtureLoadListener();
-        $this->recorder = new ChangeHistoryRecorder($this->snapshots(), $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, $this->requestStack, $this->requestedDeletions, $this->fixtureLoad);
+        $this->recorder = new ChangeHistoryRecorder($this->snapshots(), $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, $this->requestStack, $this->requestedDeletions, $this->uploadableFileManager(), $this->fixtureLoad);
         $this->entityManager->getEventManager()->addEventListener([Events::onFlush, Events::postFlush], $this->recorder);
     }
 
@@ -81,7 +83,7 @@ final class ChangeHistoryRecorderTest extends TestCase
     {
         $events = $this->entityManager->getEventManager();
         $events->removeEventListener([Events::onFlush, Events::postFlush], $this->recorder);
-        $events->addEventListener([Events::onFlush, Events::postFlush], new ChangeHistoryRecorder(new Snapshots($this->registry, $this->iriConverter(), $this->recordedFields([], ['name' => 'security'])), $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, $this->requestStack, $this->requestedDeletions, $this->fixtureLoad));
+        $events->addEventListener([Events::onFlush, Events::postFlush], new ChangeHistoryRecorder(new Snapshots($this->registry, $this->iriConverter(), $this->recordedFields([], ['name' => 'security'])), $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, $this->requestStack, $this->requestedDeletions, $this->uploadableFileManager(), $this->fixtureLoad));
         $route = new Route();
         $route->setPath('/about')->setName('secret-name');
         $this->persist($route);
@@ -200,6 +202,51 @@ final class ChangeHistoryRecorderTest extends TestCase
         $this->persist($draft);
 
         self::assertSame([['update', 'live', '{"reference":"live"}', '{"reference":"draft"}']], $this->summary('/dummypublishablecomponent/' . $published->getId()));
+    }
+
+    public function test_a_written_file_is_recorded_under_its_upload_field_and_a_moved_path_is_not(): void
+    {
+        $component = new DummyImageComponent();
+        $component->setFilename('images/first.png');
+        $this->persist($component);
+        self::assertSame('images/first.png', json_decode($this->entries()[0]['after_data'], true)['file']);
+        $this->clearEntries();
+
+        $component->setFilename('images/copied.png');
+        $this->entityManager->flush();
+        self::assertSame([], $this->summary());
+
+        $this->writtenUploadFields = [[$component, 'filename']];
+        $component->caption = 'Caption';
+        $this->entityManager->flush();
+        $component->setFilename('images/second.png');
+        $this->entityManager->flush();
+
+        self::assertSame([['update', null, ['caption' => null, 'file' => 'images/copied.png'], ['caption' => 'Caption', 'file' => 'images/second.png']]], $this->decodedSummary());
+    }
+
+    public function test_a_new_draft_records_a_file_written_to_it_but_not_the_copy_of_the_published_file(): void
+    {
+        $iris = [];
+        foreach ([false, true] as $isWritten) {
+            $published = new DummyUploadableAndPublishable();
+            $published->setFilename('components/live.png');
+            $published->setPublishedAt(new \DateTime('-1 day'));
+            $this->persist($published);
+            $draft = new DummyUploadableAndPublishable();
+            $draft->uiComponent = 'Changed';
+            $draft->setFilename('components/draft.png');
+            $draft->setPublishedResource($published);
+            $this->writtenUploadFields = $isWritten ? [[$draft, 'filename']] : [];
+            $this->clearEntries();
+            $this->persist($draft);
+            $iris[] = $this->decodedSummary('/dummyuploadableandpublishable/' . $published->getId());
+        }
+
+        self::assertSame([
+            [['update', null, ['uiComponent' => null], ['uiComponent' => 'Changed']]],
+            [['update', null, ['uiComponent' => null, 'file' => 'components/live.png'], ['uiComponent' => 'Changed', 'file' => 'components/draft.png']]],
+        ], $iris);
     }
 
     public function test_a_reorder_is_one_entry_on_the_group_and_a_move_is_one_on_the_position(): void
@@ -374,5 +421,13 @@ final class ChangeHistoryRecorderTest extends TestCase
     private function summary(?string $iri = null): array
     {
         return array_map(static fn (array $row): array => [$row['kind'], $row['label'], $row['before_data'], $row['after_data']], $this->entries($iri));
+    }
+
+    /**
+     * @return list<array{string, ?string, mixed, mixed}>
+     */
+    private function decodedSummary(?string $iri = null): array
+    {
+        return array_map(static fn (array $row): array => [$row[0], $row[1], json_decode((string) $row[2], true), json_decode((string) $row[3], true)], $this->summary($iri));
     }
 }

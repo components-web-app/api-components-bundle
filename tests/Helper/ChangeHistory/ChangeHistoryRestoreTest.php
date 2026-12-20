@@ -11,8 +11,10 @@
 
 namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
@@ -49,6 +51,7 @@ use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
 use Cwa\ApiBundle\Mcp\ToolGate;
 use Cwa\ApiBundle\Mcp\ToolRequest;
 use Cwa\ApiBundle\Mcp\ToolSubRequestKernel;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
 use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
 use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
 use Cwa\ApiBundle\Repository\Core\RouteRepository;
@@ -174,6 +177,27 @@ final class ChangeHistoryRestoreTest extends TestCase
         $body = json_decode((string) $this->restore()->restore($first)->getContent(), true);
         self::assertSame(['result', 'entry', 'resource', 'files'], array_keys($body));
         self::assertSame(['live', ['@id' => $iri], $files], [$body['result'], $body['resource'], $body['files']]);
+        self::assertSame('{"caption":"First"}', $this->sent[0]->getContent());
+    }
+
+    public function test_a_version_with_another_file_lists_it_as_not_kept_and_never_sends_it(): void
+    {
+        $component = new DummyImageComponent();
+        $component->caption = 'Second';
+        $component->setFilename('images/second.png');
+        $this->entityManager->persist($component);
+        $this->entityManager->flush();
+        $iri = '/dummyimagecomponent/' . $component->getId();
+        $first = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['caption' => null, 'file' => null], ['caption' => 'First', 'file' => 'images/first.png'], class: DummyImageComponent::class);
+        $sameFile = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['caption' => 'First', 'file' => 'images/first.png'], ['caption' => 'Third', 'file' => 'images/second.png'], class: DummyImageComponent::class);
+        $this->entityManager->clear();
+
+        self::assertSame([
+            'caption' => ['now' => 'Second', 'restored' => 'First'],
+            'file' => ['now' => 'images/second.png', 'restored' => null, 'restorable' => false, 'reason' => 'not_kept'],
+        ], json_decode((string) $this->restore()->preview($first)->getContent(), true)['changes']);
+        self::assertSame(['caption' => ['now' => 'Second', 'restored' => 'Third']], json_decode((string) $this->restore()->preview($sameFile)->getContent(), true)['changes']);
+        self::assertSame(200, $this->restore()->restore($first)->getStatusCode());
         self::assertSame('{"caption":"First"}', $this->sent[0]->getContent());
     }
 
@@ -852,7 +876,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
         $snapshots = new Snapshots($this->registry, $resolving, $this->recordedFields());
-        $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions());
+        $recorder = new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions(), $this->uploadableFileManager());
         $requestStack ??= new RequestStack();
         if (null === $eventDispatcher) {
             $eventDispatcher = new EventDispatcher();
@@ -863,7 +887,7 @@ final class ChangeHistoryRestoreTest extends TestCase
                 $this->publishableAttributeReader,
                 $liveChanges ?? new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), false),
                 $hiddenContentChecker ?? $this->hiddenContentChecker(),
-                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true), $this->propertyMetadataFactory(), $this->createStub(PageDataMetadataFactoryInterface::class)),
                 new PublishableComponents($this->statusChecker($isGranted ? ['ROLE_CMS_ADMIN', 'ROLE_USER'] : [])),
                 $iriResolver ?? $this->contentIriResolver(),
             ));
@@ -954,5 +978,13 @@ final class ChangeHistoryRestoreTest extends TestCase
         [$connection, $table, $columns] = $this->repository()->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['sequence'])));
+    }
+
+    private function propertyMetadataFactory(): PropertyMetadataFactoryInterface
+    {
+        $factory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $factory->method('create')->willReturn(new ApiProperty());
+
+        return $factory;
     }
 }

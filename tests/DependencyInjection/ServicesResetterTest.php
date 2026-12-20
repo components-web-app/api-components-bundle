@@ -31,6 +31,7 @@ class ServicesResetterTest extends TestCase
             'cwa_api.fixture.asset_loader',
             'cwa_api.doctrine.event_listener.uploadable_file_deletion',
             'cwa_api.helper.uploadable.cache_control',
+            'cwa_api.helper.uploadable.file_manager',
             'cwa_api.helper.page.template_page_data_counter',
             'cwa_api.helper.route.live_resolver',
             'cwa_api.http_cache.response_expiry',

@@ -14,13 +14,16 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Cwa\ApiBundle\Event\ChangeHistoryRestoreEvent;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentPlacements;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
 use Cwa\ApiBundle\Mcp\AssistantContext;
 use Cwa\ApiBundle\Mcp\AssistantDeleteGuard;
 use Cwa\ApiBundle\Mcp\AssistantRestoreGuard;
@@ -28,10 +31,13 @@ use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
 use Cwa\ApiBundle\Mcp\DnsRebindingHosts;
+use Cwa\ApiBundle\Mcp\FileCopies;
 use Cwa\ApiBundle\Mcp\HiddenContentChecker;
 use Cwa\ApiBundle\Mcp\InputCleaner;
 use Cwa\ApiBundle\Mcp\LiveChanges;
 use Cwa\ApiBundle\Mcp\LoggedToolHandler;
+use Cwa\ApiBundle\Mcp\PageDataComponents;
+use Cwa\ApiBundle\Mcp\PageDataTypes;
 use Cwa\ApiBundle\Mcp\PublishableComponents;
 use Cwa\ApiBundle\Mcp\Serializer\NonContentNormalizer;
 use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
@@ -43,6 +49,8 @@ use Cwa\ApiBundle\Mcp\ToolChangeHistoryReader;
 use Cwa\ApiBundle\Mcp\ToolGate;
 use Cwa\ApiBundle\Mcp\ToolRunner;
 use Cwa\ApiBundle\Mcp\ToolSubRequestKernel;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 return static function (ContainerConfigurator $configurator) {
@@ -75,6 +83,44 @@ return static function (ContainerConfigurator $configurator) {
             service('doctrine'),
             service(PublishableAttributeReader::class),
             service(UploadableAttributeReader::class),
+            service('api_platform.metadata.property.metadata_factory'),
+            service(PageDataMetadataFactoryInterface::class),
+        ]);
+
+    $services
+        ->set('cwa_api.mcp.page_data_types', PageDataTypes::class)
+        ->autoconfigure(false)
+        ->args([
+            service('cwa_api.mcp.content_iri_resolver'),
+            service('cwa_api.mcp.component_fields'),
+            service('cwa_api.mcp.publishable_components'),
+            service(RoutePrefixAttributeReader::class),
+            service(PageRepository::class),
+            service('cwa_api.doctrine.repository.page_data'),
+        ]);
+
+    $services
+        ->set('cwa_api.mcp.page_data_components', PageDataComponents::class)
+        ->autoconfigure(false)
+        ->args([
+            service('cwa_api.mcp.content_api'),
+            service('cwa_api.mcp.content_iri_resolver'),
+            service('cwa_api.mcp.page_data_types'),
+            service('cwa_api.mcp.publishable_components'),
+            service('cwa_api.mcp.hidden_content_checker'),
+            service('cwa_api.mcp.live_changes'),
+            service('logger')->nullOnInvalid(),
+        ]);
+
+    $services
+        ->set('cwa_api.mcp.file_copies', FileCopies::class)
+        ->autoconfigure(false)
+        ->args([
+            service('cwa_api.mcp.content_api'),
+            service('cwa_api.mcp.content_iri_resolver'),
+            service(UploadableAttributeReader::class),
+            service(UploadableFileManager::class),
+            service(FilesystemProvider::class),
         ]);
 
     $services
@@ -128,6 +174,7 @@ return static function (ContainerConfigurator $configurator) {
             '$runner' => service(McpCompilerPass::TOOLS_ID),
             '$contentApi' => service('cwa_api.mcp.content_api'),
             '$iriResolver' => service('cwa_api.mcp.content_iri_resolver'),
+            '$pageDataTypes' => service('cwa_api.mcp.page_data_types'),
         ])
         ->tag('api_platform.state_processor');
 
@@ -143,6 +190,9 @@ return static function (ContainerConfigurator $configurator) {
             '$publishableComponents' => service('cwa_api.mcp.publishable_components'),
             '$hiddenContentChecker' => service('cwa_api.mcp.hidden_content_checker'),
             '$liveChanges' => service('cwa_api.mcp.live_changes'),
+            '$fileCopies' => service('cwa_api.mcp.file_copies'),
+            '$pageDataTypes' => service('cwa_api.mcp.page_data_types'),
+            '$pageDataComponents' => service('cwa_api.mcp.page_data_components'),
         ])
         ->tag('api_platform.state_processor');
 

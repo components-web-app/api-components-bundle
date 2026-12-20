@@ -13,7 +13,6 @@ namespace Cwa\ApiBundle\Tests\Mcp;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
-use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Entity\Component\Collection;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\Page;
@@ -35,9 +34,9 @@ use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
 use Cwa\ApiBundle\Mcp\AssistantContext;
-use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\InputCleaner;
+use Cwa\ApiBundle\Mcp\PageDataComponents;
 use Cwa\ApiBundle\Mcp\State\ContentToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\HistoryToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\LiveToolsProcessor;
@@ -48,6 +47,7 @@ use Cwa\ApiBundle\Mcp\ToolRequest;
 use Cwa\ApiBundle\Mcp\ToolResponse;
 use Cwa\ApiBundle\Mcp\ToolRunner;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
@@ -228,6 +228,23 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->assertNothingSent(422, 'These fields cannot be set: id.', self::tool(UpdateComponent::class, ['iri' => $this->iri($hidden), 'fields' => ['id' => 1]]), $this->iri($hidden));
         $this->isGranted = false;
         $this->assertNothingSent(403, 'You may not edit drafts', self::tool(UpdateComponent::class, ['iri' => $this->iri($publishable)]), $this->iri($publishable));
+    }
+
+    public function test_a_copied_file_is_sent_in_the_same_write_as_the_fields(): void
+    {
+        $group = $this->pageGroup();
+        $this->position($group, $target = new DummyImageComponent());
+        $source = $this->image('photo.txt', 'photo');
+        $this->entityManager->refresh($group);
+        $this->response = new Response(json_encode(['@id' => $source]));
+        $arguments = ['fields' => ['caption' => 'A'], 'copyFiles' => ['file' => ['from' => $source]]];
+        $file = 'data:text/plain;base64,' . base64_encode('photo');
+
+        $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($group), 'type' => 'DummyImageComponent', ...$arguments]));
+        $this->assertSent('POST', $this->iri(DummyImageComponent::class), ['caption' => 'A', 'componentPositions' => [['componentGroup' => $this->iri($group)]], 'file' => $file]);
+
+        $this->tools()->call(self::tool(UpdateComponent::class, ['iri' => $this->iri($target), ...$arguments]));
+        $this->assertSent('PATCH', $this->iri($target), ['caption' => 'A', 'file' => $file]);
     }
 
     public function test_the_live_tools_are_refused_without_the_live_changes_permission(): void
@@ -430,16 +447,19 @@ final class ContentToolsTest extends ContentToolsTestCase
         $liveChanges = $this->liveChanges();
 
         return [
-            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver),
+            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver, $this->pageDataTypes()),
             ContentToolsProcessor::class => new ContentToolsProcessor(
                 $runner,
                 new InputCleaner(new RichTextCleaner()),
                 $contentApi,
                 $iriResolver,
-                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+                $this->componentFields(),
                 $publishableComponents,
                 $this->hiddenContentChecker(),
                 $liveChanges,
+                $this->fileCopies($contentApi),
+                $this->pageDataTypes(),
+                new PageDataComponents($contentApi, $iriResolver, $this->pageDataTypes(), $publishableComponents, $this->hiddenContentChecker(), $liveChanges),
             ),
             LiveToolsProcessor::class => new LiveToolsProcessor($runner, $contentApi, $iriResolver, $publishableComponents, $liveChanges),
             HistoryToolsProcessor::class => new HistoryToolsProcessor($runner, $contentApi, $changeHistoryEnabled),

@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Mcp;
 
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
@@ -36,6 +37,13 @@ final readonly class PublishableComponents
     {
         if (!$this->statusChecker->isGranted($component)) {
             throw new ToolRefusedException('You may not edit drafts of this component, so the change would be public at once.', 403);
+        }
+    }
+
+    public function assertMayEditDrafts(): void
+    {
+        if (!$this->statusChecker->isGranted(Page::class)) {
+            throw new ToolRefusedException('You may not edit drafts on this site.', 403);
         }
     }
 

@@ -153,10 +153,17 @@ final readonly class ChangeHistoryRestore
         $current = $this->current($resource, $isOrder, $isDate, array_values(array_intersect(array_keys($restored), $recorded)));
 
         ksort($restored);
+        $files = $isOrder || $isDate ? [] : $this->snapshots->files($class);
         $changes = [];
         $write = [];
         foreach ($restored as $field => $value) {
             $now = $current[$field] ?? null;
+            if (isset($files[$field])) {
+                if (!Snapshots::same($now, $value)) {
+                    $changes[$field] = ['now' => $now, 'restored' => null, 'restorable' => false, 'reason' => self::FILES_NOT_KEPT];
+                }
+                continue;
+            }
             if (!\in_array($field, $recorded, true) || Snapshots::isOmitted($value)) {
                 $changes[$field] = ['now' => $now, 'restored' => null, 'restorable' => false, 'reason' => \in_array($field, $recorded, true) ? 'omitted' : 'removed'];
                 continue;

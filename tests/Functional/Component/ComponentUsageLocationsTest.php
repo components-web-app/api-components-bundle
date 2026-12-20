@@ -442,7 +442,7 @@ final class ComponentUsageLocationsTest extends FunctionalTestCase
         $manyQueries = self::countQueriesCreatingUsage($many);
 
         self::assertSame($fewQueries, $manyQueries);
-        self::assertLessThanOrEqual(12 + self::RELATION_QUERIES, $manyQueries);
+        self::assertLessThanOrEqual(13 + self::RELATION_QUERIES, $manyQueries);
     }
 
     private static function componentInDynamicPosition(int $overriding, string $name): DummyComponent

@@ -53,6 +53,7 @@ class SiteConfigParameter
     #[ORM\Id]
     #[ORM\Column(unique: true, nullable: false)]
     #[ApiProperty(identifier: true)]
+    #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
     private ?string $key = null;
 

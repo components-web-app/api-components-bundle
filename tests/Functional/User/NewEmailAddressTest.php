@@ -15,6 +15,7 @@ use ApiPlatform\Test\Client;
 use Cwa\ApiBundle\Form\Type\User\NewEmailAddressType;
 use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Cwa\ApiBundle\Tests\Functional\TwoFactor\TwoFactorTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -240,6 +241,23 @@ final class NewEmailAddressTest extends FunctionalTestCase
         self::assertEmailAddressConfirmed('new@email.com', 'my_username');
         self::assertEmailAddressVerified('my_username');
         self::assertNoEmailSent();
+    }
+
+    public function test_confirming_a_pending_email_address_with_no_token_is_answered_as_for_an_unknown_user(): void
+    {
+        $client = static::createClient();
+        $user = self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER', 'old@email.com');
+        self::changeUser($user, static fn (User $stored) => $stored
+            ->setNewEmailAddress('new@email.com')
+            ->setNewEmailAddressChangeRequestedAt(new \DateTime()));
+        $path = '/new@email.com/' . self::generatedSecret();
+        $unknown = self::requestJsonLd($client, 'GET', '/confirm-email/no_user' . $path);
+
+        $response = self::requestJsonLd($client, 'GET', '/confirm-email/my_username' . $path);
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame($unknown->getContent(false), $response->getContent(false));
+        self::assertSame('old@email.com', self::findUserByUsername('my_username')?->getEmailAddress());
     }
 
     public function test_email_verification_is_reset_if_another_user_now_has_confirmed_the_email_address_this_user_is_trying_to_confirm(): void

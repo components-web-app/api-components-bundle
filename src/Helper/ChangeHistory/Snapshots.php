@@ -59,6 +59,11 @@ final readonly class Snapshots
                 $snapshot[$relation] = \is_object($related) ? $this->iri($related) : null;
             }
         }
+        foreach ($recorded['files'] as $file => $storage) {
+            if (null === $only || \in_array($file, $only, true)) {
+                $snapshot[$file] = self::value(\array_key_exists($file, $values ?? []) ? $values[$file] : $metadata->getFieldValue($entity, $storage));
+            }
+        }
 
         return $snapshot;
     }
@@ -72,7 +77,17 @@ final readonly class Snapshots
     {
         $recorded = $this->recordedFields->of($class);
 
-        return [...$recorded['fields'], ...$recorded['relations']];
+        return [...$recorded['fields'], ...$recorded['relations'], ...array_keys($recorded['files'])];
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return array<string, string> each upload field's storage field, by upload field
+     */
+    public function files(string $class): array
+    {
+        return $this->recordedFields->of($class)['files'];
     }
 
     public function id(object $entity): ?string

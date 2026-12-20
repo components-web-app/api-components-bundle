@@ -24,6 +24,7 @@ use Cwa\ApiBundle\Utility\StoredFileDisposition;
 use Cwa\ApiBundle\Utility\StoredFileName;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
+use League\Flysystem\FilesystemException;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\FileBag;
@@ -32,11 +33,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * @author Daniel West <daniel@silverback.is>
  */
-class UploadableFileManager
+class UploadableFileManager implements ResetInterface
 {
     use ClassMetadataTrait;
 
@@ -52,6 +54,11 @@ class UploadableFileManager
      * @var \WeakMap<object, list<string>>
      */
     private \WeakMap $deletedFields;
+
+    /**
+     * @var \WeakMap<object, list<string>>
+     */
+    private \WeakMap $writtenFields;
 
     public function __construct(
         ManagerRegistry $registry,
@@ -71,7 +78,23 @@ class UploadableFileManager
         $this->cacheControl = $cacheControl;
         $this->imagineCacheManager = $imagineCacheManager;
         $this->imagineFilterGenerator = $imagineFilterGenerator;
+        $this->reset();
+    }
+
+    public function reset(): void
+    {
         $this->deletedFields = new \WeakMap();
+        $this->writtenFields = new \WeakMap();
+    }
+
+    public function isFieldWritten(object $object, string $field): bool
+    {
+        return \in_array($field, $this->writtenFields[$object] ?? [], true);
+    }
+
+    private function addWrittenField(object $object, string $field): void
+    {
+        $this->writtenFields[$object] = [...$this->writtenFields[$object] ?? [], $field];
     }
 
     public function addDeletedField(object $object, string $field): void
@@ -169,6 +192,7 @@ class UploadableFileManager
                 if ($this->isFieldDeleted($object, $fieldConfiguration->property)) {
                     $this->deleteFileForField($object, $classMetadata, $fieldConfiguration);
                     $classMetadata->setFieldValue($object, $fieldConfiguration->property, null);
+                    $this->addWrittenField($object, $fieldConfiguration->property);
                 }
                 continue;
             }
@@ -199,6 +223,7 @@ class UploadableFileManager
                 )
             );
             $classMetadata->setFieldValue($object, $fieldConfiguration->property, $path);
+            $this->addWrittenField($object, $fieldConfiguration->property);
             $propertyAccessor->setValue($object, $fileProperty, null);
         }
     }
@@ -286,10 +311,27 @@ class UploadableFileManager
 
         foreach ($this->annotationReader->getConfiguredProperties($object, true) as $fieldConfiguration) {
             $previousFilepath = $previousPaths[$fieldConfiguration->property] ?? null;
-            if (!$previousFilepath || $previousFilepath === $classMetadata->getFieldValue($object, $fieldConfiguration->property)) {
+            $currentFilepath = $classMetadata->getFieldValue($object, $fieldConfiguration->property);
+            if ($previousFilepath === $currentFilepath) {
                 continue;
             }
-            $this->deleteStoredFile($fieldConfiguration, $previousFilepath);
+            if (!$previousFilepath || !$currentFilepath || !$this->isSameContent($fieldConfiguration, $previousFilepath, $currentFilepath)) {
+                $this->addWrittenField($object, $fieldConfiguration->property);
+            }
+            if ($previousFilepath) {
+                $this->deleteStoredFile($fieldConfiguration, $previousFilepath);
+            }
+        }
+    }
+
+    private function isSameContent(UploadableField $fieldConfiguration, string $previousFilepath, string $currentFilepath): bool
+    {
+        $filesystem = $this->filesystemProvider->getFilesystem($fieldConfiguration->adapter);
+
+        try {
+            return $filesystem->checksum($previousFilepath) === $filesystem->checksum($currentFilepath);
+        } catch (FilesystemException) {
+            return false;
         }
     }
 
