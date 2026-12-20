@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Tests\Functional\Mcp;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
 use Cwa\ApiBundle\Mcp\FileCopies;
+use Cwa\ApiBundle\Tests\Functional\ChangeHistory\ChangeHistoryTrait;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
@@ -31,6 +32,7 @@ use Symfony\Component\Mercure\Update;
 class CopyFilesToolTest extends FunctionalTestCase
 {
     use AuthenticationTrait;
+    use ChangeHistoryTrait;
     use LogRecordsTrait;
     use McpTrait;
     use MercureTrait;
@@ -304,6 +306,22 @@ class CopyFilesToolTest extends FunctionalTestCase
         self::assertToolRefuses('These fields cannot be set: file. The fields are caption, uiClassNames, uiComponent. An upload field is set with copyFiles.', $client, 'add_component', ['group' => $group, 'type' => 'DummyImageComponent', 'fields' => ['file' => $source]]);
 
         self::assertSame(1, self::countEntities(DummyImageComponent::class));
+    }
+
+    public function test_a_copy_onto_a_stored_component_is_recorded_in_the_change_history_with_the_file_before_and_after(): void
+    {
+        $client = self::createMcpClient();
+        ['source' => $target] = self::hiddenPlaceWithPhoto();
+        $before = self::storedPathOf(self::findByIri($target));
+        $source = self::iriOf(self::createUploadable(new DummyUploadableAndPublishable(), ['file' => 'image.svg']));
+        self::loginToMcp($client);
+        self::clearHistory();
+
+        self::callToolSuccessfully($client, 'update_component', ['iri' => $target, 'copyFiles' => ['file' => ['from' => $source]]]);
+
+        $entries = self::entriesFor($client, $target);
+        self::assertCount(1, $entries);
+        self::assertSame(['update', ['file' => $before], ['file' => self::storedPathOf(self::findByIri($target))]], [$entries[0]['kind'], $entries[0]['before'], $entries[0]['after']]);
     }
 
     /**
