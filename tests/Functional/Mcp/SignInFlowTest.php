@@ -18,12 +18,14 @@ use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\MercureTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 
 class SignInFlowTest extends FunctionalTestCase
 {
     use AuthenticationTrait;
     use McpTrait;
+    use MercureTrait;
     use ResourceTrait;
     use SignInTrait;
 
@@ -153,7 +155,7 @@ class SignInFlowTest extends FunctionalTestCase
         foreach ($hashes as $hash) {
             self::assertSame(401, self::callEndpoint($client, $hash)->getStatusCode());
         }
-        self::assertSame([], HubStub::getPublished());
+        self::assertSame([], self::mercureUpdates());
     }
 
     public function test_deleting_the_user_deletes_what_they_connected(): void
