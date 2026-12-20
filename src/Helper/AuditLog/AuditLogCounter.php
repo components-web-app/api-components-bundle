@@ -16,8 +16,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * @phpstan-type Value array{value: ?string, count: int}
- * @phpstan-type Bucket array{from: string, to: string, success: int, failure: int}
- * @phpstan-type Counts array{totalItems: int, failures: int, from: ?string, to: ?string, buckets: list<Bucket>, values: array{event: list<Value>, outcome: list<Value>, source: list<Value>, clientAddress: list<Value>, actor: list<array{value: ?string, label: ?string, count: int}>}}
+ * @phpstan-type Bucket array{from: string, to: string, success: int, failure: int, timedOut: int}
+ * @phpstan-type Counts array{totalItems: int, failures: int, timedOut: int, from: ?string, to: ?string, buckets: list<Bucket>, values: array{event: list<Value>, outcome: list<Value>, source: list<Value>, clientAddress: list<Value>, actor: list<array{value: ?string, label: ?string, count: int}>}}
  */
 final readonly class AuditLogCounter
 {
@@ -44,6 +44,7 @@ final readonly class AuditLogCounter
         return [
             'totalItems' => $totals['total'],
             'failures' => $totals['failures'],
+            'timedOut' => $totals['timedOut'],
             'from' => self::format($from),
             'to' => self::format($to),
             'buckets' => null === $from || null === $to ? [] : $this->buckets($filters, $from->getTimestamp(), $to->getTimestamp(), $buckets),
@@ -71,11 +72,13 @@ final readonly class AuditLogCounter
 
         $buckets = [];
         for ($index = 0; $index < $count; ++$index) {
+            $timedOut = $counts[$index][AuditLogEntryRepository::TIMED_OUT] ?? 0;
             $buckets[] = [
                 'from' => (string) self::format($bounds[$index]),
                 'to' => (string) self::format($bounds[$index + 1]),
                 'success' => $counts[$index][AuditLog::SUCCESS] ?? 0,
-                'failure' => $counts[$index][AuditLog::FAILURE] ?? 0,
+                'failure' => ($counts[$index][AuditLog::FAILURE] ?? 0) + $timedOut,
+                'timedOut' => $timedOut,
             ];
         }
 

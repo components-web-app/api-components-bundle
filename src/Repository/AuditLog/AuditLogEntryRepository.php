@@ -15,6 +15,8 @@ use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\Session\IdleTimeout;
+use Cwa\ApiBundle\Helper\Session\SessionMaxAge;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -30,6 +32,7 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class AuditLogEntryRepository extends ServiceEntityRepository
 {
+    public const string TIMED_OUT = 'timed_out';
     private const array SEARCHED = ['actorUsername', 'targetLabel', 'assistantName', 'impersonatorUsername', 'clientAddress', 'userAgent', 'event', 'reason'];
     private const array CLEARED_ON_PSEUDONYMISE = ['clientAddress', 'userAgent', 'attemptFingerprint'];
 
@@ -118,13 +121,13 @@ class AuditLogEntryRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return array{total: int, failures: int, first: ?\DateTimeImmutable, last: ?\DateTimeImmutable}
+     * @return array{total: int, failures: int, timedOut: int, first: ?\DateTimeImmutable, last: ?\DateTimeImmutable}
      */
     public function totals(AuditLogFilters $filters): array
     {
         [$connection, $table, $columns] = $this->table();
         $query = $connection->createQueryBuilder()
-            ->select('COUNT(*) AS total', \sprintf("SUM(CASE WHEN %s = '%s' THEN 1 ELSE 0 END) AS failures", $columns['outcome'], AuditLog::FAILURE), \sprintf('MIN(%s) AS first_at', $columns['createdAt']), \sprintf('MAX(%s) AS last_at', $columns['createdAt']))
+            ->select('COUNT(*) AS total', \sprintf("SUM(CASE WHEN %s = '%s' THEN 1 ELSE 0 END) AS failures", $columns['outcome'], AuditLog::FAILURE), \sprintf('SUM(CASE WHEN %s THEN 1 ELSE 0 END) AS timed_out', self::timedOut($columns)), \sprintf('MIN(%s) AS first_at', $columns['createdAt']), \sprintf('MAX(%s) AS last_at', $columns['createdAt']))
             ->from($table);
         $this->applyFilters($query, $columns, $filters);
         $row = $query->executeQuery()->fetchAssociative() ?: [];
@@ -134,13 +137,13 @@ class AuditLogEntryRepository extends ServiceEntityRepository
             return $stored instanceof \DateTimeImmutable ? new \DateTimeImmutable($stored->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) : null;
         };
 
-        return ['total' => (int) ($row['total'] ?? 0), 'failures' => (int) ($row['failures'] ?? 0), 'first' => $time($row['first_at'] ?? null), 'last' => $time($row['last_at'] ?? null)];
+        return ['total' => (int) ($row['total'] ?? 0), 'failures' => (int) ($row['failures'] ?? 0), 'timedOut' => (int) ($row['timed_out'] ?? 0), 'first' => $time($row['first_at'] ?? null), 'last' => $time($row['last_at'] ?? null)];
     }
 
     /**
      * @param list<\DateTimeImmutable> $bounds the start of each period after the first
      *
-     * @return array<int, array<string, int>> counts by outcome, by the period's index
+     * @return array<int, array<string, int>> counts by outcome, sessions that timed out being TIMED_OUT, by the period's index
      */
     public function countByPeriod(AuditLogFilters $filters, array $bounds): array
     {
@@ -151,7 +154,7 @@ class AuditLogEntryRepository extends ServiceEntityRepository
             $cases .= \sprintf(' WHEN %s < :bound_%d THEN %d', $columns['createdAt'], $index, $index);
             $entries->setParameter('bound_' . $index, self::utc($bound), Types::DATETIME_IMMUTABLE);
         }
-        $entries->select($columns['outcome'] . ' AS outcome', ('' === $cases ? '0' : \sprintf('CASE%s ELSE %d END', $cases, \count($bounds))) . ' AS period');
+        $entries->select(\sprintf("CASE WHEN %s THEN '%s' ELSE %s END AS outcome", self::timedOut($columns), self::TIMED_OUT, $columns['outcome']), ('' === $cases ? '0' : \sprintf('CASE%s ELSE %d END', $cases, \count($bounds))) . ' AS period');
         $this->applyFilters($entries, $columns, $filters);
 
         $counts = [];
@@ -340,6 +343,14 @@ class AuditLogEntryRepository extends ServiceEntityRepository
         }
 
         return [$entityManager->getConnection(), $metadata->getTableName(), $columns];
+    }
+
+    /**
+     * @param array<string, string> $columns
+     */
+    private static function timedOut(array $columns): string
+    {
+        return \sprintf("%s = '%s' AND %s = '%s' AND %s IN ('%s', '%s')", $columns['event'], AuditLog::SESSION_REFRESH, $columns['outcome'], AuditLog::FAILURE, $columns['reason'], IdleTimeout::REASON, SessionMaxAge::REASON);
     }
 
     /**

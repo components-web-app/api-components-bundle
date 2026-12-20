@@ -300,12 +300,13 @@ final class AuditLogEntryRepositoryTest extends TestCase
         self::assertSame([
             'totalItems' => 3,
             'failures' => 2,
+            'timedOut' => 0,
             'from' => '2026-12-01T12:00:00+00:00',
             'to' => '2026-12-01T12:00:30+00:00',
             'buckets' => [
-                ['from' => '2026-12-01T12:00:00+00:00', 'to' => '2026-12-01T12:00:10+00:00', 'success' => 0, 'failure' => 1],
-                ['from' => '2026-12-01T12:00:10+00:00', 'to' => '2026-12-01T12:00:20+00:00', 'success' => 1, 'failure' => 0],
-                ['from' => '2026-12-01T12:00:20+00:00', 'to' => '2026-12-01T12:00:30+00:00', 'success' => 0, 'failure' => 1],
+                ['from' => '2026-12-01T12:00:00+00:00', 'to' => '2026-12-01T12:00:10+00:00', 'success' => 0, 'failure' => 1, 'timedOut' => 0],
+                ['from' => '2026-12-01T12:00:10+00:00', 'to' => '2026-12-01T12:00:20+00:00', 'success' => 1, 'failure' => 0, 'timedOut' => 0],
+                ['from' => '2026-12-01T12:00:20+00:00', 'to' => '2026-12-01T12:00:30+00:00', 'success' => 0, 'failure' => 1, 'timedOut' => 0],
             ],
             'values' => [
                 'event' => [['value' => 'sign_in', 'count' => 3], ['value' => 'sign_out', 'count' => 1]],
@@ -337,6 +338,20 @@ final class AuditLogEntryRepositoryTest extends TestCase
         self::assertSame(['2026-12-01T12:00:01+00:00', '2026-12-02T12:00:03+00:00', 2, 1], $period($count('2026-12-01T12:00:01Z', null)));
         self::assertSame(['2027-01-01T00:00:00+00:00', '2027-01-01T00:00:00+00:00', 1, 0], $period($count('2027-01-01T00:00:00Z', null)));
         self::assertSame(['2026-12-05T00:00:00+00:00', '2026-12-01T00:00:00+00:00', 0, 0], $period($count('2026-12-05T00:00:00Z', '2026-12-01T00:00:00Z')));
+    }
+
+    public function test_a_session_that_timed_out_is_a_failure_also_counted_on_its_own_and_a_revoked_one_is_not(): void
+    {
+        foreach ([[AuditLog::SESSION_REFRESH, 'idle_timeout'], [AuditLog::SESSION_REFRESH, 'session_expired'], [AuditLog::SESSION_REFRESH, 'session_revoked'], [AuditLog::SIGN_IN, 'idle_timeout']] as [$event, $reason]) {
+            $this->writer()->write(new AuditLogRecord($event, AuditLog::FAILURE, $reason));
+        }
+        $this->record(AuditLog::SESSION_REFRESH);
+
+        $counts = $this->counter()->count(new AuditLogFilters(), 1);
+
+        self::assertSame([5, 4, 2], [$counts['totalItems'], $counts['failures'], $counts['timedOut']]);
+        self::assertSame([1, 4, 2], [$counts['buckets'][0]['success'], $counts['buckets'][0]['failure'], $counts['buckets'][0]['timedOut']]);
+        self::assertSame([['value' => 'failure', 'count' => 4], ['value' => 'success', 'count' => 1]], $counts['values']['outcome']);
     }
 
     public function test_every_event_is_counted_and_only_the_ten_most_common_addresses(): void
