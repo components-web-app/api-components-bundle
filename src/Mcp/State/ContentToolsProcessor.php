@@ -26,6 +26,7 @@ use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
 use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\FileCopies;
 use Cwa\ApiBundle\Mcp\HiddenContentChecker;
 use Cwa\ApiBundle\Mcp\InputCleaner;
 use Cwa\ApiBundle\Mcp\LiveChanges;
@@ -54,6 +55,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         private PublishableComponents $publishableComponents,
         private HiddenContentChecker $hiddenContentChecker,
         private LiveChanges $liveChanges,
+        private FileCopies $fileCopies,
     ) {
     }
 
@@ -159,7 +161,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
             throw new ToolRefusedException($isPublishable ? self::PUBLIC_PLACE : self::PUBLIC_COMPONENT, 409);
         }
 
-        return $this->contentApi->post($this->iriResolver->collection($class), $body);
+        return $this->contentApi->post($this->iriResolver->collection($class), [...$body, ...$this->fileCopies->dataUris($class, $tool->copyFiles)]);
     }
 
     private function updateComponent(UpdateComponent $tool): ToolResponse
@@ -174,7 +176,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
             throw new ToolRefusedException(self::PUBLIC_COMPONENT, 409);
         }
 
-        return $this->contentApi->patch($tool->iri, $tool->fields);
+        return $this->contentApi->patch($tool->iri, [...$tool->fields, ...$this->fileCopies->dataUris($component::class, $tool->copyFiles)]);
     }
 
     /**

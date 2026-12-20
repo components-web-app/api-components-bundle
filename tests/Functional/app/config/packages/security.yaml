@@ -44,6 +44,7 @@ security:
         - { path: ^/token/refresh, roles: PUBLIC_ACCESS }
         - { path: ^(/_api)?/_/assistant_oauth/token$, roles: PUBLIC_ACCESS, methods: [POST] }
         - { path: ^/_/pages, host: ^locked\.example\.com$, roles: ROLE_SUPER_ADMIN, methods: [POST] }
+        - { path: ^/component/dummy_image_components/, host: ^locked\.example\.com$, roles: ROLE_SUPER_ADMIN, methods: [GET] }
         # For a specific tests to ensure anonymous users can use publishable
         - { path: ^/component/dummy_publishable_components, roles: PUBLIC_ACCESS, methods: [POST] }
         - { path: ^/public_dummy_relation_holders, roles: PUBLIC_ACCESS, methods: [POST] }

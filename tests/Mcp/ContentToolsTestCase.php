@@ -19,15 +19,20 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Component\Collection;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentPlacements;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\FileCopies;
 use Cwa\ApiBundle\Mcp\HiddenContentChecker;
 use Cwa\ApiBundle\Mcp\LiveChanges;
 use Cwa\ApiBundle\Mcp\PublishableComponents;
@@ -39,10 +44,14 @@ use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
 use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
 use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use League\Flysystem\Filesystem;
+use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\RouterInterface;
@@ -54,10 +63,12 @@ abstract class ContentToolsTestCase extends ContentHealthDatabaseTestCase
 {
     protected bool $isGranted = true;
     protected bool $isLive = false;
+    protected Filesystem $filesystem;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->filesystem = new Filesystem(new InMemoryFilesystemAdapter());
         $this->registry->method('getRepository')->willReturnCallback(fn (string $class): object => $this->entityManager->getRepository($class));
     }
 
@@ -130,13 +141,42 @@ abstract class ContentToolsTestCase extends ContentHealthDatabaseTestCase
         $iriConverter->method('getIriFromResource')->willReturnCallback($this->iri(...));
         $iriConverter->method('getResourceFromIri')->willReturnCallback($this->resourceFromIri(...));
         $names = self::createStub(ResourceNameCollectionFactoryInterface::class);
-        $names->method('create')->willReturn(new ResourceNameCollection([Page::class, AbstractComponent::class, DummyPublishableComponent::class, DummyComponent::class, Collection::class]));
+        $names->method('create')->willReturn(new ResourceNameCollection([Page::class, AbstractComponent::class, DummyPublishableComponent::class, DummyComponent::class, DummyImageComponent::class, Collection::class]));
         $metadata = self::createStub(ResourceMetadataCollectionFactoryInterface::class);
         $metadata->method('create')->willReturnCallback(static fn (string $class): ResourceMetadataCollection => new ResourceMetadataCollection($class, [
             (new ApiResource(shortName: (new \ReflectionClass($class))->getShortName()))->withOperations(new Operations(['get' => new Get(name: 'get')])),
         ]));
 
         return new ContentIriResolver(new ApiResourceRouteFinder($router), $iriConverter, $names, $metadata);
+    }
+
+    protected function image(?string $path, ?string $content = null): string
+    {
+        $image = new DummyImageComponent();
+        if (null !== $path) {
+            $image->setFilename($path);
+        }
+        if (null !== $content) {
+            $this->filesystem->write((string) $path, $content);
+        }
+        $this->persist($image);
+        $this->entityManager->flush();
+
+        return $this->iri($image);
+    }
+
+    protected function fileCopies(ContentApi $contentApi): FileCopies
+    {
+        $fileManager = self::createStub(UploadableFileManager::class);
+        $fileManager->method('getStoredFilePaths')->willReturnCallback(static fn (DummyImageComponent $image): array => ['filename' => $image->getFilename()]);
+
+        return new FileCopies(
+            $contentApi,
+            $this->iriResolver(),
+            new UploadableAttributeReader($this->registry, true),
+            $fileManager,
+            new FilesystemProvider(new ServiceLocator(['local' => fn (): Filesystem => $this->filesystem])),
+        );
     }
 
     protected static function assertRefused(int $status, string $message, \Closure $call): void
