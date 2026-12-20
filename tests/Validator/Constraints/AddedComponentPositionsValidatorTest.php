@@ -17,6 +17,7 @@ use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Validator\Constraints\AddedComponentPositions;
 use Cwa\ApiBundle\Validator\Constraints\AddedComponentPositionsValidator;
 use Cwa\ApiBundle\Validator\Constraints\ComponentPosition as ComponentPositionConstraint;
+use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\ConstraintValidatorInterface;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
@@ -44,9 +45,19 @@ class AddedComponentPositionsValidatorTest extends ConstraintValidatorTestCase
         $this->assertNoViolation();
     }
 
-    public function test_a_position_with_no_group_is_not_validated(): void
+    public function test_a_position_with_no_group_is_refused_on_its_group(): void
     {
         $this->validator->validate([new ComponentPosition()], new AddedComponentPositions());
+
+        $this->buildViolation('This value should not be null.')->atPath('property.path[0].componentGroup')->setCode(NotNull::IS_NULL_ERROR)->assertRaised();
+    }
+
+    public function test_a_binned_position_is_not_validated(): void
+    {
+        $position = new ComponentPosition();
+        $position->bin(new \DateTimeImmutable());
+
+        $this->validator->validate([$position], new AddedComponentPositions());
 
         $this->assertNoViolation();
     }

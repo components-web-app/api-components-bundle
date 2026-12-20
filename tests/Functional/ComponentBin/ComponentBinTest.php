@@ -49,9 +49,9 @@ final class ComponentBinTest extends FunctionalTestCase
     {
         $client = self::adminClient();
 
-        $response = self::requestJsonLd($client, 'POST', '/component/dummy_components', ['componentPositions' => [['componentGroup' => null]]]);
+        $response = self::requestJsonLd($client, 'POST', '/component/dummy_components', ['componentPositions' => [new \stdClass()]]);
 
-        self::assertSame([422, ['componentPositions[0].componentGroup']], [$response->getStatusCode(), array_column($response->toArray(false)['violations'] ?? [], 'propertyPath')]);
+        self::assertSame([422, ['componentPositions[0].componentGroup']], [$response->getStatusCode(), array_column($response->toArray(false)['violations'] ?? [], 'propertyPath')], $response->getContent(false));
     }
 
     public function test_restoring_puts_a_position_back_where_it_was(): void

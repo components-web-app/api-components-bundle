@@ -15,6 +15,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - The change history records `bin` and `unbin` as their own kinds ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
 - The change history list takes `values=false`, which leaves out each entry's `before` and `after` and names the changed `fields` instead, and returns `maxAgeDays`, the days a version is kept before the purge command removes it ([#810](https://github.com/components-web-app/api-components-bundle/pull/810))
 
+### Fixed
+
+- A position added in a component write with no component group is a 422 on `componentPositions[i].componentGroup` instead of a 500 ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
+
 ## [2.0.0-alpha.76](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.75...2.0.0-alpha.76) - 2026-12-20
 
 ### Added
