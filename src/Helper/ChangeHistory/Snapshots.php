@@ -117,12 +117,31 @@ final readonly class Snapshots
             return null;
         }
         $this->registry->getManagerForClass($entity::class)?->initializeObject($entity);
-        $recorded = $this->recordedFields->of($metadata->getName());
-        foreach (self::LABEL_FIELDS as $field) {
-            if (!\in_array($field, $recorded['fields'], true) || \array_key_exists($field, $recorded['secured'])) {
-                continue;
-            }
-            $value = \array_key_exists($field, $values) ? $values[$field] : $metadata->getFieldValue($entity, $field);
+
+        return self::firstLabel(array_map(
+            static fn (string $field): mixed => \array_key_exists($field, $values) ? $values[$field] : $metadata->getFieldValue($entity, $field),
+            $this->labelFields($metadata->getName()),
+        ));
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<string>
+     */
+    public function labelFields(string $class): array
+    {
+        $recorded = $this->recordedFields->of($class);
+
+        return array_values(array_filter(self::LABEL_FIELDS, static fn (string $field): bool => \in_array($field, $recorded['fields'], true) && !\array_key_exists($field, $recorded['secured'])));
+    }
+
+    /**
+     * @param list<mixed> $values
+     */
+    public static function firstLabel(array $values): ?string
+    {
+        foreach ($values as $value) {
             if (\is_string($value) && '' !== trim($value)) {
                 return mb_substr(trim($value), 0, 255);
             }

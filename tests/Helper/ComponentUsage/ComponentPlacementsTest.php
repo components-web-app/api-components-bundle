@@ -126,6 +126,27 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
         self::assertTrue($found['heldBack'] ?? null);
     }
 
+    public function test_a_component_under_a_binned_position_is_binned_at_any_depth_and_the_position_gives_no_page(): void
+    {
+        $page = $this->page();
+        $container = $this->persist(self::publishedHolder());
+        $binned = $this->position($this->groupOf($page), $container);
+        [$inside, $held, $elsewhere, $nowhere] = [new DummyComponent(), $this->persist(new DummyComponent()), new DummyComponent(), $this->persist(new DummyComponent())];
+        $this->position($this->groupOf($container), $inside);
+        $this->position($this->groupOf($inside), $elsewhere);
+        $this->position($this->groupOf($page), $elsewhere);
+        $container->photo = $held;
+        $binned->bin(new \DateTimeImmutable());
+        $this->entityManager->flush();
+
+        foreach ([$container, $inside, $held] as $component) {
+            self::assertSame(['pages' => [], 'pageData' => [], 'heldBack' => false, 'isBinned' => true], $this->placements()->find($component));
+        }
+        $found = $this->placements()->find($elsewhere);
+        self::assertSame([[$this->iri($page)], true], [array_map($this->iri(...), $found['pages']), $found['isBinned']]);
+        self::assertFalse($this->placements()->find($nowhere)['isBinned']);
+    }
+
     public function test_only_a_component_placed_nowhere_follows_the_associations_holding_it(): void
     {
         $page = $this->page();
@@ -176,7 +197,7 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
         $this->assertPlacements([], $one);
         $this->assertPlacements([], $three);
         $this->queryLogger->queries = [];
-        self::assertSame(['pages' => [], 'pageData' => [], 'heldBack' => false], $this->placements()->find(new DummyComponent()));
+        self::assertSame(['pages' => [], 'pageData' => [], 'heldBack' => false, 'isBinned' => false], $this->placements()->find(new DummyComponent()));
         self::assertSame([], $this->queryLogger->queries);
     }
 

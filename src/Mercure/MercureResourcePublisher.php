@@ -19,7 +19,9 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Cwa\ApiBundle\DataCollector\CwaCollectorData;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\AbstractPage;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
@@ -27,6 +29,7 @@ use Cwa\ApiBundle\Helper\Realtime\LastWriteResolver;
 use Cwa\ApiBundle\HttpCache\ResourceChangedPropagatorInterface;
 use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
 use Cwa\ApiBundle\MessageHandler\PublishMercureUpdatesHandler;
+use Cwa\ApiBundle\Metadata\Factory\ComponentUsageMetadataFactory;
 use Cwa\ApiBundle\Utility\PublicationDate;
 use Cwa\ApiBundle\Utility\ResourceClassInfoTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -93,6 +96,7 @@ class MercureResourcePublisher implements ResourceChangedPropagatorInterface, Re
         private readonly ?CwaCollectorData $collectorData = null,
         private readonly ?LoggerInterface $logger = null,
         private readonly ?LastWriteResolver $lastWriteResolver = null,
+        private readonly ?ComponentUsageMetadataFactory $componentUsageFactory = null,
     ) {
         $this->reset();
         $this->resourceClassResolver = $resourceClassResolver;
@@ -175,6 +179,14 @@ class MercureResourcePublisher implements ResourceChangedPropagatorInterface, Re
             return;
         }
 
+        if ($object instanceof ComponentPosition && $object->isBinned()) {
+            if ($this->isBinnedInThisWrite($object)) {
+                $this->deletedObjects[$object] = $objectData;
+            }
+
+            return;
+        }
+
         $objectData['leftPublic'] = ($this->updatedObjects[$object]['leftPublic'] ?? false) || $this->leftPublicInThisWrite($object);
         $this->updatedObjects[$object] = $objectData;
     }
@@ -208,6 +220,11 @@ class MercureResourcePublisher implements ResourceChangedPropagatorInterface, Re
             return true;
         }
 
+        if ($object instanceof AbstractComponent) {
+            return !$this->isDraft($object) && array_any($manager->getUnitOfWork()->getScheduledEntityUpdates(), fn (object $entity): bool => $entity instanceof ComponentPosition && $entity->component === $object && $this->isBinnedInThisWrite($entity))
+                && 1 === $this->componentUsageFactory?->create($object)->getTotal();
+        }
+
         if ($object instanceof Route) {
             return $this->leftActiveDate($changeSet, 'liveAt')
                 || (isset($changeSet['liveUntil']) && !PublicationDate::hasEnded($changeSet['liveUntil'][0]) && PublicationDate::hasEnded($changeSet['liveUntil'][1]));
@@ -220,6 +237,14 @@ class MercureResourcePublisher implements ResourceChangedPropagatorInterface, Re
         }
 
         return false;
+    }
+
+    private function isBinnedInThisWrite(ComponentPosition $position): bool
+    {
+        $manager = $this->registry->getManagerForClass(ComponentPosition::class);
+        $change = $manager instanceof EntityManagerInterface ? $manager->getUnitOfWork()->getEntityChangeSet($position)['deletedAt'] ?? null : null;
+
+        return null !== $change && null === $change[0];
     }
 
     private function leftActiveDate(array $changeSet, string $fieldName): bool

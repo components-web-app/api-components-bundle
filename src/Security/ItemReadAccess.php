@@ -13,8 +13,10 @@ namespace Cwa\ApiBundle\Security;
 
 use ApiPlatform\Metadata\Operation;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\RoutableInterface;
 use Cwa\ApiBundle\Security\Voter\AbstractRoutableVoter;
+use Cwa\ApiBundle\Security\Voter\ComponentPositionVoter;
 use Cwa\ApiBundle\Security\Voter\ComponentVoter;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -38,6 +40,10 @@ final readonly class ItemReadAccess
 
         if ($data instanceof AbstractComponent && !$this->authorizationChecker->isGranted(ComponentVoter::READ_COMPONENT, $data)) {
             throw new AccessDeniedException('Component access denied.');
+        }
+
+        if ($data instanceof ComponentPosition && !$this->authorizationChecker->isGranted(ComponentPositionVoter::READ_POSITION, $data)) {
+            throw new AccessDeniedException('Component position access denied.');
         }
 
         if ($data instanceof RoutableInterface && !$this->authorizationChecker->isGranted(AbstractRoutableVoter::READ_ROUTABLE, $data)) {

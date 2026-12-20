@@ -52,6 +52,19 @@ final class ComponentUsageMetadataFactoryTest extends TestCase
         self::assertSame(2, $usage->getTotal());
     }
 
+    public function test_a_binned_position_counts_for_a_delete_and_is_not_shown_as_a_use(): void
+    {
+        $component = new DummyComponent();
+        $this->entityManager->persist($component);
+        $this->place($component, 2);
+        $this->entityManager->getRepository(ComponentPosition::class)->findAll()[0]->bin(new \DateTimeImmutable());
+        $this->entityManager->flush();
+
+        self::assertSame(2, $this->factory()->create($component)->getPositionCount());
+        $usage = $this->factory()->createWithLocations($component);
+        self::assertSame([1, 1], [$usage->getPositionCount(), \count($usage->getLocations() ?? [])]);
+    }
+
     public function test_a_draft_that_is_not_active_counts_the_positions_of_its_published_component(): void
     {
         [$published, $draft] = $this->persistPublishedWithDraft(new \DateTime('-1 day'), null);

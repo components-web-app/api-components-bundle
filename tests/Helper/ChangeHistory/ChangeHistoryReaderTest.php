@@ -81,7 +81,7 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame(['DummyHtmlContent', 'DummyHtmlContent'], array_column($this->reader()->list(null, null, null, 1)['entries'], 'resourceType'));
     }
 
-    public function test_every_version_but_a_delete_can_be_restored(): void
+    public function test_every_version_but_a_delete_and_a_bin_can_be_restored(): void
     {
         foreach (ChangeHistoryReader::KINDS as $kind) {
             $this->writer()->write([self::change('/' . $kind, $kind, DummyHtmlContent::class, [], [])], self::CONSOLE, false);
@@ -90,7 +90,7 @@ final class ChangeHistoryReaderTest extends TestCase
 
         $canRestore = array_column($this->reader()->list(null, null, null, 1)['entries'], 'canRestore', 'resource');
 
-        self::assertSame(['/large' => true, '/delete' => false, '/restore' => true, '/reorder' => true, '/move' => true, '/schedule' => true, '/publish' => true, '/update' => true, '/create' => true], $canRestore);
+        self::assertSame(['/large' => true, '/delete' => false, '/bin' => false, '/restore' => true, '/reorder' => true, '/unbin' => true, '/move' => true, '/schedule' => true, '/publish' => true, '/update' => true, '/create' => true], $canRestore);
     }
 
     public function test_a_restore_names_the_version_it_restored(): void

@@ -41,18 +41,19 @@ final class ComponentPlacements
     }
 
     /**
-     * @return array{pages: list<Page>, pageData: list<AbstractPageData>, heldBack: bool}
+     * @return array{pages: list<Page>, pageData: list<AbstractPageData>, heldBack: bool, isBinned: bool}
      */
     public function find(AbstractComponent $component, bool $throughInactive = false): array
     {
         if (null === $component->getId()) {
-            return ['pages' => [], 'pageData' => [], 'heldBack' => false];
+            return ['pages' => [], 'pageData' => [], 'heldBack' => false, 'isBinned' => false];
         }
 
         $visited = [];
         $groups = [];
         $pageData = [];
         $inactive = [];
+        $isBinned = false;
         $next = [$component->getId()->toString() => $this->getClassMetadata($component)->getName()];
 
         while ([] !== $next) {
@@ -63,6 +64,7 @@ final class ComponentPlacements
                 $climbed += $next;
                 $above = $this->findAbove($next);
                 $groups += $above['groups'];
+                $isBinned = $isBinned || $above['isBinned'];
                 $unplaced += array_diff_key($next, $above['placed']);
                 $owners = array_diff_key($above['owners'], $visited);
                 $inactive += $throughInactive ? [] : $this->findInactive($owners);
@@ -79,7 +81,7 @@ final class ComponentPlacements
             $next = array_diff_key($holders, $inactive);
         }
 
-        return ['pages' => $this->findPages(array_keys($groups)), 'pageData' => $pageData, 'heldBack' => [] !== $inactive];
+        return ['pages' => $this->findPages(array_keys($groups)), 'pageData' => $pageData, 'heldBack' => [] !== $inactive, 'isBinned' => $isBinned];
     }
 
     /**
@@ -111,22 +113,26 @@ final class ComponentPlacements
     /**
      * @param array<string, class-string> $components
      *
-     * @return array{groups: array<string, true>, owners: array<string, class-string>, placed: array<string, true>}
+     * @return array{groups: array<string, true>, owners: array<string, class-string>, placed: array<string, true>, isBinned: bool}
      */
     private function findAbove(array $components): array
     {
         $queryBuilder = $this->getEntityManager(ComponentPosition::class)->createQueryBuilder()
-            ->select('IDENTITY(cp.component) AS component', 'g.id AS grp', 'o.id AS owner', 'CASE WHEN g.pages IS EMPTY AND g.layouts IS EMPTY THEN 0 ELSE 1 END AS anchored')
+            ->select('IDENTITY(cp.component) AS component', 'g.id AS grp', 'o.id AS owner', 'CASE WHEN g.pages IS EMPTY AND g.layouts IS EMPTY THEN 0 ELSE 1 END AS anchored', 'CASE WHEN cp.deletedAt IS NULL THEN 0 ELSE 1 END AS binned')
             ->from(ComponentPosition::class, 'cp')
-            ->innerJoin('cp.componentGroup', 'g')
+            ->leftJoin('cp.componentGroup', 'g')
             ->leftJoin('g.components', 'o')
             ->where('cp.component IN (:ids)')
             ->setParameter('ids', array_keys($components), ArrayParameterType::STRING);
         $classes = $this->componentRelations->selectClass($queryBuilder, 'o', AbstractComponent::class);
         $publishedAliases = $this->componentRelations->selectPublished($queryBuilder, 'o', AbstractComponent::class);
 
-        $above = ['groups' => [], 'owners' => [], 'placed' => []];
+        $above = ['groups' => [], 'owners' => [], 'placed' => [], 'isBinned' => false];
         foreach ($queryBuilder->getQuery()->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)->getResult() as $row) {
+            if (1 === (int) $row['binned']) {
+                $above['isBinned'] = true;
+                continue;
+            }
             if (1 === (int) $row['anchored']) {
                 $above['groups'][(string) $row['grp']] = true;
                 $above['placed'][(string) $row['component']] = true;

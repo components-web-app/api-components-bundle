@@ -66,9 +66,33 @@ final class ChangeHistoryActionTest extends TestCase
         $body = json_decode((string) $response->getContent(), true);
 
         self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
-        self::assertSame(['@id' => '/_/change_history_entries', '@type' => 'ChangeHistory', 'totalItems' => 1, 'itemsPerPage' => 30, 'page' => 1], array_diff_key($body, ['entries' => true]));
+        self::assertSame(['@id' => '/_/change_history_entries', '@type' => 'ChangeHistory', 'totalItems' => 1, 'itemsPerPage' => 30, 'page' => 1, 'maxAgeDays' => 45], array_diff_key($body, ['entries' => true]));
         self::assertSame(['/b'], array_column($body['entries'], 'resource'));
         self::assertSame(2, json_decode((string) $this->action()->list(Request::create('/_/change_history_entries'))->getContent(), true)['totalItems']);
+    }
+
+    public function test_a_list_without_values_names_the_changed_fields_and_one_entry_keeps_its_values(): void
+    {
+        $this->writer()->write([['before' => ['x' => 1, 'b' => 1], 'after' => ['x' => 2, 'a' => 2]] + self::change('/a', ChangeHistoryRecorder::UPDATE)], self::CONSOLE, false);
+        $this->writer()->write([['before' => null, 'after' => null] + self::change('/b', ChangeHistoryRecorder::DELETE)], self::CONSOLE, false);
+        $entries = fn (array $query): array => json_decode((string) $this->action()->list(Request::create('/_/change_history_entries', 'GET', $query))->getContent(), true)['entries'];
+
+        [$delete, $update] = $entries(['values' => 'false']);
+        self::assertSame([[], ['a', 'b', 'x']], [$delete['fields'], $update['fields']]);
+        $full = $entries(['values' => 'true'])[1];
+        self::assertSame($full, $entries([])[1]);
+        self::assertArrayNotHasKey('fields', $full);
+        self::assertSame([['x' => 1, 'b' => 1], ['x' => 2, 'a' => 2]], [$full['before'], $full['after']]);
+        self::assertSame(array_diff_key($full, ['before' => true, 'after' => true]), array_diff_key($update, ['fields' => true]));
+        self::assertSame($full, json_decode((string) $this->action()->read(Request::create('/'), $update['id'])->getContent(), true));
+    }
+
+    public function test_values_takes_only_true_or_false(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('values must be true or false.');
+
+        $this->action()->list(Request::create('/_/change_history_entries', 'GET', ['values' => '0']));
     }
 
     public function test_the_list_is_searched_and_limited_by_date(): void
@@ -134,7 +158,7 @@ final class ChangeHistoryActionTest extends TestCase
         yield 'page zero' => [['page' => '0'], 'page must be a positive integer.'];
         yield 'a page that is not a number' => [['page' => 'one'], 'page must be a positive integer.'];
         yield 'a page past the last one allowed' => [['page' => '1000000'], 'page must be a positive integer.'];
-        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, reorder, restore, delete.'];
+        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, unbin, reorder, restore, bin, delete.'];
         yield 'a search that is not text' => [['q' => ['a']], 'A filter must be a single value.'];
         yield 'a date that is not RFC 3339' => [['createdAt' => ['after' => '2026-12-01']], 'createdAt[after] must be an RFC 3339 date and time.'];
         yield 'a date with no time zone' => [['createdAt' => ['before' => '2026-12-01T12:00:00']], 'createdAt[before] must be an RFC 3339 date and time.'];
@@ -225,7 +249,7 @@ final class ChangeHistoryActionTest extends TestCase
             new EventDispatcher(),
         );
 
-        return new ChangeHistoryAction($reader, $restore, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator);
+        return new ChangeHistoryAction($reader, $restore, new PublishableStatusChecker($this->registry, $this->publishableAttributeReader, $authorizationChecker, "is_granted('ROLE_CMS_ADMIN')"), $this->tokenStorage, $urlGenerator, '45');
     }
 
     /**

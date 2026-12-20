@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Tests\Mcp;
 
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Mcp\AssistantContext;
 use Cwa\ApiBundle\Mcp\AssistantDeleteGuard;
 use Cwa\ApiBundle\Mcp\ToolGate;
@@ -102,6 +103,38 @@ final class AssistantDeleteGuardTest extends TestCase
 
         $this->expectExceptionObject(new AccessDeniedHttpException('Assistants cannot delete anything, and this change would delete the contents of a collection. An admin has to make it in the CMS.'));
         $this->entityManager->flush();
+    }
+
+    public function test_nothing_goes_into_the_bin_or_comes_out_of_it_at_the_mcp_endpoint(): void
+    {
+        $position = $this->persisted($this->position());
+        $group = $position->componentGroup;
+        $position->bin(new \DateTimeImmutable());
+        $this->entityManager->flush();
+        $this->requestStack->push(self::request(ToolGate::ENDPOINT_ROUTE));
+        $position->sortValue = 4;
+        $this->entityManager->flush();
+
+        $position->takeOutOfBin($group);
+        $this->expectExceptionObject(new AccessDeniedHttpException(AssistantDeleteGuard::BIN_MESSAGE));
+        $this->entityManager->flush();
+    }
+
+    private function position(): ComponentPosition
+    {
+        $group = new ComponentGroup();
+        $group->reference = $group->location = 'g';
+        $position = new ComponentPosition();
+        $position->component = new DummyComponent();
+        $position->componentGroup = $group;
+        $position->sortValue = 0;
+        foreach ([$group, $position] as $entity) {
+            $entity->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        }
+        $this->entityManager->persist($group);
+        $this->entityManager->persist($position->component);
+
+        return $position;
     }
 
     /**

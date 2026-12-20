@@ -87,7 +87,9 @@ class ContentOrphanScanner
             }
         }
         foreach ($positions as ['group' => $group, 'component' => $component]) {
-            if (null !== $component && isset($components[$component])) {
+            if (null === $group) {
+                $live['c' . $component] = true;
+            } elseif (null !== $component && isset($components[$component])) {
                 $reaches['g' . $group][] = 'c' . $component;
             }
         }
@@ -117,7 +119,7 @@ class ContentOrphanScanner
         }
         $orphanedPositions = [];
         foreach ($positions as ['id' => $id, 'group' => $group, 'empty' => $empty]) {
-            if ($empty || (isset($groups[$group]) && !isset($live['g' . $group]))) {
+            if (null !== $group && ($empty || (isset($groups[$group]) && !isset($live['g' . $group])))) {
                 $orphanedPositions[] = [ComponentPosition::class, $id];
             }
         }
@@ -162,21 +164,21 @@ class ContentOrphanScanner
     }
 
     /**
-     * @return list<array{id: mixed, group: string, component: ?string, empty: bool}>
+     * @return list<array{id: mixed, group: ?string, component: ?string, empty: bool}>
      */
     private function findCandidatePositions(EntityManagerInterface $entityManager): array
     {
         $rows = $entityManager->createQueryBuilder()
             ->select('p.id AS id', 'IDENTITY(p.componentGroup) AS grp', 'IDENTITY(p.component) AS component', 'CASE WHEN p.component IS NULL AND p.pageDataProperty IS NULL THEN 1 ELSE 0 END AS empty')
             ->from(ComponentPosition::class, 'p')
-            ->innerJoin('p.componentGroup', 'g')
-            ->andWhere('(g.pages IS EMPTY AND g.layouts IS EMPTY) OR (p.component IS NULL AND p.pageDataProperty IS NULL)')
+            ->leftJoin('p.componentGroup', 'g')
+            ->andWhere('p.deletedAt IS NOT NULL OR (g.pages IS EMPTY AND g.layouts IS EMPTY) OR (p.component IS NULL AND p.pageDataProperty IS NULL)')
             ->getQuery()
             ->getResult();
 
         return array_map(static fn (array $row) => [
             'id' => $row['id'],
-            'group' => (string) $row['grp'],
+            'group' => null === $row['grp'] ? null : (string) $row['grp'],
             'component' => null === $row['component'] ? null : (string) $row['component'],
             'empty' => 1 === (int) $row['empty'],
         ], $rows);

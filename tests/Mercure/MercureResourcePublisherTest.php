@@ -21,6 +21,8 @@ use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Layout;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
@@ -33,6 +35,8 @@ use Cwa\ApiBundle\Mercure\MercureResourcePublisher;
 use Cwa\ApiBundle\Mercure\WriterResourceReader;
 use Cwa\ApiBundle\Message\PublishMercureUpdatesMessage;
 use Cwa\ApiBundle\MessageHandler\PublishMercureUpdatesHandler;
+use Cwa\ApiBundle\Metadata\ComponentUsageMetadata;
+use Cwa\ApiBundle\Metadata\Factory\ComponentUsageMetadataFactory;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
@@ -115,6 +119,8 @@ class MercureResourcePublisherTest extends TestCase
         ?RequestStack $requestStack = null,
         bool $routed = false,
         ?TokenStorage $tokenStorage = null,
+        array $scheduledUpdates = [],
+        int $uses = 1,
     ): MercureResourcePublisher {
         $hub = new MockHub('https://internal.example.com/.well-known/mercure', new StaticTokenProvider('publisher-jwt'), $publish);
 
@@ -147,7 +153,12 @@ class MercureResourcePublisherTest extends TestCase
             return ['id' => $object->reference ?? 'first'];
         });
         $unitOfWork = $this->createStub(UnitOfWork::class);
-        $unitOfWork->method('getEntityChangeSet')->willReturnOnConsecutiveCalls($changeSet, [], [], []);
+        if ([] === $scheduledUpdates) {
+            $unitOfWork->method('getEntityChangeSet')->willReturnOnConsecutiveCalls($changeSet, [], [], []);
+        } else {
+            $unitOfWork->method('getEntityChangeSet')->willReturnCallback(static fn (object $entity): array => $entity instanceof ComponentPosition ? $changeSet : []);
+        }
+        $unitOfWork->method('getScheduledEntityUpdates')->willReturn($scheduledUpdates);
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getClassMetadata')->willReturn($classMetadata);
         $entityManager->method('getUnitOfWork')->willReturn($unitOfWork);
@@ -175,6 +186,9 @@ class MercureResourcePublisherTest extends TestCase
         $sendersLocator = $this->createStub(SendersLocatorInterface::class);
         $sendersLocator->method('getSenders')->willReturnCallback(fn (): iterable => $routed ? ['async' => $this->createStub(SenderInterface::class)] : []);
 
+        $usageFactory = $this->createStub(ComponentUsageMetadataFactory::class);
+        $usageFactory->method('create')->willReturn(new ComponentUsageMetadata($uses, 0, 0));
+
         return new MercureResourcePublisher(
             $iriConverter,
             $requestStack ?? new RequestStack(),
@@ -190,6 +204,7 @@ class MercureResourcePublisherTest extends TestCase
             null,
             $withLogger ? $this->logger : null,
             $lastWriteResolver,
+            $usageFactory,
         );
     }
 
@@ -276,6 +291,7 @@ class MercureResourcePublisherTest extends TestCase
         $lastWriteResolver = $definition->getArgument('$lastWriteResolver');
         self::assertSame('cwa_api.helper.realtime.last_write_resolver', (string) $lastWriteResolver);
         self::assertSame(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $lastWriteResolver->getInvalidBehavior());
+        self::assertSame('cwa_api.metadata_factory.component_usage', (string) $definition->getArgument('$componentUsageFactory'));
         self::assertSame('cwa_api.message_handler.publish_mercure_updates', (string) $definition->getArgument('$publishUpdatesHandler'));
         self::assertSame([['event' => 'kernel.terminate', 'method' => 'onKernelTerminate']], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
@@ -476,6 +492,63 @@ class MercureResourcePublisherTest extends TestCase
             ['https://example.com/_/layouts/first', '{"@id":"\\/_\\/layouts\\/first"}', false],
             ['https://example.com/_/layouts/first?draft=1', '{"@id":"/_/layouts/first","admin":true}', true],
         ], $this->publishedShape());
+    }
+
+    public function test_a_position_put_in_the_bin_is_published_as_deleted_and_one_already_there_not_at_all(): void
+    {
+        $binned = self::binned();
+        $publisher = $this->buildPublisher($this->recordingHub(), resourceClass: ComponentPosition::class, changeSet: ['deletedAt' => [null, $binned->getDeletedAt()]]);
+        $publisher->add($binned, 'updated');
+        $publisher->add($binned, 'updated');
+        $publisher->propagate();
+
+        self::assertSame([['https://example.com/_/layouts/first', '{"@id":"\\/_\\/layouts\\/first"}', false]], $this->publishedShape());
+
+        $this->updates = [];
+        $publisher = $this->buildPublisher($this->recordingHub(), resourceClass: ComponentPosition::class, changeSet: ['sortValue' => [0, 1]]);
+        $publisher->add(self::binned(), 'updated');
+        $publisher->propagate();
+
+        self::assertSame([], $this->publishedShape());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, array{mixed, mixed}>, bool, ?string, bool, 4?: int}>
+     */
+    public static function provideBinnedComponents(): iterable
+    {
+        $now = new \DateTimeImmutable();
+        yield 'its position is binned by the write' => [['deletedAt' => [null, $now]], true, '-1 day', true];
+        yield 'something else uses it' => [['deletedAt' => [null, $now]], true, '-1 day', false, 2];
+        yield 'its position comes out of the bin' => [['deletedAt' => [$now, null]], true, '-1 day', false];
+        yield 'another component is binned' => [['deletedAt' => [null, $now]], false, '-1 day', false];
+        yield 'a draft is never named' => [['deletedAt' => [null, $now]], true, null, false];
+    }
+
+    /**
+     * @param array<string, array{mixed, mixed}> $changeSet
+     */
+    #[DataProvider('provideBinnedComponents')]
+    public function test_a_component_hidden_with_its_position_is_publicly_deleted(array $changeSet, bool $holdsIt, ?string $publishedAt, bool $isDeleted, int $uses = 1): void
+    {
+        $component = $this->publishable('first', $publishedAt);
+        $position = self::binned();
+        $position->component = $holdsIt ? $component : $this->publishable('other', '-1 day');
+        $publisher = $this->buildPublisher($this->recordingHub(), anonymousResponse: $this->denied(), resourceClass: DummyPublishableComponent::class, changeSet: $changeSet, scheduledUpdates: [new Layout(), $position], uses: $uses);
+        $publisher->add($component, 'updated');
+        $publisher->propagate();
+
+        $public = array_filter($this->publishedShape(), static fn (array $update): bool => false === $update[2]);
+        self::assertSame($isDeleted ? [['https://example.com/_/layouts/first', '{"@id":"\\/_\\/layouts\\/first"}', false]] : [], array_values($public));
+    }
+
+    private static function binned(): ComponentPosition
+    {
+        $position = new ComponentPosition();
+        $position->componentGroup = new ComponentGroup();
+        $position->bin(new \DateTimeImmutable());
+
+        return $position;
     }
 
     /**

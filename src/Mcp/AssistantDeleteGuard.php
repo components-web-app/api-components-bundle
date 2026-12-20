@@ -12,12 +12,14 @@
 namespace Cwa\ApiBundle\Mcp;
 
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\UnitOfWork;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final readonly class AssistantDeleteGuard
 {
+    public const string BIN_MESSAGE = 'Assistants cannot put anything in the bin or take anything out of it. An admin has to do it in the CMS.';
     public const string MESSAGE = 'Assistants cannot delete anything, and this change would delete %s. An admin has to make it in the CMS.';
 
     public function __construct(
@@ -40,6 +42,14 @@ final readonly class AssistantDeleteGuard
         if ([] !== $unitOfWork->getScheduledCollectionDeletions()) {
             throw new AccessDeniedHttpException(\sprintf(self::MESSAGE, 'the contents of a collection'));
         }
+        if (self::changesTheBin($unitOfWork)) {
+            throw new AccessDeniedHttpException(self::BIN_MESSAGE);
+        }
+    }
+
+    private static function changesTheBin(UnitOfWork $unitOfWork): bool
+    {
+        return array_any($unitOfWork->getScheduledEntityUpdates(), static fn (object $entity): bool => $entity instanceof ComponentPosition && isset($unitOfWork->getEntityChangeSet($entity)['deletedAt']));
     }
 
     private function isDraftConsumedByItsPublish(UnitOfWork $unitOfWork, object $entity): bool

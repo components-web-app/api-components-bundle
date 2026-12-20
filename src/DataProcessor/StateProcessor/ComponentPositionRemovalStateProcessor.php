@@ -60,7 +60,7 @@ final class ComponentPositionRemovalStateProcessor implements ProcessorInterface
             return;
         }
 
-        $positions = $component->getComponentPositions();
+        $positions = $component->componentPositionsWithBinned();
         if ($this->publishableAttributeReader->isConfigured($resourceClass)) {
             $configuration = $this->publishableAttributeReader->getConfiguration($resourceClass);
             $draftResource = $this->getClassMetadata($resourceClass)->getFieldValue($component, $configuration->reverseAssociationName);

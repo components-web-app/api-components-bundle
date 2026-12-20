@@ -27,6 +27,25 @@ class ContentOrphanScannerTest extends ContentHealthDatabaseTestCase
 {
     private const int DECLARED_RELATIONS = 6;
 
+    public function test_nothing_in_the_bin_is_an_orphan_at_any_depth_even_once_its_place_has_gone(): void
+    {
+        $container = new DummyComponent();
+        $container->addComponentGroup($inner = $this->group('inner'));
+        $this->position($inner, $inside = new DummyComponent());
+        $inside->addComponentGroup($innermost = $this->group('innermost'));
+        $this->position($innermost, new DummyComponent());
+        $position = $this->position($place = $this->group('place'), $container);
+        $this->entityManager->flush();
+        $position->bin(new \DateTimeImmutable());
+        $orphan = $this->persist(new DummyComponent());
+
+        $report = $this->detect();
+        self::assertSame([[$this->iri($place)], [], [$this->iri($orphan)]], [$report->componentGroups, $report->componentPositions, $report->components]);
+
+        $this->entityManager->getConnection()->executeStatement('UPDATE _acb_component_position SET deleted_from_id = NULL WHERE deleted_at IS NOT NULL');
+        self::assertSame([$this->iri($orphan)], $this->detect()->components);
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

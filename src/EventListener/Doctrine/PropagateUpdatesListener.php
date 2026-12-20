@@ -22,6 +22,7 @@ use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Component\Collection;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\PageDataInterface;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
@@ -181,6 +182,9 @@ class PropagateUpdatesListener implements ResetInterface
             $this->gatherPositionsOfPublicationChange($entity, $changeSet);
             $this->gatherRoutablesOfPathChange($entity, $changeSet);
             $this->gatherLinksOfRouteChange($entity, $changeSet);
+            if ($entity instanceof ComponentPosition && isset($changeSet['deletedAt'])) {
+                $this->collectUpdatedResource($entity->component, 'updated');
+            }
 
             return;
         }

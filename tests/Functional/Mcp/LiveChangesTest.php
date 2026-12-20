@@ -267,6 +267,25 @@ class LiveChangesTest extends FunctionalTestCase
         self::assertNull(self::getEntityManager()->find(PageDataWithComponent::class, $pageData->getId())->component);
     }
 
+    public function test_with_the_permission_nothing_is_taken_out_of_the_bin(): void
+    {
+        $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);
+        $site = self::buildLiveSite();
+        [$positionIri] = self::positionsOf($site['group']);
+        $position = self::findByIri($positionIri);
+        self::assertInstanceOf(ComponentPosition::class, $position);
+        $component = self::iriOf($position->component);
+        $position->bin(new \DateTimeImmutable());
+        self::getEntityManager()->flush();
+        static::rebootKernel();
+        self::signIn($client);
+        self::useAssistant($client, self::redeemUrl($client, self::decideWith($client, self::startAuthorization($client), ['liveChanges' => true, 'password' => 'password'])));
+
+        self::assertToolRefuses('Assistants cannot put anything in the bin or take anything out of it', $client, 'move_component', ['iri' => $component, 'from' => ['componentPosition' => $positionIri], 'to' => ['componentGroup' => $site['otherGroup']]]);
+
+        self::assertTrue(self::findByIri($positionIri)->isBinned());
+    }
+
     public function test_with_the_permission_an_assistant_copies_a_file_into_a_live_place_recorded_as_its_change(): void
     {
         $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);

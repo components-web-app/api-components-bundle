@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Repository\Core;
 use Cwa\ApiBundle\Entity\Core\ComponentInterface;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -39,6 +40,32 @@ class ComponentPositionRepository extends ServiceEntityRepository
         return $this->findBy([
             'component' => $component,
         ]);
+    }
+
+    public function countBinned(): int
+    {
+        return (int) $this->createQueryBuilder('position')
+            ->select('COUNT(position.id)')
+            ->where('position.deletedAt IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function findIdsBinnedBefore(\DateTimeImmutable $cutoff): array
+    {
+        $rows = $this->createQueryBuilder('position')
+            ->select('position.id AS id')
+            ->where('position.deletedAt < :cutoff')
+            ->setParameter('cutoff', $cutoff, Types::DATETIME_IMMUTABLE)
+            ->orderBy('position.deletedAt', 'ASC')
+            ->addOrderBy('position.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn (array $row): string => (string) $row['id'], $rows);
     }
 
     public function findByPageDataProperties(array $properties): array

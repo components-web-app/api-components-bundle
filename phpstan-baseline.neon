@@ -97,12 +97,6 @@ parameters:
 			path: src/Entity/Core/ComponentGroup.php
 
 		-
-			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentPosition\:\:\$componentGroup type mapping mismatch\: property can contain Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\|null but database expects Cwa\\ApiBundle\\Entity\\Core\\ComponentGroup\.$#'
-			identifier: doctrine.associationType
-			count: 1
-			path: src/Entity/Core/ComponentPosition.php
-
-		-
 			message: '#^Property Cwa\\ApiBundle\\Entity\\Core\\ComponentPosition\:\:\$sortValue type mapping mismatch\: property can contain int\|null but database expects int\.$#'
 			identifier: doctrine.columnType
 			count: 1
@@ -271,12 +265,6 @@ parameters:
 			path: src/Form/Type/User/NewEmailAddressType.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: src/Repository/Core/RouteRepository.php
-
-		-
 			message: '#^PHPDoc tag @var with type array\<Cwa\\ApiBundle\\Annotation\\UploadableField\> is not subtype of native type Generator\.$#'
 			identifier: varTag.nativeType
 			count: 1
@@ -305,6 +293,12 @@ parameters:
 			identifier: property.unusedType
 			count: 1
 			path: src/Model/Uploadable/MediaObject.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Repository/Core/RouteRepository.php
 
 		-
 			message: '#^Parameter \#1 \$values of function Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\service_locator expects array\<Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\InlineServiceConfigurator\|Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\ReferenceConfigurator\>, array\<string, Symfony\\Component\\DependencyInjection\\Reference\> given\.$#'

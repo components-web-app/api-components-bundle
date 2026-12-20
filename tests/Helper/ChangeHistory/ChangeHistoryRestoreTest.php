@@ -359,6 +359,23 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertSame([$iri, json_encode(['componentGroup' => '/componentgroup/' . $other->getId()])], [$this->sent[0]->getPathInfo(), $this->sent[0]->getContent()]);
     }
 
+    public function test_nothing_in_the_bin_is_restored_from_the_history(): void
+    {
+        $link = new DummyNavigationLink();
+        $this->entityManager->persist($link);
+        $position = $this->position($group = $this->group(null), $link);
+        $entry = $this->entry('/componentposition/' . $position->getId(), ChangeHistoryRecorder::MOVE, [], ['componentGroup' => '/componentgroup/' . $group->getId()]);
+        $position->bin(new \DateTimeImmutable());
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        foreach ([$this->restore()->preview($entry), $this->restore()->restore($entry)] as $response) {
+            $body = json_decode((string) $response->getContent(), true);
+            self::assertSame([409, 'binned', ChangeHistoryRestore::IN_BIN, null], [$response->getStatusCode(), $body['reason'], $body['detail'], $body['current']]);
+        }
+        self::assertSame([], $this->sent);
+    }
+
     public function test_a_version_of_a_resource_that_is_gone_is_a_conflict_and_a_delete_or_an_unknown_entry_has_no_version(): void
     {
         $gone = $this->entry('/dummyhtmlcontent/00000000-0000-4000-8000-000000000000', ChangeHistoryRecorder::UPDATE, [], ['html' => 'x']);

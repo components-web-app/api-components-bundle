@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Metadata\Factory;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\ComponentInterface;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
@@ -67,7 +68,7 @@ class ComponentUsageMetadataFactory
     public function createWithLocations(ComponentInterface $component): ComponentUsageMetadata
     {
         $component = $this->publishedComponentOf($component);
-        $componentPositions = $this->componentPositionRepository->findByComponent($component);
+        $componentPositions = array_values(array_filter($this->componentPositionRepository->findByComponent($component), static fn (ComponentPosition $position): bool => !$position->isBinned()));
         $pageDataUses = $this->findPageDataUses($component);
         $relationUses = $this->componentRelations->findUsesOf($component);
 

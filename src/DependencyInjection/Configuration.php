@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\DependencyInjection;
 
 use Cwa\ApiBundle\ApiResource\ResourceManifest;
+use Cwa\ApiBundle\Command\PurgeBinCommand;
 use Cwa\ApiBundle\DependencyInjection\Config\EnvAwareScalarNodeDefinition;
 use Cwa\ApiBundle\DependencyInjection\Config\EnvPlaceholder;
 use Cwa\ApiBundle\Entity\Core\RoutableInterface;
@@ -24,6 +25,7 @@ use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogLimits;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryLimits;
+use Cwa\ApiBundle\Helper\ComponentBin\BinRetention;
 use Cwa\ApiBundle\Helper\Login\EmailRequestLimiter;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
 use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
@@ -118,6 +120,7 @@ class Configuration implements ConfigurationInterface
         $this->addFixturesNode($rootNode);
         $this->addUuidUriVariablesNode($rootNode);
         $this->addChangeHistoryNode($rootNode);
+        $this->addBinNode($rootNode);
         $this->addAuditLogNode($rootNode);
 
         return $treeBuilder;
@@ -628,6 +631,25 @@ class Configuration implements ConfigurationInterface
         }
 
         return $node;
+    }
+
+    private function addBinNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('bin')
+                    ->info('The bin holding components removed from a page until they are restored or deleted for good.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('max_age_days')
+                            ->info(\sprintf('Days a component stays in the bin before `%s` deletes it for good, from %d to %d.', PurgeBinCommand::NAME, BinRetention::MIN_AGE_DAYS, BinRetention::MAX_AGE_DAYS))
+                            ->min(BinRetention::MIN_AGE_DAYS)
+                            ->max(BinRetention::MAX_AGE_DAYS)
+                            ->defaultValue(BinRetention::DEFAULT_AGE_DAYS)
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
     }
 
     private function addChangeHistoryNode(ArrayNodeDefinition $rootNode): void

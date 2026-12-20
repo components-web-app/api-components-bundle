@@ -56,6 +56,12 @@ final class ComponentPositionValidator extends ConstraintValidator
             return;
         }
 
+        if ($componentPosition->isBinned()) {
+            $this->context->buildViolation($constraint->binnedMessage)->atPath('componentGroup')->addViolation();
+
+            return;
+        }
+
         $this->validateMaxComponents($componentPosition, $constraint, $collection);
         $this->validateAnchors($componentPosition, $constraint, $collection);
 

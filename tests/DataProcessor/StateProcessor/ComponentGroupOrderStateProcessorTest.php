@@ -16,6 +16,7 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use Cwa\ApiBundle\ApiResource\ComponentGroupOrder;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentGroupOrderStateProcessor;
 use Cwa\ApiBundle\DataProvider\StateProvider\ComponentGroupOrderStateProvider;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Helper\ComponentPosition\ComponentPositionOrderer;
 use Cwa\ApiBundle\Helper\ComponentPosition\ListedComponentPositions;
 use Cwa\ApiBundle\Repository\Core\ComponentGroupRepository;
@@ -51,6 +52,20 @@ class ComponentGroupOrderStateProcessorTest extends TestCase
 
         self::assertSame(['/position/B' => 10, '/position/A' => 11], $order?->sortValues->getArrayCopy());
         self::assertSame('B10 A11', $this->stored($group));
+    }
+
+    public function test_a_binned_position_is_ignored(): void
+    {
+        $group = $this->group('main', ['A' => 0, 'B' => 10, 'C' => 20]);
+        $binned = array_find($group->componentPositions->toArray(), static fn (ComponentPosition $position): bool => 10 === $position->sortValue);
+        $binned->bin(new \DateTimeImmutable());
+        $this->entityManager->flush();
+        $this->entityManager->refresh($group);
+
+        $order = $this->processor()->process($this->input(['/position/C', '/position/B', '/position/A']), new Patch(), ['id' => 'main']);
+
+        self::assertSame(['/position/C' => 20, '/position/A' => 21], $order?->sortValues->getArrayCopy());
+        self::assertSame(10, $binned->sortValue);
     }
 
     public function test_an_unlisted_position_follows_its_predecessor_and_is_in_the_response(): void

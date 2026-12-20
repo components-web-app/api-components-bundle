@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Action\ChangeHistory;
 
 use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryLimits;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReaderInterface;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRestore;
@@ -36,6 +37,7 @@ final readonly class ChangeHistoryAction
         private PublishableStatusChecker $publishableStatusChecker,
         private TokenStorageInterface $tokenStorage,
         private UrlGeneratorInterface $urlGenerator,
+        private mixed $maxAgeDays,
     ) {
     }
 
@@ -51,6 +53,10 @@ final readonly class ChangeHistoryAction
         if (null !== $kind && !\in_array($kind, ChangeHistoryReader::KINDS, true)) {
             throw new BadRequestHttpException(\sprintf('kind must be one of %s.', implode(', ', ChangeHistoryReader::KINDS)));
         }
+        $values = self::filter($query->all()['values'] ?? null);
+        if (!\in_array($values, [null, 'true', 'false'], true)) {
+            throw new BadRequestHttpException('values must be true or false.');
+        }
         [$after, $before] = self::dates($query->all()['createdAt'] ?? null);
         $result = $this->reader->list(self::filter($query->get('resource')), self::filter($query->get('user')), $kind, (int) $page, self::filter($query->all()['q'] ?? null), $after, $before);
 
@@ -60,7 +66,8 @@ final readonly class ChangeHistoryAction
             'totalItems' => $result['totalItems'],
             'itemsPerPage' => ChangeHistoryReader::PER_PAGE,
             'page' => (int) $page,
-            'entries' => $result['entries'],
+            'maxAgeDays' => (new ChangeHistoryLimits($this->maxAgeDays, ChangeHistoryLimits::DEFAULT_ENTRIES))->maxAgeDays,
+            'entries' => 'false' === $values ? array_map(self::withoutValues(...), $result['entries']) : $result['entries'],
         ]));
     }
 
@@ -86,6 +93,20 @@ final readonly class ChangeHistoryAction
         }
 
         return $this->restore->restore($id);
+    }
+
+    /**
+     * @param array<string, mixed> $entry
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutValues(array $entry): array
+    {
+        $fields = array_keys((array) $entry['before'] + (array) $entry['after']);
+        sort($fields);
+        unset($entry['before'], $entry['after']);
+
+        return $entry + ['fields' => $fields];
     }
 
     private function assertGranted(): void

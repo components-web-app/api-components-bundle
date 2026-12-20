@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Fixture\Generator\Site;
 
 use Cwa\ApiBundle\Entity\Core\AbstractPage;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Layout;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
@@ -25,6 +26,11 @@ final readonly class SiteReader
 {
     public function __construct(private ManagerRegistry $registry)
     {
+    }
+
+    public function countBinned(): int
+    {
+        return $this->registry->getRepository(ComponentPosition::class)->countBinned();
     }
 
     public function read(): SiteSnapshot

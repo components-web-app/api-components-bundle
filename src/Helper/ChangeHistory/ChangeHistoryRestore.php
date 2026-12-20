@@ -42,11 +42,13 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class ChangeHistoryRestore
 {
     public const string GONE = 'The resource of this version no longer exists.';
+    public const string IN_BIN = 'This is in the bin. Restore it from the bin, or move it to another place, first.';
     public const string PLACE_GONE = 'The component group this version puts the component back in no longer exists.';
     public const string OTHER_ITEM = 'A different item now has this address, so this version is not one of its own.';
     public const string RACE = 'The content changed while this version was being restored. Compare it with the current state.';
     public const string REASON_GONE = 'gone';
     public const string REASON_GROUP_GONE = 'group_gone';
+    public const string REASON_BINNED = 'binned';
     public const string REASON_CHANGED = 'changed';
     public const string REASON_ADDRESS_REUSED = 'address_reused';
     public const string DRAFT = 'draft';
@@ -135,6 +137,9 @@ final readonly class ChangeHistoryRestore
         $resourceId = $this->snapshots->id($resource);
         if (\is_string($entry['resourceId'] ?? null) && strtolower($entry['resourceId']) !== $resourceId) {
             return self::conflict(self::REASON_ADDRESS_REUSED, self::OTHER_ITEM, null);
+        }
+        if ($resource instanceof ComponentPosition && $resource->isBinned()) {
+            return self::conflict(self::REASON_BINNED, self::IN_BIN, null);
         }
         $class = $this->className($resource);
         $target = $this->draftOf($resource) ?? $resource;

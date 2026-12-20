@@ -14,18 +14,16 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryAction;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
-use Cwa\ApiBundle\AttributeReader\TimestampedAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Command\PurgeChangeHistoryCommand;
+use Cwa\ApiBundle\Helper\ChangeHistory\ChangeAuthors;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRestore;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryWriter;
 use Cwa\ApiBundle\Helper\ChangeHistory\FieldAccess;
-use Cwa\ApiBundle\Helper\ChangeHistory\RecordedFields;
 use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
-use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\Events;
@@ -34,23 +32,8 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
     $id = 'cwa_api.change_history.';
 
-    $services->set($id . 'recorded_fields', RecordedFields::class)
-        ->args([
-            service('doctrine'),
-            service('serializer.mapping.class_metadata_factory'),
-            service('api_platform.metadata.resource.metadata_collection_factory'),
-            service('api_platform.metadata.property.metadata_factory'),
-            service('security.role_hierarchy'),
-            service(PublishableAttributeReader::class),
-            service(UploadableAttributeReader::class),
-            service(TimestampedAttributeReader::class),
-        ]);
-
     $services->set($id . 'requested_deletions', RequestedDeletions::class)
         ->tag('kernel.reset', ['method' => 'reset']);
-
-    $services->set($id . 'snapshots', Snapshots::class)
-        ->args([service('doctrine'), service(IriConverterInterface::class), service($id . 'recorded_fields')]);
 
     $services->set(ChangeHistoryEntryRepository::class)
         ->args([service('doctrine')])
@@ -89,6 +72,13 @@ return static function (ContainerConfigurator $configurator) {
             '$publishableStatusChecker' => service(PublishableStatusChecker::class),
         ]);
 
+    $services->set($id . 'authors', ChangeAuthors::class)
+        ->args([
+            '$repository' => service('cwa_api.repository.change_history_entry'),
+            '$iriConverter' => service(IriConverterInterface::class),
+            '$userClass' => abstract_arg('user.class_name'),
+        ]);
+
     $services->set($id . 'restore', ChangeHistoryRestore::class)
         ->args([
             service($id . 'reader'),
@@ -106,11 +96,12 @@ return static function (ContainerConfigurator $configurator) {
 
     $services->set(ChangeHistoryAction::class)
         ->args([
-            service($id . 'reader'),
-            service($id . 'restore'),
-            service(PublishableStatusChecker::class),
-            service('security.token_storage'),
-            service('router'),
+            '$reader' => service($id . 'reader'),
+            '$restore' => service($id . 'restore'),
+            '$publishableStatusChecker' => service(PublishableStatusChecker::class),
+            '$tokenStorage' => service('security.token_storage'),
+            '$urlGenerator' => service('router'),
+            '$maxAgeDays' => abstract_arg('change_history.max_age_days'),
         ])
         ->tag('controller.service_arguments');
 

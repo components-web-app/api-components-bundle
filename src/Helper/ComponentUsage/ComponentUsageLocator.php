@@ -60,7 +60,56 @@ final class ComponentUsageLocator
     {
         $entityManager = $this->getEntityManager(ComponentPosition::class);
 
-        $starts = $this->starts([] === $positions && [] === $relationUses ? new ComponentUsageGraph() : $this->loadGraph($entityManager), $positions, $relationUses);
+        return $this->present($entityManager, $this->starts([] === $positions && [] === $relationUses ? new ComponentUsageGraph() : $this->loadGraph($entityManager), $positions, $relationUses), $pageDataUses);
+    }
+
+    /**
+     * @param array<string, string> $groups a component group's id by the IRI of a position that is, or was, in it
+     *
+     * @return array<string, array{layout: ?LayoutUse, renderedOn: list<RenderedOn>, renderedOnCount: int}>
+     */
+    public function locateGroups(array $groups): array
+    {
+        if ([] === $groups) {
+            return [];
+        }
+        $entityManager = $this->getEntityManager(ComponentPosition::class);
+        $graph = $this->loadGraph($entityManager);
+        $starts = [];
+        foreach ($groups as $position => $group) {
+            $starts[] = self::groupStart($graph, $group, $position, null);
+        }
+
+        $places = [];
+        foreach ($this->present($entityManager, $starts, []) as $location) {
+            $places[(string) $location['componentPosition']] = ['layout' => $location['layout'], 'renderedOn' => $location['renderedOn'], 'renderedOnCount' => $location['renderedOnCount']];
+        }
+
+        return $places;
+    }
+
+    /**
+     * @return Start
+     */
+    private static function groupStart(ComponentUsageGraph $graph, string $group, ?string $position, ?string $pageDataProperty): array
+    {
+        return [
+            'walkUp' => static fn (array $overridden): array => $graph->walkUpFrom($group, $overridden),
+            'componentPosition' => $position,
+            'pageDataProperty' => $pageDataProperty,
+            'component' => null,
+            'property' => null,
+        ];
+    }
+
+    /**
+     * @param list<Start>                                               $starts
+     * @param list<array{pageData: AbstractPageData, property: string}> $pageDataUses
+     *
+     * @return list<PresentedLocation>
+     */
+    private function present(EntityManagerInterface $entityManager, array $starts, array $pageDataUses): array
+    {
         $walks = [];
         $groups = [];
         $components = [];
@@ -167,14 +216,7 @@ final class ComponentUsageLocator
     {
         $starts = [];
         foreach ($positions as $position) {
-            $group = $position->componentGroup->getId()->toString();
-            $starts[] = [
-                'walkUp' => static fn (array $overridden): array => $graph->walkUpFrom($group, $overridden),
-                'componentPosition' => $this->iriConverter->getIriFromResource($position),
-                'pageDataProperty' => $position->pageDataProperty,
-                'component' => null,
-                'property' => null,
-            ];
+            $starts[] = self::groupStart($graph, $position->componentGroup->getId()->toString(), $this->iriConverter->getIriFromResource($position), $position->pageDataProperty);
         }
         foreach ($relationUses as $use) {
             $starts[] = [
@@ -276,7 +318,7 @@ final class ComponentUsageLocator
         $positionRows = $entityManager->createQueryBuilder()
             ->select('IDENTITY(p.component) AS component', 'IDENTITY(p.componentGroup) AS grp', 'p.pageDataProperty AS pageDataProperty')
             ->from(ComponentPosition::class, 'p')
-            ->where(implode(' OR ', $holdsAnOwner))
+            ->where('(' . implode(' OR ', $holdsAnOwner) . ') AND p.componentGroup IS NOT NULL')
             ->getQuery()
             ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
             ->getResult();

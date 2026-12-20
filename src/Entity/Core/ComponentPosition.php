@@ -13,7 +13,10 @@ namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Post;
+use ApiPlatform\OpenApi\Model\Operation;
 use Cwa\ApiBundle\Annotation as Cwa;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionBinStateProcessor;
 use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Cwa\ApiBundle\Entity\Utility\TimestampedTrait;
 use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
@@ -27,8 +30,33 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: ComponentPositionRepository::class)]
 #[ORM\Table(name: 'component_position')]
+#[ORM\Index(name: 'component_position_deleted_at', columns: ['deleted_at'])]
 #[Cwa\Timestamped]
 #[ApiResource(mercure: true, order: ['sortValue' => 'ASC', 'id' => 'ASC'])]
+#[ApiResource(operations: [
+    new Post(
+        uriTemplate: '/component_positions/{id}/bin',
+        status: 200,
+        openapi: new Operation(summary: 'Puts a component placement in the bin.'),
+        description: 'Puts a component placement in the bin.',
+        input: false,
+        read: true,
+        validate: false,
+        processor: ComponentPositionBinStateProcessor::class,
+        extraProperties: [ComponentPositionBinStateProcessor::OPERATION_EXTRA_PROPERTY => ComponentPositionBinStateProcessor::BIN],
+    ),
+    new Post(
+        uriTemplate: '/component_positions/{id}/restore',
+        status: 200,
+        openapi: new Operation(summary: 'Puts a component placement back where it was before it went in the bin.'),
+        description: 'Puts a component placement back where it was before it went in the bin.',
+        input: false,
+        read: true,
+        validate: false,
+        processor: ComponentPositionBinStateProcessor::class,
+        extraProperties: [ComponentPositionBinStateProcessor::OPERATION_EXTRA_PROPERTY => ComponentPositionBinStateProcessor::RESTORE],
+    ),
+])]
 #[AcbAssert\ComponentPosition]
 #[Assert\Expression(
     '!(this.component == null & this.pageDataProperty == null)',
@@ -44,7 +72,7 @@ class ComponentPosition
     use TimestampedTrait;
 
     #[ORM\ManyToOne(targetEntity: ComponentGroup::class, inversedBy: 'componentPositions')]
-    #[ORM\JoinColumn(name: 'component_group_id', onDelete: 'CASCADE', nullable: false)]
+    #[ORM\JoinColumn(name: 'component_group_id', onDelete: 'CASCADE', nullable: true)]
     #[Assert\NotNull]
     #[Groups(['ComponentPosition:read', 'ComponentPosition:write', 'AbstractComponent:cwa_resource:write'])]
     public ?ComponentGroup $componentGroup = null;
@@ -76,7 +104,46 @@ class ComponentPosition
     #[Groups(['ComponentPosition:write', 'AbstractComponent:cwa_resource:write'])]
     public ?string $before = null;
 
+    #[ApiProperty(readable: false, writable: false)]
+    #[ORM\Column(name: 'deleted_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
+
+    #[ApiProperty(readable: false, writable: false)]
+    #[ORM\ManyToOne(targetEntity: ComponentGroup::class)]
+    #[ORM\JoinColumn(name: 'deleted_from_id', onDelete: 'SET NULL', nullable: true)]
+    private ?ComponentGroup $deletedFrom = null;
+
     private bool $sortValueSent = false;
+
+    #[ApiProperty(readable: false, writable: false)]
+    public function isBinned(): bool
+    {
+        return null !== $this->deletedAt;
+    }
+
+    public function getDeletedAt(): ?\DateTimeImmutable
+    {
+        return null === $this->deletedAt ? null : new \DateTimeImmutable($this->deletedAt->format('Y-m-d H:i:s'), new \DateTimeZone('UTC'));
+    }
+
+    public function getDeletedFrom(): ?ComponentGroup
+    {
+        return $this->deletedFrom;
+    }
+
+    public function bin(\DateTimeImmutable $now): void
+    {
+        $this->deletedAt = $now->setTimezone(new \DateTimeZone('UTC'));
+        $this->deletedFrom = $this->componentGroup;
+        $this->componentGroup = null;
+    }
+
+    public function takeOutOfBin(ComponentGroup $componentGroup): void
+    {
+        $this->deletedAt = null;
+        $this->deletedFrom = null;
+        $this->componentGroup = $componentGroup;
+    }
 
     public function markSortValueSent(): void
     {

@@ -90,7 +90,7 @@ class PublishableNormalizerTest extends TestCase
         $component = new _PublishableComponentStub();
         $component->publishedResource = $published = new _PublishableComponentStub();
         $repository = $this->createMock(EntityRepository::class);
-        $repository->expects(self::once())->method('count')->with(['component' => $component])->willReturn(3);
+        $repository->expects(self::once())->method('count')->with(['component' => $component, 'deletedAt' => null])->willReturn(3);
         $validator = $this->createMock(ValidatorInterface::class);
         $validator->expects(self::once())->method('validate')->with($component, [PublishableValidator::PUBLISHED_KEY => true]);
         $metadataProvider = new ResourceMetadataProvider();
