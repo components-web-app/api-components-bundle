@@ -19,6 +19,8 @@ use Cwa\ApiBundle\Helper\ChangeHistory\ChangeAuthors;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocations;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -26,8 +28,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * @phpstan-import-type RenderedOn from ComponentUsageLocations
+ * @phpstan-import-type LayoutUse from ComponentUsageLocations
+ *
  * @phpstan-type BinRow array{id: mixed, deletedAt: \DateTimeImmutable, deletedFrom: ?string, component: ?string, class: class-string}
- * @phpstan-type BinEntry array{position: ?string, component: ?string, componentType: ?string, label: ?string, deletedBy: array{'@id': ?string, username: ?string}|null, deletedAt: string, removedAt: string, originalPlaceExists: bool}
+ * @phpstan-type BinEntry array{position: ?string, component: ?string, componentType: ?string, label: ?string, deletedBy: array{'@id': ?string, username: ?string}|null, deletedAt: string, removedAt: string, originalPlaceExists: bool, layout: ?LayoutUse, renderedOn: list<RenderedOn>, renderedOnCount: int}
  */
 final readonly class BinReader
 {
@@ -39,6 +44,7 @@ final readonly class BinReader
         private IriConverterInterface $iriConverter,
         private ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory,
         private ComponentRelations $componentRelations,
+        private ComponentUsageLocator $usageLocator,
         private Snapshots $snapshots,
         private PublishableStatusChecker $publishableStatusChecker,
         private BinRetention $retention,
@@ -56,6 +62,13 @@ final readonly class BinReader
         $labels = $this->labels($entityManager, $rows);
         $iris = array_map(fn (array $row): ?string => $this->iriConverter->getIriFromResource($entityManager->getReference(ComponentPosition::class, $row['id'])), $rows);
         $authors = $this->authors?->latest(ChangeHistoryRecorder::BIN, array_values(array_filter($iris))) ?? [];
+        $groups = [];
+        foreach ($rows as $index => $row) {
+            if (null !== $row['deletedFrom']) {
+                $groups[(string) $iris[$index]] = $row['deletedFrom'];
+            }
+        }
+        $places = $this->usageLocator->locateGroups($groups);
 
         $entries = [];
         foreach ($rows as $index => $row) {
@@ -69,6 +82,7 @@ final readonly class BinReader
                 'deletedAt' => $row['deletedAt']->format(\DATE_ATOM),
                 'removedAt' => $this->retention->removedAt($row['deletedAt'])->format(\DATE_ATOM),
                 'originalPlaceExists' => null !== $row['deletedFrom'],
+                ...$places[(string) $iris[$index]] ?? ['layout' => null, 'renderedOn' => [], 'renderedOnCount' => 0],
             ];
         }
 

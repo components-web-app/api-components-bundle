@@ -44,6 +44,30 @@ class ComponentUsageLocatorTest extends ContentHealthDatabaseTestCase
         self::assertSame([], $this->queryLogger->queries);
     }
 
+    public function test_no_group_to_locate_runs_no_query(): void
+    {
+        $this->queryLogger->queries = [];
+
+        self::assertSame([], $this->locator->locateGroups([]));
+        self::assertSame([], $this->queryLogger->queries);
+    }
+
+    public function test_a_group_is_located_by_the_position_that_was_in_it(): void
+    {
+        $page = $this->namedPage('Menu', '/menu');
+        $layout = $this->namedLayout('main');
+        $owner = $this->persist(new DummyComponent());
+        $this->position($this->groupOf($page), $owner);
+        $inner = $this->groupOf($owner);
+        $inLayout = $this->groupOf($layout);
+        $this->entityManager->flush();
+
+        self::assertEquals([
+            '/positions/1' => ['layout' => null, 'renderedOn' => [['iri' => $this->iri($page), 'title' => 'Menu', 'routePath' => '/menu']], 'renderedOnCount' => 1],
+            '/positions/2' => ['layout' => ['iri' => $this->iri($layout), 'reference' => 'main'], 'renderedOn' => [], 'renderedOnCount' => 0],
+        ], $this->locator->locateGroups(['/positions/1' => $inner->getId()->toString(), '/positions/2' => $inLayout->getId()->toString()]));
+    }
+
     public function test_a_relation_use_names_its_holder_and_renders_where_the_holder_is_placed_or_held_by_page_data(): void
     {
         $component = $this->persist(new DummyComponent());

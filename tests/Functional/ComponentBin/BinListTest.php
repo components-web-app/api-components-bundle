@@ -13,6 +13,8 @@ namespace Cwa\ApiBundle\Tests\Functional\ComponentBin;
 
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Page;
+use Cwa\ApiBundle\Fixture\Builder\GroupBuilder;
 use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
@@ -30,6 +32,7 @@ final class BinListTest extends FunctionalTestCase
         $link->label = ' About us ';
         $plain = new DummyComponent();
         self::buildPage('home', $link, $plain);
+        $home = self::iriOf(static::getEntityManager()->getRepository(Page::class)->findOneBy(['reference' => 'home']));
         [$linkPosition, $plainPosition] = [self::positionOnPage($link, 'home'), self::positionOnPage($plain, 'home')];
         self::binInDatabase($plainPosition, '2020-01-02T03:04:05+02:00');
         $client = static::createClient();
@@ -52,6 +55,9 @@ final class BinListTest extends FunctionalTestCase
             'label' => 'About us',
             'deletedBy' => ['@id' => self::iriOf($user), 'username' => 'new_user'],
             'originalPlaceExists' => true,
+            'layout' => null,
+            'renderedOn' => [['iri' => $home, 'title' => 'home', 'routePath' => '/home']],
+            'renderedOnCount' => 1,
         ], $first);
         self::assertSame([
             'position' => $plainPosition,
@@ -62,6 +68,9 @@ final class BinListTest extends FunctionalTestCase
             'deletedAt' => '2020-01-02T01:04:05+00:00',
             'removedAt' => '2020-02-01T01:04:05+00:00',
             'originalPlaceExists' => true,
+            'layout' => null,
+            'renderedOn' => [['iri' => $home, 'title' => 'home', 'routePath' => '/home']],
+            'renderedOnCount' => 1,
         ], $second);
     }
 
@@ -72,7 +81,31 @@ final class BinListTest extends FunctionalTestCase
         self::binInDatabase(self::positionOnPage($component, 'home'));
         static::getEntityManager()->getConnection()->executeStatement('DELETE FROM ' . static::getEntityManager()->getClassMetadata(ComponentGroup::class)->getTableName());
 
-        self::assertFalse(self::binned(self::adminClient())['entries'][0]['originalPlaceExists']);
+        $entry = self::binned(self::adminClient())['entries'][0];
+        self::assertSame([false, null, [], 0], [$entry['originalPlaceExists'], $entry['layout'], $entry['renderedOn'], $entry['renderedOnCount']]);
+    }
+
+    public function test_the_old_place_names_every_page_a_container_is_on_and_none_once_the_container_is_binned_too(): void
+    {
+        $container = new DummyComponent();
+        $inner = new DummyNavigationLink();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $inner): void {
+            $cwa->component($container)->group('inside', [], static fn (GroupBuilder $group) => $group->add($inner));
+            self::addPage($cwa, 'about', $container);
+            self::addPage($cwa, 'contact', $container);
+        });
+        self::binInDatabase(self::positionsOf($inner)[0]);
+        $client = self::adminClient();
+
+        [$entry] = self::binned($client)['entries'];
+        self::assertSame([['/about', '/contact'], 2], [array_column($entry['renderedOn'], 'routePath'), $entry['renderedOnCount']]);
+
+        foreach (self::positionsOf($container) as $position) {
+            self::bin($client, $position);
+        }
+        $entries = array_column(self::binned($client)['entries'], null, 'component');
+        $entry = $entries[self::iriOf($inner)];
+        self::assertSame([true, [], 0], [$entry['originalPlaceExists'], $entry['renderedOn'], $entry['renderedOnCount']]);
     }
 
     public function test_the_list_is_paged_newest_first_with_the_same_number_of_queries_for_any_page_size(): void

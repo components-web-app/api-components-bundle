@@ -17,11 +17,14 @@ use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Entity\Core\Layout;
+use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeAuthors;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Cwa\ApiBundle\Helper\ComponentBin\BinReader;
 use Cwa\ApiBundle\Helper\ComponentBin\BinRetention;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
+use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
@@ -64,6 +67,9 @@ final class BinReaderTest extends TestCase
                 'deletedAt' => '2026-11-02T10:00:00+00:00',
                 'removedAt' => '2026-11-12T10:00:00+00:00',
                 'originalPlaceExists' => true,
+                'layout' => null,
+                'renderedOn' => [],
+                'renderedOnCount' => 0,
             ],
             [
                 'position' => self::iri($old),
@@ -74,8 +80,35 @@ final class BinReaderTest extends TestCase
                 'deletedAt' => '2026-11-01T10:00:00+00:00',
                 'removedAt' => '2026-11-11T10:00:00+00:00',
                 'originalPlaceExists' => true,
+                'layout' => null,
+                'renderedOn' => [],
+                'renderedOnCount' => 0,
             ],
         ], $list['entries']);
+    }
+
+    public function test_the_old_place_names_the_page_its_group_is_on(): void
+    {
+        $layout = new Layout();
+        $layout->reference = 'main';
+        $layout->uiComponent = 'CwaLayoutMain';
+        $page = new Page();
+        $page->reference = 'menu';
+        $page->uiComponent = 'CwaPageMenu';
+        $page->isTemplate = false;
+        $page->layout = $layout;
+        $page->setTitle('Menu');
+        foreach ([$layout, $page] as $entity) {
+            $this->entityManager->persist($entity->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime()));
+        }
+        $group = $this->group();
+        $group->addPage($page);
+        $this->binned($group, new DummyComponent(), '2026-11-02 10:00:00');
+        $this->entityManager->clear();
+
+        [$entry] = $this->reader()->list(1)['entries'];
+
+        self::assertSame([null, [['iri' => self::iri($page), 'title' => 'Menu', 'routePath' => null]], 1], [$entry['layout'], $entry['renderedOn'], $entry['renderedOnCount']]);
     }
 
     public function test_a_missing_component_or_place_is_null_or_false_and_no_label_is_shown_to_who_may_not_read_drafts(): void
@@ -120,7 +153,8 @@ final class BinReaderTest extends TestCase
             $this->positions(),
             $this->iriConverter(),
             $resources,
-            new ComponentRelations($this->registry, $this->publishableAttributeReader),
+            $relations = new ComponentRelations($this->registry, $this->publishableAttributeReader),
+            new ComponentUsageLocator($this->registry, $relations, $this->iriConverter()),
             $this->snapshots(),
             $this->statusChecker($roles),
             new BinRetention(10),

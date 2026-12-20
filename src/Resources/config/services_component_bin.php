@@ -87,6 +87,7 @@ return static function (ContainerConfigurator $configurator) {
             service(IriConverterInterface::class),
             service('api_platform.metadata.resource.metadata_collection_factory'),
             service('cwa_api.helper.component_relations'),
+            service('cwa_api.helper.component_usage_locator'),
             service('cwa_api.change_history.snapshots'),
             service(PublishableStatusChecker::class),
             service($id . 'retention'),
