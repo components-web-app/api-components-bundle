@@ -19,6 +19,7 @@ use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -488,6 +489,34 @@ final class HiddenContentPurgeTest extends FunctionalTestCase
         self::assertSame($oneByOne, $purgedBy('-two', static function (DoctrineCollection $groups): void {
             $groups->clear();
         }));
+    }
+
+    #[DataProvider('provideDatesThatAreNotLive')]
+    public function test_a_container_that_stops_being_published_purges_what_it_holds_at_any_depth(?string $publishedAt): void
+    {
+        $container = new DummyPublishableComponent();
+        $container->setPublishedAt(new \DateTime(self::PAST));
+        $child = new DummyComponent();
+        $grandchild = new DummyComponent();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $child, $grandchild): void {
+            $cwa->component($container)->group('outer')->add($child);
+            $cwa->component($child)->group('inner')->add($grandchild);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($container);
+        });
+        $containerIri = self::iriOf($container);
+        $urls = [self::iriOf($child), self::iriOf($grandchild)];
+        $cached = self::cacheAnonymously($urls);
+
+        $collector = self::traceOutsideAnHttpRequest(static function () use ($containerIri, $publishedAt): void {
+            $container = self::findByIri($containerIri);
+            \assert($container instanceof DummyPublishableComponent);
+            $container->setPublishedAt(null === $publishedAt ? null : new \DateTime($publishedAt));
+            static::getEntityManager()->flush();
+        });
+
+        self::assertAllPurged($cached, self::purgedCacheTags($collector));
+        self::assertNoneReadableAnonymously($urls);
     }
 
     /**

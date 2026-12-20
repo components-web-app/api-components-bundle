@@ -369,6 +369,37 @@ class PublicContentPurgerTest extends ContentHealthDatabaseTestCase
         self::assertEqualsCanonicalizing(array_map(fn (string $name): string => $this->iri($site[$name]), $expected), $purged);
     }
 
+    /**
+     * @return iterable<string, array{string, ?string, bool}>
+     */
+    public static function providePublicationDateChanges(): iterable
+    {
+        yield 'unpublished' => ['-1 day', null, true];
+        yield 'rescheduled to the future' => ['-1 day', '+1 day', true];
+        yield 'given another past date' => ['-1 day', '-2 days', false];
+        yield 'published' => ['+1 day', '-1 day', false];
+    }
+
+    #[DataProvider('providePublicationDateChanges')]
+    public function test_a_component_that_stops_being_published_is_purged_with_what_it_holds(string $from, ?string $to, bool $purges): void
+    {
+        $page = $this->page();
+        $group = $this->group('group-' . $page->getId());
+        $page->addComponentGroup($group);
+        $container = new DummyPublishableComponent();
+        $container->setPublishedAt(new \DateTime($from));
+        $this->position($group, $container);
+        $contained = $this->placeIn($container);
+        $deeper = $this->placeIn($contained);
+        $this->entityManager->flush();
+
+        $purged = $this->purgedBy(static function () use ($container, $to): void {
+            $container->setPublishedAt(null === $to ? null : new \DateTime($to));
+        });
+
+        self::assertEqualsCanonicalizing($purges ? array_map($this->iri(...), [$container, $contained, $deeper]) : [], $purged);
+    }
+
     public function test_nothing_is_read_for_a_cleared_association_that_holds_no_content(): void
     {
         $holder = $this->persist(new DummyRelationHolder());
@@ -540,6 +571,7 @@ class PublicContentPurgerTest extends ContentHealthDatabaseTestCase
             $iriConverter,
             $resourceClassResolver,
             $this->componentRelations,
+            $this->publishableAttributeReader,
         );
     }
 

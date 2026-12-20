@@ -130,6 +130,113 @@ final class RouteReachabilityTest extends FunctionalTestCase
     }
 
     /**
+     * @return iterable<string, array{?string, int}>
+     */
+    public static function provideContainerPublicationDates(): iterable
+    {
+        yield 'never published' => [null, 401];
+        yield 'scheduled' => ['+1 day', 401];
+        yield 'published' => ['-1 day', 200];
+    }
+
+    #[DataProvider('provideContainerPublicationDates')]
+    public function test_what_a_publishable_container_on_a_live_page_holds_at_any_depth_is_as_public_as_the_container(?string $publishedAt, int $status): void
+    {
+        $container = self::newPublishable($publishedAt, 'container');
+        $child = new DummyComponent();
+        $publishedChild = self::newPublishable('-1 day', 'published child');
+        $grandchild = new DummyComponent();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $child, $publishedChild, $grandchild): void {
+            $cwa->component($container)->group('outer')->add($child)->add($publishedChild);
+            $cwa->component($child)->group('inner')->add($grandchild);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($container);
+        });
+
+        self::assertSame([$status, $status, $status], self::anonymousStatuses($child, $publishedChild, $grandchild));
+    }
+
+    #[DataProvider('provideContainerPublicationDates')]
+    public function test_what_a_publishable_container_holds_through_an_association_is_as_public_as_the_container(?string $publishedAt, int $status): void
+    {
+        $holder = self::newHolder();
+        $holder->setPublishedAt(null === $publishedAt ? null : new \DateTime($publishedAt));
+        $held = self::newHolder();
+        $holder->hold('photo', $held);
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($holder): void {
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($holder);
+        });
+
+        self::assertSame([$status], self::anonymousStatuses($held));
+    }
+
+    public function test_what_the_draft_of_a_published_container_holds_follows_the_published_container(): void
+    {
+        $container = self::newPublishable('-1 day', 'published');
+        $draft = self::newPublishable(null, 'draft');
+        $child = new DummyComponent();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $draft, $child): void {
+            $cwa->component($container)->draft($draft)->group('nested')->add($child);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($container);
+        });
+
+        self::assertSame([200], self::anonymousStatuses($child));
+    }
+
+    public function test_a_component_also_placed_on_a_live_page_stays_public_inside_a_container_that_is_not_published(): void
+    {
+        $container = self::newPublishable(null, 'container');
+        $child = new DummyComponent();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $child): void {
+            $cwa->component($container)->group('outer')->add($child);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($container);
+            $cwa->page('other', 'Primary', 'main', route: '/other')->title('Other')->group('main')->add($child);
+        });
+
+        self::assertSame([200], self::anonymousStatuses($child));
+    }
+
+    public function test_the_refusal_of_what_a_scheduled_container_holds_is_never_stored_by_a_shared_cache_so_nothing_needs_purging_at_its_go_live(): void
+    {
+        $container = self::newPublishable('+1 day', 'container');
+        $child = new DummyComponent();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $child): void {
+            $cwa->component($container)->group('outer')->add($child);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($container);
+        });
+        $childIri = self::iriOf($child);
+        static::rebootKernel();
+
+        $response = self::requestJsonLd(static::createClient(), 'GET', $childIri);
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertStringContainsString('private', $response->getHeaders(false)['cache-control'][0]);
+    }
+
+    public function test_an_editor_and_an_admin_read_what_a_container_that_is_not_published_holds(): void
+    {
+        $container = self::newPublishable(null, 'container');
+        $child = new DummyComponent();
+        self::buildSite(static function (CwaFixtureBuilder $cwa) use ($container, $child): void {
+            $cwa->component($container)->group('outer')->add($child);
+            $cwa->layout('main', 'Primary');
+            $cwa->page('live', 'Primary', 'main', route: '/live')->title('Live')->group('main')->add($container);
+        });
+        $childIri = self::iriOf($child);
+        $client = static::createClient();
+
+        self::loginWithRoles($client, ['ROLE_CMS_EDITOR'], 'editor', 'editor@example.com');
+        self::assertSame(200, self::requestJsonLd($client, 'GET', $childIri)->getStatusCode());
+
+        self::loginWithRoles($client, ['ROLE_ADMIN'], 'admin', 'admin@example.com');
+        self::assertSame(200, self::requestJsonLd($client, 'GET', $childIri)->getStatusCode());
+    }
+
+    /**
      * @return iterable<string, array{string, string, int}>
      */
     public static function provideRelations(): iterable
@@ -302,6 +409,15 @@ final class RouteReachabilityTest extends FunctionalTestCase
         });
 
         self::assertSame(['/old'], array_column(self::requestJsonLd(static::createClient(), 'GET', '/_/route_redirects//page')->toArray()['redirectedFrom'], 'path'));
+    }
+
+    private static function newPublishable(?string $publishedAt, string $reference): DummyPublishableComponent
+    {
+        $component = new DummyPublishableComponent();
+        $component->reference = $reference;
+        $component->setPublishedAt(null === $publishedAt ? null : new \DateTime($publishedAt));
+
+        return $component;
     }
 
     private static function newHolder(): DummyComponentWithRelations

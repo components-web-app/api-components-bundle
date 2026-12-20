@@ -13,6 +13,7 @@
  * @author Daniel West <daniel@silverback.is>
  */
 
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\Command\MaintenanceCommand;
 use Cwa\ApiBundle\Command\PurgeHttpCacheCommand;
 use Cwa\ApiBundle\Command\PurgeRenderedHtmlCommand;
@@ -103,6 +104,7 @@ return static function (ContainerConfigurator $configurator) {
             new Reference('api_platform.iri_converter'),
             new Reference('api_platform.resource_class_resolver'),
             new Reference('cwa_api.helper.component_relations'),
+            new Reference(PublishableAttributeReader::class),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
     $services->alias(PublicContentPurger::class, 'cwa_api.http_cache.public_content_purger');

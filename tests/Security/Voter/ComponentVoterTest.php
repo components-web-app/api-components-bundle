@@ -171,6 +171,18 @@ class ComponentVoterTest extends ContentHealthDatabaseTestCase
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter($provider, subRequestKernel: $this->unreachableKernel(), granted: true)->vote(new NullToken(), $this->stored(new DummyComponent()), [ComponentVoter::READ_COMPONENT]));
     }
 
+    public function test_a_component_held_only_by_a_component_that_is_not_published_falls_through_to_the_routable_security(): void
+    {
+        $container = new DummyPublishableComponent();
+        $routedPage = $this->pageWith(new Route());
+        $this->placeOnPages($container, [$routedPage]);
+        $component = new DummyComponent();
+        $this->place($this->groupOwnedBy($container), $component);
+
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter($this->pageDataProvider(), $routedPage)->vote(new NullToken(), $component, [ComponentVoter::READ_COMPONENT]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter($this->pageDataProvider(), $routedPage, granted: true)->vote(new NullToken(), $component, [ComponentVoter::READ_COMPONENT]));
+    }
+
     public function test_a_component_only_on_routeless_pages_is_granted_when_no_routable_security_is_configured(): void
     {
         $voter = $this->voter($this->pageDataProvider(), securityStr: null);
@@ -236,7 +248,7 @@ class ComponentVoterTest extends ContentHealthDatabaseTestCase
         return $group;
     }
 
-    private function groupOwnedBy(DummyComponent $owner): ComponentGroup
+    private function groupOwnedBy(AbstractComponent $owner): ComponentGroup
     {
         $group = $this->group('group-' . bin2hex(random_bytes(4)));
         $this->persist($owner)->addComponentGroup($group);
@@ -291,7 +303,7 @@ class ComponentVoterTest extends ContentHealthDatabaseTestCase
             $publishableStatusChecker,
             $registry ?? $this->createStub(ManagerRegistry::class),
             new RouteReachabilityResolver($this->createStub(ManagerRegistry::class), $security),
-            new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider),
+            new ComponentPlacements($this->registry, $this->componentRelations, $pageDataProvider, new PublishableAttributeReader($this->registry)),
             $accessChecker,
             $securityStr,
         );
