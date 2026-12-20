@@ -6,11 +6,13 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Added
 
+- The assistant can create any page data type the site has, such as an article or a product, with a draft route (`create_page_data`), list the types (`list_page_data_types`), and fill a component property with a draft (`add_component` with `pageData` and `property`) ([#806](https://github.com/components-web-app/api-components-bundle/pull/806))
 - The assistant's `add_component` and `update_component` tools take `copyFiles`, which copies a file another component already holds into an upload field, up to 10 MiB a call ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
 - The change history records a replaced, added or removed file under its upload field, with the stored path before and after; the restore preview lists it as not restorable (`not_kept`) ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
 
 ### Changed
 
+- An assistant's write of a field the API marks read-only is refused by name instead of being ignored ([#806](https://github.com/components-web-app/api-components-bundle/pull/806))
 - The assistant's `update_component` tool no longer requires `fields` ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
 
 ### Fixed
