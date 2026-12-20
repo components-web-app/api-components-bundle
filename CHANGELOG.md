@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.78](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.77...2.0.0-alpha.78) - 2026-12-20
+
 ### Added
 
 - The security audit log list takes several values for a filter (`event[]=`), new `source`, `clientAddress` and `userAgent` filters, `not[…]` to leave values out, and `q` to search ([#813](https://github.com/components-web-app/api-components-bundle/pull/813))
