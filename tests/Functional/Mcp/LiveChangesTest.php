@@ -214,6 +214,10 @@ class LiveChangesTest extends FunctionalTestCase
         self::callToolSuccessfully($client, 'update_component', ['iri' => $site['components'][0], 'fields' => ['html' => '<p>Live</p>']]);
         self::assertSame('<p>Live</p>', self::findByIri($site['components'][0])->html);
 
+        $livePage = self::iriOf(self::routeAt('/live')->getPage());
+        self::callToolSuccessfully($client, 'update_page', ['iri' => $livePage, 'title' => 'Retitled']);
+        self::assertSame('Retitled', self::findByIri($livePage)->getTitle());
+
         $added = self::callToolSuccessfully($client, 'add_component', ['group' => $site['group'], 'type' => 'DummyHtmlContent', 'fields' => ['html' => '<p>New</p>']]);
         self::assertCount(3, self::positionsOf($site['group']));
 
@@ -374,6 +378,7 @@ class LiveChangesTest extends FunctionalTestCase
         }
         self::assertToolRefuses('Visitors can see this place', $client, 'update_component', ['iri' => $site['components'][0], 'fields' => ['html' => '<p>Live</p>']]);
         self::assertToolRefuses('Visitors can see this place', $client, 'add_component', ['group' => $site['group'], 'type' => 'DummyHtmlContent', 'fields' => ['html' => '<p>New</p>']]);
+        self::assertToolRefuses('Visitors can see this page', $client, 'update_page', ['iri' => self::iriOf(self::routeAt('/live')->getPage()), 'title' => 'Retitled']);
         self::assertSame($position, self::positionsOf($site['group'])[0]);
         self::assertCount(0, self::positionsOf($site['otherGroup']));
         self::assertNull(self::routeAt('/live')->getLiveUntil());

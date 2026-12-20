@@ -33,6 +33,7 @@ use Cwa\ApiBundle\Mcp\ApiResource\RestoreVersion;
 use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\UpdatePage;
 use Cwa\ApiBundle\Mcp\AssistantContext;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\InputCleaner;
@@ -230,6 +231,29 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->assertNothingSent(403, 'You may not edit drafts', self::tool(UpdateComponent::class, ['iri' => $this->iri($publishable)]), $this->iri($publishable));
     }
 
+    public function test_a_page_is_updated_only_where_visitors_cannot_see_it_unless_live_changes_are_allowed(): void
+    {
+        [$page, $live] = [$this->persist($this->page()), $this->persist($this->page())];
+        $entry = new PageDataWithComponent();
+        $entry->page = $page;
+        $this->persist($entry);
+        $this->routeTo($page, null);
+        $this->routeTo($live, new \DateTimeImmutable('+1 day'));
+        $this->entityManager->flush();
+
+        $this->tools()->call(self::tool(UpdatePage::class, ['iri' => $this->iri($page), 'title' => 'New']));
+        $this->assertSent('PATCH', $this->iri($page), ['title' => 'New']);
+        $this->tools()->call(self::tool(UpdatePage::class, ['iri' => $this->iri($entry), 'title' => '', 'metaDescription' => 'About']));
+        $this->assertSent('PATCH', $this->iri($entry), ['title' => '', 'metaDescription' => 'About']);
+
+        $this->sent = null;
+        $this->assertNothingSent(409, 'Visitors can see this page', self::tool(UpdatePage::class, ['iri' => $this->iri($live), 'title' => 'New']), $this->iri($live));
+        $this->assertNothingSent(422, 'Send a title, a metaDescription or fields to change.', self::tool(UpdatePage::class, ['iri' => $this->iri($page)]), $this->iri($page));
+        $this->assertNothingSent(422, 'A page has no fields of its own.', self::tool(UpdatePage::class, ['iri' => $this->iri($page), 'title' => 'New', 'fields' => ['reference' => 'a']]), $this->iri($page));
+        $this->assertNothingSent(422, 'These fields cannot be set: route.', self::tool(UpdatePage::class, ['iri' => $this->iri($entry), 'fields' => ['route' => null]]), $this->iri($entry));
+        $this->assertNothingSent(404, 'is not the @id of an existing', self::tool(UpdatePage::class, ['iri' => $this->iri($this->persist(new DummyComponent())), 'title' => 'New']), null);
+    }
+
     public function test_a_copied_file_is_sent_in_the_same_write_as_the_fields(): void
     {
         $group = $this->pageGroup();
@@ -308,6 +332,11 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->assertSent('PATCH', $this->iri($public) . '/order', ['componentPositions' => ['/b', '/a']]);
         $this->tools()->call(self::tool(UpdateComponent::class, ['iri' => $this->iri($component), 'fields' => ['uiComponent' => 'A']]));
         $this->assertSent('PATCH', $this->iri($component), ['uiComponent' => 'A']);
+        $page = $this->persist($this->page());
+        $this->routeTo($page, new \DateTimeImmutable('-1 day'));
+        $this->entityManager->flush();
+        $this->tools()->call(self::tool(UpdatePage::class, ['iri' => $this->iri($page), 'title' => 'New']));
+        $this->assertSent('PATCH', $this->iri($page), ['title' => 'New']);
         $this->tools()->call(self::tool(AddComponent::class, ['group' => $this->iri($public), 'type' => 'DummyComponent']));
         $this->assertSent('POST', $this->iri(DummyComponent::class), ['componentPositions' => [['componentGroup' => $this->iri($public)]]]);
         $this->tools()->call(self::tool(CreateComponentGroup::class, ['owner' => $this->iri($component), 'name' => 'n']));
