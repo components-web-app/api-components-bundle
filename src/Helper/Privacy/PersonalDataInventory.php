@@ -119,7 +119,7 @@ final class PersonalDataInventory
             'resourceId' => ['What was changed.', self::HISTORY, self::NEVER, self::KEPT_HISTORY],
             'resourceClass' => ['The kind of resource.', self::HISTORY, 'changeHistory[].resourceClass', self::KEPT_HISTORY],
             'kind' => ['Created, updated or deleted.', self::HISTORY, 'changeHistory[].kind', self::KEPT_HISTORY],
-            'label' => ['The resource\'s name at the time.', self::HISTORY, 'changeHistory[].label', self::KEPT_HISTORY],
+            'label' => ['The resource\'s name at the time, or the start of its text.', self::HISTORY, 'changeHistory[].label', self::KEPT_HISTORY],
             'before' => ['The content before the change.', self::HISTORY, self::NEVER, self::SCRUBBED],
             'after' => ['The content after the change.', self::HISTORY, self::NEVER, self::SCRUBBED],
             'restoredFrom' => ['The entry a restore came from.', self::HISTORY, self::NEVER, self::SCRUBBED],

@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.77](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.76...2.0.0-alpha.77) - 2026-12-20
+
 ### Breaking
 
 - `ComponentPosition::$componentGroup` can be null, for a position in the bin, and `component_group_id` is nullable. New columns `deleted_at` and `deleted_from_id` on the component position table: generate and run a migration (`doctrine:migrations:diff`) ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
@@ -14,6 +16,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - `cwa:api:purge-bin` deletes for good what has been in the bin longer than `bin.max_age_days` (30 by default); run it on a schedule ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
 - The change history records `bin` and `unbin` as their own kinds ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
 - The change history list takes `values=false`, which leaves out each entry's `before` and `after` and names the changed `fields` instead, and returns `maxAgeDays`, the days a version is kept before the purge command removes it ([#810](https://github.com/components-web-app/api-components-bundle/pull/810))
+
+### Changed
+
+- A component with no title or other name is labelled in the bin and the change history with the first words of its text ([#812](https://github.com/components-web-app/api-components-bundle/pull/812))
 
 ### Fixed
 
