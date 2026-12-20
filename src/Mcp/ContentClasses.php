@@ -36,6 +36,14 @@ final class ContentClasses
         ComponentGroupOrder::class,
     ];
 
+    /**
+     * @param class-string $class
+     */
+    public static function nameOf(string $class): string
+    {
+        return str_replace('Abstract', '', (new \ReflectionClass($class))->getShortName());
+    }
+
     public static function contain(string $class): bool
     {
         foreach (self::ALL as $contentClass) {

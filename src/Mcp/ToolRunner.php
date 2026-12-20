@@ -14,8 +14,10 @@ namespace Cwa\ApiBundle\Mcp;
 use Cwa\ApiBundle\Mcp\ApiResource\AddComponent;
 use Cwa\ApiBundle\Mcp\ApiResource\CreateComponentGroup;
 use Cwa\ApiBundle\Mcp\ApiResource\CreatePage;
+use Cwa\ApiBundle\Mcp\ApiResource\CreatePageData;
 use Cwa\ApiBundle\Mcp\ApiResource\GetResource;
 use Cwa\ApiBundle\Mcp\ApiResource\ListChanges;
+use Cwa\ApiBundle\Mcp\ApiResource\ListPageDataTypes;
 use Cwa\ApiBundle\Mcp\ApiResource\ListPages;
 use Cwa\ApiBundle\Mcp\ApiResource\ListRoutes;
 use Cwa\ApiBundle\Mcp\ApiResource\MoveComponent;
@@ -37,8 +39,10 @@ final readonly class ToolRunner
     public const array NAMES = [
         ListRoutes::TOOL,
         ListPages::TOOL,
+        ListPageDataTypes::TOOL,
         GetResource::TOOL,
         CreatePage::TOOL,
+        CreatePageData::TOOL,
         CreateComponentGroup::TOOL,
         AddComponent::TOOL,
         UpdateComponent::TOOL,

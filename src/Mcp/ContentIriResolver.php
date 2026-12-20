@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Exception\InvalidArgumentException;
 use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
 
@@ -99,19 +100,59 @@ final readonly class ContentIriResolver
      */
     public function componentClass(string $type): string
     {
+        return $this->classOf($type, AbstractComponent::class, 'component');
+    }
+
+    /**
+     * @return class-string<AbstractPageData>
+     */
+    public function pageDataClass(string $type): string
+    {
+        return $this->classOf($type, AbstractPageData::class, 'page data');
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $base
+     *
+     * @return array<string, class-string<T>>
+     */
+    public function types(string $base): array
+    {
+        return array_map(static fn (array $classes): string => $classes[0], array_filter($this->classes($base), static fn (array $classes): bool => 1 === \count($classes)));
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $base
+     *
+     * @return class-string<T>
+     */
+    private function classOf(string $type, string $base, string $kind): string
+    {
+        return $this->types($base)[$type] ?? throw new ToolRefusedException(\sprintf('"%s" is not a %s type. The types are %s.', $type, $kind, implode(', ', array_keys($this->classes($base)))));
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $base
+     *
+     * @return array<string, non-empty-list<class-string<T>>>
+     */
+    private function classes(string $base): array
+    {
         $classes = [];
         foreach ($this->resourceNameCollectionFactory->create() as $class) {
-            if (is_subclass_of($class, AbstractComponent::class) && !(new \ReflectionClass($class))->isAbstract()) {
+            if (is_subclass_of($class, $base) && !(new \ReflectionClass($class))->isAbstract()) {
                 $classes[$this->resourceMetadataCollectionFactory->create($class)[0]->getShortName()][] = $class;
             }
         }
+        ksort($classes);
 
-        if (1 !== \count($classes[$type] ?? [])) {
-            ksort($classes);
-            throw new ToolRefusedException(\sprintf('"%s" is not a component type. The types are %s.', $type, implode(', ', array_keys($classes))));
-        }
-
-        return $classes[$type][0];
+        return $classes;
     }
 
     /**
@@ -144,7 +185,7 @@ final readonly class ContentIriResolver
      */
     private function notFound(string $iri, array $classes): ToolRefusedException
     {
-        $names = array_map(static fn (string $class): string => str_replace('Abstract', '', (new \ReflectionClass($class))->getShortName()), $classes);
+        $names = array_map(ContentClasses::nameOf(...), $classes);
 
         return new ToolRefusedException(\sprintf('"%s" is not the @id of an existing %s.', $iri, implode(' or ', $names)), 404);
     }

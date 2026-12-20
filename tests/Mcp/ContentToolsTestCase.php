@@ -11,14 +11,17 @@
 
 namespace Cwa\ApiBundle\Tests\Mcp;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operations;
+use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Cwa\ApiBundle\AttributeReader\RoutePrefixAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Component\Collection;
@@ -30,24 +33,30 @@ use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentPlacements;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
 use Cwa\ApiBundle\Mcp\FileCopies;
 use Cwa\ApiBundle\Mcp\HiddenContentChecker;
 use Cwa\ApiBundle\Mcp\LiveChanges;
+use Cwa\ApiBundle\Mcp\PageDataTypes;
 use Cwa\ApiBundle\Mcp\PublishableComponents;
 use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
 use Cwa\ApiBundle\Mcp\ToolRefusedException;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactory;
 use Cwa\ApiBundle\Metadata\PageDataMetadata;
 use Cwa\ApiBundle\Metadata\PageDataPropertyMetadata;
 use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
 use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
+use Cwa\ApiBundle\Repository\Core\PageRepository;
 use Cwa\ApiBundle\Repository\Core\RouteRepository;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\AnnouncementPageData;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use Doctrine\Persistence\ManagerRegistry;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -141,13 +150,35 @@ abstract class ContentToolsTestCase extends ContentHealthDatabaseTestCase
         $iriConverter->method('getIriFromResource')->willReturnCallback($this->iri(...));
         $iriConverter->method('getResourceFromIri')->willReturnCallback($this->resourceFromIri(...));
         $names = self::createStub(ResourceNameCollectionFactoryInterface::class);
-        $names->method('create')->willReturn(new ResourceNameCollection([Page::class, AbstractComponent::class, DummyPublishableComponent::class, DummyComponent::class, DummyImageComponent::class, Collection::class]));
+        $names->method('create')->willReturn(new ResourceNameCollection([Page::class, AbstractComponent::class, DummyPublishableComponent::class, DummyComponent::class, DummyImageComponent::class, Collection::class, AnnouncementPageData::class, PageDataWithComponent::class]));
+
+        return new ContentIriResolver(new ApiResourceRouteFinder($router), $iriConverter, $names, $this->resourceMetadata());
+    }
+
+    protected function resourceMetadata(): ResourceMetadataCollectionFactoryInterface
+    {
         $metadata = self::createStub(ResourceMetadataCollectionFactoryInterface::class);
         $metadata->method('create')->willReturnCallback(static fn (string $class): ResourceMetadataCollection => new ResourceMetadataCollection($class, [
             (new ApiResource(shortName: (new \ReflectionClass($class))->getShortName()))->withOperations(new Operations(['get' => new Get(name: 'get')])),
         ]));
 
-        return new ContentIriResolver(new ApiResourceRouteFinder($router), $iriConverter, $names, $metadata);
+        return $metadata;
+    }
+
+    /**
+     * @param list<string> $notWritten
+     */
+    protected function componentFields(?ManagerRegistry $registry = null, array $notWritten = []): ComponentFields
+    {
+        $properties = self::createStub(PropertyMetadataFactoryInterface::class);
+        $properties->method('create')->willReturnCallback(static fn (string $class, string $property): ApiProperty => new ApiProperty(writable: \in_array($property, $notWritten, true) ? false : null));
+
+        return new ComponentFields($registry ?? $this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true), $properties, new PageDataMetadataFactory($this->registry, $this->resourceMetadata()));
+    }
+
+    protected function pageDataTypes(): PageDataTypes
+    {
+        return new PageDataTypes($this->iriResolver(), $this->componentFields(), $this->publishableComponents(), new RoutePrefixAttributeReader($this->registry), new PageRepository($this->registry), new AbstractPageDataRepository($this->registry));
     }
 
     protected function image(?string $path, ?string $content = null): string
