@@ -27,6 +27,7 @@ use Cwa\ApiBundle\Mcp\ApiResource\RestoreVersion;
 use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\UpdatePage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -46,6 +47,7 @@ final readonly class ToolRunner
         CreateComponentGroup::TOOL,
         AddComponent::TOOL,
         UpdateComponent::TOOL,
+        UpdatePage::TOOL,
         PublishComponent::TOOL,
         SetRouteLiveAt::TOOL,
         SetRouteLiveUntil::TOOL,

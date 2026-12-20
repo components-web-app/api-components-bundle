@@ -24,6 +24,7 @@ use Cwa\ApiBundle\Mcp\ApiResource\CreateComponentGroup;
 use Cwa\ApiBundle\Mcp\ApiResource\CreatePage;
 use Cwa\ApiBundle\Mcp\ApiResource\CreatePageData;
 use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
+use Cwa\ApiBundle\Mcp\ApiResource\UpdatePage;
 use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
@@ -45,6 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ContentToolsProcessor implements ProcessorInterface
 {
+    private const string PUBLIC_PAGE = 'Visitors can see this page, now or on a scheduled date. An admin has to change it in the CMS.';
     private const string PUBLIC_GROUP = 'Visitors can see this place, now or on a scheduled date, and a new component group has no draft. An admin has to add it in the CMS.';
     private const string PUBLIC_PLACE = 'Visitors can see this place, now or on a scheduled date, and a component added to it takes a place visitors see even while it is a draft. An admin has to add it in the CMS.';
     private const string PUBLIC_COMPONENT = 'Visitors can see this place, now or on a scheduled date, and this type of component has no draft. An admin has to make the change in the CMS.';
@@ -71,7 +73,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
 
     public function call(object $tool): ToolResponse
     {
-        if (!$tool instanceof CreatePage && !$tool instanceof CreatePageData && !$tool instanceof CreateComponentGroup && !$tool instanceof AddComponent && !$tool instanceof UpdateComponent) {
+        if (!$tool instanceof CreatePage && !$tool instanceof CreatePageData && !$tool instanceof CreateComponentGroup && !$tool instanceof AddComponent && !$tool instanceof UpdateComponent && !$tool instanceof UpdatePage) {
             throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class));
         }
         $input = $this->inputCleaner->clean(get_object_vars($tool));
@@ -84,7 +86,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         return [] === $input->changed ? $response : $response->withNote(\sprintf('Markup that is not allowed was removed or rewritten in: %s. Check the saved values.', implode(', ', $input->changed)));
     }
 
-    private function write(CreatePage|CreatePageData|CreateComponentGroup|AddComponent|UpdateComponent $tool): ToolResponse
+    private function write(CreatePage|CreatePageData|CreateComponentGroup|AddComponent|UpdateComponent|UpdatePage $tool): ToolResponse
     {
         try {
             return match (true) {
@@ -93,10 +95,11 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
                 $tool instanceof CreateComponentGroup => $this->createComponentGroup($tool),
                 $tool instanceof AddComponent => $this->addComponent($tool),
                 $tool instanceof UpdateComponent => $this->updateComponent($tool),
+                $tool instanceof UpdatePage => $this->updatePage($tool),
             };
         } catch (ToolRefusedException $exception) {
             $target = match (true) {
-                $tool instanceof UpdateComponent => $tool->iri,
+                $tool instanceof UpdateComponent, $tool instanceof UpdatePage => $tool->iri,
                 $tool instanceof AddComponent => $tool->group ?? $tool->pageData,
                 $tool instanceof CreateComponentGroup => $tool->owner,
                 $tool instanceof CreatePage, $tool instanceof CreatePageData => null,
@@ -219,6 +222,25 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         }
 
         return $this->contentApi->patch($tool->iri, [...$tool->fields, ...$this->fileCopies->dataUris($component::class, $tool->copyFiles)]);
+    }
+
+    private function updatePage(UpdatePage $tool): ToolResponse
+    {
+        $page = $this->iriResolver->resource($tool->iri, Page::class, AbstractPageData::class);
+        if ($page instanceof AbstractPageData) {
+            $this->componentFields->assertWritable($page::class, $tool->fields);
+        } elseif ([] !== $tool->fields) {
+            throw new ToolRefusedException('A page has no fields of its own. Send a title or a metaDescription.');
+        }
+        $body = [...$tool->fields, ...array_filter(['title' => $tool->title, 'metaDescription' => $tool->metaDescription], static fn (?string $value): bool => null !== $value)];
+        if ([] === $body) {
+            throw new ToolRefusedException('Send a title, a metaDescription or fields to change.');
+        }
+        if (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isPageHidden($page)) {
+            throw new ToolRefusedException(self::PUBLIC_PAGE, Response::HTTP_CONFLICT);
+        }
+
+        return $this->contentApi->patch($tool->iri, $body);
     }
 
     /**
