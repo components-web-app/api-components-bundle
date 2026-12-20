@@ -22,6 +22,7 @@ use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Mcp\ApiResource\AddComponent;
 use Cwa\ApiBundle\Mcp\ApiResource\CreateComponentGroup;
 use Cwa\ApiBundle\Mcp\ApiResource\CreatePage;
+use Cwa\ApiBundle\Mcp\ApiResource\CreatePageData;
 use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
 use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
@@ -30,6 +31,8 @@ use Cwa\ApiBundle\Mcp\FileCopies;
 use Cwa\ApiBundle\Mcp\HiddenContentChecker;
 use Cwa\ApiBundle\Mcp\InputCleaner;
 use Cwa\ApiBundle\Mcp\LiveChanges;
+use Cwa\ApiBundle\Mcp\PageDataComponents;
+use Cwa\ApiBundle\Mcp\PageDataTypes;
 use Cwa\ApiBundle\Mcp\PublishableComponents;
 use Cwa\ApiBundle\Mcp\ToolRefusedException;
 use Cwa\ApiBundle\Mcp\ToolResponse;
@@ -56,6 +59,8 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         private HiddenContentChecker $hiddenContentChecker,
         private LiveChanges $liveChanges,
         private FileCopies $fileCopies,
+        private PageDataTypes $pageDataTypes,
+        private PageDataComponents $pageDataComponents,
     ) {
     }
 
@@ -66,7 +71,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
 
     public function call(object $tool): ToolResponse
     {
-        if (!$tool instanceof CreatePage && !$tool instanceof CreateComponentGroup && !$tool instanceof AddComponent && !$tool instanceof UpdateComponent) {
+        if (!$tool instanceof CreatePage && !$tool instanceof CreatePageData && !$tool instanceof CreateComponentGroup && !$tool instanceof AddComponent && !$tool instanceof UpdateComponent) {
             throw new \LogicException(\sprintf('%s is not a content tool.', $tool::class));
         }
         $input = $this->inputCleaner->clean(get_object_vars($tool));
@@ -79,11 +84,12 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         return [] === $input->changed ? $response : $response->withNote(\sprintf('Markup that is not allowed was removed or rewritten in: %s. Check the saved values.', implode(', ', $input->changed)));
     }
 
-    private function write(CreatePage|CreateComponentGroup|AddComponent|UpdateComponent $tool): ToolResponse
+    private function write(CreatePage|CreatePageData|CreateComponentGroup|AddComponent|UpdateComponent $tool): ToolResponse
     {
         try {
             return match (true) {
                 $tool instanceof CreatePage => $this->createPage($tool),
+                $tool instanceof CreatePageData => $this->createPageData($tool),
                 $tool instanceof CreateComponentGroup => $this->createComponentGroup($tool),
                 $tool instanceof AddComponent => $this->addComponent($tool),
                 $tool instanceof UpdateComponent => $this->updateComponent($tool),
@@ -91,9 +97,9 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         } catch (ToolRefusedException $exception) {
             $target = match (true) {
                 $tool instanceof UpdateComponent => $tool->iri,
-                $tool instanceof AddComponent => $tool->group,
+                $tool instanceof AddComponent => $tool->group ?? $tool->pageData,
                 $tool instanceof CreateComponentGroup => $tool->owner,
-                $tool instanceof CreatePage => null,
+                $tool instanceof CreatePage, $tool instanceof CreatePageData => null,
             };
             if (null === $target || null !== $exception->iri || Response::HTTP_NOT_FOUND === $exception->status) {
                 throw $exception;
@@ -106,7 +112,6 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
     private function createPage(CreatePage $tool): ToolResponse
     {
         $this->iriResolver->assertItem($tool->layout, Layout::class);
-        $parent = null === $tool->parent ? null : $this->iriResolver->resource($tool->parent, Page::class, AbstractPageData::class);
 
         return $this->contentApi->post($this->iriResolver->collection(Page::class), [
             'reference' => $tool->reference,
@@ -115,12 +120,40 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
             'layout' => $tool->layout,
             'uiComponent' => $tool->uiComponent,
             'uiClassNames' => $tool->uiClassNames,
+            'isTemplate' => false,
+            ...$this->hiddenPlace($tool),
+        ]);
+    }
+
+    private function createPageData(CreatePageData $tool): ToolResponse
+    {
+        $class = $this->iriResolver->pageDataClass($tool->type);
+        $this->componentFields->assertWritable($class, $tool->fields);
+        $response = $this->contentApi->post($this->iriResolver->collection($class), [
+            ...$tool->fields,
+            'title' => $tool->title,
+            'metaDescription' => $tool->metaDescription,
+            'page' => $this->pageDataTypes->template($class, $tool->type, $tool->template),
+            ...$this->hiddenPlace($tool),
+        ]);
+        $properties = $this->pageDataTypes->componentProperties($class);
+
+        return $response->withNote('It is hidden until an admin makes its route live.' . ('' === $properties ? '' : \sprintf(' Its component properties are empty: %s. Fill each one with add_component, pageData and property. Components are drafts, which an admin publishes as well as making the route live.', $properties)));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function hiddenPlace(CreatePage|CreatePageData $tool): array
+    {
+        $parent = null === $tool->parent ? null : $this->iriResolver->resource($tool->parent, Page::class, AbstractPageData::class);
+
+        return [
             'parentPage' => $parent instanceof Page ? $tool->parent : null,
             'parentPageData' => $parent instanceof AbstractPageData ? $tool->parent : null,
-            'isTemplate' => false,
             'isReachableWithoutRoute' => false,
             'route' => ['path' => $tool->path, 'liveAt' => null],
-        ]);
+        ];
     }
 
     private function createComponentGroup(CreateComponentGroup $tool): ToolResponse
@@ -147,21 +180,30 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
 
     private function addComponent(AddComponent $tool): ToolResponse
     {
-        $group = $this->iriResolver->resource($tool->group, ComponentGroup::class);
+        if ((null === $tool->group) === (null === $tool->pageData) || (null === $tool->pageData) !== (null === $tool->property)) {
+            throw new ToolRefusedException('Send either group, or pageData and property.');
+        }
+        $group = null === $tool->group ? null : $this->iriResolver->resource($tool->group, ComponentGroup::class);
         $class = $this->iriResolver->componentClass($tool->type);
         $this->assertWritable($class, $tool->fields);
-        $body = [...$tool->fields, 'componentPositions' => [['componentGroup' => $this->iriResolver->iri($group)]]];
+        $body = $tool->fields;
+        if (null !== $group) {
+            $body['componentPositions'] = [['componentGroup' => $this->iriResolver->iri($group)]];
+        }
 
         $isPublishable = $this->publishableComponents->isPublishable($class);
         if ($isPublishable) {
             $this->publishableComponents->assertWritesDrafts($class);
             $body[$this->publishableComponents->publicationField($class)] = null;
         }
-        if (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isGroupHidden($group)) {
+        if (null === $group) {
+            $this->pageDataComponents->assertPlace($tool->pageData, $tool->property, $class, $tool->type);
+        } elseif (!$this->liveChanges->isAllowed() && !$this->hiddenContentChecker->isGroupHidden($group)) {
             throw new ToolRefusedException($isPublishable ? self::PUBLIC_PLACE : self::PUBLIC_COMPONENT, 409);
         }
+        $created = $this->contentApi->post($this->iriResolver->collection($class), [...$body, ...$this->fileCopies->dataUris($class, $tool->copyFiles)]);
 
-        return $this->contentApi->post($this->iriResolver->collection($class), [...$body, ...$this->fileCopies->dataUris($class, $tool->copyFiles)]);
+        return null === $group ? $this->pageDataComponents->link($tool->pageData, $tool->property, $created) : $created;
     }
 
     private function updateComponent(UpdateComponent $tool): ToolResponse

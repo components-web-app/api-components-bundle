@@ -56,18 +56,19 @@ final readonly class ContentApi
     /**
      * @param array<string, mixed> $body
      */
-    public function patch(string $iri, array $body): ToolResponse
+    public function patch(string $iri, array $body, ?int $version = null): ToolResponse
     {
-        return $this->send(Request::METHOD_PATCH, $iri, [], 'application/merge-patch+json', $body);
+        return $this->send(Request::METHOD_PATCH, $iri, [], 'application/merge-patch+json', $body, null === $version ? [] : ['HTTP_IF_MATCH' => \sprintf('"%d"', $version)]);
     }
 
     /**
      * @param array<string, string|int> $query
      * @param array<string, mixed>      $body
+     * @param array<string, string>     $server
      */
-    private function send(string $method, string $iri, array $query, ?string $contentType = null, array $body = []): ToolResponse
+    private function send(string $method, string $iri, array $query, ?string $contentType = null, array $body = [], array $server = []): ToolResponse
     {
-        $request = SubRequests::json($this->requestStack->getMainRequest(), $method, $iri . ([] === $query ? '' : '?' . http_build_query($query)), $contentType, $body);
+        $request = SubRequests::json($this->requestStack->getMainRequest(), $method, $iri . ([] === $query ? '' : '?' . http_build_query($query)), $contentType, $body, $server);
         ToolRequest::mark($this->requestStack->getMainRequest(), $request);
 
         try {

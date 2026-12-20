@@ -13,7 +13,6 @@ namespace Cwa\ApiBundle\Tests\Mcp;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
-use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Entity\Component\Collection;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\Page;
@@ -35,9 +34,9 @@ use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveAt;
 use Cwa\ApiBundle\Mcp\ApiResource\SetRouteLiveUntil;
 use Cwa\ApiBundle\Mcp\ApiResource\UpdateComponent;
 use Cwa\ApiBundle\Mcp\AssistantContext;
-use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\InputCleaner;
+use Cwa\ApiBundle\Mcp\PageDataComponents;
 use Cwa\ApiBundle\Mcp\State\ContentToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\HistoryToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\LiveToolsProcessor;
@@ -448,17 +447,19 @@ final class ContentToolsTest extends ContentToolsTestCase
         $liveChanges = $this->liveChanges();
 
         return [
-            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver),
+            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver, $this->pageDataTypes()),
             ContentToolsProcessor::class => new ContentToolsProcessor(
                 $runner,
                 new InputCleaner(new RichTextCleaner()),
                 $contentApi,
                 $iriResolver,
-                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+                $this->componentFields(),
                 $publishableComponents,
                 $this->hiddenContentChecker(),
                 $liveChanges,
                 $this->fileCopies($contentApi),
+                $this->pageDataTypes(),
+                new PageDataComponents($contentApi, $iriResolver, $this->pageDataTypes(), $publishableComponents, $this->hiddenContentChecker(), $liveChanges),
             ),
             LiveToolsProcessor::class => new LiveToolsProcessor($runner, $contentApi, $iriResolver, $publishableComponents, $liveChanges),
             HistoryToolsProcessor::class => new HistoryToolsProcessor($runner, $contentApi, $changeHistoryEnabled),

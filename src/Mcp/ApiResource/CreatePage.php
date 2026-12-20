@@ -25,7 +25,7 @@ use Cwa\ApiBundle\Mcp\ToolGate;
         self::TOOL => new McpTool(
             name: self::TOOL,
             title: 'Create a hidden page',
-            description: 'Create a page with a draft URL. Visitors cannot see it until an admin makes its route live. It starts with no component groups.',
+            description: 'Create a one-off page, such as a contact page, with a draft URL. For an entry of a type the site lists, such as a blog article, news, an event or a product, use create_page_data instead. Visitors cannot see it until an admin makes its route live. It starts with no component groups.',
             structuredContent: false,
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'openWorldHint' => false],
             security: ToolGate::SECURITY,

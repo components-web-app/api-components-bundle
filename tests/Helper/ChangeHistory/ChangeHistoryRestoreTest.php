@@ -11,8 +11,10 @@
 
 namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
@@ -48,6 +50,7 @@ use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
 use Cwa\ApiBundle\Mcp\ToolGate;
 use Cwa\ApiBundle\Mcp\ToolRequest;
 use Cwa\ApiBundle\Mcp\ToolSubRequestKernel;
+use Cwa\ApiBundle\Metadata\Factory\PageDataMetadataFactoryInterface;
 use Cwa\ApiBundle\Metadata\Provider\PageDataMetadataProvider;
 use Cwa\ApiBundle\Repository\Core\AbstractPageDataRepository;
 use Cwa\ApiBundle\Repository\Core\RouteRepository;
@@ -883,7 +886,7 @@ final class ChangeHistoryRestoreTest extends TestCase
                 $this->publishableAttributeReader,
                 $liveChanges ?? new LiveChanges($this->tokenStorage, $this->publishableStatusChecker(), false),
                 $hiddenContentChecker ?? $this->hiddenContentChecker(),
-                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true)),
+                new ComponentFields($this->registry, $this->publishableAttributeReader, new UploadableAttributeReader($this->registry, true), $this->propertyMetadataFactory(), $this->createStub(PageDataMetadataFactoryInterface::class)),
                 new PublishableComponents($this->statusChecker($isGranted ? ['ROLE_CMS_ADMIN', 'ROLE_USER'] : [])),
                 $iriResolver ?? $this->contentIriResolver(),
             ));
@@ -974,5 +977,13 @@ final class ChangeHistoryRestoreTest extends TestCase
         [$connection, $table, $columns] = $this->repository()->table();
 
         return strtolower((string) $connection->fetchOne(\sprintf('SELECT %s FROM %s ORDER BY %s DESC', $columns['id'], $table, $columns['sequence'])));
+    }
+
+    private function propertyMetadataFactory(): PropertyMetadataFactoryInterface
+    {
+        $factory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $factory->method('create')->willReturn(new ApiProperty());
+
+        return $factory;
     }
 }

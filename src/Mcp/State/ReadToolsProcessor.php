@@ -16,13 +16,16 @@ use ApiPlatform\State\ProcessorInterface;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Mcp\ApiResource\GetResource;
+use Cwa\ApiBundle\Mcp\ApiResource\ListPageDataTypes;
 use Cwa\ApiBundle\Mcp\ApiResource\ListPages;
 use Cwa\ApiBundle\Mcp\ApiResource\ListRoutes;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
+use Cwa\ApiBundle\Mcp\PageDataTypes;
 use Cwa\ApiBundle\Mcp\ToolResponse;
 use Cwa\ApiBundle\Mcp\ToolRunner;
 use Mcp\Schema\Result\CallToolResult;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
  * @implements ProcessorInterface<object, CallToolResult>
@@ -33,6 +36,7 @@ final readonly class ReadToolsProcessor implements ProcessorInterface
         private ToolRunner $runner,
         private ContentApi $contentApi,
         private ContentIriResolver $iriResolver,
+        private PageDataTypes $pageDataTypes,
     ) {
     }
 
@@ -46,6 +50,7 @@ final readonly class ReadToolsProcessor implements ProcessorInterface
         return match (true) {
             $tool instanceof ListRoutes => $this->list(Route::class, ['search' => $tool->search, 'page' => $tool->page]),
             $tool instanceof ListPages => $this->list(Page::class, ['search' => $tool->search, 'isTemplate' => null === $tool->isTemplate ? null : (int) $tool->isTemplate, 'page' => $tool->page]),
+            $tool instanceof ListPageDataTypes => new ToolResponse(new JsonResponse($this->pageDataTypes->describe())),
             $tool instanceof GetResource => $this->getResource($tool),
             default => throw new \LogicException(\sprintf('%s is not a read tool.', $tool::class)),
         };

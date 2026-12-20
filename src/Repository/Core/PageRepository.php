@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Repository\Core;
 
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -41,6 +42,31 @@ class PageRepository extends ServiceEntityRepository
             ->where('template.route IN (:routes)')
             ->andWhere(\sprintf('EXISTS (SELECT pageData.id FROM %s pageData WHERE pageData.page = template AND pageData.route IS NULL)', AbstractPageData::class))
             ->setParameter('routes', $routeIds)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @param class-string<AbstractPageData> $pageDataClass
+     *
+     * @return list<Page>
+     */
+    public function findTemplatesOf(string $pageDataClass): array
+    {
+        $subClasses = $this->getEntityManager()->getClassMetadata($pageDataClass)->subClasses;
+
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('template')
+            ->from(Page::class, 'template')
+            ->where('template.isTemplate = true')
+            ->andWhere(\sprintf(
+                'template.id IN (SELECT IDENTITY(pageData.page) FROM %s pageData%s) OR template.id IN (SELECT page.id FROM %s position JOIN position.componentGroup componentGroup JOIN componentGroup.pages page WHERE position.pageDataClass = :pageDataClass)',
+                $pageDataClass,
+                [] === $subClasses ? '' : \sprintf(' WHERE pageData NOT INSTANCE OF (%s)', implode(', ', $subClasses)),
+                ComponentPosition::class,
+            ))
+            ->setParameter('pageDataClass', $pageDataClass)
+            ->orderBy('template.reference', 'ASC')
             ->getQuery()
             ->getResult();
     }

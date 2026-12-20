@@ -156,6 +156,19 @@ class TimestampedNormalizerTest extends TestCase
         self::assertSame('2001-02-03 04:05:06', $persisted->modifiedAt->format('Y-m-d H:i:s'));
     }
 
+    public function test_a_resource_named_by_its_iri_keeps_its_dates(): void
+    {
+        $referenced = new TimestampedNormalizerFixture();
+        $referenced->createdAt = new \DateTimeImmutable('2001-02-03 04:05:06');
+        $referenced->modifiedAt = new \DateTime('2001-02-03 04:05:06');
+
+        $result = $this->buildNormalizer(static fn () => $referenced)->denormalize('/_/layouts/1', TimestampedNormalizerFixture::class);
+
+        self::assertSame($referenced, $result);
+        self::assertSame('2001-02-03 04:05:06', $referenced->createdAt->format('Y-m-d H:i:s'));
+        self::assertSame('2001-02-03 04:05:06', $referenced->modifiedAt->format('Y-m-d H:i:s'));
+    }
+
     public function test_it_supports_a_timestamped_type_once_only(): void
     {
         $normalizer = $this->buildNormalizer(static fn () => new TimestampedNormalizerFixture());

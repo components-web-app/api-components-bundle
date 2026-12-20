@@ -46,8 +46,10 @@ class OtherServerTest extends FunctionalTestCase
         foreach ([
             'list_pages' => [],
             'list_routes' => [],
+            'list_page_data_types' => [],
             'get_resource' => ['iri' => $layout],
             'create_page' => ['reference' => 'a', 'title' => 'A', 'path' => '/a', 'layout' => $layout, 'uiComponent' => 'Primary'],
+            'create_page_data' => ['type' => 'AnnouncementPageData', 'title' => 'A', 'path' => '/announcements/a'],
             'create_component_group' => ['owner' => $layout, 'name' => 'a'],
             'add_component' => ['group' => $layout, 'type' => 'a', 'fields' => ['a' => 1]],
             'update_component' => ['iri' => $layout, 'fields' => ['a' => 1]],

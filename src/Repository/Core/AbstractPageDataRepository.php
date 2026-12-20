@@ -115,4 +115,24 @@ class AbstractPageDataRepository extends ServiceEntityRepository
 
         return $holding;
     }
+
+    /**
+     * @param class-string<AbstractPageData> $pageDataClass
+     */
+    public function findLatestReferenceTo(string $pageDataClass): ?AbstractPageData
+    {
+        $subClasses = $this->getEntityManager()->getClassMetadata($pageDataClass)->subClasses;
+        $qb = $this->getEntityManager()->createQueryBuilder()
+            ->select('pd.id')
+            ->from($pageDataClass, 'pd')
+            ->orderBy('pd.createdAt', 'DESC')
+            ->addOrderBy('pd.id', 'DESC')
+            ->setMaxResults(1);
+        if ([] !== $subClasses) {
+            $qb->where(\sprintf('pd NOT INSTANCE OF (%s)', implode(', ', $subClasses)));
+        }
+        $latest = $qb->getQuery()->getOneOrNullResult();
+
+        return null === $latest ? null : $this->getEntityManager()->getReference($pageDataClass, $latest['id']);
+    }
 }
