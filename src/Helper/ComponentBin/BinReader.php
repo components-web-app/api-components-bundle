@@ -148,7 +148,7 @@ final readonly class BinReader
                 $components->addSelect(\sprintf('component.%s AS label%d', $field, $index));
             }
             foreach ($components->getQuery()->getResult() as $component) {
-                $label = Snapshots::firstLabel(array_map(static fn (int $index): mixed => $component['label' . $index], array_keys($fields)));
+                $label = Snapshots::firstLabel(array_combine($fields, array_map(static fn (int $index): mixed => $component['label' . $index], array_keys($fields))));
                 if (null !== $label) {
                     $labels[(string) $component['id']] = $label;
                 }

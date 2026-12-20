@@ -152,6 +152,25 @@ final class SnapshotsTest extends TestCase
         self::assertSame('Home', $this->snapshots()->label($reference));
     }
 
+    public function test_a_component_with_no_name_is_labelled_with_the_start_of_its_text(): void
+    {
+        $component = new DummyHtmlContent();
+        $component->html = '<h2>Opening hours</h2><p>Every day</p>';
+
+        self::assertSame('Opening hours Every day', $this->snapshots()->label($component));
+        self::assertSame('Closed', $this->snapshots()->label($component, ['html' => '<p>Closed</p>']));
+        self::assertSame(['html'], $this->snapshots()->labelFields(DummyHtmlContent::class));
+        $component->html = '<p></p>';
+        self::assertNull($this->snapshots()->label($component));
+    }
+
+    public function test_a_name_comes_before_text_and_is_not_shortened_to_an_excerpt(): void
+    {
+        self::assertSame(str_repeat('n', 255), Snapshots::firstLabel(['title' => ' ', 'name' => str_repeat('n', 300), 'html' => '<p>Text</p>']));
+        self::assertSame('Text', Snapshots::firstLabel(['title' => null, 'link' => '/about', 'html' => '<p>Text</p>']));
+        self::assertNull(Snapshots::firstLabel([]));
+    }
+
     public function test_a_group_or_a_position_has_no_label_so_the_module_names_it_by_type(): void
     {
         $group = new ComponentGroup();
