@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\DependencyInjection;
 
 use Composer\InstalledVersions;
+use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryAction;
 use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Cwa\ApiBundle\Action\Privacy\UserDeletionAction;
 use Cwa\ApiBundle\Action\Sso\SsoRouteLoader;
@@ -609,6 +610,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         }
         (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_change_history.php');
         $container->getDefinition('cwa_api.change_history.reader')->setArgument('$userClass', $config['user']['class_name']);
+        $container->getDefinition(ChangeHistoryAction::class)->setArgument('$maxAgeDays', $history['max_age_days']);
         $container->getDefinition('cwa_api.change_history.purger')
             ->setArgument('$maxAgeDays', $history['max_age_days'])
             ->setArgument('$maxEntries', $history['max_entries']);
