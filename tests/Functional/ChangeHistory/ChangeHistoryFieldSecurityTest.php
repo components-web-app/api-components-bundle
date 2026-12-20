@@ -29,7 +29,7 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
 
     public function test_a_field_is_shown_and_restored_only_for_a_reader_its_own_security_grants(): void
     {
-        $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"]]);
+        $client = self::createHistoryClient(['publishable' => ['permission' => "is_granted('ROLE_PUBLISHER')"], 'change_history' => ['max_age_days' => 45]]);
         $route = self::iriOf(self::createRoutedPageWithComponent('/secured')['route']);
         self::setRouteLiveAt('/secured', null);
         self::clearHistory();
@@ -46,11 +46,14 @@ final class ChangeHistoryFieldSecurityTest extends FunctionalTestCase
         [$publish, $first] = self::entriesFor($client, $route);
         self::assertSame(['publish', ['name' => 'first-name'], ['name' => 'secured-renamed'], true], [$publish['kind'], $publish['before'], $publish['after'], $publish['canRestore']]);
         self::assertSame([$publish['before'], $publish['after']], [($read = $client->request('GET', $publish['@id'])->toArray())['before'], $read['after']]);
+        $list = $client->request('GET', '/_/change_history_entries?values=false&resource=' . urlencode($route))->toArray();
+        self::assertSame([45, [['name'], ['name']]], [$list['maxAgeDays'], array_column($list['entries'], 'fields')]);
         self::assertSame(['name' => ['now' => 'secured-renamed', 'restored' => 'first-name']], self::previewRestore($client, $first['id'])->toArray()['changes']);
         self::assertSame(200, self::restore($client, $first['id'])->getStatusCode());
         self::assertSame(['first-name', $past], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM)]);
 
         $client->getKernelBrowser()->getCookieJar()->set($admin);
+        self::assertContains('liveAt', $client->request('GET', '/_/change_history_entries?values=false&kind=publish&resource=' . urlencode($route))->toArray()['entries'][0]['fields']);
         self::assertSame(['liveAt' => ['now' => $past, 'restored' => null]], self::previewRestore($client, $first['id'])->toArray()['changes']);
         self::assertSame(200, self::restore($client, $first['id'])->getStatusCode());
         self::assertSame(['first-name', null], [self::routeAt('/secured')->getName(), self::routeAt('/secured')->getLiveAt()]);

@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+
+- The change history list takes `values=false`, which leaves out each entry's `before` and `after` and names the changed `fields` instead, and returns `maxAgeDays`, the days a version is kept before the purge command removes it ([#810](https://github.com/components-web-app/api-components-bundle/pull/810))
+
 ## [2.0.0-alpha.76](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.75...2.0.0-alpha.76) - 2026-12-20
 
 ### Added
