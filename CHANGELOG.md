@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.79](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.78...2.0.0-alpha.79) - 2026-12-20
+
 ### Added
 
 - The security audit log list and its counts take `upTo` and `newerThan` (an entry's id), for paging that does not shift and for counting what is new ([#814](https://github.com/components-web-app/api-components-bundle/pull/814))
