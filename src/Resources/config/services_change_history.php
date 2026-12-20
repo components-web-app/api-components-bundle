@@ -96,11 +96,12 @@ return static function (ContainerConfigurator $configurator) {
 
     $services->set(ChangeHistoryAction::class)
         ->args([
-            service($id . 'reader'),
-            service($id . 'restore'),
-            service(PublishableStatusChecker::class),
-            service('security.token_storage'),
-            service('router'),
+            '$reader' => service($id . 'reader'),
+            '$restore' => service($id . 'restore'),
+            '$publishableStatusChecker' => service(PublishableStatusChecker::class),
+            '$tokenStorage' => service('security.token_storage'),
+            '$urlGenerator' => service('router'),
+            '$maxAgeDays' => abstract_arg('change_history.max_age_days'),
         ])
         ->tag('controller.service_arguments');
 

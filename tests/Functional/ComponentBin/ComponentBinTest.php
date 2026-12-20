@@ -45,6 +45,15 @@ final class ComponentBinTest extends FunctionalTestCase
         self::assertEqualsWithDelta(time(), $stored->getDeletedAt()->getTimestamp(), 30);
     }
 
+    public function test_a_position_added_in_a_component_write_with_no_group_is_refused(): void
+    {
+        $client = self::adminClient();
+
+        $response = self::requestJsonLd($client, 'POST', '/component/dummy_components', ['componentPositions' => [['componentGroup' => null]]]);
+
+        self::assertSame([422, ['componentPositions[0].componentGroup']], [$response->getStatusCode(), array_column($response->toArray(false)['violations'] ?? [], 'propertyPath')]);
+    }
+
     public function test_restoring_puts_a_position_back_where_it_was(): void
     {
         $names = self::createGroupWithPositions('A0 B1 C2');

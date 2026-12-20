@@ -6,13 +6,14 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Breaking
 
-- `ComponentPosition::$componentGroup` can be null, for a position in the bin, and `component_group_id` is nullable. New columns `deleted_at` and `deleted_from_id` on the component position table: generate and run a migration (`doctrine:migrations:diff`) ([#XXX](https://github.com/components-web-app/api-components-bundle/pull/XXX))
+- `ComponentPosition::$componentGroup` can be null, for a position in the bin, and `component_group_id` is nullable. New columns `deleted_at` and `deleted_from_id` on the component position table: generate and run a migration (`doctrine:migrations:diff`) ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
 
 ### Added
 
-- A bin for components removed from a page: `POST {position}/bin` takes a placement off its page and keeps it with everything inside, `POST {position}/restore` puts it back where it was or says why not in `reason`, and `GET /_/component_bin` lists what is there. `POST {component}/move` takes one to another place, and `DELETE` still deletes for good. Needs the publish permission ([#XXX](https://github.com/components-web-app/api-components-bundle/pull/XXX))
-- `cwa:api:purge-bin` deletes for good what has been in the bin longer than `bin.max_age_days` (30 by default); run it on a schedule ([#XXX](https://github.com/components-web-app/api-components-bundle/pull/XXX))
-- The change history records `bin` and `unbin` as their own kinds ([#XXX](https://github.com/components-web-app/api-components-bundle/pull/XXX))
+- A bin for components removed from a page: `POST {position}/bin` takes a placement off its page and keeps it with everything inside, `POST {position}/restore` puts it back where it was or says why not in `reason`, and `GET /_/component_bin` lists what is there. `POST {component}/move` takes one to another place, and `DELETE` still deletes for good. Needs the publish permission ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
+- `cwa:api:purge-bin` deletes for good what has been in the bin longer than `bin.max_age_days` (30 by default); run it on a schedule ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
+- The change history records `bin` and `unbin` as their own kinds ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
+- The change history list takes `values=false`, which leaves out each entry's `before` and `after` and names the changed `fields` instead, and returns `maxAgeDays`, the days a version is kept before the purge command removes it ([#810](https://github.com/components-web-app/api-components-bundle/pull/810))
 
 ## [2.0.0-alpha.76](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.75...2.0.0-alpha.76) - 2026-12-20
 
