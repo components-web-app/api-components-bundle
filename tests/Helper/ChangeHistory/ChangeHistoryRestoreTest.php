@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Component\Collection;
@@ -821,7 +822,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $componentRelations = new ComponentRelations($this->registry, $this->publishableAttributeReader);
         $pageDataProvider = new PageDataProvider(new RequestStack(), $this->createStub(RouteRepository::class), $this->createStub(IriConverterInterface::class), $metadataProvider, new AbstractPageDataRepository($this->registry), $this->createStub(Security::class));
 
-        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, $pageDataProvider), $componentRelations, new PublishableComponents($this->statusChecker()));
+        return new HiddenContentChecker($this->registry, new ComponentPlacements($this->registry, $componentRelations, $pageDataProvider, new PublishableAttributeReader($this->registry)), $componentRelations, new PublishableComponents($this->statusChecker()));
     }
 
     private function restore(?LiveChanges $liveChanges = null, ?FieldAccess $fieldAccess = null, bool $isGranted = true, ?HiddenContentChecker $hiddenContentChecker = null, ?RequestStack $requestStack = null, ?ContentIriResolver $iriResolver = null, ?EventDispatcher $eventDispatcher = null): ChangeHistoryRestore

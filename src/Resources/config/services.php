@@ -2654,6 +2654,7 @@ return static function (ContainerConfigurator $configurator) {
                 new Reference('doctrine'),
                 new Reference('cwa_api.helper.component_relations'),
                 new Reference(PageDataProvider::class),
+                new Reference(PublishableAttributeReader::class),
             ]
         );
     $services->alias(ComponentPlacements::class, 'cwa_api.helper.component_placements');

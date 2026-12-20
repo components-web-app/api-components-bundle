@@ -87,6 +87,7 @@ class PublicContentPurgeListenerTest extends TestCase
             $this->createStub(IriConverterInterface::class),
             $this->createStub(ResourceClassResolverInterface::class),
             new ComponentRelations($registry, new PublishableAttributeReader($registry)),
+            new PublishableAttributeReader($registry),
         );
     }
 

@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Tests\Helper\ComponentUsage;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\DataProvider\PageDataProvider;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
@@ -26,6 +27,7 @@ use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Helper\HealthCheck\Content\ContentHealthDatabaseTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -54,6 +56,7 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
     public function test_the_page_data_of_a_component_holds_it_or_a_container_above_it(): void
     {
         [$container, $component] = [new DummyPublishableComponent(), new DummyComponent()];
+        $container->setPublishedAt(new \DateTime('-1 day'));
         $this->position($this->groupOf($container), $component);
         $holdsContainer = $this->pageData(publishableComponent: $container);
         $holdsBoth = $this->pageData($component, $container);
@@ -65,7 +68,7 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
 
     public function test_a_draft_that_owns_a_group_stands_for_its_published_component(): void
     {
-        $published = $this->persist(new DummyPublishableComponent());
+        $published = $this->persist((new DummyPublishableComponent())->setPublishedAt(new \DateTime('-1 day')));
         $draft = $this->persist((new DummyPublishableComponent())->setPublishedResource($published));
         $component = new DummyComponent();
         $this->position($this->groupOf($draft), $component);
@@ -74,11 +77,60 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
         $this->assertPlacements([$pageData], $component);
     }
 
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function provideDatesThatAreNotActive(): iterable
+    {
+        yield 'never published' => [null];
+        yield 'scheduled' => ['+1 day'];
+    }
+
+    #[DataProvider('provideDatesThatAreNotActive')]
+    public function test_a_container_that_is_not_published_holds_back_what_it_holds_unless_asked_to_climb_through_it(?string $publishedAt): void
+    {
+        $page = $this->page();
+        $container = (new DummyPublishableComponent())->setPublishedAt(null === $publishedAt ? null : new \DateTime($publishedAt));
+        $this->position($this->groupOf($page), $container);
+        $holder = (new DummyComponentWithRelations())->setPublishedAt(null === $publishedAt ? null : new \DateTime($publishedAt));
+        $this->position($this->groupOf($page), $holder);
+        [$inside, $deeper, $held] = [new DummyComponent(), new DummyComponent(), $this->persist(new DummyComponent())];
+        $this->position($this->groupOf($container), $inside);
+        $this->position($this->groupOf($inside), $deeper);
+        $holder->photo = $held;
+        $this->entityManager->flush();
+
+        foreach ([$inside, $deeper, $held] as $component) {
+            $found = $this->placements()->find($component);
+            self::assertSame([[], true], [array_map($this->iri(...), [...$found['pages'], ...$found['pageData']]), $found['heldBack'] ?? null]);
+            $climbed = $this->placements()->find($component, throughInactive: true);
+            self::assertSame([[$this->iri($page)], false], [array_map($this->iri(...), $climbed['pages']), $climbed['heldBack'] ?? null]);
+        }
+    }
+
+    public function test_a_component_held_back_by_one_container_keeps_the_pages_another_reaches(): void
+    {
+        $live = $this->page();
+        $container = $this->containerOn($other = $this->page());
+        $hidden = new DummyPublishableComponent();
+        $this->position($this->groupOf($this->page()), $hidden);
+        $component = new DummyComponent();
+        $this->position($this->groupOf($hidden), $component);
+        $this->position($this->groupOf($container), $component);
+        $this->position($this->groupOf($live), $component);
+        $this->entityManager->flush();
+
+        $found = $this->placements()->find($component);
+
+        self::assertEqualsCanonicalizing(array_map($this->iri(...), [$live, $other]), array_map($this->iri(...), $found['pages']));
+        self::assertTrue($found['heldBack'] ?? null);
+    }
+
     public function test_only_a_component_placed_nowhere_follows_the_associations_holding_it(): void
     {
         $page = $this->page();
         $other = $this->page();
-        $holder = new DummyComponentWithRelations();
+        $holder = self::publishedHolder();
         $this->position($this->groupOf($page), $holder);
         [$unplaced, $inside, $placed, $inPageData, $inContainer, $ownerless] = [new DummyComponent(), new DummyComponent(), new DummyComponent(), new DummyComponent(), new DummyComponent(), new DummyComponent()];
         $this->position($this->groupOf($unplaced), $inside);
@@ -102,7 +154,7 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
     public function test_associations_are_followed_through_holders_placed_nowhere(): void
     {
         $page = $this->page();
-        [$top, $middle] = [new DummyComponentWithRelations(), $this->persist(new DummyComponentWithRelations())];
+        [$top, $middle] = [self::publishedHolder(), $this->persist(self::publishedHolder())];
         $this->position($this->groupOf($page), $top);
         $component = $this->persist(new DummyComponent());
         $top->photo = $middle;
@@ -124,7 +176,7 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
         $this->assertPlacements([], $one);
         $this->assertPlacements([], $three);
         $this->queryLogger->queries = [];
-        self::assertSame(['pages' => [], 'pageData' => []], $this->placements()->find(new DummyComponent()));
+        self::assertSame(['pages' => [], 'pageData' => [], 'heldBack' => false], $this->placements()->find(new DummyComponent()));
         self::assertSame([], $this->queryLogger->queries);
     }
 
@@ -147,6 +199,14 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
 
         self::assertSame(5, $one);
         self::assertSame($one, $count());
+    }
+
+    private static function publishedHolder(): DummyComponentWithRelations
+    {
+        $holder = new DummyComponentWithRelations();
+        $holder->setPublishedAt(new \DateTime('-1 day'));
+
+        return $holder;
     }
 
     private function containerOn(object $owner): DummyComponent
@@ -201,6 +261,6 @@ class ComponentPlacementsTest extends ContentHealthDatabaseTestCase
             $metadataProvider,
             new AbstractPageDataRepository($this->registry),
             $this->createStub(Security::class),
-        ));
+        ), new PublishableAttributeReader($this->registry));
     }
 }
