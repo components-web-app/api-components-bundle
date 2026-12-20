@@ -28,7 +28,7 @@ use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 final class RecordedFields
 {
     /**
-     * @var array<class-string, array{fields: list<string>, relations: list<string>, secured: array<string, list<string>>}>
+     * @var array<class-string, array{fields: list<string>, relations: list<string>, files: array<string, string>, secured: array<string, list<string>>}>
      */
     private array $fields = [];
 
@@ -47,7 +47,7 @@ final class RecordedFields
     /**
      * @param class-string $class
      *
-     * @return array{fields: list<string>, relations: list<string>, secured: array<string, list<string>>}
+     * @return array{fields: list<string>, relations: list<string>, files: array<string, string>, secured: array<string, list<string>>}
      */
     public function of(string $class): array
     {
@@ -57,14 +57,14 @@ final class RecordedFields
     /**
      * @param class-string $class
      *
-     * @return array{fields: list<string>, relations: list<string>, secured: array<string, list<string>>}
+     * @return array{fields: list<string>, relations: list<string>, files: array<string, string>, secured: array<string, list<string>>}
      */
     private function find(string $class): array
     {
         $entityManager = $this->registry->getManagerForClass($class);
         $metadata = null === $entityManager || $entityManager->getMetadataFactory()->isTransient($class) ? null : $entityManager->getClassMetadata($class);
         if (!$metadata instanceof ClassMetadata) {
-            return ['fields' => [], 'relations' => [], 'secured' => []];
+            return ['fields' => [], 'relations' => [], 'files' => [], 'secured' => []];
         }
         $reserved = $this->reserved($class, $metadata);
         $fields = array_filter($metadata->getFieldNames(), static fn (string $field): bool => !$metadata->isIdentifier($field) && !\in_array($field, $reserved, true));
@@ -78,8 +78,14 @@ final class RecordedFields
         $isExposed = $this->exposedFilter($class);
         $fields = array_values(array_filter($fields, $isExposed));
         $relations = array_values(array_filter($relations, $isExposed));
+        $files = [];
+        if ($this->uploadableAttributeReader->isConfigured($class)) {
+            foreach ($this->uploadableAttributeReader->getConfiguredProperties($class) as $property => $field) {
+                $files[$property] = $field->property;
+            }
+        }
         $secured = [];
-        foreach ([...$fields, ...$relations] as $property) {
+        foreach ([...$fields, ...$relations, ...array_keys($files)] as $property) {
             $propertyMetadata = $this->propertyMetadataFactory->create($class, $property);
             $expressions = array_values(array_unique(array_filter([$propertyMetadata->getSecurity(), $propertyMetadata->getSecurityPostDenormalize()], \is_string(...))));
             if ([] !== $expressions) {
@@ -87,7 +93,7 @@ final class RecordedFields
             }
         }
 
-        return ['fields' => $fields, 'relations' => $relations, 'secured' => $secured];
+        return ['fields' => $fields, 'relations' => $relations, 'files' => $files, 'secured' => $secured];
     }
 
     /**
@@ -152,8 +158,8 @@ final class RecordedFields
             array_push($reserved, $publishable->fieldName, $publishable->associationName, $publishable->reverseAssociationName);
         }
         if ($this->uploadableAttributeReader->isConfigured($class)) {
-            foreach ($this->uploadableAttributeReader->getConfiguredProperties($class) as $field) {
-                $reserved[] = $field->property;
+            foreach ($this->uploadableAttributeReader->getConfiguredProperties($class) as $property => $field) {
+                array_push($reserved, $property, $field->property);
             }
         }
 

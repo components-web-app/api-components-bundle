@@ -23,6 +23,7 @@ use Cwa\ApiBundle\Entity\Core\Layout;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -40,8 +41,8 @@ final class SnapshotsTest extends TestCase
 
     public function test_a_component_records_the_fields_an_admin_reads_and_writes_without_its_bookkeeping(): void
     {
-        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => [], 'secured' => []], $this->recordedFields()->of(DummyHtmlContent::class));
-        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'reference'], 'relations' => [], 'secured' => []], $this->recordedFields()->of(DummyPublishableComponent::class));
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => [], 'files' => [], 'secured' => []], $this->recordedFields()->of(DummyHtmlContent::class));
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'reference'], 'relations' => [], 'files' => [], 'secured' => []], $this->recordedFields()->of(DummyPublishableComponent::class));
     }
 
     public function test_a_timestamped_resource_never_records_its_timestamps(): void
@@ -65,11 +66,31 @@ final class SnapshotsTest extends TestCase
     {
         $secured = ['html' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_WRITER')"], 'uiClassNames' => ['securityPostDenormalize' => "is_granted('ROLE_WRITER')"], 'uiComponent' => ['security' => "is_granted('ROLE_READER')", 'securityPostDenormalize' => "is_granted('ROLE_READER')"]];
 
-        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => [], 'secured' => [
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'html'], 'relations' => [], 'files' => [], 'secured' => [
             'uiComponent' => ["is_granted('ROLE_READER')"],
             'uiClassNames' => ["is_granted('ROLE_WRITER')"],
             'html' => ["is_granted('ROLE_READER')", "is_granted('ROLE_WRITER')"],
         ]], $this->recordedFields([], $secured)->of(DummyHtmlContent::class));
+    }
+
+    public function test_an_upload_field_is_recorded_under_its_own_name_with_its_security_and_never_as_its_storage_field(): void
+    {
+        $secured = ['file' => ['security' => "is_granted('ROLE_READER')"]];
+
+        self::assertSame(['fields' => ['uiComponent', 'uiClassNames', 'caption'], 'relations' => [], 'files' => ['file' => 'filename'], 'secured' => ['file' => ["is_granted('ROLE_READER')"]]], $this->recordedFields([], $secured)->of(DummyImageComponent::class));
+        self::assertSame(['uiComponent', 'uiClassNames', 'caption', 'file'], $this->snapshots()->properties(DummyImageComponent::class));
+        self::assertSame(['file' => 'filename'], $this->snapshots()->files(DummyImageComponent::class));
+    }
+
+    public function test_the_snapshot_of_an_upload_field_is_its_stored_path_and_no_label_comes_from_it(): void
+    {
+        $component = new DummyImageComponent();
+        $component->setFilename('images/now.png');
+
+        self::assertSame(['uiComponent' => null, 'uiClassNames' => null, 'caption' => null, 'file' => 'images/now.png'], $this->snapshots()->of($component));
+        self::assertSame(['file' => 'images/before.png'], $this->snapshots()->of($component, ['file' => 'images/before.png'], ['file']));
+        self::assertSame(['caption' => null], $this->snapshots()->of($component, null, ['caption']));
+        self::assertNull($this->snapshots()->label($component));
     }
 
     public function test_only_fields_in_both_the_read_and_the_write_groups_of_an_admin_are_recorded(): void
@@ -80,13 +101,13 @@ final class SnapshotsTest extends TestCase
             new Patch(denormalizationContext: ['groups' => ['Layout:write']]),
         ]);
 
-        self::assertSame(['fields' => ['reference', 'uiComponent', 'uiClassNames'], 'relations' => [], 'secured' => []], $this->recordedFields([$resource])->of(Layout::class));
-        self::assertSame(['fields' => [], 'relations' => [], 'secured' => []], $this->recordedFields([new ApiResource(operations: [new Get(normalizationContext: ['groups' => ['Other:read']])])])->of(Layout::class));
+        self::assertSame(['fields' => ['reference', 'uiComponent', 'uiClassNames'], 'relations' => [], 'files' => [], 'secured' => []], $this->recordedFields([$resource])->of(Layout::class));
+        self::assertSame(['fields' => [], 'relations' => [], 'files' => [], 'secured' => []], $this->recordedFields([new ApiResource(operations: [new Get(normalizationContext: ['groups' => ['Other:read']])])])->of(Layout::class));
     }
 
     public function test_a_class_the_entity_manager_does_not_know_records_nothing(): void
     {
-        self::assertSame(['fields' => [], 'relations' => [], 'secured' => []], $this->recordedFields()->of(\stdClass::class));
+        self::assertSame(['fields' => [], 'relations' => [], 'files' => [], 'secured' => []], $this->recordedFields()->of(\stdClass::class));
     }
 
     public function test_a_snapshot_holds_the_values_and_the_iris_of_related_resources(): void
