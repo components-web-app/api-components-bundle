@@ -17,6 +17,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Fixed
 
+- A layout, page or other dated resource that another write refers to by IRI keeps its created and modified dates, and is no longer saved again ([#807](https://github.com/components-web-app/api-components-bundle/pull/807))
 - Moving a component with created and modified dates, such as a form, with `POST {component}/move` no longer returns a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - An email verification link for a user with no verification pending is a 404, as for an unknown user, instead of a 500 ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))
 - Creating a site config parameter with no `key`, or an empty one, is a 422 on `key` ([#805](https://github.com/components-web-app/api-components-bundle/pull/805))

@@ -55,6 +55,10 @@ final class TimestampedNormalizer implements DenormalizerInterface, Denormalizer
     {
         $context[self::ALREADY_CALLED][] = $type;
 
+        if (!\is_array($data)) {
+            return $this->denormalizer->denormalize($data, $type, $format, $context);
+        }
+
         $objectToPopulate = $context[AbstractNormalizer::OBJECT_TO_POPULATE] ?? null;
         $isNew = !$objectToPopulate instanceof $type;
 
