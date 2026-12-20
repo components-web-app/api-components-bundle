@@ -23,7 +23,6 @@ use Liip\ImagineBundle\Exception\Binary\Loader\NotLoadableException;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\After;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait UploadsAreaTrait
@@ -33,48 +32,15 @@ trait UploadsAreaTrait
     use LogRecordsTrait;
     use UploadsTrait;
 
-    /** @var list<string> */
-    private array $uploadCopies = [];
-
     private ?string $originalMemoryLimit = null;
 
     #[After]
-    protected function removeUploadCopiesAndRestoreMemoryLimit(): void
+    protected function restoreMemoryLimit(): void
     {
-        foreach ($this->uploadCopies as $directory) {
-            foreach (glob($directory . '/*') ?: [] as $copy) {
-                unlink($copy);
-            }
-            if (is_dir($directory)) {
-                rmdir($directory);
-            }
-        }
-        $this->uploadCopies = [];
         if (null !== $this->originalMemoryLimit) {
             ini_set('memory_limit', $this->originalMemoryLimit);
             $this->originalMemoryLimit = null;
         }
-    }
-
-    /**
-     * @param array<string, string> $files the asset file to upload, by form field
-     */
-    protected function uploadMultipart(Client $client, string $url, array $files): ResponseInterface
-    {
-        $uploads = [];
-        foreach ($files as $field => $name) {
-            $directory = sys_get_temp_dir() . '/acb_upload_' . bin2hex(random_bytes(8));
-            self::assertTrue(mkdir($directory));
-            $this->uploadCopies[] = $directory;
-            $copy = $directory . '/' . basename($name);
-            copy(static::assetPath($name), $copy);
-            $uploads[$field] = new UploadedFile($copy, $field, null, null, true);
-        }
-
-        return $client->request('POST', $url, [
-            'headers' => ['accept' => 'application/ld+json', 'content-type' => 'multipart/form-data'],
-            'extra' => ['files' => $uploads],
-        ]);
     }
 
     protected static function assertHasStoredFile(object $resource): void

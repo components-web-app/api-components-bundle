@@ -73,7 +73,7 @@ final class ContentIriResolverTest extends ContentToolsTestCase
         self::assertSame(DummyComponent::class, $this->iriResolver()->componentClass('DummyComponent'));
 
         foreach (['Page', 'AbstractComponent', DummyComponent::class, ''] as $type) {
-            self::assertRefused(422, '"' . $type . '" is not a component type. The types are Collection, DummyComponent, DummyPublishableComponent.', fn () => $this->iriResolver()->componentClass($type));
+            self::assertRefused(422, '"' . $type . '" is not a component type. The types are Collection, DummyComponent, DummyImageComponent, DummyPublishableComponent.', fn () => $this->iriResolver()->componentClass($type));
         }
         self::assertFalse(ContentClasses::contain(User::class));
         self::assertTrue(ContentClasses::contain(AbstractComponent::class));

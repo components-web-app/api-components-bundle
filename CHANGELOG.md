@@ -4,6 +4,19 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+
+- The assistant's `add_component` and `update_component` tools take `copyFiles`, which copies a file another component already holds into an upload field, up to 10 MiB a call ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+- The change history records a replaced, added or removed file under its upload field, with the stored path before and after; the restore preview lists it as not restorable (`not_kept`) ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+
+### Changed
+
+- The assistant's `update_component` tool no longer requires `fields` ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+
+### Fixed
+
+- A data URI upload whose MIME type contains a digit, such as `video/mp4`, is accepted ([#804](https://github.com/components-web-app/api-components-bundle/pull/804))
+
 ### Tooling
 
 - A Semgrep security scan runs in CI, with rules for a bare `no-store` response and for reading the client address directly ([#803](https://github.com/components-web-app/api-components-bundle/pull/803))

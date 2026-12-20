@@ -17,10 +17,12 @@ use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Cwa\ApiBundle\Event\ChangeHistoryRestoreEvent;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
 use Cwa\ApiBundle\Helper\ApiResourceRouteFinder;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentPlacements;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
 use Cwa\ApiBundle\Mcp\AssistantContext;
 use Cwa\ApiBundle\Mcp\AssistantDeleteGuard;
 use Cwa\ApiBundle\Mcp\AssistantRestoreGuard;
@@ -28,6 +30,7 @@ use Cwa\ApiBundle\Mcp\ComponentFields;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
 use Cwa\ApiBundle\Mcp\DnsRebindingHosts;
+use Cwa\ApiBundle\Mcp\FileCopies;
 use Cwa\ApiBundle\Mcp\HiddenContentChecker;
 use Cwa\ApiBundle\Mcp\InputCleaner;
 use Cwa\ApiBundle\Mcp\LiveChanges;
@@ -75,6 +78,17 @@ return static function (ContainerConfigurator $configurator) {
             service('doctrine'),
             service(PublishableAttributeReader::class),
             service(UploadableAttributeReader::class),
+        ]);
+
+    $services
+        ->set('cwa_api.mcp.file_copies', FileCopies::class)
+        ->autoconfigure(false)
+        ->args([
+            service('cwa_api.mcp.content_api'),
+            service('cwa_api.mcp.content_iri_resolver'),
+            service(UploadableAttributeReader::class),
+            service(UploadableFileManager::class),
+            service(FilesystemProvider::class),
         ]);
 
     $services
@@ -143,6 +157,7 @@ return static function (ContainerConfigurator $configurator) {
             '$publishableComponents' => service('cwa_api.mcp.publishable_components'),
             '$hiddenContentChecker' => service('cwa_api.mcp.hidden_content_checker'),
             '$liveChanges' => service('cwa_api.mcp.live_changes'),
+            '$fileCopies' => service('cwa_api.mcp.file_copies'),
         ])
         ->tag('api_platform.state_processor');
 

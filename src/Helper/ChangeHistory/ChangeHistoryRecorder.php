@@ -18,6 +18,7 @@ use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
+use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
 use Cwa\ApiBundle\Security\AssistantAttributes;
 use Cwa\ApiBundle\Utility\PublicationDate;
 use Doctrine\ORM\EntityManagerInterface;
@@ -63,6 +64,7 @@ final class ChangeHistoryRecorder implements ResetInterface
         private readonly TokenStorageInterface $tokenStorage,
         private readonly RequestStack $requestStack,
         private readonly RequestedDeletions $requestedDeletions,
+        private readonly UploadableFileManager $uploadableFileManager,
         private readonly ?FixtureLoadListener $fixtureLoad = null,
     ) {
         $this->reset();
@@ -218,7 +220,8 @@ final class ChangeHistoryRecorder implements ResetInterface
         if (null !== $published) {
             $before = $this->snapshots->of($published);
             $after = $this->snapshots->of($entity);
-            $changed = array_keys(array_filter($after, static fn (mixed $value, string $field): bool => !Snapshots::same($value, $before[$field] ?? null), \ARRAY_FILTER_USE_BOTH));
+            $files = $this->snapshots->files($this->snapshots->className($entity));
+            $changed = array_keys(array_filter($after, fn (mixed $value, string $field): bool => !Snapshots::same($value, $before[$field] ?? null) && (!isset($files[$field]) || $this->uploadableFileManager->isFieldWritten($entity, $files[$field])), \ARRAY_FILTER_USE_BOTH));
 
             $kind = $this->publicationKind($entity, $this->publicationDate($entity));
             $before = array_intersect_key($before, array_flip($changed));
@@ -245,6 +248,11 @@ final class ChangeHistoryRecorder implements ResetInterface
      */
     private function updated(UnitOfWork $unitOfWork, object $entity, array $changeSet): ?array
     {
+        foreach ($this->snapshots->files($this->snapshots->className($entity)) as $file => $storage) {
+            if (isset($changeSet[$storage]) && $this->uploadableFileManager->isFieldWritten($entity, $storage)) {
+                $changeSet[$file] = $changeSet[$storage];
+            }
+        }
         $changed = array_values(array_intersect(array_keys($changeSet), $this->snapshots->properties($entity::class)));
         $kind = self::UPDATE;
         $date = [];

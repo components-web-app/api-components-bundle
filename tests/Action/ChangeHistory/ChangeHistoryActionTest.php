@@ -215,7 +215,7 @@ final class ChangeHistoryActionTest extends TestCase
             $reader,
             $snapshots,
             $this->fieldAccess(),
-            new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions()),
+            new ChangeHistoryRecorder($snapshots, $this->writer(), $this->publishableAttributeReader, $this->tokenStorage, new RequestStack(), new RequestedDeletions(), $this->uploadableFileManager()),
             $this->registry,
             $this->iriConverter(),
             $this->publishableAttributeReader,

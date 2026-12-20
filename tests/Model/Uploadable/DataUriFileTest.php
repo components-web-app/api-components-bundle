@@ -43,4 +43,16 @@ class DataUriFileTest extends TestCase
             @unlink($file->getPathname());
         }
     }
+
+    public function test_a_mime_type_with_a_digit_is_accepted(): void
+    {
+        $file = new DataUriFile('data:video/mp4;base64,' . base64_encode('video'));
+
+        try {
+            self::assertStringEndsWith('.mp4', $file->getFilename());
+            self::assertStringEqualsFile($file->getPathname(), 'video');
+        } finally {
+            @unlink($file->getPathname());
+        }
+    }
 }
