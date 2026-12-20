@@ -20,6 +20,7 @@ use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyUploadableAndPublishable;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
@@ -27,6 +28,7 @@ use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class DraftPermissionTest extends FunctionalTestCase
 {
@@ -386,6 +388,193 @@ final class DraftPermissionTest extends FunctionalTestCase
                 self::assertResponseStatusCodeSame($status, $iri);
             }
         }
+    }
+
+    /**
+     * @return array{position: string, component: string, group: string}
+     */
+    private static function liveSite(): array
+    {
+        $component = new DummyPublishableCustomComponent();
+        $component->reference = 'live';
+        $component->setCustomPublishedAt(new \DateTime('-1 day'));
+        $site = self::createRoutedPageWithComponent('/live', $component);
+
+        return ['position' => self::iriOf($site['position']), 'component' => self::iriOf($site['component']), 'group' => self::iriOf($site['group'])];
+    }
+
+    private static function hiddenGroup(): string
+    {
+        $page = static::newPage('hidden-page');
+        $group = static::newComponentGroup('hidden-group');
+        $page->addComponentGroup($group);
+        $position = static::newComponentPosition($group, new DummyComponent(), 0);
+        static::persistAndFlush($page, $group, $position->component, $position);
+
+        return self::iriOf($group);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function groupsOf(string $component): array
+    {
+        $groups = [];
+        foreach (self::findByIri($component)->getComponentGroups() as $group) {
+            $groups[] = self::iriOf($group);
+        }
+
+        return $groups;
+    }
+
+    #[DataProvider('writersOfAComponent')]
+    public function test_an_editor_may_not_put_a_component_in_a_position_another_component_holds(string $writer): void
+    {
+        $client = self::editor();
+        $site = self::liveSite();
+
+        self::requestJsonLd($client, 'new draft' === $writer ? 'POST' : 'PATCH', 'new draft' === $writer ? self::COMPONENTS : self::iriOf(self::component()), ['reference' => 'takeover', 'componentPositions' => [$site['position']]]);
+
+        self::assertRefused(DraftWriteGuard::OTHER_POSITION, 'publish_permission_other_position');
+        self::assertSame($site['component'], self::iriOf(self::findByIri($site['position'])->component));
+    }
+
+    public static function writersOfAComponent(): iterable
+    {
+        yield 'creating a new draft' => ['new draft'];
+        yield 'editing a draft' => ['draft'];
+    }
+
+    public function test_an_editors_edit_of_a_published_component_keeps_the_positions_it_holds(): void
+    {
+        $client = self::editor();
+        $site = self::liveSite();
+
+        $draft = self::requestJsonLd($client, 'PATCH', $site['component'], ['reference' => 'edited', 'componentPositions' => [$site['position']]])->toArray()['@id'];
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertNotSame($site['component'], $draft);
+        self::assertSame($site['component'], self::iriOf(self::findByIri($site['position'])->component));
+    }
+
+    public function test_an_editors_edit_of_a_draft_keeps_the_positions_it_holds(): void
+    {
+        $client = self::editor();
+        $group = self::createComponentGroupWithComponents(1)['group'];
+        $draft = self::component();
+        $draft = static::getEntityManager()->find(DummyPublishableCustomComponent::class, $draft->getId());
+        $group = static::getEntityManager()->find(ComponentGroup::class, $group->getId());
+        $position = static::newComponentPosition($group, $draft, 1);
+        self::persistAndFlush($position);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($draft), ['reference' => 'edited', 'componentPositions' => [self::iriOf($position)]]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(self::iriOf($draft), self::iriOf(self::findByIri(self::iriOf($position))->component));
+    }
+
+    #[DataProvider('ownersOfAGroup')]
+    public function test_an_editor_may_not_give_a_component_a_group_it_does_not_own(string $writer): void
+    {
+        $client = self::editor();
+        $hidden = self::hiddenGroup();
+        $target = match ($writer) {
+            'published' => self::iriOf(self::component('-1 day')),
+            'draft' => self::iriOf(self::component()),
+            default => self::COMPONENTS,
+        };
+        $body = ['reference' => 'owner', 'componentGroups' => [$hidden]];
+        if ('new draft' === $writer) {
+            $body['componentPositions'] = [['componentGroup' => self::liveSite()['group']]];
+        }
+
+        self::requestJsonLd($client, 'new draft' === $writer ? 'POST' : 'PATCH', $target, $body);
+
+        self::assertRefused(DraftWriteGuard::OTHER_GROUP, 'publish_permission_other_group');
+        if (self::COMPONENTS !== $target) {
+            self::assertNotContains($hidden, self::groupsOf($target));
+        }
+    }
+
+    public static function ownersOfAGroup(): iterable
+    {
+        yield 'editing a published component' => ['published'];
+        yield 'editing a draft' => ['draft'];
+        yield 'creating a new draft in a live group' => ['new draft'];
+    }
+
+    public function test_an_editors_edit_of_a_published_component_keeps_the_groups_it_owns(): void
+    {
+        $client = self::editor();
+        $published = self::component('-1 day');
+        $published = static::getEntityManager()->find(DummyPublishableCustomComponent::class, $published->getId());
+        $group = static::newComponentGroup('owned-group');
+        $published->addComponentGroup($group);
+        self::persistAndFlush($group, $published);
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($published), ['reference' => 'edited', 'componentGroups' => [self::iriOf($group)]]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([self::iriOf($group)], self::groupsOf(self::iriOf($published)));
+    }
+
+    #[DataProvider('scheduledContent')]
+    public function test_an_editor_may_not_edit_content_scheduled_to_be_published(string $addressed): void
+    {
+        $client = self::editor();
+        $published = 'never published' === $addressed ? null : self::component('-1 day');
+        $scheduled = self::component('+1 day', $published);
+        $iri = 'published address' === $addressed ? self::iriOf($published) : self::iriOf($scheduled);
+
+        self::requestJsonLd($client, 'PATCH', $iri, ['reference' => 'unapproved']);
+
+        self::assertRefused(DraftWriteGuard::SCHEDULED, 'publish_permission_scheduled');
+        self::assertSame('published', self::findByIri(self::iriOf($scheduled))->reference);
+    }
+
+    public static function scheduledContent(): iterable
+    {
+        yield 'a component never published' => ['never published'];
+        yield 'the draft of a published component, by its own address' => ['draft address'];
+        yield 'the draft of a published component, by the published address' => ['published address'];
+    }
+
+    public function test_an_editor_may_not_upload_a_file_to_content_scheduled_to_be_published(): void
+    {
+        $client = self::editor();
+        $scheduled = new DummyUploadableAndPublishable();
+        $scheduled->setPublishedAt(new \DateTime('+1 day'));
+        self::persistAndFlush($scheduled);
+        $copy = tempnam(sys_get_temp_dir(), 'scheduled');
+        copy(\dirname(__DIR__) . '/assets/files/image.png', $copy);
+
+        $client->request('POST', self::iriOf($scheduled) . '/upload', ['headers' => ['Content-Type' => 'multipart/form-data', 'Accept' => 'application/ld+json'], 'extra' => ['files' => ['file' => new UploadedFile($copy, 'image.png', null, null, true)]]]);
+
+        self::assertRefused(DraftWriteGuard::SCHEDULED, 'publish_permission_scheduled');
+    }
+
+    #[DataProvider('adminOnlyWrites')]
+    public function test_an_admin_may_still_place_attach_and_edit_scheduled_content(string $write): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $site = self::liveSite();
+        [$method, $url, $body] = match ($write) {
+            'position' => ['POST', self::COMPONENTS, ['reference' => 'takeover', 'componentPositions' => [$site['position']]]],
+            'group' => ['PATCH', self::iriOf(self::component()), ['componentGroups' => [self::hiddenGroup()]]],
+            default => ['PATCH', self::iriOf(self::component('+1 day')), ['reference' => 'approved']],
+        };
+
+        self::requestJsonLd($client, $method, $url, $body);
+
+        self::assertResponseIsSuccessful();
+    }
+
+    public static function adminOnlyWrites(): iterable
+    {
+        yield 'putting a component in another component\'s position' => ['position'];
+        yield 'giving a component a stored group' => ['group'];
+        yield 'editing scheduled content' => ['scheduled'];
     }
 
     public function test_an_admin_publishes(): void
