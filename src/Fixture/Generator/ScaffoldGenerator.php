@@ -62,6 +62,9 @@ final readonly class ScaffoldGenerator
         );
         $plan = $planner->plan($this->siteReader->read());
 
-        return new GeneratedScaffold((new ScaffoldRenderer())->render($plan, $namespace, $className), $plan->notReproduced, $storedFiles->count(), $manifest);
+        $binned = $this->siteReader->countBinned();
+        $notReproduced = 0 === $binned ? $plan->notReproduced : [...$plan->notReproduced, \sprintf('What is in the bin is left out (%d %s).', $binned, 1 === $binned ? 'position' : 'positions')];
+
+        return new GeneratedScaffold((new ScaffoldRenderer())->render($plan, $namespace, $className), $notReproduced, $storedFiles->count(), $manifest);
     }
 }
