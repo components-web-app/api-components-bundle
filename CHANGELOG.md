@@ -4,6 +4,15 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+
+- An account that may edit drafts but not publish is refused (403) when it puts a component in a position another one holds, gives a component an existing group it does not own, or edits or uploads to content scheduled to be published, with the reasons `publish_permission_other_position`, `publish_permission_other_group` and `publish_permission_scheduled`
+- A component held only by a component that is not published is no longer readable by visitors, and unpublishing a component purges what it holds from the HTTP cache
+
+### Fixed
+
+- Editing a component with its positions in the body no longer fails in the change history
+
 ### Tooling
 
 - A Semgrep security scan runs in CI, with rules for a bare `no-store` response and for reading the client address directly ([#803](https://github.com/components-web-app/api-components-bundle/pull/803))
