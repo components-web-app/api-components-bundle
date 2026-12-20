@@ -19,6 +19,7 @@ use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\Mercure\Exception\InvalidArgumentException;
 use Symfony\Component\Mercure\Exception\RuntimeException;
@@ -59,6 +60,20 @@ final class AuditLogUpdatePublisherTest extends TestCase
 
         $this->publisher($counter)->publish();
         self::assertCount(1, $this->published);
+    }
+
+    public function test_an_update_that_cannot_be_counted_is_published(): void
+    {
+        $entityManager = AttemptCounterDatabase::entityManager(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $publisher = $this->publisher(new AttemptCounter(AttemptCounterDatabase::store($entityManager), new NativeClock()));
+
+        $publisher->publish();
+        self::assertCount(1, $this->published);
+
+        $entityManager->getConnection()->beginTransaction();
+        $publisher->publish();
+        self::assertCount(2, $this->published);
+        self::assertSame([], $this->errors->getRecords());
     }
 
     /**

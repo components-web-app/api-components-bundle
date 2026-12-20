@@ -11,7 +11,9 @@
 
 namespace Cwa\ApiBundle\Tests\Functional\AuditLog;
 
+use Cwa\ApiBundle\Action\AuditLog\AuditLogExportAction;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
 use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuditLogTrait;
@@ -51,6 +53,27 @@ final class AuditLogExportTest extends FunctionalTestCase
         self::assertStringContainsString(',user_deleted,success,', $response->getContent());
         $row = self::assertOneAuditRow(AuditLog::AUDIT_LOG_EXPORTED);
         self::assertSame([strtolower((string) $user->getId()), 'AuditLog', '1', null, 'success'], [$row['actor_id'], $row['target_type'], $row['target_label'], $row['target_iri'], $row['outcome']]);
+    }
+
+    public function test_an_export_over_the_limit_says_it_was_cut_short(): void
+    {
+        $client = static::createClient();
+        $secret = self::generatedSecret();
+        $user = self::createUser(['ROLE_USER_ADMIN'], 'new_user', 'user@example.com', $secret);
+        $client->getKernelBrowser()->getCookieJar()->set(new Cookie('api_components', self::createToken($user)));
+        [$connection, $table, $columns] = static::getContainer()->get('cwa_api.repository.audit_log_entry')->table();
+        $names = implode(', ', array_map(static fn (string $field): string => $columns[$field], ['id', 'sequence', 'createdAt', 'event', 'outcome', 'source']));
+        foreach (array_chunk(range(1, AuditLogReader::EXPORT_LIMIT + 1), 1000) as $numbers) {
+            $connection->executeStatement(\sprintf('INSERT INTO %s (%s) VALUES %s', $table, $names, implode(', ', array_map(static fn (int $number): string => \sprintf("('%08d-0000-4000-8000-000000000000', %d, '2026-12-01 12:00:00', 'sign_out', 'success', 'user')", $number, $number), $numbers))));
+        }
+        static::rebootKernel();
+
+        $response = $client->request('POST', self::PATH . '?event=sign_out', ['json' => ['password' => $secret]]);
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame(AuditLogExportAction::TRUNCATED_HEADER, 'true');
+        self::assertStringEndsWith("Use the filters to export the others.\"\r\n", $response->getContent());
+        self::assertSame((string) AuditLogReader::EXPORT_LIMIT, self::assertOneAuditRow(AuditLog::AUDIT_LOG_EXPORTED)['target_label']);
     }
 
     public function test_a_bad_filter_is_refused_before_the_password_is_asked_for(): void

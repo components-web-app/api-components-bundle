@@ -16,11 +16,11 @@ use Cwa\ApiBundle\Helper\AuditLog\AuditLogCsv;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogQuery;
 use Cwa\ApiBundle\Helper\Privacy\PrivacyStepUp;
 use Cwa\ApiBundle\Security\Http\AccountRequests;
-use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final readonly class AuditLogExportAction
 {
@@ -42,10 +42,7 @@ final readonly class AuditLogExportAction
     public function __invoke(Request $request): Response
     {
         return $this->requests->answer(function () use ($request): Response {
-            $caller = $this->accounts->signedInUser();
-            if (null === $caller) {
-                return ProblemResponses::unauthorized('Sign in to export the security log.');
-            }
+            $caller = $this->accounts->signedInUser() ?? throw new AccessDeniedException('Sign in to export the security log.');
             $filters = $this->query->filters($request->query->all());
             $refusal = $this->stepUp->refusal($caller, $request);
             if (null !== $refusal) {
