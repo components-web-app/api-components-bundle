@@ -61,6 +61,16 @@ abstract class AbstractComponent implements ComponentInterface, VersionedInterfa
 
     public function getComponentPositions()
     {
+        $listed = $this->componentPositions->filter(static fn (ComponentPosition $position): bool => !$position->isBinned());
+
+        return $listed->count() === $this->componentPositions->count() ? $this->componentPositions : new ArrayCollection(array_values($listed->toArray()));
+    }
+
+    /**
+     * @return Collection<int, ComponentPosition>
+     */
+    public function componentPositionsWithBinned(): Collection
+    {
         return $this->componentPositions;
     }
 

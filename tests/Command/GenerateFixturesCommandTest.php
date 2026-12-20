@@ -1570,6 +1570,17 @@ class GenerateFixturesCommandTest extends TestCase
         self::assertStringNotContainsString('$this->firstChildPage($cwa);' . "\n        \$this->", substr($code, 0, (int) strpos($code, 'private function')));
     }
 
+    public function test_what_is_in_the_bin_is_said_to_be_left_out(): void
+    {
+        $this->generate();
+        self::assertStringNotContainsString('in the bin', $this->display);
+        foreach ([1 => '(1 position)', 2 => '(2 positions)'] as $count => $shown) {
+            $this->binnedPositions = $count;
+            $this->generate();
+            self::assertStringContainsString('What is in the bin is left out ' . $shown . '.', $this->display);
+        }
+    }
+
     public function test_items_that_cannot_be_reproduced_are_listed_one_per_line(): void
     {
         $layout = $this->layout('main', uiComponent: 'CwaLayoutPrimary');

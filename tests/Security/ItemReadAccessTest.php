@@ -13,10 +13,12 @@ namespace Cwa\ApiBundle\Tests\Security;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Operation;
+use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Security\ItemReadAccess;
 use Cwa\ApiBundle\Security\Voter\AbstractRoutableVoter;
+use Cwa\ApiBundle\Security\Voter\ComponentPositionVoter;
 use Cwa\ApiBundle\Security\Voter\ComponentVoter;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
@@ -38,6 +40,7 @@ class ItemReadAccessTest extends TestCase
         yield 'a component' => [new DummyComponent(), ComponentVoter::READ_COMPONENT, 'Component access denied.'];
         yield 'a page' => [new Page(), AbstractRoutableVoter::READ_ROUTABLE, 'Page access denied.'];
         yield 'page data' => [new PageData(), AbstractRoutableVoter::READ_ROUTABLE, 'Page access denied.'];
+        yield 'a position' => [new ComponentPosition(), ComponentPositionVoter::READ_POSITION, 'Component position access denied.'];
     }
 
     #[DataProvider('items')]

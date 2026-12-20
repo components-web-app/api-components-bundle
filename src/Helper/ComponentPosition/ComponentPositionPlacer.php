@@ -40,6 +40,19 @@ final class ComponentPositionPlacer
         $group->addComponentPosition($position);
     }
 
+    public function putBack(ComponentPosition $position): void
+    {
+        $group = $position->componentGroup;
+        if (!$group) {
+            return;
+        }
+
+        $current = $this->orderer->sorted($group->componentPositions);
+        $next = array_find($current, static fn (ComponentPosition $other): bool => $other->sortValue >= $position->sortValue);
+        $this->orderer->insert($current, $position, before: $next);
+        $group->addComponentPosition($position);
+    }
+
     /**
      * @param list<ComponentPosition> $current
      */

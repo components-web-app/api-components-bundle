@@ -272,6 +272,23 @@ final class ChangeHistoryRecorderTest extends TestCase
         ], $this->summary());
     }
 
+    public function test_going_into_the_bin_and_coming_out_of_it_are_not_moves(): void
+    {
+        $group = new ComponentGroup();
+        $group->reference = $group->location = 'main';
+        $position = $this->position($group, 0);
+        $this->persist($group, $position->component, $position);
+        $this->clearEntries();
+
+        $position->bin(new \DateTimeImmutable());
+        $this->entityManager->flush();
+        $position->takeOutOfBin($group);
+        $this->entityManager->flush();
+
+        [$placed, $binned] = ['{"componentGroup":"\/componentgroup\/' . $group->getId() . '"}', '{"componentGroup":null}'];
+        self::assertSame([['bin', null, $placed, $binned], ['unbin', null, $binned, $placed]], $this->summary());
+    }
+
     public function test_only_a_delete_that_was_asked_for_is_recorded(): void
     {
         [$asked, $cascaded, $requested] = [$this->layout('asked'), $this->layout('cascaded'), $this->layout('requested')];

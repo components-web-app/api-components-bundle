@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Validator\Constraints;
 
 use Cwa\ApiBundle\Entity\Core\ComponentPosition as ComponentPositionEntity;
 use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\ConstraintValidator;
 
 final class AddedComponentPositionsValidator extends ConstraintValidator
@@ -24,6 +25,12 @@ final class AddedComponentPositionsValidator extends ConstraintValidator
     {
         foreach ($value ?? [] as $index => $position) {
             $group = $position->componentGroup;
+            if (!$group && !$position->isBinned()) {
+                $this->context->buildViolation((new NotNull())->message)
+                    ->atPath(\sprintf('[%s].componentGroup', $index))
+                    ->setCode(NotNull::IS_NULL_ERROR)
+                    ->addViolation();
+            }
             if (!$group || $group->componentPositions->contains($position)) {
                 continue;
             }

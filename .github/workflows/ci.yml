@@ -466,7 +466,7 @@ jobs:
       - name: Disable deprecations helper
         run: echo "SYMFONY_DEPRECATIONS_HELPER=disabled=1" >> $GITHUB_ENV
       - name: ${{ matrix.database }}
-        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|RouteStatusFilterTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest|AuditLogEntryRepositoryTest|SsoDatabaseTest'
+        run: vendor/bin/phpunit --testsuite unit --filter 'RouteExtensionTest|RoutableExtensionTest|ActiveSuperAdminsTest|RouteRepositoryTest|RouteStatusFilterTest|ChangeHistoryWriterTest|ChangeHistoryPurgerTest|ChangeHistoryReaderTest|BinReaderTest|ChangeHistoryRestoreTest|AttemptCounterTest|TwoFactorStoreDatabaseTest|FailedCodeLimiterTest|AuditLogEntryRepositoryTest|SsoDatabaseTest'
         env:
           ROUTE_EXTENSION_DATABASE_URL: ${{ matrix.url }}
 

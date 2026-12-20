@@ -41,6 +41,8 @@ final class ChangeHistoryRecorder implements ResetInterface
     public const string PUBLISH = 'publish';
     public const string SCHEDULE = 'schedule';
     public const string MOVE = 'move';
+    public const string BIN = 'bin';
+    public const string UNBIN = 'unbin';
     public const string REORDER = 'reorder';
     public const string DELETE = 'delete';
     public const string RESTORE = 'restore';
@@ -267,7 +269,11 @@ final class ChangeHistoryRecorder implements ResetInterface
             $kind = $this->routeKind($entity, $changeSet);
         }
         if ($entity instanceof ComponentPosition && isset($changeSet['componentGroup'])) {
-            $kind = self::MOVE;
+            $kind = match (true) {
+                !isset($changeSet['deletedAt']) => self::MOVE,
+                $entity->isBinned() => self::BIN,
+                default => self::UNBIN,
+            };
         }
         if (self::UPDATE === $kind && [] === $changed) {
             return null;

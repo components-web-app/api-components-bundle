@@ -100,6 +100,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'default origin around a variable' => [['user', 'email_links', 'default_origin'], 'https://%env(CWA_CONFIG_TEST)%', 'a.test', 'https://a.test', RefererUrlResolver::class, '$defaultOrigin'];
         yield 'allowed origin' => [['user', 'email_links', 'allowed_origins'], [$string], 'https://a', ['https://a'], RefererUrlResolver::class, '$allowedOrigins'];
         yield 'change history age' => [['change_history', 'max_age_days'], $int, '7', 7, 'cwa_api.change_history.purger', '$maxAgeDays'];
+        yield 'bin age' => [['bin', 'max_age_days'], $int, '7', 7, 'cwa_api.component_bin.retention', '$maxAgeDays'];
         yield 'password minimum length' => [['user', 'password_policy', 'min_length'], $int, '14', 14, 'cwa_api.security.password_policy_validator', '$minLength'];
         yield 'self deletion' => [['user', 'self_delete', 'enabled'], $bool, '0', false, UserDeletionAction::class, '$selfDeleteEnabled'];
         yield 'session maximum age' => [['user', 'session_max_age_days'], $int, '30', 30, 'cwa_api.session.max_age', '$days'];

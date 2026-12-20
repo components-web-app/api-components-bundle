@@ -153,6 +153,24 @@ final class ComponentMoveTest extends FunctionalTestCase
         self::assertMercurePublishedFor($names['A']);
     }
 
+    public function test_a_binned_component_moves_into_a_page_data_property_and_leaves_the_bin(): void
+    {
+        $site = self::pageDataSite();
+        self::emptySlot($site['pageData'], 'component');
+        $names = self::createGroupWithPositions('A0');
+        $component = self::componentOf($names['A']);
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        self::assertSame(200, $client->request('POST', $names['A'] . '/bin')->getStatusCode());
+
+        self::move($client, $component, ['componentPosition' => $names['A']], ['pageData' => $site['pageData'], 'property' => 'component']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSlotHolds($site['pageData'], 'component', $component);
+        self::assertResourceNotExists($names['A']);
+        self::assertSame(0, $client->request('GET', '/_/component_bin')->toArray()['totalItems']);
+    }
+
     public function test_a_component_moved_from_a_page_data_slot_into_a_group_gets_a_new_position_after_its_anchor(): void
     {
         $client = self::adminClient();

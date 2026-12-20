@@ -27,8 +27,8 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
     public const int PER_PAGE = 30;
     public const int VERSION_PAGE = 50;
     public const int MAX_VERSIONS_READ = 1000;
-    public const array RESTORABLE = [ChangeHistoryRecorder::CREATE, ChangeHistoryRecorder::UPDATE, ChangeHistoryRecorder::PUBLISH, ChangeHistoryRecorder::SCHEDULE, ChangeHistoryRecorder::MOVE, ChangeHistoryRecorder::REORDER, ChangeHistoryRecorder::RESTORE];
-    public const array KINDS = [...self::RESTORABLE, ChangeHistoryRecorder::DELETE];
+    public const array RESTORABLE = [ChangeHistoryRecorder::CREATE, ChangeHistoryRecorder::UPDATE, ChangeHistoryRecorder::PUBLISH, ChangeHistoryRecorder::SCHEDULE, ChangeHistoryRecorder::MOVE, ChangeHistoryRecorder::UNBIN, ChangeHistoryRecorder::REORDER, ChangeHistoryRecorder::RESTORE];
+    public const array KINDS = [...self::RESTORABLE, ChangeHistoryRecorder::BIN, ChangeHistoryRecorder::DELETE];
 
     /**
      * @param class-string<AbstractUser> $userClass

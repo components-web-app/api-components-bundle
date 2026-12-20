@@ -26,6 +26,7 @@ use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\EventListener\Doctrine\PublishableListener;
 use Cwa\ApiBundle\EventListener\Doctrine\TimestampedListener;
 use Cwa\ApiBundle\EventListener\Doctrine\UploadableListener;
+use Cwa\ApiBundle\Repository\Core\ComponentPositionRepository;
 use Cwa\ApiBundle\Tests\Helper\Doctrine\ServiceRepositoryFactory;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
@@ -51,6 +52,12 @@ trait GeneratorSiteTrait
         $manager = $this->entityManager($registry);
         $registry->method('getManagerForClass')->willReturn($manager);
         $registry->method('getRepository')->willReturnCallback(function (string $class) {
+            if (ComponentPosition::class === $class) {
+                $repository = $this->createStub(ComponentPositionRepository::class);
+                $repository->method('countBinned')->willReturn($this->binnedPositions);
+
+                return $repository;
+            }
             $repository = $this->createStub(ObjectRepository::class);
             $repository->method('findAll')->willReturn($this->repositories[$class] ?? []);
 
@@ -59,6 +66,8 @@ trait GeneratorSiteTrait
 
         return $registry;
     }
+
+    private int $binnedPositions = 0;
 
     private function entityManager(ManagerRegistry $registry): EntityManager
     {

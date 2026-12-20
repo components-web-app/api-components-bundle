@@ -19,4 +19,5 @@ return static function (RoutingConfigurator $routes): void {
     $routes->import('@CwaApiBundle/Resources/config/routing/sso.php');
     $routes->import('@CwaApiBundle/Resources/config/routing/assistant_sign_in.php');
     $routes->import('@CwaApiBundle/Resources/config/routing/change_history.php');
+    $routes->import('@CwaApiBundle/Resources/config/routing/component_bin.php');
 };

@@ -1523,6 +1523,22 @@ class ConfigurationTest extends TestCase
         $this->process(['audit_log' => [$key => $value]] + self::minimalConfig());
     }
 
+    public function test_the_bin_keeps_thirty_days_unless_told_otherwise_from_one_to_ten_years(): void
+    {
+        self::assertSame(['max_age_days' => 30], $this->process(self::minimalConfig())['bin']);
+        foreach ([1, 3650] as $days) {
+            self::assertSame(['max_age_days' => $days], $this->process(['bin' => ['max_age_days' => $days]] + self::minimalConfig())['bin']);
+        }
+        foreach ([0, 3651] as $days) {
+            try {
+                $this->process(['bin' => ['max_age_days' => $days]] + self::minimalConfig());
+                self::fail('An age out of bounds was kept.');
+            } catch (InvalidConfigurationException $exception) {
+                self::assertStringContainsString('cwa_api.bin.max_age_days', $exception->getMessage());
+            }
+        }
+    }
+
     public function test_the_change_history_is_on_by_default_and_keeps_thirty_days_and_ten_thousand_entries(): void
     {
         self::assertSame(['enabled' => true, 'max_age_days' => 30, 'max_entries' => 10000], $this->process(self::minimalConfig())['change_history']);

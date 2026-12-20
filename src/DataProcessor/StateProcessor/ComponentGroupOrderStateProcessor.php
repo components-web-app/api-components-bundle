@@ -74,7 +74,7 @@ final class ComponentGroupOrderStateProcessor implements ProcessorInterface
         $violations = new ConstraintViolationList();
         foreach (array_values($iris) as $index => $iri) {
             $position = $this->positionIriResolver->resolve($iri);
-            if (!$position && $this->positionIriResolver->isMissing($iri)) {
+            if ($position?->isBinned() || (!$position && $this->positionIriResolver->isMissing($iri))) {
                 continue;
             }
 

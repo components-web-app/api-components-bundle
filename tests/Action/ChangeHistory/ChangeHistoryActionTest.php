@@ -158,7 +158,7 @@ final class ChangeHistoryActionTest extends TestCase
         yield 'page zero' => [['page' => '0'], 'page must be a positive integer.'];
         yield 'a page that is not a number' => [['page' => 'one'], 'page must be a positive integer.'];
         yield 'a page past the last one allowed' => [['page' => '1000000'], 'page must be a positive integer.'];
-        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, reorder, restore, delete.'];
+        yield 'an unknown kind' => [['kind' => 'rename'], 'kind must be one of create, update, publish, schedule, move, unbin, reorder, restore, bin, delete.'];
         yield 'a search that is not text' => [['q' => ['a']], 'A filter must be a single value.'];
         yield 'a date that is not RFC 3339' => [['createdAt' => ['after' => '2026-12-01']], 'createdAt[after] must be an RFC 3339 date and time.'];
         yield 'a date with no time zone' => [['createdAt' => ['before' => '2026-12-01T12:00:00']], 'createdAt[before] must be an RFC 3339 date and time.'];
