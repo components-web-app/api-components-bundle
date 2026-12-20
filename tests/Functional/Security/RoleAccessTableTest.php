@@ -300,6 +300,7 @@ final class RoleAccessTableTest extends FunctionalTestCase
             'POST /2fa/reset/{id}' => [self::only(self::USER_ADMIN, 'user'), self::only(self::SUPER_ADMIN, 'superAdmin')],
             'GET /_/audit_log_entries' => [self::only(self::USER_ADMIN)],
             'GET /_/audit_log_entries/counts' => [self::only(self::USER_ADMIN)],
+            'POST /_/audit_log_entries/export' => [self::only(self::USER_ADMIN)],
 
             'POST /me/delete' => [self::only(self::SIGNED_IN)],
             'POST /me/export' => [self::only(self::SIGNED_IN)],

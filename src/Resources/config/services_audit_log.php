@@ -14,21 +14,26 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Action\AuditLog\AuditLogAction;
 use Cwa\ApiBundle\Action\AuditLog\AuditLogCountsAction;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogExportAction;
 use Cwa\ApiBundle\Action\AuditLog\AuditLogRequests;
 use Cwa\ApiBundle\Command\PurgeAuditLogCommand;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\RealtimeEventStateProcessor;
 use Cwa\ApiBundle\EventListener\AuditLog\AccountAuditListener;
 use Cwa\ApiBundle\Factory\AuditLog\AuditLogAlertEmailFactory;
 use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogCounter;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogCsv;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogDispatcher;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogPurger;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogQuery;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogReader;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogUpdatePublisher;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogWriter;
 use Cwa\ApiBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
 use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Cwa\ApiBundle\Security\ClientAddressResolverInterface;
@@ -99,6 +104,7 @@ return static function (ContainerConfigurator $configurator) {
             service($id . 'forwarder'),
             service($id . 'alerter'),
             service('logger')->nullOnInvalid(),
+            service($id . 'update_publisher'),
         ])
         ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE, 'method' => 'dispatch'])
         ->tag('kernel.event_listener', ['event' => ConsoleEvents::TERMINATE, 'method' => 'dispatch'])
@@ -127,6 +133,27 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('controller.service_arguments');
     $services->set(AuditLogCountsAction::class)
         ->args([service($id . 'requests'), service($id . 'query'), service($id . 'counter'), service('router')])
+        ->tag('controller.service_arguments');
+    $services->set($id . 'update_publisher', AuditLogUpdatePublisher::class)
+        ->args([
+            service(MercureAuthorization::class),
+            service(RealtimeEventStateProcessor::HUB_ID),
+            service('cwa_api.security.attempt_counter'),
+            service('logger')->nullOnInvalid(),
+        ])
+        ->lazy();
+    $services->set($id . 'csv', AuditLogCsv::class)
+        ->args([service($id . 'reader')]);
+    $services->set(AuditLogExportAction::class)
+        ->args([
+            service($id . 'requests'),
+            service('cwa_api.two_factor.requests'),
+            service($id . 'query'),
+            service('cwa_api.privacy.step_up'),
+            service($id . 'csv'),
+            service('cwa_api.audit_log'),
+            service('clock'),
+        ])
         ->tag('controller.service_arguments');
     $services->set($id . 'requests', AuditLogRequests::class)
         ->args([service('security.authorization_checker')]);

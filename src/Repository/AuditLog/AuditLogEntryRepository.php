@@ -121,6 +121,41 @@ class AuditLogEntryRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return iterable<Row>
+     */
+    public function iterateNewest(AuditLogFilters $filters, int $limit): iterable
+    {
+        [$connection, $table, $columns] = $this->table();
+        $query = $connection->createQueryBuilder()
+            ->select('*')
+            ->from($table)
+            ->orderBy($columns['sequence'], 'DESC')
+            ->addOrderBy($columns['id'], 'DESC')
+            ->setMaxResults($limit);
+        $this->applyFilters($query, $columns, $filters);
+        foreach ($query->executeQuery()->iterateAssociative() as $row) {
+            yield $this->rows($columns, [$row])[0];
+        }
+    }
+
+    /**
+     * @return array{int, string}|null the entry's place in the list's order
+     */
+    public function findPosition(string $id): ?array
+    {
+        [$connection, $table, $columns] = $this->table();
+        $row = $connection->createQueryBuilder()
+            ->select($columns['sequence'] . ' AS sequence_found', $columns['id'] . ' AS id_found')
+            ->from($table)
+            ->where($columns['id'] . ' = :id')
+            ->setParameter('id', $id)
+            ->executeQuery()
+            ->fetchAssociative();
+
+        return false === $row ? null : [(int) $row['sequence_found'], (string) $row['id_found']];
+    }
+
+    /**
      * @return array{total: int, failures: int, timedOut: int, first: ?\DateTimeImmutable, last: ?\DateTimeImmutable}
      */
     public function totals(AuditLogFilters $filters): array
@@ -373,6 +408,13 @@ class AuditLogEntryRepository extends ServiceEntityRepository
         }
         if (null !== $filters->before) {
             $query->andWhere($columns['createdAt'] . ' <= :before')->setParameter('before', self::utc($filters->before), Types::DATETIME_IMMUTABLE);
+        }
+        foreach (['up_to' => ['<', '<=', $filters->upTo], 'newer_than' => ['>', '>', $filters->newerThan]] as $name => [$sequence, $id, $position]) {
+            if (null !== $position) {
+                $query->andWhere(\sprintf('(%1$s %2$s :%5$s_sequence OR (%1$s = :%5$s_sequence AND %3$s %4$s :%5$s_id))', $columns['sequence'], $sequence, $columns['id'], $id, $name))
+                    ->setParameter($name . '_sequence', $position[0], ParameterType::INTEGER)
+                    ->setParameter($name . '_id', $position[1]);
+            }
         }
     }
 

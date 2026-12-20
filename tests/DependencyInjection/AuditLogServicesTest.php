@@ -56,7 +56,7 @@ final class AuditLogServicesTest extends TestCase
             ['event' => WorkerMessageFailedEvent::class, 'method' => 'dispatch'],
         ], $definition->getTag('kernel.event_listener'));
         self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
-        self::assertSame(['cwa_api.repository.audit_log_entry', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger'], array_map('strval', $definition->getArguments()));
+        self::assertSame(['cwa_api.repository.audit_log_entry', self::ID . 'reader', self::ID . 'forwarder', self::ID . 'alerter', 'logger', 'cwa_api.audit_log.update_publisher'], array_map('strval', $definition->getArguments()));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getAlias(AuditLogDispatcher::class));
         self::assertSame(self::ID . 'dispatcher', (string) $container->getDefinition('cwa_api.audit_log')->getArgument(6));
     }

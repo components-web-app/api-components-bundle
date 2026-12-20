@@ -19,9 +19,11 @@ use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogDispatcher;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogFilters;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogRecord;
+use Cwa\ApiBundle\Helper\AuditLog\AuditLogUpdatePublisher;
 use Cwa\ApiBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
 use Cwa\ApiBundle\Helper\AuditLog\WrittenAuditLogEntry;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
+use Cwa\ApiBundle\Mercure\MercureAuthorization;
 use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Cwa\ApiBundle\Security\AdminRoles;
 use Cwa\ApiBundle\Security\ClientIpAddressResolver;
@@ -33,6 +35,7 @@ use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 use Twig\Environment;
@@ -187,6 +190,39 @@ final class AuditLogDispatcherTest extends TestCase
         self::assertSame('/users/' . self::ALICE, $sent[0]->getContext()['entry']['target']['@id']);
     }
 
+    public function test_an_update_is_published_only_once_an_entry_was_stored(): void
+    {
+        $published = 0;
+        $dispatcher = $this->dispatcher(updates: $this->updates($published));
+        [$connection] = $this->store()->table();
+        $connection->beginTransaction();
+        $dispatcher->queue($this->written(AuditLog::USER_DELETED));
+        $connection->rollBack();
+
+        $dispatcher->dispatch();
+        $dispatcher->dispatch();
+        self::assertSame(0, $published);
+
+        $dispatcher->queue($this->written(AuditLog::USER_CREATED));
+        $dispatcher->queue($this->written(AuditLog::USER_ENABLED));
+        $dispatcher->dispatch();
+        self::assertSame(1, $published);
+    }
+
+    private function updates(int &$published): AuditLogUpdatePublisher
+    {
+        $authorization = $this->createStub(MercureAuthorization::class);
+        $authorization->method('getAuditLogTopic')->willReturn('https://example.com/_/audit_log_entries');
+        $hub = $this->createStub(HubInterface::class);
+        $hub->method('publish')->willReturnCallback(static function () use (&$published): string {
+            ++$published;
+
+            return 'id';
+        });
+
+        return new AuditLogUpdatePublisher($authorization, $hub, AttemptCounterDatabase::inMemoryCounter());
+    }
+
     /**
      * @return list<string>
      */
@@ -208,7 +244,7 @@ final class AuditLogDispatcherTest extends TestCase
         return new AuditLog($this->writer(), new TokenStorage(), new RequestStack(), new ClientIpAddressResolver(), $this->createStub(IriConverterInterface::class), bin2hex(random_bytes(16)), $dispatcher);
     }
 
-    private function dispatcher(?MailerInterface $mailer = null): AuditLogDispatcher
+    private function dispatcher(?MailerInterface $mailer = null, ?AuditLogUpdatePublisher $updates = null): AuditLogDispatcher
     {
         $roleHierarchy = new RoleHierarchy(AdminRoles::HIERARCHY);
         $alertMailer = new AuditLogAlertMailer($mailer ?? $this->createStub(MailerInterface::class), new AuditLogAlertEmailFactory(new Environment(new ArrayLoader())), new RefererUrlResolver(new RequestStack()), $this->createStub(UserRepositoryInterface::class), $roleHierarchy, ['ops@example.com']);
@@ -219,6 +255,7 @@ final class AuditLogDispatcherTest extends TestCase
             new AuditLogForwarder(new Logger(AuditLogForwarder::CHANNEL, [$this->forwarded])),
             new AuditLogAlerter(AttemptCounterDatabase::inMemoryCounter(), $roleHierarchy, $alertMailer),
             new Logger('app', [$this->errors]),
+            $updates,
         );
     }
 }
