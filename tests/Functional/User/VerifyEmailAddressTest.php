@@ -97,6 +97,19 @@ final class VerifyEmailAddressTest extends FunctionalTestCase
         self::assertNoEmailSent();
     }
 
+    public function test_verifying_a_user_with_no_verification_pending_is_answered_as_for_an_unknown_user(): void
+    {
+        $client = static::createClient();
+        self::createUserWithRole('my_username', self::generatedSecret(), 'ROLE_USER');
+        $unknown = self::requestJsonLd($client, 'GET', '/verify-email/no_user/' . self::generatedSecret());
+
+        $response = self::requestJsonLd($client, 'GET', '/verify-email/my_username/' . self::generatedSecret());
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame($unknown->getContent(false), $response->getContent(false));
+        self::assertEmailAddressVerified('my_username');
+    }
+
     #[DataProvider('incorrectParameters')]
     public function test_i_cannot_verify_email_addresses_with_incorrect_parameters(bool $correctUsername, bool $correctToken): void
     {

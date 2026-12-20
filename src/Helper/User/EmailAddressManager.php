@@ -89,8 +89,8 @@ class EmailAddressManager
             throw new InvalidArgumentException('User not found');
         }
 
-        $hasher = $this->passwordHasherFactory->getPasswordHasher($user);
-        if (!$hasher->verify($user->getEmailAddressVerifyToken(), $token)) {
+        $verifyToken = $user->getEmailAddressVerifyToken();
+        if (null === $verifyToken || !$this->passwordHasherFactory->getPasswordHasher($user)->verify($verifyToken, $token)) {
             throw new InvalidArgumentException('Invalid token');
         }
 
