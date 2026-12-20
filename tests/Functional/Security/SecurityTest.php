@@ -17,6 +17,7 @@ use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\CookieTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\JsonTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class SecurityTest extends FunctionalTestCase
@@ -400,6 +401,28 @@ final class SecurityTest extends FunctionalTestCase
         self::requestJsonLd($client, 'POST', '/_/site_config_parameters', ['key' => 'bob', 'value' => 'uncle']);
 
         self::assertResponseStatusCodeSame(201);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('siteSettingsWithoutAKey')]
+    public function test_a_site_setting_created_without_a_key_is_refused_on_key(array $body): void
+    {
+        $client = static::createClient();
+        self::loginWithRoles($client, ['ROLE_CMS_ADMIN']);
+
+        self::requestJsonLd($client, 'POST', '/_/site_config_parameters', $body);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['key'], array_column(self::lastJson()['violations'], 'propertyPath'));
+    }
+
+    public static function siteSettingsWithoutAKey(): iterable
+    {
+        yield 'no key' => [['value' => 'uncle']];
+        yield 'a null key' => [['key' => null, 'value' => 'uncle']];
+        yield 'an empty key' => [['key' => '', 'value' => 'uncle']];
     }
 
     public function test_site_settings_cannot_be_updated_by_anonymous_users(): void
