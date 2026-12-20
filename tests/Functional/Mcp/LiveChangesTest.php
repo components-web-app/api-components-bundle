@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Tests\Functional\Mcp;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
 use Cwa\ApiBundle\Entity\Core\Route;
@@ -22,6 +23,7 @@ use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
 use Cwa\ApiBundle\Security\Http\ProblemResponses;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyImageComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageDataWithComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
@@ -30,6 +32,7 @@ use Cwa\ApiBundle\Tests\Functional\Trait\CwaFixtureTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\PublishableTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
+use Cwa\ApiBundle\Tests\Functional\Trait\UploadsTrait;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 class LiveChangesTest extends FunctionalTestCase
@@ -41,6 +44,7 @@ class LiveChangesTest extends FunctionalTestCase
     use ResourceTrait;
     use SignInTrait;
     use SiteTrait;
+    use UploadsTrait;
 
     private const array LIVE_CHANGES = ['mcp' => ['sign_in' => ['live_changes' => true]]];
     private const string REFUSED = 'This needs the permission to make live changes';
@@ -257,6 +261,27 @@ class LiveChangesTest extends FunctionalTestCase
 
         self::assertNotNull(self::findByIri($position));
         self::assertNull(self::getEntityManager()->find(PageDataWithComponent::class, $pageData->getId())->component);
+    }
+
+    public function test_with_the_permission_an_assistant_copies_a_file_into_a_live_place_recorded_as_its_change(): void
+    {
+        $client = self::createSignInClient(bundleConfig: self::LIVE_CHANGES);
+        $site = self::buildLiveSite();
+        $source = self::iriOf(self::createUploadable(new DummyImageComponent()));
+        self::signIn($client);
+        $arguments = ['group' => $site['group'], 'type' => 'DummyImageComponent', 'copyFiles' => ['file' => ['from' => $source]]];
+        self::connectAssistant($client);
+        self::assertToolRefuses('Visitors can see this place', $client, 'add_component', $arguments);
+        self::assertSame(1, self::countEntities(DummyImageComponent::class));
+
+        $client->getKernelBrowser()->setServerParameter('HTTP_AUTHORIZATION', '');
+        self::useAssistant($client, self::redeemUrl($client, self::decideWith($client, self::startAuthorization($client), ['liveChanges' => true, 'password' => 'password'])));
+        $copy = self::callToolSuccessfully($client, 'add_component', $arguments);
+
+        self::assertSame(file_get_contents(self::assetPath()), self::filesystem()->read(self::storedPathOf(self::findByIri($copy['@id']))));
+        self::assertCount(3, self::positionsOf($site['group']));
+        $entry = self::getEntityManager()->getRepository(ChangeHistoryEntry::class)->findOneBy(['resourceIri' => $copy['@id']]);
+        self::assertSame(['create', 'Claude'], [$entry?->kind, $entry?->agentName]);
     }
 
     public function test_turning_it_off_needs_no_password_and_stops_the_next_request_and_disconnecting_removes_it(): void

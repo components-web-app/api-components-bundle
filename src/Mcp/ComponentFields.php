@@ -38,7 +38,8 @@ final readonly class ComponentFields
         $writable = $this->writable($metadata, $class);
         $refused = array_values(array_diff(array_map(strval(...), array_keys($fields)), $writable));
         if ([] !== $refused) {
-            throw new ToolRefusedException(\sprintf('These fields cannot be set: %s. The fields are %s.', implode(', ', $refused), implode(', ', $writable)));
+            $hint = [] === array_intersect($refused, $this->uploadFields($class)) ? '' : ' An upload field is set with copyFiles.';
+            throw new ToolRefusedException(\sprintf('These fields cannot be set: %s. The fields are %s.%s', implode(', ', $refused), implode(', ', $writable), $hint));
         }
 
         foreach (array_intersect_key($fields, array_flip($this->relations($metadata))) as $relation => $value) {
@@ -115,6 +116,16 @@ final readonly class ComponentFields
         }
 
         return $relations;
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<string>
+     */
+    private function uploadFields(string $class): array
+    {
+        return $this->uploadableAttributeReader->isConfigured($class) ? array_keys(iterator_to_array($this->uploadableAttributeReader->getConfiguredProperties($class))) : [];
     }
 
     /**

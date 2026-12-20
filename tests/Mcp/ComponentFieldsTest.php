@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Tests\Mcp;
 
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Mcp\ComponentFields;
+use Cwa\ApiBundle\Mcp\ToolRefusedException;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponentWithRelations;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
@@ -92,6 +93,19 @@ final class ComponentFieldsTest extends ContentToolsTestCase
     public function test_a_relation_never_takes_a_document(): void
     {
         self::assertRefused(422, 'photo: send the @id of an existing resource, or null.', fn () => $this->fields()->assertWritable(DummyComponentWithRelations::class, ['photo' => ['@id' => '/x']]));
+    }
+
+    public function test_an_upload_field_is_refused_with_the_argument_that_sets_it(): void
+    {
+        self::assertRefused(422, 'These fields cannot be set: a, file. The fields are uiClassNames, uiComponent. An upload field is set with copyFiles.', fn () => $this->fields()->assertWritable(DummyUploadableAndPublishable::class, ['a' => 1, 'file' => '/x']));
+        foreach ([DummyUploadableAndPublishable::class, DummyComponent::class] as $class) {
+            try {
+                $this->fields()->assertWritable($class, ['a' => 1]);
+                self::fail('The field was not refused.');
+            } catch (ToolRefusedException $exception) {
+                self::assertStringNotContainsString('copyFiles', $exception->getMessage());
+            }
+        }
     }
 
     public function test_a_class_with_no_entity_manager_is_refused(): void
