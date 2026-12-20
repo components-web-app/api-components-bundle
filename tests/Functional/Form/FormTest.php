@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Tests\Functional\Form;
 
+use Cwa\ApiBundle\Form\Type\User\PasswordUpdateType;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\NestedType;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Form\TestRepeatedType;
@@ -265,6 +266,31 @@ final class FormTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame($status);
         self::assertJsonLdResponse();
         self::assertFormResponse();
+    }
+
+    #[DataProvider('submitMethods')]
+    public function test_a_refused_password_form_sends_no_typed_password_back(string $method): void
+    {
+        $client = static::createClient();
+        $formIri = self::createForm(PasswordUpdateType::class);
+        $name = static::getContainer()->get('form.factory')->create(PasswordUpdateType::class)->getName();
+        $typed = self::generatedSecret();
+
+        self::requestJsonLd($client, $method, $formIri . '/submit', [$name => ['plainPassword' => ['first' => $typed, 'second' => $typed . '-other']]]);
+
+        self::assertResponseStatusCodeSame(422);
+        $response = (string) $client->getResponse()?->getContent(false);
+        self::assertStringContainsString('The password fields must match.', $response);
+        self::assertStringNotContainsString($typed, $response);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function submitMethods(): iterable
+    {
+        yield 'a full submit' => ['POST'];
+        yield 'a live validation' => ['PATCH'];
     }
 
     private static function patchRepeatedForm(string $second, int $status): void

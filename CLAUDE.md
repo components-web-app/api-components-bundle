@@ -630,6 +630,7 @@ Left open because a site references them, but not extension points: `MessageEven
 ### Forms
 
 - **A form view's `vars.errorCodes` lists each error's violation code in the order of `vars.errors`** (`null` for an error with no violation cause); `errors` stays a list of messages. The module recognises a breached password (`NotCompromisedPassword::COMPROMISED_PASSWORD_ERROR`) on the reset form by it.
+- **A field containing a password field, at any depth, has no `vars.value`** (`Model\Form\FormView`): Symfony empties only the password field's own value, and a parent's (a repeated password, a nested form, a list) holds what its children were sent. A password field is any with `password` in its `block_prefixes`.
 - `/submit` has PATCH and POST only. **POST is a full submit** (`clearMissing = true`) and can succeed (#276). **PATCH is partial and validate-only**, never firing `FormSuccessEvent` (#251), because the module's live validation PATCHes every field.
 
 ### Uploads

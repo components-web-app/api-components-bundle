@@ -10,6 +10,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 - User admins are told over Mercure that the security audit log has new entries: a private `CwaAuditLogUpdate` on the list's URL, at most one every 5 seconds, that names nothing ([#814](https://github.com/components-web-app/api-components-bundle/pull/814))
 - `POST /_/audit_log_entries/export` downloads the matching entries as CSV, for a user admin who gives their password and second factor, and is recorded as `audit_log_exported` ([#814](https://github.com/components-web-app/api-components-bundle/pull/814))
 
+### Fixed
+
+- A form response leaves out the `value` of a field that contains a password field, such as a repeated password ([#815](https://github.com/components-web-app/api-components-bundle/pull/815))
+
 ## [2.0.0-alpha.78](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.77...2.0.0-alpha.78) - 2026-12-20
 
 ### Added
