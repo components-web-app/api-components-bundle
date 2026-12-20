@@ -137,6 +137,25 @@ class TimestampedNormalizerTest extends TestCase
         self::assertEqualsWithDelta(time(), $result->createdAt->getTimestamp(), 5);
     }
 
+    public function test_an_input_object_of_another_class_is_returned_untouched_and_the_stored_resource_keeps_its_dates(): void
+    {
+        $persisted = new TimestampedNormalizerFixture();
+        $persisted->createdAt = new \DateTimeImmutable('2001-02-03 04:05:06');
+        $persisted->modifiedAt = new \DateTime('2001-02-03 04:05:06');
+        $input = new PlainNormalizerFixture();
+
+        $result = $this->buildNormalizer(static fn () => $input)->denormalize(
+            [],
+            TimestampedNormalizerFixture::class,
+            null,
+            [AbstractNormalizer::OBJECT_TO_POPULATE => $persisted]
+        );
+
+        self::assertSame($input, $result);
+        self::assertSame('2001-02-03 04:05:06', $persisted->createdAt->format('Y-m-d H:i:s'));
+        self::assertSame('2001-02-03 04:05:06', $persisted->modifiedAt->format('Y-m-d H:i:s'));
+    }
+
     public function test_it_supports_a_timestamped_type_once_only(): void
     {
         $normalizer = $this->buildNormalizer(static fn () => new TimestampedNormalizerFixture());

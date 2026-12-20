@@ -61,6 +61,9 @@ final class TimestampedNormalizer implements DenormalizerInterface, Denormalizer
         $persistedCreatedAt = $objectToPopulate instanceof $type ? $this->getCreatedAt($objectToPopulate) : null;
 
         $object = $this->denormalizer->denormalize($data, $type, $format, $context);
+        if (!$object instanceof $type) {
+            return $object;
+        }
 
         if (null !== $persistedCreatedAt) {
             $configuration = $this->annotationReader->getConfiguration($object);

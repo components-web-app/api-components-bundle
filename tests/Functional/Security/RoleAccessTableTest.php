@@ -81,8 +81,6 @@ final class RoleAccessTableTest extends FunctionalTestCase
         '_wdt_stylesheet',
     ];
 
-    private const string MOVE_A_FORM = 'POST /component/forms/{id}/move';
-
     private const array TEST_RESOURCES_WITH_THE_SAME_OPERATIONS = [
         Resource\DummyHtmlContent::class => [
             Resource\DummyComponent::class,
@@ -387,30 +385,13 @@ final class RoleAccessTableTest extends FunctionalTestCase
     {
         $client = static::createClient();
         $ids = self::createSiteFor($client, $role);
-        $table = array_filter(self::table(), $isIncluded, \ARRAY_FILTER_USE_KEY);
-        if (\in_array($role, self::PUBLISH_PERMISSION, true)) {
-            unset($table[self::MOVE_A_FORM]);
-        }
 
         self::assertRoleGetsExpectedAccess(
-            $table,
+            array_filter(self::table(), $isIncluded, \ARRAY_FILTER_USE_KEY),
             $role,
             $client,
             static fn (string $method, string $path, array $access): ResponseInterface => self::send($client, $method, self::url($path, $ids, $access['on'])),
         );
-    }
-
-    public function test_a_content_admin_moves_a_form(): void
-    {
-        $client = static::createClient();
-        $ids = self::createSiteFor($client, 'ROLE_CMS_ADMIN');
-
-        $response = self::send($client, 'POST', self::url('/component/forms/{id}/move', $ids, 'form'));
-
-        if (500 === $response->getStatusCode()) {
-            self::markTestIncomplete('The move of a timestamped component is not answered yet, so the table leaves it out for the roles that may move components.');
-        }
-        self::assertSame(422, $response->getStatusCode());
     }
 
     #[DataProvider('visitors')]
