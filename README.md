@@ -31,8 +31,10 @@ See [Installation](https://cwa.rocks/getting-started/installation) for the promp
 To add the bundle to an existing Symfony application:
 
 ```bash
-composer require "components-web-app/api-components-bundle:^2.0@alpha"
+composer require "components-web-app/api-components-bundle:^2.0@beta"
 ```
+
+Updating from an alpha? See [UPGRADE.md](UPGRADE.md).
 
 There is no Flex recipe, so follow [Bundle Setup](https://cwa.rocks/api/bundle-setup) for the entities and configuration it needs.
 

@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+
+- `UPGRADE.md` gathers the steps from any 2.0 alpha to the beta, and the README installs the beta ([#809](https://github.com/components-web-app/api-components-bundle/pull/809))
+
 ## [2.0.0-alpha.76](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.75...2.0.0-alpha.76) - 2026-12-20
 
 ### Added
