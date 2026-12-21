@@ -62,7 +62,6 @@ final class GenerateMigrationCommand extends Command
             $path = $this->migrations->getDiffGenerator()->generate(
                 $this->migrations->getClassNameGenerator()->generateClassName($namespace),
                 null,
-                formatted: $configuration->isFormatted(),
                 checkDbPlatform: false,
             );
         } catch (NoChangesDetected) {
