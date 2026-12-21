@@ -4,6 +4,12 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.81](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.80...2.0.0-alpha.81) - 2026-12-21
+
+### Fixed
+
+- The assistant's tools return the full link to a page or page data they create, with who can open a draft, and the site's address when they list or read pages and routes, so an assistant no longer makes one up ([#817](https://github.com/components-web-app/api-components-bundle/pull/817))
+
 ## [2.0.0-alpha.80](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.79...2.0.0-alpha.80) - 2026-12-21
 
 ### Added
