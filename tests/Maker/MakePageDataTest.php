@@ -159,7 +159,7 @@ class MakePageDataTest extends TestCase
             '  Success!',
             '',
             '',
-            ' Next: run php bin/console doctrine:migrations:diff to generate the database migration.',
+            ' Next: run php bin/console cwa:api:generate-migration to generate the database migration.',
             ' Always review the generated migration before running it.',
             '',
             ' Create app/cwa/page-data/ConferenceData/ConferenceData.ts in your Nuxt app:',
@@ -193,7 +193,7 @@ class MakePageDataTest extends TestCase
         $this->makeMaker()->generate($input, $this->makeIo($output), $generator);
 
         $this->assertStringEndsWith(implode("\n", [
-            ' Next: run php bin/console doctrine:migrations:diff to generate the database migration.',
+            ' Next: run php bin/console cwa:api:generate-migration to generate the database migration.',
             ' Always review the generated migration before running it.',
             '',
             ' Create app/cwa/page-data/ConferenceData/ConferenceData.ts in your Nuxt app:',

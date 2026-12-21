@@ -7,6 +7,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 ### Changed
 
 - `UPGRADE.md` gathers the steps from any 2.0 alpha to the beta ([#809](https://github.com/components-web-app/api-components-bundle/pull/809))
+- `make:api-component` and `make:page-data` end by naming `cwa:api:generate-migration` ([#818](https://github.com/components-web-app/api-components-bundle/pull/818))
 
 ## [2.0.0-alpha.81](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.80...2.0.0-alpha.81) - 2026-12-21
 
