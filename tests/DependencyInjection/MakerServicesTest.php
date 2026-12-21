@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Command\GenerateMigrationCommand;
 use Cwa\ApiBundle\Maker\MakeApiComponent;
 use Cwa\ApiBundle\Maker\MakeCwaScaffold;
 use Cwa\ApiBundle\Maker\MakePageData;
@@ -77,6 +78,21 @@ class MakerServicesTest extends TestCase
 
         $maker = $container->get('cwa_api.maker.make_rename_component');
         self::assertNull((new \ReflectionProperty(MakeRenameComponent::class, 'migrationsDependencyFactory'))->getValue($maker));
+    }
+
+    public function test_generate_migration_is_a_console_command_given_the_doctrine_migrations_dependency_factory(): void
+    {
+        $container = $this->makerContainer();
+        $container->getDefinition('cwa_api.command.generate_migration')->setPublic(true);
+        $container->register('doctrine.migrations.dependency_factory', DependencyFactory::class)->setSynthetic(true)->setPublic(true);
+        $container->compile();
+        $dependencyFactory = (new DoctrineMigrationsFixture())->dependencyFactory;
+        $container->set('doctrine.migrations.dependency_factory', $dependencyFactory);
+
+        $command = $container->get('cwa_api.command.generate_migration');
+
+        self::assertSame([['command' => 'cwa:api:generate-migration']], $container->getDefinition('cwa_api.command.generate_migration')->getTag('console.command'));
+        self::assertSame($dependencyFactory, (new \ReflectionProperty(GenerateMigrationCommand::class, 'migrations'))->getValue($command));
     }
 
     private function makerContainer(): ContainerBuilder
