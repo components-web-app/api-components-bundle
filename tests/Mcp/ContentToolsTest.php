@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
 use Cwa\ApiBundle\Entity\Component\Collection;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
+use Cwa\ApiBundle\Entity\Core\Layout;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Helper\RichText\RichTextCleaner;
@@ -56,6 +57,7 @@ use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -76,6 +78,7 @@ final class ContentToolsTest extends ContentToolsTestCase
     private ?Request $sent = null;
     private Response $response;
     private ?string $refusedListing = null;
+    private ?string $frontEndOrigin = null;
     private RequestStack $requestStack;
 
     protected function setUp(): void
@@ -137,6 +140,33 @@ final class ContentToolsTest extends ContentToolsTestCase
         self::assertTrue(ToolRequest::isReadByTool($this->sent));
 
         $this->assertNothingSent(404, 'is not the @id', self::tool(GetResource::class, ['iri' => $this->iri(User::class) . '/1']), null);
+    }
+
+    /**
+     * @return iterable<string, array{class-string, bool}>
+     */
+    public static function readClasses(): iterable
+    {
+        yield 'a page' => [Page::class, true];
+        yield 'page data' => [PageDataWithComponent::class, true];
+        yield 'a route' => [Route::class, true];
+        yield 'a layout' => [Layout::class, false];
+        yield 'a component' => [DummyComponent::class, false];
+    }
+
+    /**
+     * @param class-string $class
+     */
+    #[DataProvider('readClasses')]
+    public function test_reading_something_with_a_path_gives_the_site_address(string $class, bool $hasAddress): void
+    {
+        $this->frontEndOrigin = 'https://www.example.com';
+        $this->response = new Response('{}');
+
+        $notes = $this->tools()->call(self::tool(GetResource::class, ['iri' => $this->iri($class) . '/1']))->notes;
+
+        self::assertCount($hasAddress ? 1 : 0, $notes);
+        self::assertStringContainsString($hasAddress ? 'https://www.example.com' : '', $notes[0] ?? '');
     }
 
     public function test_a_page_is_always_created_on_a_draft_route(): void
@@ -477,7 +507,7 @@ final class ContentToolsTest extends ContentToolsTestCase
         $liveChanges = $this->liveChanges();
 
         return [
-            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver, $this->pageDataTypes(), new SiteLinks(null)),
+            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver, $this->pageDataTypes(), new SiteLinks($this->frontEndOrigin)),
             ContentToolsProcessor::class => new ContentToolsProcessor(
                 $runner,
                 new InputCleaner(new RichTextCleaner()),
@@ -490,7 +520,7 @@ final class ContentToolsTest extends ContentToolsTestCase
                 $this->fileCopies($contentApi),
                 $this->pageDataTypes(),
                 new PageDataComponents($contentApi, $iriResolver, $this->pageDataTypes(), $publishableComponents, $this->hiddenContentChecker(), $liveChanges),
-                new SiteLinks(null),
+                new SiteLinks($this->frontEndOrigin),
             ),
             LiveToolsProcessor::class => new LiveToolsProcessor($runner, $contentApi, $iriResolver, $publishableComponents, $liveChanges),
             HistoryToolsProcessor::class => new HistoryToolsProcessor($runner, $contentApi, $changeHistoryEnabled),
