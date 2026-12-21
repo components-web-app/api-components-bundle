@@ -135,7 +135,7 @@ final class MakePageData extends AbstractMaker
 
         $io->text(array_merge(
             [
-                'Next: run <comment>php bin/console doctrine:migrations:diff</comment> to generate the database migration.',
+                'Next: run <comment>php bin/console cwa:api:generate-migration</comment> to generate the database migration.',
                 '<fg=yellow>Always review the generated migration</> before running it.',
                 '',
                 'Create <comment>app/cwa/page-data/' . $shortName . '/' . $shortName . '.ts</comment> in your Nuxt app:',
