@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Mcp\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Mcp\ApiResource\GetResource;
@@ -22,6 +23,7 @@ use Cwa\ApiBundle\Mcp\ApiResource\ListRoutes;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\ContentIriResolver;
 use Cwa\ApiBundle\Mcp\PageDataTypes;
+use Cwa\ApiBundle\Mcp\SiteLinks;
 use Cwa\ApiBundle\Mcp\ToolResponse;
 use Cwa\ApiBundle\Mcp\ToolRunner;
 use Mcp\Schema\Result\CallToolResult;
@@ -37,6 +39,7 @@ final readonly class ReadToolsProcessor implements ProcessorInterface
         private ContentApi $contentApi,
         private ContentIriResolver $iriResolver,
         private PageDataTypes $pageDataTypes,
+        private SiteLinks $siteLinks,
     ) {
     }
 
@@ -62,13 +65,15 @@ final readonly class ReadToolsProcessor implements ProcessorInterface
      */
     private function list(string $class, array $query): ToolResponse
     {
-        return $this->contentApi->get($this->iriResolver->collection($class), array_filter($query, static fn (string|int|null $value): bool => null !== $value));
+        return $this->siteLinks->withSiteAddress($this->contentApi->get($this->iriResolver->collection($class), array_filter($query, static fn (string|int|null $value): bool => null !== $value)));
     }
 
     private function getResource(GetResource $tool): ToolResponse
     {
         $this->iriResolver->assertItem($tool->iri);
 
-        return $this->contentApi->get($tool->iri);
+        $response = $this->contentApi->get($tool->iri);
+
+        return $this->iriResolver->isItem($tool->iri, [Route::class, Page::class, AbstractPageData::class]) ? $this->siteLinks->withSiteAddress($response) : $response;
     }
 }
