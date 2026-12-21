@@ -133,6 +133,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $container->getDefinition('cwa_api.helper.rich_text_cleaner')->setArgument('$imageHosts', [$config['mcp']['api_origin'], self::frontEndOrigin($config), ...$config['mcp']['image_hosts']]);
         if ($config['mcp']['enabled']) {
             (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config')))->load('services_mcp.php');
+            $container->getDefinition('cwa_api.mcp.site_links')->setArgument('$frontEndOrigin', self::frontEndOrigin($config));
             $container->getDefinition(McpCompilerPass::DNS_REBINDING_HOSTS_ID)->setArgument('$apiOrigin', $config['mcp']['api_origin']);
         }
         $container->setAlias(ClientAddressResolverInterface::SERVICE_ID, $config['client_address_resolver']);

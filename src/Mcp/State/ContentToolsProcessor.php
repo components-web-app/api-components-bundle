@@ -35,6 +35,7 @@ use Cwa\ApiBundle\Mcp\LiveChanges;
 use Cwa\ApiBundle\Mcp\PageDataComponents;
 use Cwa\ApiBundle\Mcp\PageDataTypes;
 use Cwa\ApiBundle\Mcp\PublishableComponents;
+use Cwa\ApiBundle\Mcp\SiteLinks;
 use Cwa\ApiBundle\Mcp\ToolRefusedException;
 use Cwa\ApiBundle\Mcp\ToolResponse;
 use Cwa\ApiBundle\Mcp\ToolRunner;
@@ -63,6 +64,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         private FileCopies $fileCopies,
         private PageDataTypes $pageDataTypes,
         private PageDataComponents $pageDataComponents,
+        private SiteLinks $siteLinks,
     ) {
     }
 
@@ -116,7 +118,7 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
     {
         $this->iriResolver->assertItem($tool->layout, Layout::class);
 
-        return $this->contentApi->post($this->iriResolver->collection(Page::class), [
+        $response = $this->contentApi->post($this->iriResolver->collection(Page::class), [
             'reference' => $tool->reference,
             'title' => $tool->title,
             'metaDescription' => $tool->metaDescription,
@@ -126,6 +128,8 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
             'isTemplate' => false,
             ...$this->hiddenPlace($tool),
         ]);
+
+        return $this->siteLinks->withLinkToDraft($response, $tool->path);
     }
 
     private function createPageData(CreatePageData $tool): ToolResponse
@@ -141,7 +145,9 @@ final readonly class ContentToolsProcessor implements ProcessorInterface
         ]);
         $properties = $this->pageDataTypes->componentProperties($class);
 
-        return $response->withNote('It is hidden until an admin makes its route live.' . ('' === $properties ? '' : \sprintf(' Its component properties are empty: %s. Fill each one with add_component, pageData and property. Components are drafts, which an admin publishes as well as making the route live.', $properties)));
+        $response = $response->withNote('It is hidden until an admin makes its route live.' . ('' === $properties ? '' : \sprintf(' Its component properties are empty: %s. Fill each one with add_component, pageData and property. Components are drafts, which an admin publishes as well as making the route live.', $properties)));
+
+        return $this->siteLinks->withLinkToDraft($response, $tool->path);
     }
 
     /**

@@ -38,6 +38,7 @@ use Cwa\ApiBundle\Mcp\AssistantContext;
 use Cwa\ApiBundle\Mcp\ContentApi;
 use Cwa\ApiBundle\Mcp\InputCleaner;
 use Cwa\ApiBundle\Mcp\PageDataComponents;
+use Cwa\ApiBundle\Mcp\SiteLinks;
 use Cwa\ApiBundle\Mcp\State\ContentToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\HistoryToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\LiveToolsProcessor;
@@ -476,7 +477,7 @@ final class ContentToolsTest extends ContentToolsTestCase
         $liveChanges = $this->liveChanges();
 
         return [
-            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver, $this->pageDataTypes()),
+            ReadToolsProcessor::class => new ReadToolsProcessor($runner, $contentApi, $iriResolver, $this->pageDataTypes(), new SiteLinks(null)),
             ContentToolsProcessor::class => new ContentToolsProcessor(
                 $runner,
                 new InputCleaner(new RichTextCleaner()),
@@ -489,6 +490,7 @@ final class ContentToolsTest extends ContentToolsTestCase
                 $this->fileCopies($contentApi),
                 $this->pageDataTypes(),
                 new PageDataComponents($contentApi, $iriResolver, $this->pageDataTypes(), $publishableComponents, $this->hiddenContentChecker(), $liveChanges),
+                new SiteLinks(null),
             ),
             LiveToolsProcessor::class => new LiveToolsProcessor($runner, $contentApi, $iriResolver, $publishableComponents, $liveChanges),
             HistoryToolsProcessor::class => new HistoryToolsProcessor($runner, $contentApi, $changeHistoryEnabled),
