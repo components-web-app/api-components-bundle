@@ -4,6 +4,12 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.80](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.79...2.0.0-alpha.80) - 2026-12-21
+
+### Added
+
+- `cwa:api:generate-migration` writes a migration for the changes to your entities, as `doctrine:migrations:diff` does, with no `down()` and without asking anything, so a coding agent can run it ([#816](https://github.com/components-web-app/api-components-bundle/pull/816))
+
 ## [2.0.0-alpha.79](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.78...2.0.0-alpha.79) - 2026-12-20
 
 ### Added
