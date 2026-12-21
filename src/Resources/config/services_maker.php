@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Resources\config;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
+use Cwa\ApiBundle\Command\GenerateMigrationCommand;
 use Cwa\ApiBundle\Maker\MakeApiComponent;
 use Cwa\ApiBundle\Maker\MakeCwaScaffold;
 use Cwa\ApiBundle\Maker\MakePageData;
@@ -54,4 +55,8 @@ return static function (ContainerConfigurator $container): void {
         ->public();
 
     $services->alias(MakeRenameComponent::class, 'cwa_api.maker.make_rename_component');
+
+    $services->set('cwa_api.command.generate_migration', GenerateMigrationCommand::class)
+        ->args([new Reference('doctrine.migrations.dependency_factory', ContainerInterface::NULL_ON_INVALID_REFERENCE)])
+        ->tag('console.command', ['command' => GenerateMigrationCommand::NAME]);
 };
