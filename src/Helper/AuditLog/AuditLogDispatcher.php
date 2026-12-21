@@ -29,6 +29,7 @@ final class AuditLogDispatcher implements ResetInterface
         private readonly AuditLogForwarder $forwarder,
         private readonly AuditLogAlerter $alerter,
         private readonly ?LoggerInterface $logger = null,
+        private readonly ?AuditLogUpdatePublisher $updates = null,
     ) {
     }
 
@@ -51,12 +52,17 @@ final class AuditLogDispatcher implements ResetInterface
             $this->logger?->error('The audit log entries written inside a transaction were not forwarded, because whether they were committed could not be read: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
             $existing = [];
         }
+        $isStored = false;
         foreach ($queue as $entry) {
             if (!$entry->inTransaction || \in_array($entry->id, $existing, true)) {
+                $isStored = true;
                 $normalized = $this->reader->normalize($entry);
                 $this->forwarder->forward($normalized);
                 $this->alerter->alert($entry, $normalized);
             }
+        }
+        if ($isStored) {
+            $this->updates?->publish();
         }
     }
 

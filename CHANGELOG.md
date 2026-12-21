@@ -4,6 +4,43 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+
+- `UPGRADE.md` gathers the steps from any 2.0 alpha to the beta ([#809](https://github.com/components-web-app/api-components-bundle/pull/809))
+
+## [2.0.0-alpha.81](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.80...2.0.0-alpha.81) - 2026-12-21
+
+### Fixed
+
+- The assistant's tools return the full link to a page or page data they create, with who can open a draft, and the site's address when they list or read pages and routes, so an assistant no longer makes one up ([#817](https://github.com/components-web-app/api-components-bundle/pull/817))
+
+## [2.0.0-alpha.80](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.79...2.0.0-alpha.80) - 2026-12-21
+
+### Added
+
+- `cwa:api:generate-migration` writes a migration for the changes to your entities, as `doctrine:migrations:diff` does, with no `down()` and without asking anything, so a coding agent can run it ([#816](https://github.com/components-web-app/api-components-bundle/pull/816))
+
+## [2.0.0-alpha.79](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.78...2.0.0-alpha.79) - 2026-12-20
+
+### Added
+
+- The security audit log list and its counts take `upTo` and `newerThan` (an entry's id), for paging that does not shift and for counting what is new ([#814](https://github.com/components-web-app/api-components-bundle/pull/814))
+- User admins are told over Mercure that the security audit log has new entries: a private `CwaAuditLogUpdate` on the list's URL, at most one every 5 seconds, that names nothing ([#814](https://github.com/components-web-app/api-components-bundle/pull/814))
+- `POST /_/audit_log_entries/export` downloads the matching entries as CSV, for a user admin who gives their password and second factor, and is recorded as `audit_log_exported` ([#814](https://github.com/components-web-app/api-components-bundle/pull/814))
+
+### Fixed
+
+- A form response leaves out the `value` of a field that contains a password field, such as a repeated password ([#815](https://github.com/components-web-app/api-components-bundle/pull/815))
+
+## [2.0.0-alpha.78](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.77...2.0.0-alpha.78) - 2026-12-20
+
+### Added
+
+- The security audit log list takes several values for a filter (`event[]=`), new `source`, `clientAddress` and `userAgent` filters, `not[…]` to leave values out, and `q` to search ([#813](https://github.com/components-web-app/api-components-bundle/pull/813))
+- `GET /_/audit_log_entries/counts` counts the matching entries over time, and by event, outcome, source, address and actor ([#813](https://github.com/components-web-app/api-components-bundle/pull/813))
+
+## [2.0.0-alpha.77](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.76...2.0.0-alpha.77) - 2026-12-20
+
 ### Breaking
 
 - `ComponentPosition::$componentGroup` can be null, for a position in the bin, and `component_group_id` is nullable. New columns `deleted_at` and `deleted_from_id` on the component position table: generate and run a migration (`doctrine:migrations:diff`) ([#811](https://github.com/components-web-app/api-components-bundle/pull/811))
@@ -17,7 +54,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Changed
 
-- `UPGRADE.md` gathers the steps from any 2.0 alpha to the beta, and the README installs the beta ([#809](https://github.com/components-web-app/api-components-bundle/pull/809))
+- A component with no title or other name is labelled in the bin and the change history with the first words of its text ([#812](https://github.com/components-web-app/api-components-bundle/pull/812))
 
 ### Fixed
 

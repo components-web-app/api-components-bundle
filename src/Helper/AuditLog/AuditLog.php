@@ -69,6 +69,8 @@ final readonly class AuditLog
     public const string IMPERSONATION_ENDED = 'impersonation_ended';
     public const string ACCESS_DENIED = 'access_denied';
 
+    public const string AUDIT_LOG_EXPORTED = 'audit_log_exported';
+
     public const array EVENTS = [
         self::SIGN_IN, self::SIGN_OUT, self::STEP_UP, self::SIGN_OUT_EVERYWHERE, self::SESSION_REFRESH,
         self::PASSWORD_CHANGED, self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED,
@@ -76,7 +78,7 @@ final readonly class AuditLog
         self::USER_CREATED, self::USER_ENABLED, self::USER_DISABLED, self::USER_DELETED, self::USER_ROLES_CHANGED,
         self::TWO_FACTOR_ENABLED, self::TWO_FACTOR_DISABLED, self::TWO_FACTOR_RESET, self::TWO_FACTOR_LOCKED, self::TWO_FACTOR_SETUP_SKIPPED,
         self::ASSISTANT_CONNECTED, self::ASSISTANT_LIVE_CHANGES_ENABLED, self::ASSISTANT_LIVE_CHANGES_DISABLED, self::ASSISTANT_DISCONNECTED,
-        self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED, self::PERSONAL_DATA_EXPORTED, self::USER_FORGOTTEN,
+        self::SITE_SETTING_CHANGED, self::SSO_LINKED, self::SSO_UNLINKED, self::PERSONAL_DATA_EXPORTED, self::USER_FORGOTTEN, self::AUDIT_LOG_EXPORTED,
         self::IMPERSONATION_STARTED, self::IMPERSONATION_ENDED, self::ACCESS_DENIED,
     ];
 
@@ -101,7 +103,7 @@ final readonly class AuditLog
      * @param array{?string, ?string}|null           $assistant
      * @param array{list<string>, list<string>}|null $roles
      */
-    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null, ?array $roles = null): void
+    public function record(string $event, ?object $target = null, string $outcome = self::SUCCESS, ?string $reason = null, ?UserInterface $actor = null, ?string $attemptedIdentifier = null, ?string $targetIri = null, ?array $assistant = null, ?array $roles = null, ?string $targetType = null, ?string $targetLabel = null): void
     {
         $token = $this->tokenStorage->getToken();
         $actor ??= $token?->getUser();
@@ -119,11 +121,11 @@ final readonly class AuditLog
             assistantId: $assistant[0],
             assistantName: $assistant[1],
             targetIri: $targetIri ?? (null === $target ? null : $this->iri($target)),
-            targetType: null === $target ? null : self::type($target),
+            targetType: $targetType ?? (null === $target ? null : self::type($target)),
             clientAddress: null === $request ? null : $this->clientAddresses->resolve($request),
             userAgent: '' === $userAgent ? null : $userAgent,
             attemptFingerprint: null === $attemptedIdentifier ? null : $this->fingerprint($attemptedIdentifier),
-            targetLabel: null === $target ? null : self::label($target),
+            targetLabel: $targetLabel ?? (null === $target ? null : self::label($target)),
             source: match (true) {
                 null === $request => self::SOURCE_CONSOLE,
                 $token instanceof AssistantToken => self::SOURCE_ASSISTANT,

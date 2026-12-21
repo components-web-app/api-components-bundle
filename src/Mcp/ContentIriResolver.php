@@ -158,7 +158,7 @@ final readonly class ContentIriResolver
     /**
      * @param array<class-string> $classes
      */
-    private function isItem(string $iri, array $classes): bool
+    public function isItem(string $iri, array $classes): bool
     {
         if (!str_starts_with($iri, '/') || false !== strpbrk($iri, '?#')) {
             return false;

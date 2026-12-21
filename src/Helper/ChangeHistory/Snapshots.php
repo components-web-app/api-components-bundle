@@ -15,6 +15,8 @@ use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Cwa\ApiBundle\Entity\Core\ComponentPosition;
+use Cwa\ApiBundle\Utility\TextExcerpt;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
@@ -118,32 +120,43 @@ final readonly class Snapshots
         }
         $this->registry->getManagerForClass($entity::class)?->initializeObject($entity);
 
-        return self::firstLabel(array_map(
-            static fn (string $field): mixed => \array_key_exists($field, $values) ? $values[$field] : $metadata->getFieldValue($entity, $field),
-            $this->labelFields($metadata->getName()),
-        ));
+        $fields = [];
+        foreach ($this->labelFields($metadata->getName()) as $field) {
+            $fields[$field] = \array_key_exists($field, $values) ? $values[$field] : $metadata->getFieldValue($entity, $field);
+        }
+
+        return self::firstLabel($fields);
     }
 
     /**
      * @param class-string $class
      *
-     * @return list<string>
+     * @return list<string> the naming fields, then the long text fields
      */
     public function labelFields(string $class): array
     {
         $recorded = $this->recordedFields->of($class);
+        $metadata = $this->registry->getManagerForClass($class)?->getClassMetadata($class);
+        $texts = array_filter($recorded['fields'], static fn (string $field): bool => Types::TEXT === $metadata?->getTypeOfField($field));
 
-        return array_values(array_filter(self::LABEL_FIELDS, static fn (string $field): bool => \in_array($field, $recorded['fields'], true) && !\array_key_exists($field, $recorded['secured'])));
+        return array_values(array_filter(
+            array_unique([...self::LABEL_FIELDS, ...$texts]),
+            static fn (string $field): bool => \in_array($field, $recorded['fields'], true) && !\array_key_exists($field, $recorded['secured']),
+        ));
     }
 
     /**
-     * @param list<mixed> $values
+     * @param array<string, mixed> $values by field, in the order of labelFields()
      */
     public static function firstLabel(array $values): ?string
     {
-        foreach ($values as $value) {
-            if (\is_string($value) && '' !== trim($value)) {
-                return mb_substr(trim($value), 0, 255);
+        foreach ($values as $field => $value) {
+            if (!\is_string($value) || '' === trim($value)) {
+                continue;
+            }
+            $label = \in_array($field, self::LABEL_FIELDS, true) ? mb_substr(trim($value), 0, 255) : TextExcerpt::of($value);
+            if (null !== $label) {
+                return $label;
             }
         }
 

@@ -58,6 +58,24 @@ final class AuditLogReader
         return array_map($this->entry(...), $this->store->findAboutUser($userId, $userIri, $limit));
     }
 
+    /**
+     * @return iterable<Entry>
+     */
+    public function newest(AuditLogFilters $filters, int $limit): iterable
+    {
+        foreach ($this->store->iterateNewest($filters, $limit) as $row) {
+            yield $this->entry($row);
+        }
+    }
+
+    /**
+     * @return array{int, string}|null
+     */
+    public function position(string $id): ?array
+    {
+        return $this->store->findPosition($id);
+    }
+
     public function userIdFromIri(string $iri): ?string
     {
         try {
@@ -138,7 +156,7 @@ final class AuditLogReader
         ];
     }
 
-    private function userIri(string $id): ?string
+    public function userIri(string $id): ?string
     {
         $iri = null;
         if (Uuid::isValid($id)) {

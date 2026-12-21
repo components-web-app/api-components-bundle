@@ -19,6 +19,7 @@ use Cwa\ApiBundle\Fixture\CwaFixtureBuilder;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyNavigationLink;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -72,6 +73,21 @@ final class BinListTest extends FunctionalTestCase
             'renderedOn' => [['iri' => $home, 'title' => 'home', 'routePath' => '/home']],
             'renderedOnCount' => 1,
         ], $second);
+    }
+
+    public function test_rich_text_is_labelled_with_its_first_words_in_the_bin_and_in_the_change_history(): void
+    {
+        $text = new DummyHtmlContent();
+        $text->html = '<h2>Opening&nbsp;hours</h2><p>We are open every day of the week except for the holidays</p>';
+        self::buildPage('home', $text);
+        $client = self::adminClient();
+        $changed = $client->request('PATCH', self::iriOf($text), ['json' => ['html' => $text->html . '<p>Closed on Sundays</p>'], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+        self::assertSame(200, $changed->getStatusCode());
+        self::bin($client, self::positionsOf($text)[0]);
+
+        $label = 'Opening hours We are open every day of the week except for…';
+        self::assertSame($label, self::binned($client)['entries'][0]['label']);
+        self::assertSame([$label, $label], array_column($client->request('GET', '/_/change_history_entries?resource=' . self::iriOf($text))->toArray()['entries'], 'label'));
     }
 
     public function test_a_place_that_has_gone_is_said_so(): void

@@ -15,11 +15,13 @@ use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogAction;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\Entity\Core\SiteConfigParameter;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Realtime\ApiResource\RealtimeEvent;
+use Cwa\ApiBundle\Security\AdminRoles;
 use Cwa\ApiBundle\Utility\MercureCookieDomain;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -162,7 +164,18 @@ class MercureAuthorization
             $topics[] = $this->getRealtimeTopic() . self::EMPTY_QUERY;
         }
 
+        if (null !== ($auditLogTopic = $this->getAuditLogTopic()) && $this->isUserAdmin()) {
+            $topics[] = $auditLogTopic . self::EMPTY_QUERY;
+        }
+
         return $topics;
+    }
+
+    public function getAuditLogTopic(): ?string
+    {
+        $path = $this->realtimeEnabled ? $this->router->getRouteCollection()->get(AuditLogAction::ROUTE)?->getPath() : null;
+
+        return null === $path ? null : $this->buildAbsoluteUrl() . $path;
     }
 
     public function getRealtimeTopic(): string
@@ -180,6 +193,15 @@ class MercureAuthorization
     {
         try {
             return $this->authorizationChecker->isGranted(new Expression($this->realtimeSecurity));
+        } catch (AuthenticationCredentialsNotFoundException) {
+            return false;
+        }
+    }
+
+    private function isUserAdmin(): bool
+    {
+        try {
+            return $this->authorizationChecker->isGranted(AdminRoles::USER_ADMIN);
         } catch (AuthenticationCredentialsNotFoundException) {
             return false;
         }

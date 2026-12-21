@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Cwa\ApiBundle\Action\AuditLog\AuditLogAction;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\Entity\Component\Collection;
 use Cwa\ApiBundle\Entity\Component\Form;
@@ -427,6 +428,29 @@ class MercureAuthorizationTest extends TestCase
         $cookie = $this->createAuthorization([], [], tokenFactory: $this->tokenFactoryForACookieOf(4097))->getAuthorizationCookie();
 
         self::assertSame(4097, \strlen($cookie->getName() . $cookie->getValue()));
+    }
+
+    public function test_the_audit_log_topic_is_its_lists_url_granted_last_to_a_user_admin_only(): void
+    {
+        $routes = [AuditLogAction::ROUTE => '/_api/_/audit_log_entries'];
+        $granting = function (bool|\Throwable $answer): AuthorizationCheckerInterface {
+            $checker = $this->createStub(AuthorizationCheckerInterface::class);
+            $checker->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => match (true) {
+                'ROLE_USER_ADMIN' !== $attribute => false,
+                $answer instanceof \Throwable => throw $answer,
+                default => $answer,
+            });
+
+            return $checker;
+        };
+
+        self::assertSame('http://example.com/_api/_/audit_log_entries', $this->createAuthorization([], $routes)->getAuditLogTopic());
+        self::assertNull($this->createAuthorization([], [])->getAuditLogTopic());
+        self::assertNull($this->createAuthorization([], $routes, realtimeEnabled: false)->getAuditLogTopic());
+        self::assertSame(['http://example.com/_api/_/audit_log_entries\\?'], $this->createAuthorization([], $routes, authorizationChecker: $granting(true))->getSubscribeTopics());
+        self::assertSame([], $this->createAuthorization([], $routes, authorizationChecker: $granting(false))->getSubscribeTopics());
+        self::assertSame([], $this->createAuthorization([], $routes, authorizationChecker: $granting(new AuthenticationCredentialsNotFoundException()))->getSubscribeTopics());
+        self::assertSame([], $this->createAuthorization([], [], authorizationChecker: $granting(true))->getSubscribeTopics());
     }
 
     public function test_the_realtime_topic_is_the_absolute_url_of_the_realtime_operations_route(): void

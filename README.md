@@ -31,7 +31,7 @@ See [Installation](https://cwa.rocks/getting-started/installation) for the promp
 To add the bundle to an existing Symfony application:
 
 ```bash
-composer require "components-web-app/api-components-bundle:^2.0@beta"
+composer require "components-web-app/api-components-bundle:^2.0@alpha"
 ```
 
 Updating from an alpha? See [UPGRADE.md](UPGRADE.md).

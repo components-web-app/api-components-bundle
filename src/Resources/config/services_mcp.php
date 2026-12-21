@@ -41,6 +41,7 @@ use Cwa\ApiBundle\Mcp\PageDataTypes;
 use Cwa\ApiBundle\Mcp\PublishableComponents;
 use Cwa\ApiBundle\Mcp\Serializer\NonContentNormalizer;
 use Cwa\ApiBundle\Mcp\SignIn\SignInRouteLoader;
+use Cwa\ApiBundle\Mcp\SiteLinks;
 use Cwa\ApiBundle\Mcp\State\ContentToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\HistoryToolsProcessor;
 use Cwa\ApiBundle\Mcp\State\LiveToolsProcessor;
@@ -159,6 +160,11 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('serializer.normalizer', ['priority' => 2000]);
 
     $services
+        ->set('cwa_api.mcp.site_links', SiteLinks::class)
+        ->autoconfigure(false)
+        ->args(['$frontEndOrigin' => abstract_arg('mcp.front_end_origin')]);
+
+    $services
         ->set(McpCompilerPass::TOOLS_ID, ToolRunner::class)
         ->autoconfigure(false)
         ->args([
@@ -175,6 +181,7 @@ return static function (ContainerConfigurator $configurator) {
             '$contentApi' => service('cwa_api.mcp.content_api'),
             '$iriResolver' => service('cwa_api.mcp.content_iri_resolver'),
             '$pageDataTypes' => service('cwa_api.mcp.page_data_types'),
+            '$siteLinks' => service('cwa_api.mcp.site_links'),
         ])
         ->tag('api_platform.state_processor');
 
@@ -193,6 +200,7 @@ return static function (ContainerConfigurator $configurator) {
             '$fileCopies' => service('cwa_api.mcp.file_copies'),
             '$pageDataTypes' => service('cwa_api.mcp.page_data_types'),
             '$pageDataComponents' => service('cwa_api.mcp.page_data_components'),
+            '$siteLinks' => service('cwa_api.mcp.site_links'),
         ])
         ->tag('api_platform.state_processor');
 

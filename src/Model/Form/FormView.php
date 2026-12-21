@@ -106,7 +106,7 @@ class FormView
     private function processViewVars(SymfonyFormView $formView, $isRoot): void
     {
         $outputVars = array_merge(self::ARRAY_OUTPUT_VARS, self::OUTPUT_VARS);
-        if (!$isRoot) {
+        if (!$isRoot && !self::holdsPassword($formView)) {
             $outputVars[] = 'value';
         }
         foreach ($outputVars as $var) {
@@ -115,6 +115,11 @@ class FormView
                 $this->convertVarToArray($var);
             }
         }
+    }
+
+    private static function holdsPassword(SymfonyFormView $formView): bool
+    {
+        return array_any($formView->children, static fn (SymfonyFormView $child): bool => \in_array('password', $child->vars['block_prefixes'] ?? [], true) || self::holdsPassword($child));
     }
 
     private function convertVarToArray($var): void

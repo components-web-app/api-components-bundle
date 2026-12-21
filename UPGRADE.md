@@ -100,7 +100,7 @@ The Composer package, table names, API paths and route names are unchanged.
 
 An account that may edit drafts but not publish is refused in more cases. The [alpha.75 notes](CHANGELOG.md) list them.
 
-## From before the beta: the component bin
+## From before alpha.77: the component bin
 
 A component removed from a page can go in a bin and be restored. Run `cwa:api:purge-bin` on a schedule, or nothing in the bin is ever deleted for good. It removes what has been there longer than `bin.max_age_days`, 30 by default.
 

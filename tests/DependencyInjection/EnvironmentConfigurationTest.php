@@ -225,11 +225,13 @@ final class EnvironmentConfigurationTest extends TestCase
 
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($urls->getArgument('$apiOrigin'), true));
         self::assertSame('https://www.a.test', $urls->getArgument('$frontEndOrigin'));
+        self::assertSame('https://www.a.test', $container->findDefinition('cwa_api.mcp.site_links')->getArgument('$frontEndOrigin'));
         self::assertSame('/_cwa/connect', $urls->getArgument('$connectPath'));
 
         $container = self::compileConfiguration(['mcp' => ['enabled' => true, 'api_origin' => 'https://a.test', 'front_end_origin' => $origin, 'sign_in' => ['built_in_hosts' => [$origin, 'claude.ai']]]]);
         self::assertSame(['https://a.test', 'claude.ai'], $container->resolveEnvPlaceholders($container->findDefinition('cwa_api.mcp.sign_in.allowed_hosts')->getArgument('$builtIn'), true));
         self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('cwa_api.mcp.sign_in.urls')->getArgument('$frontEndOrigin'), true));
+        self::assertSame('https://a.test', $container->resolveEnvPlaceholders($container->findDefinition('cwa_api.mcp.site_links')->getArgument('$frontEndOrigin'), true));
     }
 
     /**
