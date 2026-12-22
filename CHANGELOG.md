@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-alpha.82](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.81...2.0.0-alpha.82) - 2026-12-22
+
 ### Added
 
 - `GET|POST /_/change_history_entries/{id}/restore?version=before` (and `version: "before"` on the `restore_version` tool) restores how a resource was just before a change, so content whose history starts with an edit, such as fixtures or anything older than the history keeps, can be put back; a restore entry's `restoredFrom` names the `version` ([#819](https://github.com/components-web-app/api-components-bundle/pull/819))
