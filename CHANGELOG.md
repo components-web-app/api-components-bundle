@@ -4,6 +4,14 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-beta.1](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.82...2.0.0-beta.1) - 2026-12-22
+
+The first beta. Updating from an alpha? Follow [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.1/UPGRADE.md). During the beta the database structure can still change; any change that needs more than a generated migration comes with written steps there.
+
+### Changed
+
+- The README installs `^2.0@beta`
+
 ### Tooling
 
 - The full mutation run is weekly instead of nightly, with a 90-minute limit; pull requests still mutate their changed lines ([#821](https://github.com/components-web-app/api-components-bundle/pull/821))
