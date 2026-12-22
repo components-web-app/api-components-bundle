@@ -82,7 +82,7 @@ final readonly class ChangeHistoryAction
     {
         $this->assertGranted();
 
-        return $this->restore->preview($id);
+        return $this->restore->preview($id, self::isBefore($request));
     }
 
     public function restore(Request $request, string $id): Response
@@ -92,7 +92,17 @@ final readonly class ChangeHistoryAction
             throw new UnsupportedMediaTypeHttpException('Send the restore as JSON.');
         }
 
-        return $this->restore->restore($id);
+        return $this->restore->restore($id, self::isBefore($request));
+    }
+
+    private static function isBefore(Request $request): bool
+    {
+        $version = $request->query->all()['version'] ?? ChangeHistoryRestore::AFTER;
+        if (!\in_array($version, [ChangeHistoryRestore::AFTER, ChangeHistoryRestore::BEFORE], true)) {
+            throw new BadRequestHttpException('version must be after or before.');
+        }
+
+        return ChangeHistoryRestore::BEFORE === $version;
     }
 
     /**

@@ -92,11 +92,11 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      *
      * @return array<string, mixed>
      */
-    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields): array
+    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields, bool $includesEntry = true): array
     {
         $state = [];
-        $this->fold($state, $iri, $resourceId, $sequence, $id, true, $fields);
-        $this->fold($state, $iri, $resourceId, $sequence, $id, false, $fields);
+        $this->fold($state, $iri, $resourceId, $sequence, $id, true, $fields, $includesEntry);
+        $this->fold($state, $iri, $resourceId, $sequence, $id, false, $fields, false);
 
         return $state;
     }
@@ -105,9 +105,8 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      * @param array<string, mixed> $state
      * @param list<string>         $fields
      */
-    private function fold(array &$state, string $iri, ?string $resourceId, int $sequence, string $id, bool $isEarlier, array $fields): void
+    private function fold(array &$state, string $iri, ?string $resourceId, int $sequence, string $id, bool $isEarlier, array $fields, bool $includesId): void
     {
-        $includesId = true;
         $read = 0;
         while ($read < self::MAX_VERSIONS_READ && [] !== array_diff($fields, array_keys($state))) {
             $rows = $this->repository->findVersions($iri, $resourceId, $sequence, $id, $isEarlier, $includesId, self::VERSION_PAGE);

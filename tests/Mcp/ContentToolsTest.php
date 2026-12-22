@@ -111,6 +111,9 @@ final class ContentToolsTest extends ContentToolsTestCase
         $this->tools()->call(self::tool(RestoreVersion::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b']));
         $this->assertSent('POST', '/_/change_history_entries/6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b/restore', []);
         self::assertSame('application/ld+json', $this->sent->headers->get('Content-Type'));
+
+        $this->tools()->call(self::tool(RestoreVersion::class, ['id' => '6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b', 'version' => 'before']));
+        self::assertSame(['POST', '/_/change_history_entries/6f9a4b8e-2c1d-4e5f-8a9b-0c1d2e3f4a5b/restore', ['version' => 'before']], $this->sentQuery());
     }
 
     public function test_a_restore_of_something_that_is_not_a_change_is_refused_before_anything_is_sent(): void

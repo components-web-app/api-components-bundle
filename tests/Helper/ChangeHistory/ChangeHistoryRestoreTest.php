@@ -113,7 +113,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertCount(1, $this->sent);
         self::assertSame(['PATCH', $iri, 'application/merge-patch+json', 'application/ld+json', '{"html":"<p>First<\/p>"}', '"' . $component->getResourceVersion() . '"'], [$this->sent[0]->getMethod(), $this->sent[0]->getPathInfo(), $this->sent[0]->headers->get('Content-Type'), $this->sent[0]->headers->get('Accept'), $this->sent[0]->getContent(), $this->sent[0]->headers->get('If-Match')]);
         $body = json_decode((string) $response->getContent(), true);
-        self::assertSame(['live', 'restore', ['id' => $first, 'createdAt' => '2026-12-01T12:00:00+00:00'], $iri, ['@id' => $iri]], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['resource'], $body['resource']]);
+        self::assertSame(['live', 'restore', ['id' => $first, 'createdAt' => '2026-12-01T12:00:00+00:00', 'version' => 'after'], $iri, ['@id' => $iri]], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['resource'], $body['resource']]);
         self::assertSame(['update', 'update', 'restore'], array_column($this->rows(), 'kind'));
     }
 
@@ -228,6 +228,56 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertSame('{"html":"<p>Second<\/p>","uiComponent":"Old"}', $this->sent[0]->getContent());
     }
 
+    public function test_the_version_before_a_change_is_its_own_before_then_what_earlier_changes_left_then_what_later_ones_found(): void
+    {
+        $component = $this->component('<p>New</p>');
+        $component->uiComponent = 'C';
+        $this->entityManager->flush();
+        $iri = '/dummyhtmlcontent/' . $component->getId();
+        $this->entry($iri, ChangeHistoryRecorder::UPDATE, [], ['html' => '<p>Older</p>', 'uiComponent' => 'A']);
+        $second = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['html' => '<p>Old</p>'], ['html' => '<p>New</p>']);
+        $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['uiComponent' => 'B'], ['uiComponent' => 'C']);
+        $this->entityManager->clear();
+
+        self::assertSame(['changes' => ['html' => ['now' => '<p>New</p>', 'restored' => '<p>Old</p>'], 'uiComponent' => ['now' => 'C', 'restored' => 'A']], 'result' => 'live'], json_decode((string) $this->restore()->preview($second, true)->getContent(), true));
+        $response = $this->restore()->restore($second, true);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('{"html":"<p>Old<\\/p>","uiComponent":"A"}', $this->sent[0]->getContent());
+        self::assertSame(['id' => $second, 'createdAt' => '2026-12-01T12:00:00+00:00', 'version' => 'before'], json_decode((string) $response->getContent(), true)['entry']['restoredFrom']);
+    }
+
+    public function test_content_with_no_first_entry_that_was_edited_and_published_can_be_put_back_as_it_was_before_the_edit(): void
+    {
+        $component = $this->component('<p>New</p>');
+        $iri = '/dummyhtmlcontent/' . $component->getId();
+        $edit = $this->entry($iri, ChangeHistoryRecorder::UPDATE, ['html' => '<p>Old</p>'], ['html' => '<p>New</p>']);
+        $publish = $this->entry($iri, ChangeHistoryRecorder::PUBLISH, ['html' => '<p>Old</p>'], ['html' => '<p>New</p>']);
+        $this->entityManager->clear();
+
+        foreach ([$edit, $publish] as $id) {
+            self::assertSame('{"changes":{},"result":"live"}', $this->restore()->preview($id)->getContent());
+            self::assertSame(['html' => ['now' => '<p>New</p>', 'restored' => '<p>Old</p>']], json_decode((string) $this->restore()->preview($id, true)->getContent(), true)['changes']);
+        }
+    }
+
+    public function test_a_create_has_no_version_before_it(): void
+    {
+        $component = $this->component('<p>New</p>');
+        $id = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::CREATE, null, ['html' => '<p>New</p>']);
+
+        self::assertSame('{"changes":{},"result":"live"}', $this->restore()->preview($id)->getContent());
+        foreach ([fn () => $this->restore()->preview($id, true), fn () => $this->restore()->restore($id, true)] as $call) {
+            try {
+                $call();
+                self::fail('The state before a create was restored.');
+            } catch (UnprocessableEntityHttpException $exception) {
+                self::assertSame('A create has no version before it.', $exception->getMessage());
+            }
+        }
+        self::assertSame([], $this->sent);
+    }
+
     public function test_restoring_the_entry_below_a_restore_takes_the_restore_back(): void
     {
         $component = $this->component('<p>First</p>');
@@ -255,6 +305,16 @@ final class ChangeHistoryRestoreTest extends TestCase
         ], json_decode((string) $this->restore()->preview($id)->getContent(), true)['changes']);
         self::assertSame(200, $this->restore()->restore($id)->getStatusCode());
         self::assertSame('{"uiComponent":"Wide"}', $this->sent[0]->getContent());
+    }
+
+    public function test_a_field_kept_only_as_a_digest_is_left_out_when_it_has_not_changed(): void
+    {
+        $html = '<p>' . str_repeat('a', Snapshots::MAX_FIELD_BYTES) . '</p>';
+        $component = $this->component($html);
+        $id = $this->entry('/dummyhtmlcontent/' . $component->getId(), ChangeHistoryRecorder::UPDATE, [], ['html' => Snapshots::value($html)]);
+        $this->entityManager->clear();
+
+        self::assertSame('{"changes":{},"result":"live"}', $this->restore()->preview($id)->getContent());
     }
 
     public function test_a_field_whose_security_denies_the_caller_is_left_out_of_the_preview_and_the_restore(): void
@@ -299,6 +359,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $this->entityManager->clear();
 
         self::assertSame(['changes' => ['publishedAt' => ['now' => null, 'restored' => $date]], 'result' => 'draft'], json_decode((string) $this->restore()->preview($id)->getContent(), true));
+        self::assertSame('{"changes":{},"result":"draft"}', $this->restore()->preview($id, true)->getContent());
         self::assertSame(200, $this->restore()->restore($id)->getStatusCode());
         self::assertSame(['/dummypublishablecomponent/' . $draft->getId(), json_encode(['publishedAt' => $date])], [$this->sent[0]->getPathInfo(), $this->sent[0]->getContent()]);
     }
@@ -335,6 +396,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         $this->entityManager->clear();
 
         self::assertSame(['changes' => [ChangeHistoryRecorder::POSITIONS => ['now' => $order, 'restored' => array_reverse($order)]], 'result' => 'live'], json_decode((string) $this->restore()->preview($id)->getContent(), true));
+        self::assertSame('{"changes":{},"result":"live"}', $this->restore()->preview($id, true)->getContent());
         self::assertSame(200, $this->restore()->restore($id)->getStatusCode());
         self::assertSame(['/componentgroup/' . $group->getId() . '/order', json_encode(['componentPositions' => array_reverse($order)])], [$this->sent[0]->getPathInfo(), $this->sent[0]->getContent()]);
     }

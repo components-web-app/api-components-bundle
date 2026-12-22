@@ -54,9 +54,31 @@ final class ChangeHistoryRestoreTest extends FunctionalTestCase
         self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
         self::assertSame('no-store, private', $response->getHeaders()['cache-control'][0]);
         $body = $response->toArray();
-        self::assertSame(['live', 'restore', ['id' => $first['id'], 'createdAt' => $first['createdAt']], ['html' => '<p>Second</p>'], ['html' => '<p>First</p>'], $component, '<p>First</p>'], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['before'], $body['entry']['after'], $body['resource']['@id'], $body['resource']['html']]);
+        self::assertSame(['live', 'restore', ['id' => $first['id'], 'createdAt' => $first['createdAt'], 'version' => 'after'], ['html' => '<p>Second</p>'], ['html' => '<p>First</p>'], $component, '<p>First</p>'], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['before'], $body['entry']['after'], $body['resource']['@id'], $body['resource']['html']]);
         self::assertSame('<p>First</p>', self::findByIri($component)->html);
         self::assertSame(['restore', 'update', 'update'], array_column(self::entriesFor($client, $component), 'kind'));
+    }
+
+    public function test_content_whose_history_starts_with_an_edit_is_put_back_as_it_was_before_it(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $html = new DummyHtmlContent();
+        $html->html = '<p>From the fixtures</p>';
+        $component = self::iriOf(self::createRoutedPageWithComponent('/before', $html)['component']);
+        self::clearHistory();
+        static::rebootKernel();
+        self::requestJsonLd($client, 'PATCH', $component, ['html' => '<p>Edited</p>']);
+        $edit = self::entriesFor($client, $component)[0];
+
+        self::assertSame([], $client->request('GET', '/_/change_history_entries/' . $edit['id'] . '/restore')->toArray()['changes']);
+        self::assertSame(['html' => ['now' => '<p>Edited</p>', 'restored' => '<p>From the fixtures</p>']], $client->request('GET', '/_/change_history_entries/' . $edit['id'] . '/restore?version=before')->toArray()['changes']);
+        $response = $client->request('POST', '/_/change_history_entries/' . $edit['id'] . '/restore?version=before', ['json' => []]);
+
+        self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
+        self::assertSame(['id' => $edit['id'], 'createdAt' => $edit['createdAt'], 'version' => 'before'], $response->toArray()['entry']['restoredFrom']);
+        self::assertSame('<p>From the fixtures</p>', self::findByIri($component)->html);
+        self::assertSame(400, $client->request('GET', '/_/change_history_entries/' . $edit['id'] . '/restore?version=first')->getStatusCode());
     }
 
     public function test_restoring_the_entry_below_a_restore_takes_the_restore_back(): void

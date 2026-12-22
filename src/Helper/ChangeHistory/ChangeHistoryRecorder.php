@@ -32,7 +32,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, resourceId?: ?string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string}}
+ * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, resourceId?: ?string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string, version?: string}}
  */
 final class ChangeHistoryRecorder implements ResetInterface
 {
@@ -55,7 +55,7 @@ final class ChangeHistoryRecorder implements ResetInterface
     private int $separate = 0;
 
     /**
-     * @var array{iri: string, restoredFrom: array{id: string, createdAt: string}, label: ?string, isRecorded: bool}|null
+     * @var array{iri: string, restoredFrom: array{id: string, createdAt: string, version?: string}, label: ?string, isRecorded: bool}|null
      */
     private ?array $restoring = null;
 
@@ -90,7 +90,7 @@ final class ChangeHistoryRecorder implements ResetInterface
     }
 
     /**
-     * @param array{id: string, createdAt: string} $restoredFrom
+     * @param array{id: string, createdAt: string, version?: string} $restoredFrom
      */
     public function recordRestore(object $resource, string $iri, array $restoredFrom, ?string $label, \Closure $write): mixed
     {
