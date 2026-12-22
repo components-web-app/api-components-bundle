@@ -66,9 +66,9 @@ final readonly class ToolChangeHistoryReader implements ChangeHistoryReaderInter
         return null === $entry || !ToolRequest::isReadByTool($this->requestStack->getCurrentRequest()) ? $entry : $this->forTool($entry);
     }
 
-    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields): array
+    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields, bool $includesEntry = true): array
     {
-        return $this->reader->versionAt($iri, $resourceId, $sequence, $id, $fields);
+        return $this->reader->versionAt($iri, $resourceId, $sequence, $id, $fields, $includesEntry);
     }
 
     /**

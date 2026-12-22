@@ -212,6 +212,23 @@ final class ChangeHistoryActionTest extends TestCase
         $this->action()->restore(Request::create('/', 'POST', server: ['CONTENT_TYPE' => 'text/plain'], content: 'x'), $id);
     }
 
+    public function test_a_restore_and_its_preview_take_the_version_after_or_before_the_change(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::DELETE), self::change('/b', ChangeHistoryRecorder::CREATE)], self::CONSOLE, false);
+        $ids = array_column(json_decode((string) $this->action()->list(Request::create('/'))->getContent(), true)['entries'], 'id', 'resource');
+        $json = ['CONTENT_TYPE' => 'application/json'];
+        foreach ([[['version' => 'after'], $ids['/a'], UnprocessableEntityHttpException::class, 'A delete has no version to restore.'], [['version' => 'before'], $ids['/b'], UnprocessableEntityHttpException::class, 'A create has no version before it.'], [['version' => 'first'], $ids['/a'], BadRequestHttpException::class, 'version must be after or before.'], [['version' => ['before']], $ids['/a'], BadRequestHttpException::class, 'version must be after or before.']] as [$query, $id, $class, $message]) {
+            foreach ([fn () => $this->action()->preview(Request::create('/', 'GET', $query), $id), fn () => $this->action()->restore(Request::create('/?' . http_build_query($query), 'POST', server: $json, content: '{}'), $id)] as $call) {
+                try {
+                    $call();
+                    self::fail('The restore was not refused.');
+                } catch (BadRequestHttpException|UnprocessableEntityHttpException $exception) {
+                    self::assertSame([$class, $message], [$exception::class, $exception->getMessage()]);
+                }
+            }
+        }
+    }
+
     public function test_only_a_signed_in_caller_who_can_publish_reads_or_restores_the_history(): void
     {
         foreach ([[$this->action(false), true], [$this->action(), false]] as [$action, $signedIn]) {

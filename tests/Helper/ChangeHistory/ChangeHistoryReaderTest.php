@@ -312,6 +312,19 @@ final class ChangeHistoryReaderTest extends TestCase
         self::assertSame(['x' => 2, 'y' => 'before 1'], $this->toolReader(new RequestStack(), new TokenStorage())->versionAt('/page', null, 1, $second, ['x', 'y']));
     }
 
+    public function test_a_version_without_its_own_entry_is_the_state_the_changes_before_it_left(): void
+    {
+        foreach ([[[], ['x' => 1, 'y' => 'a']], [['x' => 1], ['x' => 2]], [['x' => 2, 'y' => 'a'], ['x' => 3, 'y' => 'c']]] as [$before, $after]) {
+            $this->writer()->write([self::change('/page', ChangeHistoryRecorder::UPDATE, DummyHtmlContent::class, $before, $after)], self::CONSOLE, false);
+        }
+        $second = array_column($this->reader()->list('/page', null, null, 1)['entries'], 'id')[1];
+        $sequence = (int) $this->repository()->table()[0]->fetchOne(\sprintf('SELECT %s FROM %s WHERE %s = ?', $this->repository()->table()[2]['sequence'], $this->repository()->table()[1], $this->repository()->table()[2]['id']), [$second]);
+
+        self::assertSame(['x' => 2, 'y' => 'a'], $this->reader()->versionAt('/page', null, $sequence, $second, ['x', 'y']));
+        self::assertSame(['x' => 1, 'y' => 'a'], $this->reader()->versionAt('/page', null, $sequence, $second, ['x', 'y'], false));
+        self::assertSame(['x' => 1, 'y' => 'a'], $this->toolReader(new RequestStack(), new TokenStorage())->versionAt('/page', null, $sequence, $second, ['x', 'y'], false));
+    }
+
     public function test_a_version_read_over_several_pages_of_entries_written_in_the_same_microsecond_misses_none(): void
     {
         $count = 2 * ChangeHistoryReader::VERSION_PAGE + 1;

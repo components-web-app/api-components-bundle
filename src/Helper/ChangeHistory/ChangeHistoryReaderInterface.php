@@ -33,5 +33,5 @@ interface ChangeHistoryReaderInterface
      *
      * @return array<string, mixed>
      */
-    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields): array;
+    public function versionAt(string $iri, ?string $resourceId, int $sequence, string $id, array $fields, bool $includesEntry = true): array;
 }

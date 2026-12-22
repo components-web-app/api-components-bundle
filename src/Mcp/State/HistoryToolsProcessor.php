@@ -57,6 +57,6 @@ final readonly class HistoryToolsProcessor implements ProcessorInterface
             throw new ToolRefusedException('There is no such change.', Response::HTTP_NOT_FOUND);
         }
 
-        return $this->contentApi->post(self::CHANGES . '/' . $tool->id . '/restore', []);
+        return $this->contentApi->post(self::CHANGES . '/' . $tool->id . '/restore' . (null === $tool->version ? '' : '?' . http_build_query(['version' => $tool->version])), []);
     }
 }
