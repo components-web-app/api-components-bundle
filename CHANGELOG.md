@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Tooling
+
+- The full mutation run is weekly instead of nightly, with a 90-minute limit; pull requests still mutate their changed lines ([#821](https://github.com/components-web-app/api-components-bundle/pull/821))
+
 ## [2.0.0-alpha.82](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-alpha.81...2.0.0-alpha.82) - 2026-12-22
 
 ### Added
