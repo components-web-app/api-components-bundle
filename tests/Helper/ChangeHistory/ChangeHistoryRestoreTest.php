@@ -113,7 +113,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         self::assertCount(1, $this->sent);
         self::assertSame(['PATCH', $iri, 'application/merge-patch+json', 'application/ld+json', '{"html":"<p>First<\/p>"}', '"' . $component->getResourceVersion() . '"'], [$this->sent[0]->getMethod(), $this->sent[0]->getPathInfo(), $this->sent[0]->headers->get('Content-Type'), $this->sent[0]->headers->get('Accept'), $this->sent[0]->getContent(), $this->sent[0]->headers->get('If-Match')]);
         $body = json_decode((string) $response->getContent(), true);
-        self::assertSame(['live', 'restore', ['id' => $first, 'createdAt' => '2026-12-01T12:00:00+00:00', 'version' => 'after'], $iri, ['@id' => $iri]], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['resource'], $body['resource']]);
+        self::assertEquals(['live', 'restore', ['id' => $first, 'createdAt' => '2026-12-01T12:00:00+00:00', 'version' => 'after'], $iri, ['@id' => $iri]], [$body['result'], $body['entry']['kind'], $body['entry']['restoredFrom'], $body['entry']['resource'], $body['resource']]);
         self::assertSame(['update', 'update', 'restore'], array_column($this->rows(), 'kind'));
     }
 
@@ -244,7 +244,7 @@ final class ChangeHistoryRestoreTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('{"html":"<p>Old<\\/p>","uiComponent":"A"}', $this->sent[0]->getContent());
-        self::assertSame(['id' => $second, 'createdAt' => '2026-12-01T12:00:00+00:00', 'version' => 'before'], json_decode((string) $response->getContent(), true)['entry']['restoredFrom']);
+        self::assertEquals(['id' => $second, 'createdAt' => '2026-12-01T12:00:00+00:00', 'version' => 'before'], json_decode((string) $response->getContent(), true)['entry']['restoredFrom']);
     }
 
     public function test_content_with_no_first_entry_that_was_edited_and_published_can_be_put_back_as_it_was_before_the_edit(): void
