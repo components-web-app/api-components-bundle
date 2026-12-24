@@ -56,18 +56,34 @@ final class CollaborationStateVersionListenerTest extends TestCase
         self::assertSame(1, $this->storedForVersion($state));
     }
 
-    public function test_a_state_saved_alone_records_its_components_current_version(): void
+    public function test_a_state_saved_without_a_change_to_its_component_keeps_the_version_it_was_given(): void
     {
         $component = $this->storedComponent();
         $component->html = '<p>After</p>';
         $this->entityManager->flush();
-        $state = $this->newState($component);
-        $state->setForVersion(9);
+        $state = $this->newState($component, false);
+        $state->setForVersion(1);
 
         $this->entityManager->flush();
 
-        self::assertSame(2, $state->getForVersion());
-        self::assertSame(2, $this->storedForVersion($state));
+        self::assertSame(1, $state->getForVersion());
+        self::assertSame(1, $this->storedForVersion($state));
+    }
+
+    public function test_a_changed_state_alone_keeps_its_stored_version(): void
+    {
+        $component = $this->storedComponent();
+        $state = $this->newState($component, false);
+        $state->setForVersion(1);
+        $this->entityManager->flush();
+        $component->html = '<p>After</p>';
+        $this->entityManager->flush();
+
+        $state->setState('BBBB');
+        $this->entityManager->flush();
+
+        self::assertSame(1, $state->getForVersion());
+        self::assertSame(1, $this->storedForVersion($state));
     }
 
     public function test_a_changed_state_records_the_version_its_component_reaches(): void
@@ -117,9 +133,12 @@ final class CollaborationStateVersionListenerTest extends TestCase
         return $component;
     }
 
-    private function newState(DummyHtmlContent $component): CollaborationState
+    private function newState(DummyHtmlContent $component, bool $withContent = true): CollaborationState
     {
         $state = (new CollaborationState())->setComponent($component)->setField('html')->setState('AQID')->setHtmlHash('hash');
+        if ($withContent) {
+            $state->markSavedWithContent();
+        }
         $this->entityManager->persist($state);
 
         return $state;

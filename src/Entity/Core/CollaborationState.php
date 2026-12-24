@@ -95,6 +95,8 @@ class CollaborationState implements VersionedInterface
     #[AcbAssert\CurrentResourceVersion]
     private ?int $forVersion = null;
 
+    private bool $savedWithContent = false;
+
     public function getComponent(): ?AbstractComponent
     {
         return $this->component;
@@ -170,5 +172,17 @@ class CollaborationState implements VersionedInterface
     public function owner(): AbstractComponent|AbstractPageData|null
     {
         return $this->component ?? $this->pageData;
+    }
+
+    public function markSavedWithContent(): static
+    {
+        $this->savedWithContent = true;
+
+        return $this;
+    }
+
+    public function savedWithContent(): bool
+    {
+        return $this->savedWithContent;
     }
 }

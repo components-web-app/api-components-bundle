@@ -8,6 +8,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 - A collaboration state records `forVersion`, the version of its component or page data it was made for: `POST` and `PATCH` on `/_/collaboration_states` must send it, equal to that resource's current version, or they are a 422 on `forVersion`. A draft of a published component holds its own state, deleted with the draft when it is published, instead of sharing the published component's. New nullable column `for_version` on the collaboration state table: generate and run a migration (`doctrine:migrations:diff`) ([#823](https://github.com/components-web-app/api-components-bundle/pull/823))
 
+### Changed
+
+- A `PATCH` on `/_/collaboration_states` that leaves `forVersion` out, or sends the value it already has, keeps the stored `forVersion`, so a collaborator can update its own state without claiming it matches the current content; a `POST`, or a `PATCH` of a state with none stored, must still send it ([#824](https://github.com/components-web-app/api-components-bundle/pull/824))
+
 ### Added
 
 - A component's or page data's own write can carry `collaborationStates: {<field>: {state, htmlHash, version?}}`, write-only, for fields the same body writes: the states are saved in the same flush as the content, so both change or neither does; `version` is the state's expected version (absent to create it), and a mismatch refuses the whole write with the usual 412 ([#823](https://github.com/components-web-app/api-components-bundle/pull/823))

@@ -15,7 +15,9 @@ use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
+use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
 use Cwa\ApiBundle\Validator\Constraints\CurrentResourceVersion;
 use Cwa\ApiBundle\Validator\Constraints\CurrentResourceVersionValidator;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -25,9 +27,61 @@ use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
 class CurrentResourceVersionValidatorTest extends ConstraintValidatorTestCase
 {
+    use PublishableDatabaseTrait;
+
     protected function createValidator(): ConstraintValidatorInterface
     {
-        return new CurrentResourceVersionValidator();
+        $this->setUpPublishableDatabase();
+
+        return new CurrentResourceVersionValidator($this->registry);
+    }
+
+    public function test_a_stored_state_keeping_its_stored_version_is_valid_after_its_content_moved_on(): void
+    {
+        $state = $this->storedStateAtVersionOneOfAComponentNowAtTwo();
+        $this->setObject($state);
+
+        $this->validator->validate(1, new CurrentResourceVersion());
+
+        $this->assertNoViolation();
+    }
+
+    public function test_a_stored_state_given_another_old_version_is_refused(): void
+    {
+        $state = $this->storedStateAtVersionOneOfAComponentNowAtTwo();
+        $this->setObject($state);
+
+        $this->validator->validate(3, new CurrentResourceVersion());
+
+        $this->buildViolation('This state is for version {{ given }}, but the content is now at version {{ current }}.')
+            ->setParameter('{{ given }}', '3')
+            ->setParameter('{{ current }}', '2')
+            ->assertRaised();
+    }
+
+    public function test_a_stored_state_given_the_current_version_is_valid(): void
+    {
+        $state = $this->storedStateAtVersionOneOfAComponentNowAtTwo();
+        $this->setObject($state);
+
+        $this->validator->validate(2, new CurrentResourceVersion());
+
+        $this->assertNoViolation();
+    }
+
+    private function storedStateAtVersionOneOfAComponentNowAtTwo(): CollaborationState
+    {
+        $component = new DummyHtmlContent();
+        $component->html = '<p>Before</p>';
+        $this->entityManager->persist($component);
+        $state = (new CollaborationState())->setComponent($component)->setField('html')->setState('AQID')->setHtmlHash('hash')->setForVersion(1);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $component->html = '<p>After</p>';
+        $this->entityManager->flush();
+        self::assertSame(2, $component->getResourceVersion());
+
+        return $state;
     }
 
     public function test_a_version_equal_to_the_components_current_version_is_valid(): void

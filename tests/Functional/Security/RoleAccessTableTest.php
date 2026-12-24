@@ -551,7 +551,7 @@ final class RoleAccessTableTest extends FunctionalTestCase
             static::newComponentPosition($draft, $draftPageImage, 1),
             static::newComponentPosition($members, $memberHtml, 0),
         ];
-        $collaborationState = (new CollaborationState())->setComponent($liveHtml)->setField('html')->setState('AQID')->setHtmlHash('hash');
+        $collaborationState = (new CollaborationState())->setComponent($liveHtml)->setField('html')->setState('AQID')->setHtmlHash('hash')->setForVersion(1);
 
         static::persistAndFlush(
             $layout,

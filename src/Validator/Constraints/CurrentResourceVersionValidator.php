@@ -12,12 +12,18 @@
 namespace Cwa\ApiBundle\Validator\Constraints;
 
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 final class CurrentResourceVersionValidator extends ConstraintValidator
 {
+    public function __construct(private readonly ManagerRegistry $registry)
+    {
+    }
+
     public function validate(mixed $value, Constraint $constraint): void
     {
         if (!$constraint instanceof CurrentResourceVersion) {
@@ -28,7 +34,7 @@ final class CurrentResourceVersionValidator extends ConstraintValidator
             return;
         }
         $resource = $state->owner();
-        if (null === $resource || $value === $resource->getResourceVersion()) {
+        if (null === $resource || $value === $resource->getResourceVersion() || $value === $this->storedForVersion($state)) {
             return;
         }
 
@@ -36,5 +42,15 @@ final class CurrentResourceVersionValidator extends ConstraintValidator
             ->setParameter('{{ given }}', (string) $value)
             ->setParameter('{{ current }}', (string) $resource->getResourceVersion())
             ->addViolation();
+    }
+
+    private function storedForVersion(CollaborationState $state): ?int
+    {
+        $manager = $this->registry->getManagerForClass(CollaborationState::class);
+        if (!$manager instanceof EntityManagerInterface || !$manager->contains($state)) {
+            return null;
+        }
+
+        return $manager->getUnitOfWork()->getOriginalEntityData($state)['forVersion'] ?? null;
     }
 }
