@@ -24,7 +24,7 @@ final class CollaborationStateVersionListener
         $entityManager = $eventArgs->getObjectManager();
         $unitOfWork = $entityManager->getUnitOfWork();
         foreach ([...$unitOfWork->getScheduledEntityInsertions(), ...$unitOfWork->getScheduledEntityUpdates()] as $state) {
-            if (!$state instanceof CollaborationState) {
+            if (!$state instanceof CollaborationState || !$state->savedWithContent()) {
                 continue;
             }
             $resource = $state->owner();

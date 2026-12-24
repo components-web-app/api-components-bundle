@@ -2772,6 +2772,7 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('cwa_api.validator.current_resource_version', CurrentResourceVersionValidator::class)
+        ->args(['$registry' => new Reference(ManagerRegistry::class)])
         ->tag('validator.constraint_validator');
     $services->alias(CurrentResourceVersionValidator::class, 'cwa_api.validator.current_resource_version');
 

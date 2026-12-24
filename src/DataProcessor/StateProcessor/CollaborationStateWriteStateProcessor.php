@@ -48,7 +48,7 @@ final readonly class CollaborationStateWriteStateProcessor implements ProcessorI
                 throw new \LogicException('CollaborationState has no entity manager.');
             }
             foreach ($writes as $field => $write) {
-                $manager->persist($this->applied($manager, $data, (string) $field, $write));
+                $manager->persist($this->applied($manager, $data, (string) $field, $write)->markSavedWithContent());
             }
         }
 

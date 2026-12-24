@@ -396,7 +396,23 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::assertJsonNodeSame('forVersion', 1);
     }
 
-    public function test_a_state_patch_for_an_older_version_is_refused_and_changes_nothing(): void
+    public function test_a_state_patch_for_an_older_version_than_its_stored_one_or_the_current_one_is_refused_and_changes_nothing(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createHtmlContent();
+        $stateIri = self::iriOf(self::createState($component, 'html'));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed</p>']);
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed again</p>']);
+
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'forVersion' => 2], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'forVersion');
+        self::assertSame('AQID', self::storedStates()[0]->getState());
+    }
+
+    public function test_a_state_patch_without_for_version_keeps_the_stored_value_after_an_outside_write(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -404,7 +420,36 @@ final class CollaborationStateTest extends FunctionalTestCase
         $stateIri = self::iriOf(self::createState($component, 'html'));
         self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed</p>']);
 
-        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'forVersion' => 1], ['If-Match' => '"1"']);
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'FENCED'], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('state', 'FENCED');
+        self::assertJsonNodeSame('forVersion', 1);
+        self::assertSame(1, self::storedStates()[0]->getForVersion());
+    }
+
+    public function test_a_state_patch_resending_its_stored_for_version_keeps_it(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createHtmlContent();
+        $stateIri = self::iriOf(self::createState($component, 'html'));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed</p>']);
+
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'FENCED', 'forVersion' => 1], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(1, self::storedStates()[0]->getForVersion());
+    }
+
+    public function test_a_state_patch_without_for_version_of_a_row_that_has_none_is_refused(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $state = self::createState(self::createComponent(), 'html');
+        static::getEntityManager()->getConnection()->executeStatement(\sprintf('UPDATE %s SET for_version = NULL', static::getEntityManager()->getClassMetadata(CollaborationState::class)->getTableName()));
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($state), ['state' => 'BBBB'], ['If-Match' => '"1"']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonNodeSame('violations[0].propertyPath', 'forVersion');
