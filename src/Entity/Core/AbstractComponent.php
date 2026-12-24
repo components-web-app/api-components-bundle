@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use Cwa\ApiBundle\Entity\Utility\CollaborationStatesTrait;
 use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Cwa\ApiBundle\Entity\Utility\UiTrait;
 use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
@@ -38,6 +39,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[AcbAssert\ComponentUiAllowedInGroups]
 abstract class AbstractComponent implements ComponentInterface, VersionedInterface
 {
+    use CollaborationStatesTrait;
     use IdTrait;
     use UiTrait;
     use VersionedTrait;

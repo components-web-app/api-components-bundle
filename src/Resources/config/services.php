@@ -55,6 +55,7 @@ use Cwa\ApiBundle\Command\UserCreateCommand;
 use Cwa\ApiBundle\DataCollector\CwaCollectorData;
 use Cwa\ApiBundle\DataCollector\CwaDataCollector;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\AccountChangeStepUpStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\CollaborationStateWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentGroupOrderStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentMoveStateProcessor;
@@ -114,6 +115,7 @@ use Cwa\ApiBundle\EventListener\Api\ResourceVersionResponseListener;
 use Cwa\ApiBundle\EventListener\Api\UnpublishedRouteExceptionListener;
 use Cwa\ApiBundle\EventListener\Console\ConsoleOutputListener;
 use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
+use Cwa\ApiBundle\EventListener\Doctrine\CollaborationStateVersionListener;
 use Cwa\ApiBundle\EventListener\Doctrine\DraftComponentReferenceListener;
 use Cwa\ApiBundle\EventListener\Doctrine\MappedSuperclassDiscriminatorMapListener;
 use Cwa\ApiBundle\EventListener\Doctrine\PropagateUpdatesListener;
@@ -273,8 +275,10 @@ use Cwa\ApiBundle\Validator\Constraints\AcyclicComponentGroupOwnersValidator;
 use Cwa\ApiBundle\Validator\Constraints\AddedComponentPositionsValidator;
 use Cwa\ApiBundle\Validator\Constraints\AllowedComponentUiValidator;
 use Cwa\ApiBundle\Validator\Constraints\AssignableRolesValidator;
+use Cwa\ApiBundle\Validator\Constraints\CollaborationStatesWrittenValidator;
 use Cwa\ApiBundle\Validator\Constraints\ComponentPositionValidator;
 use Cwa\ApiBundle\Validator\Constraints\ComponentUiAllowedInGroupsValidator;
+use Cwa\ApiBundle\Validator\Constraints\CurrentResourceVersionValidator;
 use Cwa\ApiBundle\Validator\Constraints\FormTypeClassValidator;
 use Cwa\ApiBundle\Validator\Constraints\NewEmailAddressRequiresPasswordValidator;
 use Cwa\ApiBundle\Validator\Constraints\NewEmailAddressValidator;
@@ -1811,12 +1815,7 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set(CollaborationStateRepository::class)
-        ->args(
-            [
-                new Reference(ManagerRegistry::class),
-                new Reference(PublishableAttributeReader::class),
-            ]
-        )
+        ->args([new Reference(ManagerRegistry::class)])
         ->tag('doctrine.repository_service');
     $services->alias('cwa_api.doctrine.repository.collaboration_state', CollaborationStateRepository::class);
 
@@ -2746,6 +2745,35 @@ return static function (ContainerConfigurator $configurator) {
             ]
         );
     $services->alias(ComponentPositionRemovalStateProcessor::class, 'cwa_api.api_platform.state_processor.component_position_removal');
+
+    $services
+        ->set('cwa_api.api_platform.state_processor.collaboration_state_write')
+        ->class(CollaborationStateWriteStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 58)
+        ->args(
+            [
+                new Reference('cwa_api.api_platform.state_processor.collaboration_state_write.inner'),
+                new Reference(ManagerRegistry::class),
+            ]
+        );
+    $services->alias(CollaborationStateWriteStateProcessor::class, 'cwa_api.api_platform.state_processor.collaboration_state_write');
+
+    $services
+        ->set('cwa_api.event_listener.doctrine.collaboration_state_version')
+        ->class(CollaborationStateVersionListener::class)
+        ->autoconfigure(false)
+        ->tag('doctrine.event_listener', ['event' => DoctrineEvents::onFlush, 'priority' => -900]);
+
+    $services
+        ->set('cwa_api.validator.collaboration_states_written', CollaborationStatesWrittenValidator::class)
+        ->args([new Reference(ManagerRegistry::class), new Reference('request_stack')])
+        ->tag('validator.constraint_validator');
+    $services->alias(CollaborationStatesWrittenValidator::class, 'cwa_api.validator.collaboration_states_written');
+
+    $services
+        ->set('cwa_api.validator.current_resource_version', CurrentResourceVersionValidator::class)
+        ->tag('validator.constraint_validator');
+    $services->alias(CurrentResourceVersionValidator::class, 'cwa_api.validator.current_resource_version');
 
     $services
         ->set('cwa_api.api_platform.state_processor.component_position_placement')

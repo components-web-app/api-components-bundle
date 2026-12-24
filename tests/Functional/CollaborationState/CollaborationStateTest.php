@@ -17,6 +17,7 @@ use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Exception\UnresolvableRelationException;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
 use Cwa\ApiBundle\Tests\Functional\Trait\ApiRequestTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\AuthenticationTrait;
@@ -48,7 +49,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $componentIri = self::iriOf(self::createComponent());
 
-        $response = self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        $response = self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(201);
         self::assertJsonMatchesSchemaFile('collaboration_state.schema.json');
@@ -57,6 +58,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::assertJsonNodeSame('field', 'html');
         self::assertJsonNodeSame('state', 'AQID');
         self::assertJsonNodeSame('htmlHash', 'abc');
+        self::assertJsonNodeSame('forVersion', 1);
         self::assertJsonNodeSame('_metadata.version', 1);
         self::assertSame('"1"', $response->getHeaders(false)['etag'][0] ?? null);
         self::assertNeverStored($response);
@@ -68,7 +70,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $pageDataIri = self::iriOf(self::createPageDataWithRoute(null)['pageData']);
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['pageData' => $pageDataIri, 'field' => 'title', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['pageData' => $pageDataIri, 'field' => 'title', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(201);
         self::assertJsonMatchesSchemaFile('collaboration_state.schema.json');
@@ -83,7 +85,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $componentIri = self::iriOf(self::createComponent());
         $pageDataIri = self::iriOf(self::createPageDataWithRoute(null)['pageData']);
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'pageData' => $pageDataIri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'pageData' => $pageDataIri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, self::countEntities(CollaborationState::class));
@@ -94,7 +96,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $client = static::createClient();
         self::loginAsAdmin($client);
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, self::countEntities(CollaborationState::class));
@@ -109,7 +111,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $manager = static::getEntityManager();
         $manager->getConnection()->delete($manager->getClassMetadata(AbstractComponent::class)->getTableName(), ['id' => (string) $component->getId()]);
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $iri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $iri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertUnresolvableRelation('component', $iri);
         self::assertSame(0, self::countEntities(CollaborationState::class));
@@ -121,7 +123,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $client = static::createClient();
         self::loginAsAdmin($client);
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, [$property => $value, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, [$property => $value, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertUnresolvableRelation($property, $value);
         self::assertSame(0, self::countEntities(CollaborationState::class));
@@ -150,7 +152,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $component = self::createComponent();
         self::createState($component, 'html');
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($component), 'field' => 'html', 'state' => 'BBBB', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($component), 'field' => 'html', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonNodeSame('violations[0].propertyPath', 'component');
@@ -164,7 +166,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $pageData = self::createPageDataWithRoute(null)['pageData'];
         self::createState($pageData, 'title');
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['pageData' => self::iriOf($pageData), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['pageData' => self::iriOf($pageData), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonNodeSame('violations[0].propertyPath', 'pageData');
@@ -177,7 +179,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $component = self::createComponent();
         self::createState($component, 'html');
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($component), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($component), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame(2, self::countEntities(CollaborationState::class));
@@ -189,7 +191,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $componentIri = self::iriOf(self::createComponent());
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => str_repeat('A', CollaborationState::STATE_MAX_LENGTH + 1), 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => str_repeat('A', CollaborationState::STATE_MAX_LENGTH + 1), 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonNodeSame('violations[0].propertyPath', 'state');
@@ -202,7 +204,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $componentIri = self::iriOf(self::createComponent());
         $state = str_repeat('A', CollaborationState::STATE_MAX_LENGTH);
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => $state, 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => $state, 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseStatusCodeSame(201);
         $stored = static::getEntityManager()->getRepository(CollaborationState::class)->findAll();
@@ -264,7 +266,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::loginAsAdmin($client);
         $stateIri = self::iriOf(self::createState(self::createComponent(), 'html'));
 
-        $response = self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'htmlHash' => 'def'], ['If-Match' => '"1"']);
+        $response = self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'htmlHash' => 'def', 'forVersion' => 1], ['If-Match' => '"1"']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertJsonNodeSame('state', 'BBBB');
@@ -278,9 +280,9 @@ final class CollaborationStateTest extends FunctionalTestCase
         $client = static::createClient();
         self::loginAsAdmin($client);
         $stateIri = self::iriOf(self::createState(self::createComponent(), 'html'));
-        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'THEIRS'], ['If-Match' => '"1"']);
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'THEIRS', 'forVersion' => 1], ['If-Match' => '"1"']);
 
-        $response = self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'MINE'], ['If-Match' => '"1"']);
+        $response = self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'MINE', 'forVersion' => 1], ['If-Match' => '"1"']);
 
         self::assertResponseStatusCodeSame(412);
         self::assertSame('"2"', $response->getHeaders(false)['etag'][0] ?? null);
@@ -322,7 +324,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $stateIri = self::iriOf(self::createState($component, 'html'));
         self::loginAsUser($client);
 
-        self::requestJsonLd($client, $method, 'item' === $target ? $stateIri : self::COLLECTION, $withBody ? ['component' => self::iriOf($component), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc'] : null);
+        self::requestJsonLd($client, $method, 'item' === $target ? $stateIri : self::COLLECTION, $withBody ? ['component' => self::iriOf($component), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1] : null);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame(1, self::countEntities(CollaborationState::class));
@@ -335,80 +337,176 @@ final class CollaborationStateTest extends FunctionalTestCase
         $component = self::createComponent();
         $stateIri = self::iriOf(self::createState($component, 'html'));
 
-        self::requestJsonLd($client, $method, 'item' === $target ? $stateIri : self::COLLECTION, $withBody ? ['component' => self::iriOf($component), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc'] : null);
+        self::requestJsonLd($client, $method, 'item' === $target ? $stateIri : self::COLLECTION, $withBody ? ['component' => self::iriOf($component), 'field' => 'title', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1] : null);
 
         self::assertResponseStatusCodeSame(401);
         self::assertSame(1, self::countEntities(CollaborationState::class));
     }
 
-    public function test_a_state_posted_for_a_draft_of_a_published_component_is_stored_under_the_published_component(): void
+    public function test_a_state_without_for_version_is_refused(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
-        [$published, $draft] = self::createPublishedWithDraft();
+        $componentIri = self::iriOf(self::createComponent());
 
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($draft), 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
-
-        self::assertResponseStatusCodeSame(201);
-        self::assertJsonNodeSame('component', self::iriOf($published));
-        self::assertSame(self::iriOf($published), self::iriOf(self::storedStates()[0]->getComponent()));
-    }
-
-    public function test_a_state_posted_for_a_published_component_with_a_draft_is_stored_under_the_published_component(): void
-    {
-        $client = static::createClient();
-        self::loginAsAdmin($client);
-        [$published] = self::createPublishedWithDraft();
-
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($published), 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
-
-        self::assertResponseStatusCodeSame(201);
-        self::assertJsonNodeSame('component', self::iriOf($published));
-        self::assertSame(self::iriOf($published), self::iriOf(self::storedStates()[0]->getComponent()));
-    }
-
-    public function test_a_draft_and_its_published_component_share_one_state_per_field(): void
-    {
-        $client = static::createClient();
-        self::loginAsAdmin($client);
-        [$published, $draft] = self::createPublishedWithDraft();
-        self::createState($published, 'html');
-
-        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($draft), 'field' => 'html', 'state' => 'BBBB', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => $componentIri, 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertJsonNodeSame('violations[0].propertyPath', 'component');
-        self::assertSame(1, self::countEntities(CollaborationState::class));
+        self::assertJsonNodeSame('violations[0].propertyPath', 'forVersion');
+        self::assertSame(0, self::countEntities(CollaborationState::class));
     }
 
-    public function test_the_published_components_state_is_found_by_its_iri_while_a_draft_exists(): void
+    public function test_a_state_created_for_an_older_version_is_refused_and_nothing_is_stored(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
-        [$published] = self::createPublishedWithDraft();
-        $stateIri = self::iriOf(self::createState($published, 'html'));
+        $component = self::createHtmlContent();
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed</p>']);
 
-        $client->request('GET', self::COLLECTION . '?' . http_build_query(['component' => self::iriOf($published), 'field' => 'html']));
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($component), 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
-        self::assertJsonNodeCount('member', 1);
-        self::assertJsonNodeSame('member[0].@id', $stateIri);
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'forVersion');
+        self::assertSame(0, self::countEntities(CollaborationState::class));
     }
 
-    public function test_publishing_a_draft_keeps_the_published_components_state(): void
+    public function test_for_version_follows_the_page_data_version_for_a_page_data_state(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $pageDataIri = self::iriOf(self::createPageDataWithRoute(null)['pageData']);
+        self::requestJsonLd($client, 'PATCH', $pageDataIri, ['title' => 'Changed']);
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['pageData' => $pageDataIri, 'field' => 'title', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 2]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonNodeSame('forVersion', 2);
+    }
+
+    public function test_a_state_patch_for_the_current_version_is_stored(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $stateIri = self::iriOf(self::createState(self::createComponent(), 'html'));
+
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'forVersion' => 1], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('state', 'BBBB');
+        self::assertJsonNodeSame('forVersion', 1);
+    }
+
+    public function test_a_state_patch_for_an_older_version_is_refused_and_changes_nothing(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createHtmlContent();
+        $stateIri = self::iriOf(self::createState($component, 'html'));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed</p>']);
+
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'forVersion' => 1], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'forVersion');
+        self::assertSame('AQID', self::storedStates()[0]->getState());
+    }
+
+    public function test_after_an_outside_write_a_state_patch_for_the_new_version_is_stored(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createHtmlContent();
+        $stateIri = self::iriOf(self::createState($component, 'html'));
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Changed</p>']);
+
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'htmlHash' => 'changed', 'forVersion' => 2], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertJsonNodeSame('forVersion', 2);
+        self::assertSame(2, self::storedStates()[0]->getForVersion());
+    }
+
+    public function test_a_state_patch_never_changes_the_component_or_its_history(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createHtmlContent();
+        $stateIri = self::iriOf(self::createState($component, 'html'));
+        [$connection, $table] = static::getContainer()->get('cwa_api.repository.change_history_entry')->table();
+        $historyBefore = (int) $connection->fetchOne('SELECT COUNT(*) FROM ' . $table);
+
+        self::requestJsonLd($client, 'PATCH', $stateIri, ['state' => 'BBBB', 'html' => '<p>Sneaked</p>', 'forVersion' => 1], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(200);
+        $manager = static::getEntityManager();
+        $manager->clear();
+        $stored = $manager->find(DummyHtmlContent::class, $component->getId());
+        self::assertSame('<p>Before</p>', $stored->html);
+        self::assertSame(1, $stored->getResourceVersion());
+        self::assertSame($historyBefore, (int) $connection->fetchOne('SELECT COUNT(*) FROM ' . $table));
+    }
+
+    public function test_a_state_posted_for_a_draft_is_stored_on_the_draft(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        [, $draft] = self::createPublishedWithDraft();
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($draft), 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonNodeSame('component', self::iriOf($draft));
+        self::assertSame(self::iriOf($draft), self::iriOf(self::storedStates()[0]->getComponent()));
+    }
+
+    public function test_a_draft_and_its_published_component_each_hold_their_own_state_per_field(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
         [$published, $draft] = self::createPublishedWithDraft();
         self::createState($published, 'html');
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($draft), 'field' => 'html', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(2, self::countEntities(CollaborationState::class));
+    }
+
+    public function test_each_state_is_found_by_its_own_resources_iri(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        [$published, $draft] = self::createPublishedWithDraft();
+        $publishedStateIri = self::iriOf(self::createState($published, 'html'));
+        $draftStateIri = self::iriOf(self::createState($draft, 'html'));
+
+        $client->request('GET', self::COLLECTION . '?' . http_build_query(['component' => self::iriOf($published), 'field' => 'html']));
+        self::assertJsonNodeCount('member', 1);
+        self::assertJsonNodeSame('member[0].@id', $publishedStateIri);
+
+        $client->request('GET', self::COLLECTION . '?' . http_build_query(['component' => self::iriOf($draft), 'field' => 'html']));
+        self::assertJsonNodeCount('member', 1);
+        self::assertJsonNodeSame('member[0].@id', $draftStateIri);
+    }
+
+    public function test_publishing_a_draft_deletes_its_state_and_keeps_the_published_state(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        [$published, $draft] = self::createPublishedWithDraft();
+        $publishedStateIri = self::iriOf(self::createState($published, 'html'));
+        self::createState($draft, 'html');
 
         self::requestJsonLd($client, 'PATCH', self::iriOf($draft), ['publishedAt' => 'now']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertResourceNotExists(self::iriOf($draft));
-        self::assertSame(self::iriOf($published), self::iriOf(self::storedStates()[0]->getComponent()));
+        $states = self::storedStates();
+        self::assertCount(1, $states);
+        self::assertSame($publishedStateIri, self::iriOf($states[0]));
     }
 
-    public function test_a_never_published_draft_keeps_its_state_when_first_published(): void
+    public function test_a_never_published_draft_keeps_its_state_and_version_when_first_published(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -418,7 +516,25 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::requestJsonLd($client, 'PATCH', self::iriOf($draft), ['publishedAt' => 'now']);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(self::iriOf($draft), self::iriOf(self::storedStates()[0]->getComponent()));
+        $state = self::storedStates()[0];
+        self::assertSame(self::iriOf($draft), self::iriOf($state->getComponent()));
+        self::assertSame(1, $state->getForVersion());
+    }
+
+    public function test_a_new_draft_after_a_publish_starts_with_no_state(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        [$published, $draft] = self::createPublishedWithDraft();
+        self::createState($draft, 'html');
+        self::requestJsonLd($client, 'PATCH', self::iriOf($draft), ['publishedAt' => 'now']);
+
+        $response = self::requestJsonLd($client, 'PATCH', self::iriOf($published), ['reference' => 'new draft']);
+
+        self::assertResponseStatusCodeSame(200);
+        $newDraftIri = $response->toArray()['@id'];
+        $client->request('GET', self::COLLECTION . '?' . http_build_query(['component' => $newDraftIri, 'field' => 'html']));
+        self::assertJsonNodeSame('member', []);
     }
 
     public function test_deleting_a_component_deletes_its_states(): void
@@ -496,11 +612,20 @@ final class CollaborationStateTest extends FunctionalTestCase
         $existing = 'POST' === $method ? null : self::iriOf(self::createState($component, 'html'));
         HubStub::clearPublished();
 
-        self::requestJsonLd($client, $method, $existing ?? self::COLLECTION, 'DELETE' === $method ? null : ['component' => $componentIri, 'field' => 'html', 'state' => 'BBBB', 'htmlHash' => 'abc']);
+        self::requestJsonLd($client, $method, $existing ?? self::COLLECTION, 'DELETE' === $method ? null : ['component' => $componentIri, 'field' => 'html', 'state' => 'BBBB', 'htmlHash' => 'abc', 'forVersion' => 1]);
 
         self::assertResponseIsSuccessful();
         self::assertNoMercureUpdatePublished();
         self::assertCacheTagNotPurged($componentIri);
+    }
+
+    private static function createHtmlContent(): DummyHtmlContent
+    {
+        $component = new DummyHtmlContent();
+        $component->html = '<p>Before</p>';
+        static::persistAndFlush($component);
+
+        return $component;
     }
 
     private static function createComponent(): DummyComponent
@@ -523,6 +648,7 @@ final class CollaborationStateTest extends FunctionalTestCase
         $state->setField($field);
         $state->setState('AQID');
         $state->setHtmlHash('hash');
+        $state->setForVersion($resource->getResourceVersion());
         static::persistAndFlush($state);
 
         return $state;

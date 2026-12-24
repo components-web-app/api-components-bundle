@@ -26,6 +26,7 @@ use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
 use Cwa\ApiBundle\Entity\Utility\VersionedTrait;
 use Cwa\ApiBundle\Repository\Core\CollaborationStateRepository;
+use Cwa\ApiBundle\Validator\Constraints as AcbAssert;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -35,7 +36,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'collaboration_state')]
 #[ORM\UniqueConstraint(name: 'collaboration_state_component_field', columns: ['component_id', 'field'])]
 #[ORM\UniqueConstraint(name: 'collaboration_state_page_data_field', columns: ['page_data_id', 'field'])]
-#[UniqueEntity(fields: ['component', 'field'], message: 'This component already has a state for this field.', errorPath: 'component', repositoryMethod: 'findByPublishedComponent')]
+#[UniqueEntity(fields: ['component', 'field'], message: 'This component already has a state for this field.', errorPath: 'component')]
 #[UniqueEntity(fields: ['pageData', 'field'], message: 'This page data already has a state for this field.', errorPath: 'pageData')]
 #[Assert\Expression(
     '(this.getComponent() === null) !== (this.getPageData() === null)',
@@ -87,6 +88,12 @@ class CollaborationState implements VersionedInterface
     #[Assert\NotNull]
     #[Assert\Length(max: 255)]
     private ?string $htmlHash = null;
+
+    #[ORM\Column(nullable: true)]
+    #[Assert\NotNull]
+    #[Assert\Range(min: 1, max: 2147483647)]
+    #[AcbAssert\CurrentResourceVersion]
+    private ?int $forVersion = null;
 
     public function getComponent(): ?AbstractComponent
     {
@@ -146,5 +153,22 @@ class CollaborationState implements VersionedInterface
         $this->htmlHash = $htmlHash;
 
         return $this;
+    }
+
+    public function getForVersion(): ?int
+    {
+        return $this->forVersion;
+    }
+
+    public function setForVersion(?int $forVersion): static
+    {
+        $this->forVersion = $forVersion;
+
+        return $this;
+    }
+
+    public function owner(): AbstractComponent|AbstractPageData|null
+    {
+        return $this->component ?? $this->pageData;
     }
 }

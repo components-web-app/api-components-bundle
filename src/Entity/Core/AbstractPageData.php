@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Entity\Core;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use Cwa\ApiBundle\Entity\Utility\CollaborationStatesTrait;
 use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
 use Cwa\ApiBundle\Entity\Utility\VersionedTrait;
 use Doctrine\ORM\Mapping as ORM;
@@ -36,6 +37,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Get]
 abstract class AbstractPageData extends AbstractPage implements PageDataInterface, VersionedInterface
 {
+    use CollaborationStatesTrait;
     use VersionedTrait;
 
     #[ORM\ManyToOne(targetEntity: Page::class)]
