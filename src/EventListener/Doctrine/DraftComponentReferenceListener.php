@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\EventListener\Doctrine;
 
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Entity\Core\ComponentGroup;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -57,6 +58,9 @@ final class DraftComponentReferenceListener
      */
     private function referencePublishedComponents(EntityManagerInterface $entityManager, object $entity, ?array $changeSet): void
     {
+        if ($entity instanceof CollaborationState) {
+            return;
+        }
         $metadata = $entityManager->getClassMetadata($entity::class);
         $changed = false;
         foreach ($this->componentFields($metadata) as $field) {
