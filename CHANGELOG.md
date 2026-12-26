@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Breaking
+
+- A collaboration state's `component` is the component its IRI names, never that component's draft: an admin naming a published component that has a draft stores the state on the published component and sends the published component's version as `forVersion`; to store a state on the draft, name the draft's IRI ([#826](https://github.com/components-web-app/api-components-bundle/pull/826))
+
 ## [2.0.0-beta.2](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.1...2.0.0-beta.2) - 2026-12-26
 
 Updating from beta.1? Follow [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.2/UPGRADE.md).

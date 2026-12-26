@@ -504,6 +504,32 @@ final class CollaborationStateTest extends FunctionalTestCase
         self::assertSame(self::iriOf($draft), self::iriOf(self::storedStates()[0]->getComponent()));
     }
 
+    public function test_a_state_posted_for_a_published_component_with_a_draft_is_stored_on_the_published_component(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        [$published] = self::publishedWithDraftAtVersionFive($client);
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($published), 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 1]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonNodeSame('component', self::iriOf($published));
+        self::assertSame(self::iriOf($published), self::iriOf(self::storedStates()[0]->getComponent()));
+    }
+
+    public function test_a_state_posted_for_a_published_component_with_a_draft_is_checked_against_the_published_version(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        [$published] = self::publishedWithDraftAtVersionFive($client);
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($published), 'field' => 'html', 'state' => 'AQID', 'htmlHash' => 'abc', 'forVersion' => 5]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'forVersion');
+        self::assertSame([], self::storedStates());
+    }
+
     public function test_a_draft_and_its_published_component_each_hold_their_own_state_per_field(): void
     {
         $client = static::createClient();
@@ -708,6 +734,21 @@ final class CollaborationStateTest extends FunctionalTestCase
         $manager->clear();
 
         return $manager->getRepository(CollaborationState::class)->findAll();
+    }
+
+    /**
+     * @return array{0: AbstractComponent, 1: AbstractComponent}
+     */
+    private static function publishedWithDraftAtVersionFive($client): array
+    {
+        [$published, $draft] = self::createPublishedWithDraft();
+        for ($edit = 1; $edit <= 4; ++$edit) {
+            self::requestJsonLd($client, 'PATCH', self::iriOf($draft), ['reference' => 'edit ' . $edit]);
+            self::assertResponseIsSuccessful();
+        }
+        self::assertSame(5, self::findByIri(self::iriOf($draft))->getResourceVersion());
+
+        return [$published, $draft];
     }
 
     private static function assertNeverStored(ResponseInterface $response): void

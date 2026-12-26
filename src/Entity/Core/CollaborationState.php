@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use Cwa\ApiBundle\ApiPlatform\Metadata\Resource\ContentWriteSecurityResourceMetadataCollectionFactory;
+use Cwa\ApiBundle\Doctrine\Extension\ORM\PublishableExtension;
 use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
 use Cwa\ApiBundle\Entity\Utility\VersionedTrait;
@@ -30,6 +31,7 @@ use Cwa\ApiBundle\Validator\Constraints as AcbAssert;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CollaborationStateRepository::class)]
@@ -67,6 +69,7 @@ class CollaborationState implements VersionedInterface
     #[ORM\ManyToOne(targetEntity: AbstractComponent::class)]
     #[ORM\JoinColumn(name: 'component_id', nullable: true, onDelete: 'CASCADE')]
     #[ApiProperty(readableLink: false, writableLink: false)]
+    #[Context(denormalizationContext: [PublishableExtension::EXACT_ITEM_CONTEXT_KEY => true])]
     private ?AbstractComponent $component = null;
 
     #[ORM\ManyToOne(targetEntity: AbstractPageData::class)]
