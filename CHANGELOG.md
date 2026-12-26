@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-beta.2](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.1...2.0.0-beta.2) - 2026-12-26
+
+Updating from beta.1? Follow [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.2/UPGRADE.md).
+
 ### Breaking
 
 - A collaboration state records `forVersion`, the version of its component or page data it was made for: `POST` and `PATCH` on `/_/collaboration_states` must send it, equal to that resource's current version, or they are a 422 on `forVersion`. A draft of a published component holds its own state, deleted with the draft when it is published, instead of sharing the published component's. New nullable column `for_version` on the collaboration state table: generate and run a migration (`doctrine:migrations:diff`) ([#823](https://github.com/components-web-app/api-components-bundle/pull/823))

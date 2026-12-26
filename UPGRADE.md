@@ -104,6 +104,10 @@ An account that may edit drafts but not publish is refused in more cases. The [a
 
 A component removed from a page can go in a bin and be restored. Run `cwa:api:purge-bin` on a schedule, or nothing in the bin is ever deleted for good. It removes what has been there longer than `bin.max_age_days`, 30 by default.
 
+## From beta.1: collaboration state versions
+
+An editor that stores collaboration states must send `forVersion`, the current version of the component or page data the state was made for, when it creates a state and the first time it updates one stored before this version; until then those saves are a 422 on `forVersion`. `@cwa/nuxt-tiptap` sends it. A site with its own editor updates it before deploying. A draft of a published component now has its own state, so states of drafts start empty.
+
 ## During the beta
 
 The database structure can still change. Any change that needs more than a generated migration, and any other breaking change, comes with written steps in this file.
