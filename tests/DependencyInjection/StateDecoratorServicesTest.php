@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Tests\DependencyInjection;
 
 use Cwa\ApiBundle\DataProcessor\StateProcessor\AccountChangeStepUpStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\CollaborationStateWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\CollectionSerializeStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionPlacementStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProcessor;
@@ -175,6 +176,12 @@ class StateDecoratorServicesTest extends TestCase
             UploadableWriteStateProcessor::class,
             'api_platform.state_processor.locator',
             20,
+        ];
+        yield 'collaboration states inside the version conflict, persisted just before the inner write flushes them with the content' => [
+            'cwa_api.api_platform.state_processor.collaboration_state_write',
+            CollaborationStateWriteStateProcessor::class,
+            'api_platform.state_processor.locator',
+            58,
         ];
         yield 'position placement innermost on the write, so the group is locked only around the persist' => [
             'cwa_api.api_platform.state_processor.component_position_placement',

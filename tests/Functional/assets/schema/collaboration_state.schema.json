@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
-  "required": ["@id", "@type", "field", "state", "htmlHash", "_metadata"],
+  "required": ["@id", "@type", "field", "state", "htmlHash", "forVersion", "_metadata"],
   "oneOf": [
     {
       "required": ["component"],
@@ -36,6 +36,10 @@
     },
     "htmlHash": {
       "type": "string"
+    },
+    "forVersion": {
+      "type": "integer",
+      "minimum": 1
     },
     "_metadata": {
       "type": "object",

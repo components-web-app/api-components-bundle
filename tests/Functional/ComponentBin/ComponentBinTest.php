@@ -293,7 +293,7 @@ final class ComponentBinTest extends FunctionalTestCase
         $names = self::createGroupWithPositions('A0');
         $client = self::adminClient();
         $component = self::iriOf(self::storedPosition($names['A'])->component);
-        $state = self::requestJsonLd($client, 'POST', '/_/collaboration_states', ['component' => $component, 'field' => 'html', 'state' => base64_encode('state'), 'htmlHash' => 'hash'])->toArray(false);
+        $state = self::requestJsonLd($client, 'POST', '/_/collaboration_states', ['component' => $component, 'field' => 'html', 'state' => base64_encode('state'), 'htmlHash' => 'hash', 'forVersion' => 1])->toArray(false);
         $version = self::versionOf($client, $component);
 
         self::bin($client, $names['A']);
