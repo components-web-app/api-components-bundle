@@ -73,6 +73,24 @@ class PublishableExtensionTest extends TestCase
         self::assertSame(['draft'], $this->itemReferences(true, $this->draft));
     }
 
+    public function test_a_caller_with_the_publication_permission_asking_for_the_exact_item_reads_the_row_its_id_names(): void
+    {
+        $exact = [PublishableExtension::EXACT_ITEM_CONTEXT_KEY => true];
+
+        self::assertSame(['published'], $this->itemReferences(true, $this->published, context: $exact));
+        self::assertSame(['draft'], $this->itemReferences(true, $this->draft, context: $exact));
+        self::assertSame(['unpublished'], $this->itemReferences(true, $this->unpublished, context: $exact));
+    }
+
+    public function test_a_caller_without_the_publication_permission_asking_for_the_exact_item_still_reads_only_an_active_published_component(): void
+    {
+        $exact = [PublishableExtension::EXACT_ITEM_CONTEXT_KEY => true];
+
+        self::assertSame(['published'], $this->itemReferences(false, $this->published, context: $exact));
+        self::assertSame([], $this->itemReferences(false, $this->draft, context: $exact));
+        self::assertSame([], $this->itemReferences(false, $this->unpublished, context: $exact));
+    }
+
     public function test_a_caller_without_the_publication_permission_reads_only_an_active_published_component(): void
     {
         self::assertSame(['published'], $this->itemReferences(false, $this->published));
@@ -131,10 +149,10 @@ class PublishableExtensionTest extends TestCase
     /**
      * @return list<string>
      */
-    private function itemReferences(bool $granted, DummyPublishableComponent $component, ?CwaCollectorData $collectorData = null): array
+    private function itemReferences(bool $granted, DummyPublishableComponent $component, ?CwaCollectorData $collectorData = null, array $context = []): array
     {
         $queryBuilder = $this->itemQueryBuilder($component);
-        $this->extension($granted, collectorData: $collectorData)->applyToItem($queryBuilder, new QueryNameGenerator(), DummyPublishableComponent::class, ['id' => $component->getId()]);
+        $this->extension($granted, collectorData: $collectorData)->applyToItem($queryBuilder, new QueryNameGenerator(), DummyPublishableComponent::class, ['id' => $component->getId()], null, $context);
 
         return $this->references($queryBuilder);
     }

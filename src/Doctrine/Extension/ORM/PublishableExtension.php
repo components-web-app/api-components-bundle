@@ -30,6 +30,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 final class PublishableExtension implements QueryItemExtensionInterface, QueryCollectionExtensionInterface
 {
+    public const string EXACT_ITEM_CONTEXT_KEY = 'cwa_publishable_exact_item';
+
     private PublishableStatusChecker $publishableStatusChecker;
     private RequestStack $requestStack;
     private ManagerRegistry $registry;
@@ -54,6 +56,10 @@ final class PublishableExtension implements QueryItemExtensionInterface, QueryCo
             $this->updateQueryBuilderForUnauthorizedUsers($queryBuilder, $configuration);
             $this->collectorData?->recordPublishableQuery($resourceClass, 'published_only', 'item');
 
+            return;
+        }
+
+        if (!empty($context[self::EXACT_ITEM_CONTEXT_KEY])) {
             return;
         }
 
