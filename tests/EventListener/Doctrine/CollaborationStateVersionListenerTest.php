@@ -115,7 +115,7 @@ final class CollaborationStateVersionListenerTest extends TestCase
 
     public function test_a_state_with_no_component_or_page_data_is_left_alone(): void
     {
-        $state = (new CollaborationState())->setField('html')->setState('AQID')->setHtmlHash('hash')->setForVersion(4);
+        $state = (new CollaborationState())->setField('html')->setState('AQID')->setHtmlHash('hash')->setForVersion(4)->markSavedWithContent();
         $this->entityManager->persist($state);
 
         $this->entityManager->getEventManager()->dispatchEvent(Events::onFlush, new \Doctrine\ORM\Event\OnFlushEventArgs($this->entityManager));
