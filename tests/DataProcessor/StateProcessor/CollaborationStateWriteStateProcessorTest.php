@@ -13,7 +13,9 @@ namespace Cwa\ApiBundle\Tests\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProcessorInterface;
+use ApiPlatform\Validator\Exception\ValidationException;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\CollaborationStateWriteStateProcessor;
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Exception\ResourceVersionConflictException;
@@ -21,8 +23,12 @@ use Cwa\ApiBundle\Model\CollaborationState\CollaborationStateWrite;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\PageData;
 use Cwa\ApiBundle\Tests\Helper\Publishable\PublishableDatabaseTrait;
+use Doctrine\DBAL\Driver\AbstractException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\Validator\ConstraintViolationInterface;
 
 final class CollaborationStateWriteStateProcessorTest extends TestCase
 {
@@ -176,6 +182,127 @@ final class CollaborationStateWriteStateProcessorTest extends TestCase
         self::assertSame($pageData, $scheduled[0]->getPageData());
         self::assertNull($scheduled[0]->getComponent());
         self::assertSame('title', $scheduled[0]->getField());
+    }
+
+    public function test_a_state_create_that_loses_a_race_for_its_component_field_is_a_violation_at_component(): void
+    {
+        $component = $this->storedComponent();
+        $state = (new CollaborationState())->setComponent($component)->setField('html')->setState('MINE')->setHtmlHash('mine')->setForVersion(1);
+
+        $violation = $this->raceViolation($state, 'component', (string) $component->getId(), 'html');
+
+        self::assertSame(['component', CollaborationState::COMPONENT_FIELD_TAKEN, CollaborationState::COMPONENT_FIELD_TAKEN, $state, $component], [$violation->getPropertyPath(), $violation->getMessage(), $violation->getMessageTemplate(), $violation->getRoot(), $violation->getInvalidValue()]);
+    }
+
+    public function test_a_state_create_that_loses_a_race_for_its_page_data_field_is_a_violation_at_page_data(): void
+    {
+        $pageData = $this->entityManager->getReference(PageData::class, Uuid::uuid4());
+        $state = (new CollaborationState())->setPageData($pageData)->setField('title')->setState('MINE')->setHtmlHash('mine')->setForVersion(1);
+
+        $violation = $this->raceViolation($state, 'pageData', (string) $pageData->getId(), 'title');
+
+        self::assertSame(['pageData', CollaborationState::PAGE_DATA_FIELD_TAKEN, $pageData], [$violation->getPropertyPath(), $violation->getMessage(), $violation->getInvalidValue()]);
+    }
+
+    public function test_a_unique_violation_while_updating_a_stored_state_is_left_as_it_is(): void
+    {
+        $state = $this->storedState($this->storedComponent(), 'html');
+        $violation = self::uniqueViolation();
+
+        $this->expectExceptionObject($violation);
+
+        $this->throwingProcessor($violation)->process($state, new Patch());
+    }
+
+    public function test_a_unique_violation_for_a_state_with_no_entity_manager_is_left_as_it_is(): void
+    {
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn(null);
+        $violation = self::uniqueViolation();
+
+        $this->expectExceptionObject($violation);
+
+        $this->throwingProcessor($violation, $registry)->process(new CollaborationState(), new Patch());
+    }
+
+    public function test_a_new_embedded_state_that_loses_a_race_is_a_conflict(): void
+    {
+        $component = $this->storedComponent();
+        $component->setCollaborationStates(['html' => new CollaborationStateWrite('MINE', 'mine')]);
+        $violation = self::uniqueViolation();
+
+        try {
+            $this->throwingProcessor($violation)->process($component, new Patch());
+            self::fail('No conflict was thrown.');
+        } catch (ResourceVersionConflictException $exception) {
+            self::assertSame($violation, $exception->getPrevious());
+        }
+    }
+
+    public function test_a_unique_violation_of_content_written_with_no_state_is_left_as_it_is(): void
+    {
+        $violation = self::uniqueViolation();
+
+        $this->expectExceptionObject($violation);
+
+        $this->throwingProcessor($violation)->process($this->storedComponent(), new Patch());
+    }
+
+    private function raceViolation(CollaborationState $state, string $association, string $resourceId, string $field): ConstraintViolationInterface
+    {
+        $connection = $this->entityManager->getConnection();
+        $metadata = $this->entityManager->getClassMetadata(CollaborationState::class);
+        $row = [$metadata->getColumnName('id') => (string) Uuid::uuid4(), $metadata->getSingleAssociationJoinColumnName($association) => $resourceId, $metadata->getColumnName('field') => $field, $metadata->getColumnName('state') => 'THEIRS', $metadata->getColumnName('htmlHash') => 'theirs', $metadata->getColumnName('forVersion') => 1, $metadata->getColumnName('resourceVersion') => 1];
+        $table = $metadata->getTableName();
+        $inner = new class(function () use ($connection, $table, $row, $state): CollaborationState {
+            $connection->insert($table, $row);
+            $this->entityManager->persist($state);
+            $this->entityManager->flush();
+
+            return $state;
+        }) implements ProcessorInterface {
+            public function __construct(private \Closure $write)
+            {
+            }
+
+            public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
+            {
+                return ($this->write)();
+            }
+        };
+
+        try {
+            (new CollaborationStateWriteStateProcessor($inner, $this->registry))->process($state, new Post());
+            self::fail('No violation was thrown.');
+        } catch (ValidationException $exception) {
+            self::assertInstanceOf(UniqueConstraintViolationException::class, $exception->getPrevious());
+            $violations = $exception->getConstraintViolationList();
+            self::assertCount(1, $violations);
+
+            return $violations[0];
+        }
+    }
+
+    private function throwingProcessor(\Throwable $exception, ?ManagerRegistry $registry = null): CollaborationStateWriteStateProcessor
+    {
+        $inner = new class($exception) implements ProcessorInterface {
+            public function __construct(private \Throwable $exception)
+            {
+            }
+
+            public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
+            {
+                throw $this->exception;
+            }
+        };
+
+        return new CollaborationStateWriteStateProcessor($inner, $registry ?? $this->registry);
+    }
+
+    private static function uniqueViolation(): UniqueConstraintViolationException
+    {
+        return new UniqueConstraintViolationException(new class('duplicate') extends AbstractException {
+        }, null);
     }
 
     private function assertConflict(?int $storedVersion, ?int $sentVersion): void
