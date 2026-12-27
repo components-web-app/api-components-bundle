@@ -38,8 +38,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'collaboration_state')]
 #[ORM\UniqueConstraint(name: 'collaboration_state_component_field', columns: ['component_id', 'field'])]
 #[ORM\UniqueConstraint(name: 'collaboration_state_page_data_field', columns: ['page_data_id', 'field'])]
-#[UniqueEntity(fields: ['component', 'field'], message: 'This component already has a state for this field.', errorPath: 'component')]
-#[UniqueEntity(fields: ['pageData', 'field'], message: 'This page data already has a state for this field.', errorPath: 'pageData')]
+#[UniqueEntity(fields: ['component', 'field'], message: self::COMPONENT_FIELD_TAKEN, errorPath: 'component')]
+#[UniqueEntity(fields: ['pageData', 'field'], message: self::PAGE_DATA_FIELD_TAKEN, errorPath: 'pageData')]
 #[Assert\Expression(
     '(this.getComponent() === null) !== (this.getPageData() === null)',
     message: 'A state belongs to either a component or a page data.',
@@ -65,6 +65,8 @@ class CollaborationState implements VersionedInterface
     use VersionedTrait;
 
     public const int STATE_MAX_LENGTH = 8388608;
+    public const string COMPONENT_FIELD_TAKEN = 'This component already has a state for this field.';
+    public const string PAGE_DATA_FIELD_TAKEN = 'This page data already has a state for this field.';
 
     #[ORM\ManyToOne(targetEntity: AbstractComponent::class)]
     #[ORM\JoinColumn(name: 'component_id', nullable: true, onDelete: 'CASCADE')]

@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Fixed
+
+- A collaboration state create that loses a race for the same field is a 422 at `component` or `pageData`, as a repeat create is, and a write carrying `collaborationStates` that loses one is a 412, instead of a 422 with the database's error and no violation ([#PR](https://github.com/components-web-app/api-components-bundle/pull/PR))
+
 ### Added
 
 - A change history entry can name who typed a save: with `change_history.contributors.public_key` set (and any `additional_public_keys`, for rotating), a write carrying a valid `X-CWA-Contributors` header signed by a trusted co-editing service records those users as the entry's `contributors`; a header that fails a check is a 400 with `reason: contributors_claim_refused` and writes nothing, and a contributor no longer stored is left out. New table `_acb_change_history_contributor`: generate and run a migration ([#829](https://github.com/components-web-app/api-components-bundle/pull/829))

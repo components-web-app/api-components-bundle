@@ -16,6 +16,7 @@ use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Exception\UnresolvableRelationException;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\BeforeTransactionCallback;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
@@ -28,6 +29,7 @@ use Cwa\ApiBundle\Tests\Functional\Trait\PublishableTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\ResourceTrait;
 use Cwa\ApiBundle\Tests\Functional\Trait\SiteTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class CollaborationStateTest extends FunctionalTestCase
@@ -170,6 +172,37 @@ final class CollaborationStateTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonNodeSame('violations[0].propertyPath', 'pageData');
+    }
+
+    public function test_a_create_that_loses_a_race_for_the_same_component_and_field_is_422_on_component(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createComponent();
+        $id = (string) $component->getId();
+        BeforeTransactionCallback::once(static fn () => self::insertCompetingState('component_id', $id, 'html'));
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['component' => self::iriOf($component), 'field' => 'html', 'state' => 'MINE', 'htmlHash' => 'mine', 'forVersion' => 1]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'component');
+        self::assertJsonNodeSame('violations[0].message', 'This component already has a state for this field.');
+        self::assertSame(['THEIRS'], array_map(static fn (CollaborationState $state): ?string => $state->getState(), self::storedStates()));
+    }
+
+    public function test_a_create_that_loses_a_race_for_the_same_page_data_and_field_is_422_on_page_data(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $pageData = self::createPageDataWithRoute(null)['pageData'];
+        $id = (string) $pageData->getId();
+        BeforeTransactionCallback::once(static fn () => self::insertCompetingState('page_data_id', $id, 'title'));
+
+        self::requestJsonLd($client, 'POST', self::COLLECTION, ['pageData' => self::iriOf($pageData), 'field' => 'title', 'state' => 'MINE', 'htmlHash' => 'mine', 'forVersion' => 1]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonNodeSame('violations[0].propertyPath', 'pageData');
+        self::assertJsonNodeSame('violations[0].message', 'This page data already has a state for this field.');
     }
 
     public function test_the_same_component_holds_one_state_per_field(): void
@@ -697,6 +730,12 @@ final class CollaborationStateTest extends FunctionalTestCase
         static::persistAndFlush($component);
 
         return $component;
+    }
+
+    private static function insertCompetingState(string $joinColumn, string $resourceId, string $field): void
+    {
+        $manager = static::getEntityManager();
+        $manager->getConnection()->insert($manager->getClassMetadata(CollaborationState::class)->getTableName(), ['id' => (string) Uuid::uuid4(), $joinColumn => $resourceId, 'field' => $field, 'state' => 'THEIRS', 'html_hash' => 'theirs', 'for_version' => 1, 'resource_version' => 1]);
     }
 
     private static function createComponent(): DummyComponent

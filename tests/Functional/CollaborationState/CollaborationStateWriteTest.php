@@ -16,6 +16,7 @@ use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Tests\Functional\ChangeHistory\ChangeHistoryTrait;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\BeforeTransactionCallback;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyPublishableCustomComponent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Stub\HubStub;
@@ -106,6 +107,25 @@ final class CollaborationStateWriteTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(412);
         self::assertSame('<p>Before</p>', self::storedHtml($component));
         self::assertSame('AQID', self::onlyStoredState()->getState());
+    }
+
+    public function test_a_new_state_that_loses_a_race_refuses_the_whole_write_with_412(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::createHtmlContent('<p>Before</p>');
+        $id = (string) $component->getId();
+        BeforeTransactionCallback::once(static function () use ($id): void {
+            $manager = static::getEntityManager();
+            $manager->getConnection()->insert($manager->getClassMetadata(CollaborationState::class)->getTableName(), ['id' => (string) \Ramsey\Uuid\Uuid::uuid4(), 'component_id' => $id, 'field' => 'html', 'state' => 'THEIRS', 'html_hash' => 'theirs', 'for_version' => 1, 'resource_version' => 1]);
+        });
+
+        self::requestJsonLd($client, 'PATCH', self::iriOf($component), ['html' => '<p>Mine</p>', 'collaborationStates' => ['html' => ['state' => 'MINE', 'htmlHash' => 'mine']]], ['If-Match' => '"1"']);
+
+        self::assertResponseStatusCodeSame(412);
+        self::assertJsonNodeSame('html', '<p>Before</p>');
+        self::assertSame('<p>Before</p>', self::storedHtml($component));
+        self::assertSame('THEIRS', self::onlyStoredState()->getState());
     }
 
     public function test_a_state_version_for_a_state_that_no_longer_exists_refuses_the_whole_write(): void
