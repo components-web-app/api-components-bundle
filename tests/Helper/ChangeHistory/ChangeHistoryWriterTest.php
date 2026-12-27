@@ -196,6 +196,7 @@ final class ChangeHistoryWriterTest extends TestCase
 
     public function test_a_failed_write_is_logged_and_never_thrown(): void
     {
+        $this->entityManager->getConnection()->executeStatement('DROP TABLE _acb_change_history_contributor');
         $this->entityManager->getConnection()->executeStatement('DROP TABLE _acb_change_history_entry');
         $logger = new class extends AbstractLogger {
             /** @var list<string> */
