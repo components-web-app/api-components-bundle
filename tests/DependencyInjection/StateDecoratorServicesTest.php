@@ -28,6 +28,7 @@ use Cwa\ApiBundle\DataProcessor\StateProcessor\UploadableWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\UserNotificationStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\UserPasswordStateProcessor;
 use Cwa\ApiBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\ContributorsClaimStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\DenyAccessStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\ManifestTreeStateProvider;
@@ -68,6 +69,12 @@ class StateDecoratorServicesTest extends TestCase
             ComponentUsageStateProvider::class,
             'api_platform.state_provider.read',
             -40,
+        ];
+        yield 'contributors claim outside the resource version check, so a refused or conflicting write never checks a claim' => [
+            'cwa_api.api_platform.state_provider.contributors_claim',
+            ContributorsClaimStateProvider::class,
+            'api_platform.state_provider.read',
+            -62,
         ];
         yield 'manifest tree outside every access check, so a refused manifest loads no tree' => [
             'cwa_api.api_platform.state_provider.manifest_tree',
@@ -241,6 +248,7 @@ class StateDecoratorServicesTest extends TestCase
         $loader->load('services.php');
         $loader->load('services_two_factor.php');
         $loader->load('services_sso.php');
+        $loader->load('services_change_history.php');
 
         $definition = $container->getDefinition($id);
 

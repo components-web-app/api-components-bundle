@@ -18,6 +18,7 @@ use Cwa\ApiBundle\Entity\Core\Page;
 use Cwa\ApiBundle\Entity\Core\Route;
 use Cwa\ApiBundle\EventListener\Console\FixtureLoadListener;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
+use Cwa\ApiBundle\Helper\ChangeHistory\ContributorsClaim;
 use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
 use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Mcp\SignIn\Security\AssistantToken;
@@ -324,6 +325,26 @@ final class ChangeHistoryRecorderTest extends TestCase
             [strtolower((string) $user->getId()), 'editor', 'connection-1', 'Claude'],
             [null, 'memory', null, null],
         ], array_map(static fn (array $row): array => [null === $row['user_id'] ? null : strtolower($row['user_id']), $row['username'], $row['agent_id'], $row['agent_name']], $this->entries()));
+    }
+
+    public function test_the_entry_holds_the_contributors_the_current_request_was_vouched_for(): void
+    {
+        $user = new User();
+        $user->setUsername('bea')->setEmailAddress('bea@example.com')->setPassword('x');
+        $user->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $this->persist($user);
+        $this->requestStack->push(Request::create('/layout', 'POST'));
+        $this->layout('unvouched');
+        $request = Request::create('/layout', 'POST');
+        $request->attributes->set(ContributorsClaim::REQUEST_ATTRIBUTE, [['id' => strtolower((string) $user->getId()), 'username' => 'bea']]);
+        $this->requestStack->push($request);
+        $this->layout('vouched');
+        $empty = Request::create('/layout', 'POST');
+        $empty->attributes->set(ContributorsClaim::REQUEST_ATTRIBUTE, []);
+        $this->requestStack->push($empty);
+        $this->layout('empty');
+
+        self::assertSame([['/layout/' . $this->entityManager->getRepository(Layout::class)->findOneBy(['reference' => 'vouched'])?->getId(), 'bea']], array_map(static fn (array $row): array => [(string) $row['resource_iri'], (string) $row['username']], $this->entityManager->getConnection()->fetchAllAssociative('SELECT e.resource_iri, c.username FROM _acb_change_history_contributor c JOIN _acb_change_history_entry e ON e.id = c.entry_id')));
     }
 
     public function test_an_edit_recorded_separately_never_merges(): void

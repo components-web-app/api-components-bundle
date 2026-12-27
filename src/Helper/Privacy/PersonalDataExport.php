@@ -23,6 +23,7 @@ use Cwa\ApiBundle\Mcp\SignIn\AllowedHosts;
 use Cwa\ApiBundle\Mcp\SignIn\Connections;
 use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantAllowedHost;
 use Cwa\ApiBundle\Mcp\SignIn\Entity\AssistantConnection;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
@@ -42,6 +43,7 @@ final readonly class PersonalDataExport
         private IdleTimeout $idleTimeout,
         private ?string $refreshTokenClass = null,
         private ?ChangeHistoryEntryRepository $changeHistory = null,
+        private ?ChangeHistoryContributorRepository $changeHistoryContributors = null,
         private ?Connections $connections = null,
         private ?AllowedHosts $allowedHosts = null,
         private int $limit = self::LIMIT,
@@ -57,6 +59,7 @@ final readonly class PersonalDataExport
         [$sessions, $sessionsCut] = $this->cut($this->sessions($user));
         [$auditLog, $auditLogCut] = $this->cut($this->auditLogReader->aboutUser((string) $user->getId(), $iri, $this->limit + 1));
         [$changeHistory, $changeHistoryCut] = $this->cut($this->changeHistory($user));
+        [$contributions, $contributionsCut] = $this->cut($this->changeHistoryContributions($user));
 
         return [
             'exportedAt' => self::date(new \DateTimeImmutable()),
@@ -68,7 +71,8 @@ final readonly class PersonalDataExport
             'assistantAllowedHosts' => array_map(static fn (AssistantAllowedHost $host): string => $host->host, $this->allowedHosts?->of($user) ?? []),
             'auditLog' => array_map(static fn (array $entry): array => self::auditEntry($entry, $iri), $auditLog),
             'changeHistory' => $changeHistory,
-            'truncated' => ['sessions' => $sessionsCut, 'auditLog' => $auditLogCut, 'changeHistory' => $changeHistoryCut],
+            'changeHistoryContributions' => $contributions,
+            'truncated' => ['sessions' => $sessionsCut, 'auditLog' => $auditLogCut, 'changeHistory' => $changeHistoryCut, 'changeHistoryContributions' => $contributionsCut],
         ];
     }
 
@@ -242,6 +246,26 @@ final readonly class PersonalDataExport
             'createdAt' => self::date($row['createdAt']),
             'modifiedAt' => self::date($row['modifiedAt']),
         ], $rows);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function changeHistoryContributions(AbstractUser $user): array
+    {
+        if (null === $this->changeHistoryContributors) {
+            return [];
+        }
+
+        return array_map(static fn (array $row): array => [
+            'resource' => $row['resourceIri'],
+            'resourceClass' => $row['resourceClass'],
+            'kind' => $row['kind'],
+            'label' => $row['label'],
+            'username' => $row['username'],
+            'createdAt' => self::date($row['createdAt']),
+            'modifiedAt' => self::date($row['modifiedAt']),
+        ], $this->changeHistoryContributors->findByUser($user, $this->limit + 1));
     }
 
     private static function date(?\DateTimeInterface $date): ?string

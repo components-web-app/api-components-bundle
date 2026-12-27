@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Helper\Privacy;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryContributor;
 use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
 use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
@@ -127,6 +128,12 @@ final class PersonalDataInventory
             'sequence' => ['Orders entries.', self::HISTORY, self::NEVER, self::KEPT_HISTORY],
             'createdAt' => ['When the change started.', self::HISTORY, 'changeHistory[].createdAt', self::KEPT_HISTORY],
             'modifiedAt' => ['When the change last grew.', self::HISTORY, 'changeHistory[].modifiedAt', self::KEPT_HISTORY],
+        ],
+        ChangeHistoryContributor::class => [
+            'id' => ['Identifies the contribution.', self::HISTORY, self::NEVER, self::KEPT_HISTORY],
+            'entry' => ['The change they contributed to.', self::HISTORY, 'changeHistoryContributions[].resource', self::KEPT_HISTORY],
+            'user' => ['Who a co-editing service vouched typed part of the change.', self::HISTORY, 'changeHistoryContributions', self::CLEARED],
+            'username' => ['Who typed part of the change, as they were named then.', self::HISTORY, 'changeHistoryContributions[].username', self::PSEUDONYMISED],
         ],
         AssistantConnection::class => [
             'id' => ['Identifies the connection.', self::ASSISTANT_CONNECTION, 'assistantConnections[].id', self::DELETED],

@@ -16,15 +16,18 @@ use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryAction;
 use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Command\PurgeChangeHistoryCommand;
+use Cwa\ApiBundle\DataProvider\StateProvider\ContributorsClaimStateProvider;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeAuthors;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRestore;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryWriter;
+use Cwa\ApiBundle\Helper\ChangeHistory\ContributorsClaim;
 use Cwa\ApiBundle\Helper\ChangeHistory\FieldAccess;
 use Cwa\ApiBundle\Helper\ChangeHistory\RequestedDeletions;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\Events;
 
@@ -40,8 +43,30 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('doctrine.repository_service');
     $services->alias('cwa_api.repository.change_history_entry', ChangeHistoryEntryRepository::class);
 
+    $services->set(ChangeHistoryContributorRepository::class)
+        ->args([service('doctrine')])
+        ->tag('doctrine.repository_service');
+    $services->alias('cwa_api.repository.change_history_contributor', ChangeHistoryContributorRepository::class);
+
     $services->set($id . 'writer', ChangeHistoryWriter::class)
-        ->args([service('cwa_api.repository.change_history_entry'), service('clock'), service('logger')->nullOnInvalid()]);
+        ->args([service('cwa_api.repository.change_history_entry'), service('cwa_api.repository.change_history_contributor'), service('clock'), service('logger')->nullOnInvalid()]);
+
+    $services->set($id . 'contributors_claim', ContributorsClaim::class)
+        ->args([
+            '$publicKey' => abstract_arg('change_history.contributors.public_key'),
+            '$clock' => service('clock'),
+            '$iriConverter' => service(IriConverterInterface::class),
+            '$registry' => service('doctrine'),
+            '$tokenStorage' => service('security.token_storage'),
+            '$userClass' => abstract_arg('user.class_name'),
+        ]);
+
+    $services->alias(ContributorsClaim::class, $id . 'contributors_claim');
+
+    $services->set('cwa_api.api_platform.state_provider.contributors_claim', ContributorsClaimStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -62)
+        ->args([service('cwa_api.api_platform.state_provider.contributors_claim.inner'), service($id . 'contributors_claim')]);
+    $services->alias(ContributorsClaimStateProvider::class, 'cwa_api.api_platform.state_provider.contributors_claim');
 
     $services->set($id . 'recorder', ChangeHistoryRecorder::class)
         ->args([
@@ -64,6 +89,7 @@ return static function (ContainerConfigurator $configurator) {
     $services->set($id . 'reader', ChangeHistoryReader::class)
         ->args([
             '$repository' => service('cwa_api.repository.change_history_entry'),
+            '$contributors' => service('cwa_api.repository.change_history_contributor'),
             '$registry' => service('doctrine'),
             '$iriConverter' => service(IriConverterInterface::class),
             '$urlGenerator' => service('router'),

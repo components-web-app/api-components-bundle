@@ -25,6 +25,7 @@ use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlerter;
 use Cwa\ApiBundle\Helper\AuditLog\Alert\AuditLogAlertMailer;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLogLimits;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryLimits;
+use Cwa\ApiBundle\Helper\ChangeHistory\ContributorsClaim;
 use Cwa\ApiBundle\Helper\ComponentBin\BinRetention;
 use Cwa\ApiBundle\Helper\Login\EmailRequestLimiter;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
@@ -675,6 +676,16 @@ class Configuration implements ConfigurationInterface
                             ->min(ChangeHistoryLimits::MIN_ENTRIES)
                             ->max(ChangeHistoryLimits::MAX_ENTRIES)
                             ->defaultValue(ChangeHistoryLimits::DEFAULT_ENTRIES)
+                        ->end()
+                        ->arrayNode('contributors')
+                            ->info(\sprintf('Who typed a save, vouched for by a trusted co-editing service in a signed %s header (an ES256 JWT) and recorded on the entry beside who saved it.', ContributorsClaim::HEADER))
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->scalarNode('public_key')
+                                    ->info('The co-editing service\'s P-256 public key in PEM. Null records no contributors and ignores the header.')
+                                    ->defaultNull()
+                                ->end()
+                            ->end()
                         ->end()
                     ->end()
                 ->end()

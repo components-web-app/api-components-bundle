@@ -1,4 +1,11 @@
 cwa_api:
+    change_history:
+        contributors:
+            public_key: |
+                -----BEGIN PUBLIC KEY-----
+                MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGn7o3vFRqd6xYDSwsKmibouyzs6i
+                IJ53Tsj9rbOYwr9AqbKAH8KvM7j7R6r3n7gq9Yrh/RHB/2DGvRLv+TG2ng==
+                -----END PUBLIC KEY-----
     refresh_token:
         handler_id: cwa_api.refresh_token.storage.doctrine
         options:

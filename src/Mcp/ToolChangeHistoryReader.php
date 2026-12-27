@@ -81,6 +81,7 @@ final readonly class ToolChangeHistoryReader implements ChangeHistoryReaderInter
         $user = $entry['user'];
         $agent = $entry['agent'];
         $entry['user'] = \is_array($user) ? ['self' => $this->isCaller($user['@id'] ?? null)] : null;
+        $entry['contributors'] = array_map(fn (mixed $contributor): array => ['self' => \is_array($contributor) && $this->isCaller($contributor['@id'] ?? null)], \is_array($entry['contributors'] ?? null) ? array_values($entry['contributors']) : []);
         $entry['agent'] = match (true) {
             !\is_array($agent) => null,
             $this->isCallersConnection($agent['id'] ?? null) => ['self' => true, 'name' => $agent['name'] ?? null],

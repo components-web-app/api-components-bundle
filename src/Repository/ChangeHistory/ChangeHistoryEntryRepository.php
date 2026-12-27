@@ -23,6 +23,7 @@ use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @phpstan-import-type Change from ChangeHistoryRecorder
+ * @phpstan-import-type Author from ChangeHistoryRecorder
  *
  * @phpstan-type Row array<string, mixed>
  *
@@ -41,8 +42,8 @@ class ChangeHistoryEntryRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param Change                                                                          $change
-     * @param array{userId: ?string, username: ?string, agentId: ?string, agentName: ?string} $author
+     * @param Change $change
+     * @param Author $author
      */
     public function insert(string $id, array $change, array $author, int $sequence, \DateTimeImmutable $now): void
     {

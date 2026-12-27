@@ -127,6 +127,23 @@ final class ChangeHistoryActionTest extends TestCase
         self::assertSame(['@id' => null, 'username' => 'someone@example.com'], json_decode((string) $this->action()->read($request, $listed['id'])->getContent(), true)['user']);
     }
 
+    public function test_a_tool_reads_each_contributor_only_as_whether_it_was_the_caller(): void
+    {
+        $caller = $this->persistedUser('caller');
+        $other = $this->persistedUser('other@example.com');
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['contributors' => [['id' => (string) $other->getId(), 'username' => 'other@example.com'], ['id' => (string) $caller->getId(), 'username' => 'caller']]] + self::CONSOLE, false);
+        $this->tokenStorage->setToken(new UsernamePasswordToken($caller, 'main', ['ROLE_CMS_ADMIN']));
+        $request = Request::create('/');
+        ToolRequest::mark(null, $request);
+        $this->requestStack->push($request);
+
+        $listed = json_decode((string) $this->action()->list($request)->getContent(), true)['entries'][0];
+
+        self::assertSame([['self' => true], ['self' => false]], $listed['contributors']);
+        $this->requestStack->push($request = Request::create('/'));
+        self::assertSame([['@id' => '/user/' . $caller->getId(), 'username' => 'caller'], ['@id' => '/user/' . $other->getId(), 'username' => 'other@example.com']], json_decode((string) $this->action()->read($request, $listed['id'])->getContent(), true)['contributors']);
+    }
+
     public function test_a_tool_filters_by_its_caller_with_mine_and_never_by_a_user(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE)], ['username' => 'someone@example.com'] + self::CONSOLE, false);
@@ -250,7 +267,7 @@ final class ChangeHistoryActionTest extends TestCase
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters = []): string => '/_/change_history_entries' . (isset($parameters['id']) ? '/' . $parameters['id'] : ''));
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')->willReturn($isGranted);
-        $reader = new ToolChangeHistoryReader(new ChangeHistoryReader($this->repository(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker()), $this->requestStack, $this->tokenStorage, $this->iriConverter());
+        $reader = new ToolChangeHistoryReader(new ChangeHistoryReader($this->repository(), $this->contributorRepository(), $this->registry, $this->iriConverter(), $urlGenerator, User::class, $this->fieldAccess(), $this->statusChecker()), $this->requestStack, $this->tokenStorage, $this->iriConverter());
         $snapshots = $this->snapshots();
         $restore = new ChangeHistoryRestore(
             $reader,
@@ -275,5 +292,16 @@ final class ChangeHistoryActionTest extends TestCase
     private static function change(string $iri, string $kind): array
     {
         return ['resourceIri' => $iri, 'resourceClass' => DummyHtmlContent::class, 'kind' => $kind, 'label' => null, 'before' => ['x' => 1], 'after' => ['x' => 2]];
+    }
+
+    private function persistedUser(string $username): User
+    {
+        $user = new User();
+        $user->setUsername($username)->setEmailAddress(str_contains($username, '@') ? $username : $username . '@example.com')->setPassword('x');
+        $user->setCreatedAt(new \DateTimeImmutable())->setModifiedAt(new \DateTime());
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $user;
     }
 }

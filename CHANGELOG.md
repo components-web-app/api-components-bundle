@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Added
+
+- A change history entry can name who typed a save: with `change_history.contributors.public_key` set, a write carrying a valid `X-CWA-Contributors` header signed by a trusted co-editing service records those users as the entry's `contributors`; a header that fails a check is a 400 and writes nothing. New table `_acb_change_history_contributor`: generate and run a migration ([#PR](https://github.com/components-web-app/api-components-bundle/pull/PR))
+
 ### Changed
 
 - `UPGRADE.md` names `@cwa/nuxt-tiptap` 0.1.0-alpha.14 as the first version that saves collaboration states on beta.2 and later ([#828](https://github.com/components-web-app/api-components-bundle/pull/828))

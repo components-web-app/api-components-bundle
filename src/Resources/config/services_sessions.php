@@ -118,6 +118,7 @@ return static function (ContainerConfigurator $configurator): void {
             '$idleTimeout' => service($id . 'idle_timeout'),
             '$refreshTokenClass' => abstract_arg('refresh_token.options.class'),
             '$changeHistory' => service('cwa_api.repository.change_history_entry')->nullOnInvalid(),
+            '$changeHistoryContributors' => service('cwa_api.repository.change_history_contributor')->nullOnInvalid(),
             '$connections' => service('cwa_api.mcp.sign_in.connections')->nullOnInvalid(),
             '$allowedHosts' => service('cwa_api.mcp.sign_in.allowed_hosts')->nullOnInvalid(),
         ]);
@@ -145,6 +146,7 @@ return static function (ContainerConfigurator $configurator): void {
             '$userClass' => abstract_arg('user.class_name'),
             '$secret' => param('kernel.secret'),
             '$changeHistory' => service('cwa_api.repository.change_history_entry')->nullOnInvalid(),
+            '$changeHistoryContributors' => service('cwa_api.repository.change_history_contributor')->nullOnInvalid(),
         ]);
     $services->alias(UserErasure::class, 'cwa_api.privacy.erasure');
 
