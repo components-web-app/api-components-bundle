@@ -17,6 +17,7 @@ use Cwa\ApiBundle\AttributeReader\PublishableAttributeReader;
 use Cwa\ApiBundle\AttributeReader\UploadableAttributeReader;
 use Cwa\ApiBundle\Command\PurgeChangeHistoryCommand;
 use Cwa\ApiBundle\DataProvider\StateProvider\ContributorsClaimStateProvider;
+use Cwa\ApiBundle\EventListener\ChangeHistory\ContributorsClaimExceptionListener;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeAuthors;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryPurger;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryReader;
@@ -30,6 +31,7 @@ use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\Events;
+use Symfony\Component\HttpKernel\KernelEvents;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services()->defaults()->autoconfigure(false);
@@ -59,9 +61,13 @@ return static function (ContainerConfigurator $configurator) {
             '$registry' => service('doctrine'),
             '$tokenStorage' => service('security.token_storage'),
             '$userClass' => abstract_arg('user.class_name'),
+            '$additionalPublicKeys' => abstract_arg('change_history.contributors.additional_public_keys'),
         ]);
 
     $services->alias(ContributorsClaim::class, $id . 'contributors_claim');
+
+    $services->set($id . 'contributors_claim_exception_listener', ContributorsClaimExceptionListener::class)
+        ->tag('kernel.event_listener', ['event' => KernelEvents::EXCEPTION, 'method' => 'onKernelException', 'priority' => 10]);
 
     $services->set('cwa_api.api_platform.state_provider.contributors_claim', ContributorsClaimStateProvider::class)
         ->decorate('api_platform.state_provider.read', null, -62)

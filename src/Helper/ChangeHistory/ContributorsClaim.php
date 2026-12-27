@@ -42,6 +42,7 @@ final readonly class ContributorsClaim
 
     /**
      * @param class-string $userClass
+     * @param list<string> $additionalPublicKeys
      */
     public function __construct(
         private ?string $publicKey,
@@ -50,18 +51,19 @@ final readonly class ContributorsClaim
         private ManagerRegistry $registry,
         private TokenStorageInterface $tokenStorage,
         private string $userClass,
+        private array $additionalPublicKeys = [],
     ) {
     }
 
     /**
-     * @return list<array{id: string, username: ?string}>|null null when the request carries no claim or no key is configured
+     * @return list<array{id: string, username: ?string}>|null null when the request carries no claim or no key is configured; contributors no longer stored are left out
      */
     public function verify(Request $request): ?array
     {
         if (!$request->headers->has(self::HEADER) || null === $this->publicKey || '' === trim($this->publicKey)) {
             return null;
         }
-        $claims = $this->claims((string) $request->headers->get(self::HEADER), $this->publicKey);
+        $claims = $this->claims((string) $request->headers->get(self::HEADER), [$this->publicKey, ...$this->additionalPublicKeys]);
         if (($claims['htm'] ?? null) !== $request->getMethod()) {
             throw ContributorsClaimRefusedException::because('it is for another method');
         }
@@ -85,9 +87,11 @@ final readonly class ContributorsClaim
     }
 
     /**
+     * @param list<string> $publicKeys
+     *
      * @return array<string, mixed>
      */
-    private function claims(string $header, string $publicKey): array
+    private function claims(string $header, array $publicKeys): array
     {
         try {
             $token = (new Parser(new JoseEncoder()))->parse($header);
@@ -102,15 +106,21 @@ final readonly class ContributorsClaim
         if (!$issuedAt instanceof \DateTimeImmutable || !$expiresAt instanceof \DateTimeImmutable || $expiresAt <= $issuedAt || $expiresAt->getTimestamp() - $issuedAt->getTimestamp() > self::MAX_LIFETIME_SECONDS) {
             throw ContributorsClaimRefusedException::because(\sprintf('it needs iat and an exp at most %d seconds after it', self::MAX_LIFETIME_SECONDS));
         }
-        try {
-            (new Validator())->assert(
-                $token,
-                new SignedWith(new Sha256(), InMemory::plainText($publicKey)),
-                new LooseValidAt($this->clock, new \DateInterval(self::LEEWAY)),
-            );
-        } catch (InvalidKeyProvided $exception) {
-            throw new \LogicException('change_history.contributors.public_key is not a P-256 public key in PEM.', 0, $exception);
-        } catch (JwtException) {
+        $validator = new Validator();
+        $signed = false;
+        foreach ($publicKeys as $publicKey) {
+            try {
+                $signed = $validator->validate($token, new SignedWith(new Sha256(), InMemory::plainText($publicKey)));
+            } catch (InvalidKeyProvided $exception) {
+                throw new \LogicException('A change_history.contributors key is not a P-256 public key in PEM.', 0, $exception);
+            } catch (JwtException) {
+                $signed = false;
+            }
+            if ($signed) {
+                break;
+            }
+        }
+        if (!$signed || !$validator->validate($token, new LooseValidAt($this->clock, new \DateInterval(self::LEEWAY)))) {
             throw ContributorsClaimRefusedException::because('its signature or time is not valid');
         }
 
@@ -152,10 +162,9 @@ final readonly class ContributorsClaim
         }
         $contributors = [];
         foreach ($ids as $id) {
-            if (!\array_key_exists($id, $usernames)) {
-                throw ContributorsClaimRefusedException::because('a contributor is not a user');
+            if (\array_key_exists($id, $usernames)) {
+                $contributors[] = ['id' => $id, 'username' => $usernames[$id]];
             }
-            $contributors[] = ['id' => $id, 'username' => $usernames[$id]];
         }
 
         return $contributors;

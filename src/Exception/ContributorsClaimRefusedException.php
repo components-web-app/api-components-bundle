@@ -15,6 +15,8 @@ use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
 
 final class ContributorsClaimRefusedException extends \RuntimeException implements HttpExceptionInterface
 {
+    public const string REASON = 'contributors_claim_refused';
+
     public static function because(string $reason): self
     {
         return new self(\sprintf('The contributors claim was refused: %s.', $reason));

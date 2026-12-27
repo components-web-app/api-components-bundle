@@ -616,6 +616,7 @@ class CwaApiExtension extends Extension implements PrependExtensionInterface
         $container->getDefinition('cwa_api.change_history.authors')->setArgument('$userClass', $config['user']['class_name']);
         $container->getDefinition('cwa_api.change_history.contributors_claim')
             ->setArgument('$publicKey', $history['contributors']['public_key'])
+            ->setArgument('$additionalPublicKeys', $history['contributors']['additional_public_keys'])
             ->setArgument('$userClass', $config['user']['class_name']);
         $container->getDefinition(ChangeHistoryAction::class)->setArgument('$maxAgeDays', $history['max_age_days']);
         $container->getDefinition('cwa_api.change_history.purger')

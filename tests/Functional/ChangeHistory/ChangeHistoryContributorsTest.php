@@ -65,6 +65,19 @@ final class ChangeHistoryContributorsTest extends FunctionalTestCase
         self::assertSame(400, self::save($client, $component, self::sign(substr($component, \strlen('/_api')), $saver, [$bea], '"2"'), '"2"')->getStatusCode());
     }
 
+    public function test_a_contributor_deleted_before_the_save_is_left_out_and_the_save_goes_through(): void
+    {
+        $client = self::createHistoryClient();
+        $saver = self::loginAsAdmin($client);
+        $bea = self::createUser(['ROLE_CMS_EDITOR'], 'bea', 'bea@example.com');
+        $component = self::component();
+
+        $response = self::save($client, $component, self::sign($component, $saver, [$bea], iris: ['/users/00000000-0000-4000-8000-000000000000', self::iriOf($bea)]));
+
+        self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
+        self::assertSame(['bea'], array_column(self::entriesFor($client, $component)[0]['contributors'], 'username'));
+    }
+
     public function test_a_save_without_a_claim_records_no_contributors(): void
     {
         $client = self::createHistoryClient();
@@ -104,7 +117,6 @@ final class ChangeHistoryContributorsTest extends FunctionalTestCase
         yield 'a claim for another If-Match' => [static fn (string $component, User $saver, array $contributors): string => self::sign($component, $saver, $contributors, '"2"')];
         yield 'an expired claim' => [static fn (string $component, User $saver, array $contributors): string => self::sign($component, $saver, $contributors, issuedAt: time() - 200, expiresAt: time() - 100)];
         yield 'a claim signed with another key' => [static fn (string $component, User $saver, array $contributors): string => self::sign($component, $saver, $contributors, key: 'other-private.pem')];
-        yield 'a claim naming a user that does not exist' => [static fn (string $component, User $saver, array $contributors): string => self::sign($component, $saver, [], iris: ['/users/00000000-0000-4000-8000-000000000000'])];
         yield 'a claim naming something that is not a user' => [static fn (string $component, User $saver, array $contributors): string => self::sign($component, $saver, [], iris: [$component])];
         yield 'a claim naming no one' => [static fn (string $component, User $saver, array $contributors): string => self::sign($component, $saver, [])];
         yield 'a header that is not a token' => [static fn (string $component, User $saver, array $contributors): string => 'not-a-token'];
@@ -126,6 +138,8 @@ final class ChangeHistoryContributorsTest extends FunctionalTestCase
         self::assertSame(400, $response->getStatusCode(), $response->getContent(false));
         self::assertStringStartsWith('application/problem+json', $response->getHeaders(false)['content-type'][0]);
         self::assertStringStartsWith('The contributors claim was refused: ', $response->toArray(false)['detail']);
+        self::assertSame('contributors_claim_refused', $response->toArray(false)['reason']);
+        self::assertStringContainsString('no-store', $response->getHeaders(false)['cache-control'][0]);
         self::assertSame('<p>Before</p>', self::findByIri($component)?->html);
         self::assertSame([], self::entriesFor($client, $component));
     }

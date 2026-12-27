@@ -1541,8 +1541,8 @@ class ConfigurationTest extends TestCase
 
     public function test_the_change_history_is_on_by_default_and_keeps_thirty_days_and_ten_thousand_entries(): void
     {
-        self::assertSame(['enabled' => true, 'max_age_days' => 30, 'max_entries' => 10000, 'contributors' => ['public_key' => null]], $this->process(self::minimalConfig())['change_history']);
-        self::assertSame(['enabled' => false, 'max_age_days' => 30, 'max_entries' => 10000, 'contributors' => ['public_key' => null]], $this->process(['change_history' => false] + self::minimalConfig())['change_history']);
+        self::assertSame(['enabled' => true, 'max_age_days' => 30, 'max_entries' => 10000, 'contributors' => ['public_key' => null, 'additional_public_keys' => []]], $this->process(self::minimalConfig())['change_history']);
+        self::assertSame(['enabled' => false, 'max_age_days' => 30, 'max_entries' => 10000, 'contributors' => ['public_key' => null, 'additional_public_keys' => []]], $this->process(['change_history' => false] + self::minimalConfig())['change_history']);
     }
 
     /**

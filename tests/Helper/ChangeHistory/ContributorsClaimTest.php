@@ -58,6 +58,36 @@ final class ContributorsClaimTest extends TestCase
         self::assertSame([['fetch_data' => false], ['fetch_data' => false]], $this->lookups);
     }
 
+    public function test_a_contributor_no_longer_stored_is_left_out(): void
+    {
+        $contributors = $this->claim()->verify($this->request($this->signed(['contributors' => ['/users/' . Uuid::uuid4(), $this->iri($this->bea)]])));
+
+        self::assertSame([['id' => strtolower((string) $this->bea->getId()), 'username' => 'bea']], $contributors);
+    }
+
+    public function test_a_claim_naming_only_contributors_no_longer_stored_has_none(): void
+    {
+        self::assertSame([], $this->claim()->verify($this->request($this->signed(['contributors' => ['/users/' . Uuid::uuid4()]]))));
+    }
+
+    public function test_a_claim_signed_with_an_additional_key_is_accepted_while_rotating(): void
+    {
+        $header = ContributorsClaimSigner::sign($this->claims(), $this->now(), $this->now() + 60, 'other-private.pem');
+
+        self::assertCount(2, $this->claim(additionalPublicKeys: [(string) file_get_contents(ContributorsClaimSigner::ASSETS . 'other-public.pem')])->verify($this->request($header)) ?? []);
+        self::assertCount(2, $this->claim(additionalPublicKeys: [(string) file_get_contents(ContributorsClaimSigner::ASSETS . 'other-public.pem')])->verify($this->request($this->signed())) ?? []);
+    }
+
+    public function test_an_additional_key_that_is_not_a_p256_public_key_is_a_configuration_error(): void
+    {
+        $header = ContributorsClaimSigner::sign($this->claims(), $this->now(), $this->now() + 60, 'other-private.pem');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('A change_history.contributors key is not a P-256 public key in PEM.');
+
+        $this->claim(additionalPublicKeys: ['not a key'])->verify($this->request($header));
+    }
+
     public function test_a_request_without_the_header_has_no_claim(): void
     {
         self::assertNull($this->claim()->verify(Request::create(self::PATH, 'PATCH', content: self::BODY)));
@@ -111,7 +141,6 @@ final class ContributorsClaimTest extends TestCase
         yield 'a contributor that is not a string' => [static fn (self $test): string => $test->signed(['contributors' => [1]]), 'a contributor is not a user'];
         yield 'a contributor IRI nothing matches' => [static fn (self $test): string => $test->signed(['contributors' => ['/nothing']]), 'a contributor is not a user'];
         yield 'a contributor that is another resource' => [static fn (self $test): string => $test->signed(['contributors' => [self::PATH]]), 'a contributor is not a user'];
-        yield 'a contributor that is not stored' => [static fn (self $test): string => $test->signed(['contributors' => [$test->iri($test->bea), '/users/' . Uuid::uuid4()]]), 'a contributor is not a user'];
     }
 
     /**
@@ -188,7 +217,7 @@ final class ContributorsClaimTest extends TestCase
     public function test_a_configured_key_that_is_not_a_p256_public_key_is_a_configuration_error(string $key): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('change_history.contributors.public_key is not a P-256 public key in PEM.');
+        $this->expectExceptionMessage('A change_history.contributors key is not a P-256 public key in PEM.');
 
         $this->claim($key)->verify($this->request($this->signed()));
     }
@@ -231,7 +260,10 @@ final class ContributorsClaimTest extends TestCase
         return Request::create(self::PATH, 'PATCH', server: ['HTTP_IF_MATCH' => self::IF_MATCH, 'HTTP_X_CWA_CONTRIBUTORS' => $header], content: self::BODY);
     }
 
-    private function claim(?string $publicKey = 'configured'): ContributorsClaim
+    /**
+     * @param list<string> $additionalPublicKeys
+     */
+    private function claim(?string $publicKey = 'configured', array $additionalPublicKeys = []): ContributorsClaim
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(fn (object|string $resource): string => $resource instanceof User ? $this->iri($resource) : self::PATH);
@@ -246,7 +278,7 @@ final class ContributorsClaimTest extends TestCase
             throw new InvalidArgumentException('No route matches.');
         });
 
-        return new ContributorsClaim('configured' === $publicKey ? ContributorsClaimSigner::publicKey() : $publicKey, $this->clock, $iriConverter, $this->registry, $this->tokenStorage, User::class);
+        return new ContributorsClaim('configured' === $publicKey ? ContributorsClaimSigner::publicKey() : $publicKey, $this->clock, $iriConverter, $this->registry, $this->tokenStorage, User::class, $additionalPublicKeys);
     }
 
     private function newUser(string $username): User
