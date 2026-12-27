@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Exception\ContributorsClaimRefusedException;
 use Cwa\ApiBundle\Helper\ChangeHistory\ContributorsClaim;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
+use Doctrine\Persistence\ManagerRegistry;
 use Lcobucci\JWT\Signer\Hmac\Sha256 as HmacSha256;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -222,6 +223,27 @@ final class ContributorsClaimTest extends TestCase
         $this->claim($key)->verify($this->request($this->signed()));
     }
 
+    public function test_a_signed_in_user_without_an_iri_matches_no_claim(): void
+    {
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willThrowException(new InvalidArgumentException('No route matches.'));
+
+        $this->expectExceptionMessage('The contributors claim was refused: it is for another user.');
+
+        (new ContributorsClaim(ContributorsClaimSigner::publicKey(), $this->clock, $iriConverter, $this->registry, $this->tokenStorage, User::class))->verify($this->request($this->signed()));
+    }
+
+    public function test_a_user_class_with_no_entity_manager_is_a_configuration_error(): void
+    {
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn(null);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(User::class . ' has no entity manager.');
+
+        $this->claim(registry: $registry)->verify($this->request($this->signed()));
+    }
+
     public function now(): int
     {
         return $this->clock->now()->getTimestamp();
@@ -263,7 +285,7 @@ final class ContributorsClaimTest extends TestCase
     /**
      * @param list<string> $additionalPublicKeys
      */
-    private function claim(?string $publicKey = 'configured', array $additionalPublicKeys = []): ContributorsClaim
+    private function claim(?string $publicKey = 'configured', array $additionalPublicKeys = [], ?ManagerRegistry $registry = null): ContributorsClaim
     {
         $iriConverter = $this->createStub(IriConverterInterface::class);
         $iriConverter->method('getIriFromResource')->willReturnCallback(fn (object|string $resource): string => $resource instanceof User ? $this->iri($resource) : self::PATH);
@@ -278,7 +300,7 @@ final class ContributorsClaimTest extends TestCase
             throw new InvalidArgumentException('No route matches.');
         });
 
-        return new ContributorsClaim('configured' === $publicKey ? ContributorsClaimSigner::publicKey() : $publicKey, $this->clock, $iriConverter, $this->registry, $this->tokenStorage, User::class, $additionalPublicKeys);
+        return new ContributorsClaim('configured' === $publicKey ? ContributorsClaimSigner::publicKey() : $publicKey, $this->clock, $iriConverter, $registry ?? $this->registry, $this->tokenStorage, User::class, $additionalPublicKeys);
     }
 
     private function newUser(string $username): User

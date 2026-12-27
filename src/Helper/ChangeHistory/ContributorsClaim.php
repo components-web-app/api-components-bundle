@@ -113,8 +113,6 @@ final readonly class ContributorsClaim
                 $signed = $validator->validate($token, new SignedWith(new Sha256(), InMemory::plainText($publicKey)));
             } catch (InvalidKeyProvided $exception) {
                 throw new \LogicException('A change_history.contributors key is not a P-256 public key in PEM.', 0, $exception);
-            } catch (JwtException) {
-                $signed = false;
             }
             if ($signed) {
                 break;
