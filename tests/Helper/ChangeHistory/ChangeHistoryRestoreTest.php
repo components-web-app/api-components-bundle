@@ -973,7 +973,7 @@ final class ChangeHistoryRestoreTest extends TestCase
         }
 
         return new ChangeHistoryRestore(
-            new ChangeHistoryReader($this->repository(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
+            new ChangeHistoryReader($this->repository(), $this->contributorRepository(), $this->registry, $resolving, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker()),
             $snapshots,
             $fieldAccess ?? $this->fieldAccess(),
             $recorder,

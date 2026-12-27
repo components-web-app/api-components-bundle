@@ -19,6 +19,7 @@ use Cwa\ApiBundle\DependencyInjection\Config\EnvPlaceholder;
 use Cwa\ApiBundle\DependencyInjection\Configuration;
 use Cwa\ApiBundle\DependencyInjection\CwaApiExtension;
 use Cwa\ApiBundle\Fixture\Asset\FixtureAssetStoreFactory;
+use Cwa\ApiBundle\Helper\ChangeHistory\ContributorsClaim;
 use Cwa\ApiBundle\Helper\HealthCheck\Content\ContentOrphanNotifier;
 use Cwa\ApiBundle\Helper\RefererUrlResolver;
 use Cwa\ApiBundle\Helper\Sso\Provider\OidcProvider;
@@ -89,6 +90,7 @@ final class EnvironmentConfigurationTest extends TestCase
         yield 'warm limit' => [[...$warm, 'limit'], $int, '5', 5, self::WARM_HANDLER, '$limit'];
         yield 'optional warm limit' => [[...$warm, 'limit'], '%env(default::int:CWA_CONFIG_TEST)%', '5', 5, self::WARM_HANDLER, '$limit'];
         yield 'warm requests per connection' => [[...$warm, 'requests_per_connection'], $int, '5', 5, self::WARM_HANDLER, '$requestsPerConnection'];
+        yield 'contributors public key' => [['change_history', 'contributors', 'public_key'], $string, 'key', 'key', ContributorsClaim::class, '$publicKey'];
         yield 'imagine memory limit' => [['imagine', 'memory_limit'], $string, '512M', '512M', ImagineFilterGenerator::class, '$memoryLimitCeiling'];
         yield 'upload cache control' => [['uploadable', 'cache_control', 'original'], $string, 'public', 'public', UploadableCacheControl::class, '$original'];
         yield 'uploaded image pixels' => [['uploadable', 'image_max_pixels'], $int, '5', 5, UploadLimits::class, '$imageMaxPixels'];

@@ -31,6 +31,7 @@ use Cwa\ApiBundle\Helper\ChangeHistory\RecordedFields;
 use Cwa\ApiBundle\Helper\ChangeHistory\Snapshots;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
 use Cwa\ApiBundle\Helper\Uploadable\UploadableFileManager;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Cwa\ApiBundle\Security\AdminRoles;
 use Cwa\ApiBundle\Serializer\MappingLoader\CwaResourceLoader;
@@ -114,6 +115,11 @@ trait ChangeHistoryDatabaseTrait
         return new ChangeHistoryEntryRepository($this->registry);
     }
 
+    private function contributorRepository(): ChangeHistoryContributorRepository
+    {
+        return new ChangeHistoryContributorRepository($this->registry);
+    }
+
     private function uploadableFileManager(): UploadableFileManager
     {
         $manager = $this->createStub(UploadableFileManager::class);
@@ -124,7 +130,7 @@ trait ChangeHistoryDatabaseTrait
 
     private function writer(): ChangeHistoryWriter
     {
-        return new ChangeHistoryWriter($this->repository(), $this->clock);
+        return new ChangeHistoryWriter($this->repository(), $this->contributorRepository(), $this->clock);
     }
 
     /**

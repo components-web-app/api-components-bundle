@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Tests\Helper\Privacy;
 
 use ApiPlatform\Metadata\IriConverterInterface;
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryContributor;
 use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Doctrine\Extension\ORM\TablePrefixExtension;
 use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
@@ -39,6 +40,7 @@ use Cwa\ApiBundle\Mcp\SignIn\Entity\CredentialType;
 use Cwa\ApiBundle\Mcp\SignIn\SignInUrls;
 use Cwa\ApiBundle\RefreshToken\Storage\RefreshTokenStorageInterface;
 use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Cwa\ApiBundle\Repository\User\UserRepository;
 use Cwa\ApiBundle\Security\AdminRoles;
@@ -86,7 +88,7 @@ trait PersonalDataHarnessTrait
         $hasher->method('isPasswordValid')->willReturnCallback(fn (mixed $user, string $password): bool => $this->password === $password);
         $this->requests = new AccountRequests($this->tokenStorage, $this->entityManager, $hasher, new PasswordAttemptLimiter(new AttemptLimiter($this->attempts, $this->clock), AccountRequests::PASSWORD_KEY_PREFIX), User::class, $this->ssoProof);
         $this->entityManager->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
-        (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [RefreshToken::class, AuditLogEntry::class, ChangeHistoryEntry::class, SsoIdentity::class, AssistantConnection::class, AssistantCredential::class, AssistantAllowedHost::class]));
+        (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), [RefreshToken::class, AuditLogEntry::class, ChangeHistoryEntry::class, ChangeHistoryContributor::class, SsoIdentity::class, AssistantConnection::class, AssistantCredential::class, AssistantAllowedHost::class]));
         $this->iriConverter = $this->createStub(IriConverterInterface::class);
         $this->iriConverter->method('getIriFromResource')->willReturnCallback(static fn (object|string $resource, int $referenceType = 1, mixed $operation = null, array $context = []): string => '/users/' . ($resource instanceof AbstractUser ? (string) $resource->getId() : $context['uri_variables']['id']));
         $this->auditStore = new AuditLogEntryRepository(AttemptCounterDatabase::registry($this->entityManager));
@@ -142,6 +144,7 @@ trait PersonalDataHarnessTrait
             new IdleTimeout(new RoleHierarchy(AdminRoles::HIERARCHY)),
             $refreshTokens ? RefreshToken::class : null,
             $changeHistoryEnabled ? new ChangeHistoryEntryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null,
+            $changeHistoryEnabled ? new ChangeHistoryContributorRepository(AttemptCounterDatabase::registry($this->entityManager)) : null,
             $assistants ? $connections : null,
             $assistants ? $allowedHosts : null,
             $limit,
@@ -171,7 +174,7 @@ trait PersonalDataHarnessTrait
         $this->entityManager->flush();
         $this->persistRefreshToken($user, '2026-11-01 00:00:00 UTC', '2026-11-01 01:00:00 UTC');
         $this->persistRefreshToken($user, '2026-11-02 00:00:00 UTC', '2100-01-01 00:00:00 UTC', '2026-11-02 00:10:00 UTC');
-        $this->persistChange($user, '/page/1', 1);
+        $this->persistContribution($user, $this->persistChange($user, '/page/1', 1));
         $this->persistChange($user, '/page/2', 2, 'Claude');
         $this->writeAudit(AuditLog::SIGN_IN, $user, $user, '192.0.2.1', AuditLog::FAILURE, 'fingerprint');
 
@@ -180,7 +183,7 @@ trait PersonalDataHarnessTrait
 
     private function erasure(bool $changeHistoryEnabled = true, ?string $secret = null): UserErasure
     {
-        return new UserErasure($this->auditStore, $this->auditLog, $this->iriConverter, User::class, $secret ?? $this->key, $changeHistoryEnabled ? new ChangeHistoryEntryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null);
+        return new UserErasure($this->auditStore, $this->auditLog, $this->iriConverter, User::class, $secret ?? $this->key, $changeHistoryEnabled ? new ChangeHistoryEntryRepository(AttemptCounterDatabase::registry($this->entityManager)) : null, $changeHistoryEnabled ? new ChangeHistoryContributorRepository(AttemptCounterDatabase::registry($this->entityManager)) : null);
     }
 
     private function listenForDeletions(bool $changeHistoryEnabled = true): void
@@ -267,5 +270,17 @@ trait PersonalDataHarnessTrait
         $this->entityManager->flush();
 
         return $entry;
+    }
+
+    private function persistContribution(AbstractUser $user, ChangeHistoryEntry $entry): ChangeHistoryContributor
+    {
+        $contribution = new ChangeHistoryContributor();
+        $contribution->entry = $entry;
+        $contribution->user = $user;
+        $contribution->username = $user->getUsername();
+        $this->entityManager->persist($contribution);
+        $this->entityManager->flush();
+
+        return $contribution;
     }
 }

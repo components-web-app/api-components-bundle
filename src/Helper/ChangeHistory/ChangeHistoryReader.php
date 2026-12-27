@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Action\ChangeHistory\ChangeHistoryRouteLoader;
 use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Cwa\ApiBundle\Helper\Publishable\PublishableStatusChecker;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -35,6 +36,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
      */
     public function __construct(
         private ChangeHistoryEntryRepository $repository,
+        private ChangeHistoryContributorRepository $contributors,
         private ManagerRegistry $registry,
         private IriConverterInterface $iriConverter,
         private UrlGeneratorInterface $urlGenerator,
@@ -60,8 +62,9 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
         }
         [$total, $rows] = $this->repository->findPage(new ChangeHistoryFilters($denied, $resource, $resourceId, $kind, $userId, $q, $after, $before), ($page - 1) * self::PER_PAGE, self::PER_PAGE);
         $missing = $this->missing($rows);
+        $contributors = $this->contributors->findByEntries(array_map(static fn (array $row): string => (string) $row['id'], $rows));
 
-        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, false, $missing), $rows)];
+        return ['totalItems' => $total, 'entries' => array_map(fn (array $row): array => $this->entry($row, false, $missing, $contributors), $rows)];
     }
 
     /**
@@ -74,7 +77,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
             return null;
         }
 
-        return $this->entry($row, $unfiltered, $this->missing([$row]));
+        return $this->entry($row, $unfiltered, $this->missing([$row]), $this->contributors->findByEntries([(string) $row['id']]));
     }
 
     /**
@@ -84,7 +87,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
     {
         $row = $this->repository->findLatest($iri);
 
-        return null === $row ? null : $this->entry($row, false, $this->missing([$row]));
+        return null === $row ? null : $this->entry($row, false, $this->missing([$row]), $this->contributors->findByEntries([(string) $row['id']]));
     }
 
     /**
@@ -141,12 +144,13 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
     }
 
     /**
-     * @param array<string, mixed> $row
-     * @param array<string, true>  $missing
+     * @param array<string, mixed>                                         $row
+     * @param array<string, true>                                          $missing
+     * @param array<string, list<array{user: ?string, username: ?string}>> $contributors
      *
      * @return array<string, mixed>
      */
-    private function entry(array $row, bool $unfiltered, array $missing): array
+    private function entry(array $row, bool $unfiltered, array $missing, array $contributors): array
     {
         $userId = $row['user'];
         $agentId = $row['agentId'];
@@ -174,6 +178,7 @@ final readonly class ChangeHistoryReader implements ChangeHistoryReaderInterface
                 null === $agentId => null,
                 default => ['id' => $agentId, 'name' => $row['agentName']],
             },
+            'contributors' => array_map(fn (array $contributor): array => ['@id' => null === $contributor['user'] ? null : $this->userIri($contributor['user']), 'username' => $contributor['username']], $contributors[strtolower((string) $row['id'])] ?? []),
             'changeCount' => (int) $row['changeCount'],
             'createdAt' => $row['createdAt']->format(\DATE_ATOM),
             'modifiedAt' => $row['modifiedAt']->format(\DATE_ATOM),

@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Helper\ChangeHistory;
 
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Doctrine\DBAL\Exception as DBALException;
 use Psr\Clock\ClockInterface;
@@ -19,6 +20,7 @@ use Ramsey\Uuid\Uuid;
 
 /**
  * @phpstan-import-type Change from ChangeHistoryRecorder
+ * @phpstan-import-type Author from ChangeHistoryRecorder
  */
 final readonly class ChangeHistoryWriter
 {
@@ -26,24 +28,29 @@ final readonly class ChangeHistoryWriter
 
     public function __construct(
         private ChangeHistoryEntryRepository $repository,
+        private ChangeHistoryContributorRepository $contributors,
         private ClockInterface $clock,
         private ?LoggerInterface $logger = null,
     ) {
     }
 
     /**
-     * @param list<Change>                                                                    $changes
-     * @param array{userId: ?string, username: ?string, agentId: ?string, agentName: ?string} $author
+     * @param list<Change> $changes
+     * @param Author       $author
      */
     public function write(array $changes, array $author, bool $merge): void
     {
         $now = $this->clock->now();
         try {
             foreach ($changes as $change) {
-                if ($merge && ChangeHistoryRecorder::UPDATE === $change['kind'] && $this->merged($change, $author, $now)) {
-                    continue;
+                $entryId = $merge && ChangeHistoryRecorder::UPDATE === $change['kind'] ? $this->merged($change, $author, $now) : null;
+                if (null === $entryId) {
+                    $entryId = Uuid::uuid4()->toString();
+                    $this->repository->insert($entryId, $change, $author, self::sequence($now), $now);
                 }
-                $this->repository->insert(Uuid::uuid4()->toString(), $change, $author, self::sequence($now), $now);
+                if ([] !== ($author['contributors'] ?? [])) {
+                    $this->contributors->addMissing($entryId, $author['contributors']);
+                }
             }
         } catch (DBALException $exception) {
             $this->logger?->error('The change history could not be written: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
@@ -59,20 +66,20 @@ final readonly class ChangeHistoryWriter
     }
 
     /**
-     * @param Change                                                                          $change
-     * @param array{userId: ?string, username: ?string, agentId: ?string, agentName: ?string} $author
+     * @param Change $change
+     * @param Author $author
      */
-    private function merged(array $change, array $author, \DateTimeImmutable $now): bool
+    private function merged(array $change, array $author, \DateTimeImmutable $now): ?string
     {
         $latest = $this->repository->findLatestToMerge($change['resourceIri']);
         if (null === $latest || ChangeHistoryRecorder::UPDATE !== $latest['kind'] || strtolower((string) ($change['resourceId'] ?? '')) !== strtolower((string) $latest['resourceId'])) {
-            return false;
+            return null;
         }
         $isSamePerson = null === $author['userId'] ? null === $latest['user'] && $author['username'] === $latest['username'] : strtolower($author['userId']) === strtolower((string) $latest['user']);
         if (!$isSamePerson || $author['agentId'] !== $latest['agentId'] || $latest['modifiedAt'] < $now->modify(self::MERGE_WINDOW)) {
-            return false;
+            return null;
         }
 
-        return $this->repository->mergeInto($latest['id'], $latest['changeCount'], $latest['before'] + ($change['before'] ?? []), array_replace($latest['after'], $change['after'] ?? []), $now, self::sequence($now));
+        return $this->repository->mergeInto($latest['id'], $latest['changeCount'], $latest['before'] + ($change['before'] ?? []), array_replace($latest['after'], $change['after'] ?? []), $now, self::sequence($now)) ? $latest['id'] : null;
     }
 }

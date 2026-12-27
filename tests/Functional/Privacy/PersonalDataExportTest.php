@@ -50,14 +50,14 @@ final class PersonalDataExportTest extends FunctionalTestCase
         self::assertStringStartsWith('attachment; filename=', $headers['content-disposition'][0]);
         self::assertStringStartsWith('application/json', $headers['content-type'][0]);
         $export = $client->getResponse()->toArray();
-        self::assertSame(['exportedAt', 'user', 'sessions', 'twoFactor', 'ssoIdentities', 'assistantConnections', 'assistantAllowedHosts', 'auditLog', 'changeHistory', 'truncated'], array_keys($export));
+        self::assertSame(['exportedAt', 'user', 'sessions', 'twoFactor', 'ssoIdentities', 'assistantConnections', 'assistantAllowedHosts', 'auditLog', 'changeHistory', 'changeHistoryContributions', 'truncated'], array_keys($export));
         self::assertSame([self::iriOf($user), $user->getUsername(), ['theme' => 'dark'], 15, 15], [$export['user']['@id'], $export['user']['username'], $export['user']['adminPreferences'], $export['user']['idleTimeoutMinutes'], $export['user']['effectiveIdleTimeoutMinutes']]);
         self::assertTrue($export['sessions'][0]['live']);
         self::assertSame([true, true, \count($twoFactor['recoveryCodes'])], [$export['twoFactor']['enabled'], $export['twoFactor']['authenticatorApp'], $export['twoFactor']['recoveryCodesRemaining']]);
         self::assertIsInt($export['twoFactor']['lastTotpStep']);
         self::assertSame([['google', 'google-subject', 'user@example.com']], array_map(static fn (array $identity): array => [$identity['provider'], $identity['subject'], $identity['emailAddress']], $export['ssoIdentities']));
         self::assertNotSame([], $export['auditLog']);
-        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false], $export['truncated']);
+        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false, 'changeHistoryContributions' => false], $export['truncated']);
         $body = (string) $client->getResponse()->getContent();
         $stored = self::getEntityManager()->find(User::class, $user->getId());
         foreach ([$stored->getPassword(), $stored->getTwoFactorSecret(), $twoFactor['secret'], $secret, ...$twoFactor['recoveryCodes']] as $value) {

@@ -32,6 +32,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
+ * @phpstan-type Author array{userId: ?string, username: ?string, agentId: ?string, agentName: ?string, contributors?: list<array{id: string, username: ?string}>}
  * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, resourceId?: ?string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string, version?: string}}
  */
 final class ChangeHistoryRecorder implements ResetInterface
@@ -188,7 +189,7 @@ final class ChangeHistoryRecorder implements ResetInterface
     }
 
     /**
-     * @return array{userId: ?string, username: ?string, agentId: ?string, agentName: ?string}
+     * @return Author
      */
     private function author(): array
     {
@@ -206,6 +207,10 @@ final class ChangeHistoryRecorder implements ResetInterface
             $clientName = $token->hasAttribute(AssistantAttributes::CLIENT_NAME) ? $token->getAttribute(AssistantAttributes::CLIENT_NAME) : null;
             $author['agentId'] = \is_string($connection) ? $connection : null;
             $author['agentName'] = \is_string($clientName) ? $clientName : null;
+        }
+        $contributors = $this->requestStack->getCurrentRequest()?->attributes->get(ContributorsClaim::REQUEST_ATTRIBUTE);
+        if (\is_array($contributors) && [] !== $contributors) {
+            $author['contributors'] = array_values($contributors);
         }
 
         return $author;

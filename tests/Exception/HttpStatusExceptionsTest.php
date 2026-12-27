@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\Tests\Exception;
 
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
 use Cwa\ApiBundle\Exception\ApiPlatformAuthenticationException;
+use Cwa\ApiBundle\Exception\ContributorsClaimRefusedException;
 use Cwa\ApiBundle\Exception\DisallowedRequestOriginException;
 use Cwa\ApiBundle\Exception\HttpCachePurgeAllFailedException;
 use Cwa\ApiBundle\Exception\HttpCachePurgeFailedException;
@@ -27,6 +28,7 @@ final class HttpStatusExceptionsTest extends TestCase
     {
         yield 'an unparseable request header' => [new UnparseableRequestHeaderException('x'), 400];
         yield 'a disallowed request origin' => [new DisallowedRequestOriginException('x'), 400];
+        yield 'a refused contributors claim' => [ContributorsClaimRefusedException::because('x'), 400];
         yield 'an API Platform authentication failure' => [new ApiPlatformAuthenticationException('x'), 401];
         yield 'a disabled user' => [new UserDisabledException('x'), 401];
         yield 'a failed purge' => [new HttpCachePurgeFailedException('x'), 502];
