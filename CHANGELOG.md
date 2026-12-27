@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+
+- `UPGRADE.md` names `@cwa/nuxt-tiptap` 0.1.0-alpha.14 as the first version that saves collaboration states on beta.2 and later ([#828](https://github.com/components-web-app/api-components-bundle/pull/828))
+
 ## [2.0.0-beta.3](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.2...2.0.0-beta.3) - 2026-12-26
 
 Updating from beta.2? Follow [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.3/UPGRADE.md).
