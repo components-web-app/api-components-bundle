@@ -106,11 +106,11 @@ A component removed from a page can go in a bin and be restored. Run `cwa:api:pu
 
 ## From beta.1: collaboration state versions
 
-An editor that stores collaboration states must send `forVersion`, the current version of the component or page data the state was made for, when it creates a state and the first time it updates one stored before this version; until then those saves are a 422 on `forVersion`. `@cwa/nuxt-tiptap` sends it. A site with its own editor updates it before deploying. A draft of a published component now has its own state, so states of drafts start empty.
+An editor that stores collaboration states must send `forVersion`, the current version of the component or page data the state was made for, when it creates a state and the first time it updates one stored before this version; until then those saves are a 422 on `forVersion`. `@cwa/nuxt-tiptap` 0.1.0-alpha.14 or later sends it; an earlier version's saves are refused. A site with its own editor updates it before deploying. A draft of a published component now has its own state, so states of drafts start empty.
 
 ## From beta.2: a state names its own component
 
-A collaboration state saved for a published component that has a draft is stored on the published component and needs that component's version as `forVersion`, where it used to be stored on the draft. An editor that means the draft names the draft's IRI. `@cwa/nuxt-tiptap` already does.
+A collaboration state saved for a published component that has a draft is stored on the published component and needs that component's version as `forVersion`, where it used to be stored on the draft. An editor that means the draft names the draft's IRI. `@cwa/nuxt-tiptap` 0.1.0-alpha.14 or later does.
 
 ## During the beta
 
