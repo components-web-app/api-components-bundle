@@ -19,6 +19,7 @@ use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProc
 use Cwa\ApiBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\DraftWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\IdempotencyKeyStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ResourceVersionConflictStateProcessor;
@@ -31,6 +32,7 @@ use Cwa\ApiBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\ContributorsClaimStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\DenyAccessStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\DownloadStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\IdempotencyKeyStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\ManifestTreeStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\PublishableDeserializeStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\PublishableReadStateProvider;
@@ -213,6 +215,18 @@ class StateDecoratorServicesTest extends TestCase
             ResourceVersionStateProvider::class,
             'api_platform.state_provider.read',
             -60,
+        ];
+        yield 'idempotency key reserved after every access check and before the if-match check, so a replay is never a 412' => [
+            'cwa_api.api_platform.state_provider.idempotency_key',
+            IdempotencyKeyStateProvider::class,
+            'api_platform.state_provider.read',
+            -55,
+        ];
+        yield 'idempotency outcome outermost on the write, so it commits or rolls back with every flush' => [
+            'cwa_api.api_platform.state_processor.idempotency_key',
+            IdempotencyKeyStateProcessor::class,
+            'api_platform.state_processor.locator',
+            3,
         ];
         yield 'version conflicts outermost on the write, so a refusal from any flush is a 412' => [
             'cwa_api.api_platform.state_processor.resource_version_conflict',

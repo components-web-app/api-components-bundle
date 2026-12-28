@@ -12,7 +12,9 @@
 namespace Cwa\ApiBundle\Tests\Functional\ChangeHistory;
 
 use ApiPlatform\Test\Client;
+use Cwa\ApiBundle\Exception\ContributorsClaimRefusedException;
 use Cwa\ApiBundle\Helper\ChangeHistory\ContributorsClaim;
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Tests\Functional\FunctionalTestCase;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyHtmlContent;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
@@ -48,6 +50,37 @@ final class ChangeHistoryContributorsTest extends FunctionalTestCase
         [$entry] = self::entriesFor($client, $component);
         self::assertSame([['@id' => self::iriOf($bea), 'username' => 'bea'], ['@id' => self::iriOf($cal), 'username' => 'cal']], $entry['contributors']);
         self::assertSame(['@id' => self::iriOf($saver), 'username' => $saver->getUsername()], $entry['user']);
+    }
+
+    public function test_a_claim_naming_the_idempotency_key_of_its_request_is_accepted(): void
+    {
+        $client = self::createHistoryClient();
+        $saver = self::loginAsAdmin($client);
+        $bea = self::createUser(['ROLE_CMS_EDITOR'], 'bea', 'bea@example.com');
+        $component = self::component();
+        $key = '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+
+        $response = self::requestJsonLd($client, 'PATCH', $component, self::BODY, ['If-Match' => '"1"', IdempotencyKeys::HEADER => $key, ContributorsClaim::HEADER => self::sign($component, $saver, [$bea], extra: ['idk' => strtoupper($key)])]);
+
+        self::assertSame(200, $response->getStatusCode(), $response->getContent(false));
+        self::assertSame([['@id' => self::iriOf($bea), 'username' => 'bea']], self::entriesFor($client, $component)[0]['contributors']);
+    }
+
+    public function test_a_claim_naming_another_idempotency_key_or_one_the_request_lacks_is_refused(): void
+    {
+        $client = self::createHistoryClient();
+        $saver = self::loginAsAdmin($client);
+        $bea = self::createUser(['ROLE_CMS_EDITOR'], 'bea', 'bea@example.com');
+        $component = self::component();
+        $claim = self::sign($component, $saver, [$bea], extra: ['idk' => '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f']);
+
+        $other = self::requestJsonLd($client, 'PATCH', $component, self::BODY, ['If-Match' => '"1"', IdempotencyKeys::HEADER => '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', ContributorsClaim::HEADER => $claim]);
+        $none = self::save($client, $component, $claim);
+
+        self::assertSame([400, 400], [$other->getStatusCode(), $none->getStatusCode()]);
+        self::assertSame(ContributorsClaimRefusedException::REASON, $other->toArray(false)['reason']);
+        self::assertStringContainsString('another idempotency key', $none->toArray(false)['detail']);
+        self::assertSame('<p>Before</p>', self::findByIri($component)->html);
     }
 
     public function test_the_claim_is_checked_against_the_path_the_api_is_mounted_under(): void
@@ -204,10 +237,11 @@ final class ChangeHistoryContributorsTest extends FunctionalTestCase
     }
 
     /**
-     * @param list<User>        $contributors
-     * @param list<string>|null $iris
+     * @param list<User>           $contributors
+     * @param list<string>|null    $iris
+     * @param array<string, mixed> $extra
      */
-    private static function sign(string $path, User $saver, array $contributors, string $ifMatch = '"1"', string $body = self::BODY, string $method = 'PATCH', ?int $issuedAt = null, ?int $expiresAt = null, string $key = 'private.pem', ?array $iris = null): string
+    private static function sign(string $path, User $saver, array $contributors, string $ifMatch = '"1"', string $body = self::BODY, string $method = 'PATCH', ?int $issuedAt = null, ?int $expiresAt = null, string $key = 'private.pem', ?array $iris = null, array $extra = []): string
     {
         return ContributorsClaimSigner::sign([
             'htm' => $method,
@@ -216,6 +250,6 @@ final class ChangeHistoryContributorsTest extends FunctionalTestCase
             'if_match' => $ifMatch,
             'sub' => self::iriOf($saver),
             'contributors' => $iris ?? array_map(self::iriOf(...), $contributors),
-        ], $issuedAt ?? time(), $expiresAt ?? time() + 60, $key);
+        ] + $extra, $issuedAt ?? time(), $expiresAt ?? time() + 60, $key);
     }
 }
