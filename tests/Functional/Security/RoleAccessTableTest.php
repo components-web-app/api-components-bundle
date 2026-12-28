@@ -278,6 +278,7 @@ final class RoleAccessTableTest extends FunctionalTestCase
             'DELETE /_/site_config_parameters/{key}' => [self::only(self::PUBLISH_PERMISSION, 'siteName'), self::only(self::SUPER_ADMIN, 'idleTimeoutMinutes')],
 
             'GET /_/version' => [self::only(self::PUBLISH_PERMISSION)],
+            'GET /_/idempotency_keys/{key}' => [self::only(self::SIGNED_IN, self::MISSING_ID, success: 404)],
             'POST /_/http_cache/purge' => [self::only(self::PUBLISH_PERMISSION)],
             'POST /_/rendered_html/purge' => [self::only(self::PUBLISH_PERMISSION)],
             'GET /_/content_health' => [self::only(self::PUBLISH_PERMISSION, success: 404)],
