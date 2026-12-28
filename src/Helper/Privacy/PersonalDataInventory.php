@@ -16,6 +16,7 @@ use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
 use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
 use Cwa\ApiBundle\Entity\Security\AttemptCount;
+use Cwa\ApiBundle\Entity\Security\IdempotencyKey;
 use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
 use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
 use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
@@ -39,6 +40,7 @@ final class PersonalDataInventory
     private const string KEPT_HISTORY = self::KEPT . 'the edit stays restorable; it names no one once the user is forgotten.';
     private const string KEPT_REQUEST = self::KEPT . 'expires within minutes.';
     private const string KEPT_THROTTLE = self::KEPT . 'a keyed hash that expires a day after its window starts.';
+    private const string KEPT_IDEMPOTENCY = self::KEPT . 'names the user only by a keyed hash and is deleted a day after the request.';
 
     private const string ACCOUNT = 'Until the account is deleted.';
     private const string WITH_ACCOUNT = 'Deleted with the account.';
@@ -220,6 +222,21 @@ final class PersonalDataInventory
             'key' => ['SHA-256 hash of the username, user id or network address being throttled.', 'One day after its window starts.', self::NEVER, self::KEPT_THROTTLE],
             'count' => ['Attempts in the window.', 'One day after its window starts.', self::NEVER, self::KEPT_THROTTLE],
             'windowStart' => ['When the window started.', 'One day after its window starts.', self::NEVER, self::KEPT_THROTTLE],
+        ],
+        IdempotencyKey::class => [
+            'key' => ['The idempotency key the client sent.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'owner' => ['Keyed hash of the user who sent the request.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'fingerprint' => ['SHA-256 hash of the method, path, query string and body.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'method' => ['The request method.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'path' => ['The request path.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'resourceClass' => ['The resource class the request wrote.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'status' => ['Whether the request is in progress or completed.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'leaseToken' => ['A random token held while the request is in progress.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'leaseExpiresAt' => ['When an uncommitted request stops holding the key.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'responseStatus' => ['The status the request was answered with.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'resource' => ['The IRI of the resource the request wrote.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'version' => ['The version the request made.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'createdAt' => ['When the key was first used.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
         ],
     ];
 }

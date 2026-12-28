@@ -50,6 +50,7 @@ use Cwa\ApiBundle\Command\FormCachePurgeCommand;
 use Cwa\ApiBundle\Command\GenerateFixturesCommand;
 use Cwa\ApiBundle\Command\PrefixPageUiComponentsCommand;
 use Cwa\ApiBundle\Command\PruneFixtureAssetsCommand;
+use Cwa\ApiBundle\Command\PurgeIdempotencyKeysCommand;
 use Cwa\ApiBundle\Command\RefreshTokensExpireCommand;
 use Cwa\ApiBundle\Command\UserCreateCommand;
 use Cwa\ApiBundle\DataCollector\CwaCollectorData;
@@ -64,6 +65,7 @@ use Cwa\ApiBundle\DataProcessor\StateProcessor\ComponentPositionRemovalStateProc
 use Cwa\ApiBundle\DataProcessor\StateProcessor\DeletedResourceStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\DraftWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\FormSerializeStateProcessor;
+use Cwa\ApiBundle\DataProcessor\StateProcessor\IdempotencyKeyStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\LastSuperAdminStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\PublishableWriteStateProcessor;
 use Cwa\ApiBundle\DataProcessor\StateProcessor\ResourceVersionConflictStateProcessor;
@@ -80,6 +82,8 @@ use Cwa\ApiBundle\DataProvider\StateProvider\ComponentUsageStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\DenyAccessStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\DownloadStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\FormStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\IdempotencyKeyOutcomeStateProvider;
+use Cwa\ApiBundle\DataProvider\StateProvider\IdempotencyKeyStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\LayoutStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\ManifestTreeStateProvider;
 use Cwa\ApiBundle\DataProvider\StateProvider\PageDataMetadataStateProvider;
@@ -131,6 +135,7 @@ use Cwa\ApiBundle\EventListener\Form\User\NewEmailAddressListener;
 use Cwa\ApiBundle\EventListener\Form\User\PasswordUpdateListener;
 use Cwa\ApiBundle\EventListener\Form\User\UserRegisterListener;
 use Cwa\ApiBundle\EventListener\Http\SecurityHeadersListener;
+use Cwa\ApiBundle\EventListener\Idempotency\IdempotencyKeyListener;
 use Cwa\ApiBundle\EventListener\Imagine\ImagineEventListener;
 use Cwa\ApiBundle\EventListener\Jwt\JWTClearTokenListener;
 use Cwa\ApiBundle\EventListener\Jwt\JWTEventListener;
@@ -185,6 +190,7 @@ use Cwa\ApiBundle\Helper\ComponentUsage\ComponentRelations;
 use Cwa\ApiBundle\Helper\ComponentUsage\ComponentUsageLocator;
 use Cwa\ApiBundle\Helper\Form\FormCachePurger;
 use Cwa\ApiBundle\Helper\Form\FormSubmitHelper;
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Helper\Link\LinkHolders;
 use Cwa\ApiBundle\Helper\OrphanedResourceHelper;
 use Cwa\ApiBundle\Helper\Page\ManifestTreeLoader;
@@ -240,6 +246,7 @@ use Cwa\ApiBundle\Repository\Core\PageRepository;
 use Cwa\ApiBundle\Repository\Core\RouteRepository;
 use Cwa\ApiBundle\Repository\Core\SiteConfigParameterRepository;
 use Cwa\ApiBundle\Repository\Security\AttemptCountRepository;
+use Cwa\ApiBundle\Repository\Security\IdempotencyKeyRepository;
 use Cwa\ApiBundle\Repository\User\UserRepository;
 use Cwa\ApiBundle\Repository\User\UserRepositoryInterface;
 use Cwa\ApiBundle\Security\AccessTokenRefreshChecker;
@@ -2367,6 +2374,47 @@ return static function (ContainerConfigurator $configurator) {
     $services->alias('cwa_api.repository.attempt_count', AttemptCountRepository::class);
     $services->set('cwa_api.security.attempt_counter', AttemptCounter::class)->args([new Reference('cwa_api.repository.attempt_count'), new Reference('clock')]);
     $services->alias(AttemptCounter::class, 'cwa_api.security.attempt_counter');
+
+    $services->set(IdempotencyKeyRepository::class)->args([new Reference('doctrine')])->tag('doctrine.repository_service');
+    $services->alias('cwa_api.repository.idempotency_key', IdempotencyKeyRepository::class);
+    $services->set('cwa_api.helper.idempotency.keys', IdempotencyKeys::class)
+        ->args(['$store' => new Reference('cwa_api.repository.idempotency_key'), '$clock' => new Reference('clock'), '$secret' => '%kernel.secret%']);
+    $services->alias(IdempotencyKeys::class, 'cwa_api.helper.idempotency.keys');
+    $services->set('cwa_api.command.purge_idempotency_keys', PurgeIdempotencyKeysCommand::class)
+        ->args(['$keys' => new Reference(IdempotencyKeys::class)])
+        ->tag('console.command', ['command' => PurgeIdempotencyKeysCommand::NAME]);
+    $services
+        ->set('cwa_api.api_platform.state_provider.idempotency_key')
+        ->class(IdempotencyKeyStateProvider::class)
+        ->decorate('api_platform.state_provider.read', null, -55)
+        ->args([
+            '$decorated' => new Reference('cwa_api.api_platform.state_provider.idempotency_key.inner'),
+            '$keys' => new Reference(IdempotencyKeys::class),
+            '$requestStack' => new Reference(RequestStack::class),
+            '$tokenStorage' => new Reference(TokenStorageInterface::class),
+        ]);
+    $services->alias(IdempotencyKeyStateProvider::class, 'cwa_api.api_platform.state_provider.idempotency_key');
+    $services
+        ->set('cwa_api.api_platform.state_processor.idempotency_key')
+        ->class(IdempotencyKeyStateProcessor::class)
+        ->decorate('api_platform.state_processor.locator', null, 3)
+        ->args([
+            '$decorated' => new Reference('cwa_api.api_platform.state_processor.idempotency_key.inner'),
+            '$keys' => new Reference(IdempotencyKeys::class),
+            '$iriConverter' => new Reference(IriConverterInterface::class),
+        ]);
+    $services->alias(IdempotencyKeyStateProcessor::class, 'cwa_api.api_platform.state_processor.idempotency_key');
+    $services
+        ->set('cwa_api.event_listener.idempotency.key')
+        ->class(IdempotencyKeyListener::class)
+        ->args(['$keys' => new Reference(IdempotencyKeys::class), '$subRequestKernel' => new Reference(SubRequestKernel::class)])
+        ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 10, 'method' => 'onKernelException'])
+        ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -20, 'method' => 'onKernelResponse']);
+    $services->alias(IdempotencyKeyListener::class, 'cwa_api.event_listener.idempotency.key');
+    $services->set(IdempotencyKeyOutcomeStateProvider::class)
+        ->autoconfigure(false)
+        ->args(['$keys' => new Reference(IdempotencyKeys::class), '$publishableStatusChecker' => new Reference(PublishableStatusChecker::class)])
+        ->tag('api_platform.state_provider');
     $services->set('cwa_api.security.attempt_limiter', AttemptLimiter::class)
         ->args([
             '$counter' => new Reference('cwa_api.security.attempt_counter'),

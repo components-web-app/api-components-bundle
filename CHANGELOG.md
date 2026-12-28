@@ -10,6 +10,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Added
 
+- An unsafe API request from a signed-in user may carry an `Idempotency-Key` header: a repeat is answered from the first request's outcome, recorded in the same transaction as its write, and `GET /_/idempotency_keys/{key}` reports it; add the `_acb_idempotency_key` table with a migration and run `cwa:api:purge-idempotency-keys` on a schedule ([#831](https://github.com/components-web-app/api-components-bundle/pull/831))
 - A change history entry can name who typed a save: with `change_history.contributors.public_key` set (and any `additional_public_keys`, for rotating), a write carrying a valid `X-CWA-Contributors` header signed by a trusted co-editing service records those users as the entry's `contributors`; a header that fails a check is a 400 with `reason: contributors_claim_refused` and writes nothing, and a contributor no longer stored is left out. New table `_acb_change_history_contributor`: generate and run a migration ([#829](https://github.com/components-web-app/api-components-bundle/pull/829))
 
 ### Changed

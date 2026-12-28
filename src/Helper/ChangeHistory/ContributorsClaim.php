@@ -15,6 +15,8 @@ use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Cwa\ApiBundle\Exception\ContributorsClaimRefusedException;
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyReservation;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Lcobucci\JWT\Encoding\JoseEncoder;
@@ -78,6 +80,9 @@ final readonly class ContributorsClaim
         if (null === $ifMatch || ($claims['if_match'] ?? null) !== $ifMatch) {
             throw ContributorsClaimRefusedException::because('it needs the If-Match header it was signed for');
         }
+        if (\array_key_exists('idk', $claims) && !self::isForIdempotencyKey($claims['idk'], $request->attributes->get(IdempotencyKeys::REQUEST_ATTRIBUTE))) {
+            throw ContributorsClaimRefusedException::because('it is for another idempotency key');
+        }
         $signedInUser = $this->signedInUserIri();
         if (null === $signedInUser || ($claims['sub'] ?? null) !== $signedInUser) {
             throw ContributorsClaimRefusedException::because('it is for another user');
@@ -123,6 +128,11 @@ final readonly class ContributorsClaim
         }
 
         return $token->claims()->all();
+    }
+
+    private static function isForIdempotencyKey(mixed $claimed, mixed $reservation): bool
+    {
+        return \is_string($claimed) && $reservation instanceof IdempotencyReservation && strtolower($claimed) === $reservation->key;
     }
 
     private function signedInUserIri(): ?string

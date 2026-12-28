@@ -26,9 +26,20 @@ final class QueryCountingMiddleware implements Middleware
      */
     private static array $queries = [];
 
+    private static ?\Closure $beforeNext = null;
+
     public static function reset(): void
     {
         self::$queries = [];
+        self::$beforeNext = null;
+    }
+
+    /**
+     * @param \Closure(string): bool $callback
+     */
+    public static function beforeNextQueryMatching(\Closure $callback): void
+    {
+        self::$beforeNext = $callback;
     }
 
     public static function count(): int
@@ -62,6 +73,13 @@ final class QueryCountingMiddleware implements Middleware
 
     public static function record(string $sql): void
     {
+        $callback = self::$beforeNext;
+        if (null !== $callback) {
+            self::$beforeNext = null;
+            if (!$callback($sql)) {
+                self::$beforeNext = $callback;
+            }
+        }
         self::$queries[] = $sql;
     }
 
