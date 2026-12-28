@@ -66,13 +66,11 @@ final readonly class IdempotencyKeys
         while (true) {
             $now = $this->now();
             $wanted = new StoredIdempotencyKey($key, $owner, $fingerprint, $request->getMethod(), $path, $resourceClass, StoredIdempotencyKey::IN_PROGRESS, bin2hex(random_bytes(16)), $now->modify(\sprintf('+%d seconds', self::LEASE_SECONDS)), null, null, null, $now);
+            if ($this->store->insert($wanted)) {
+                return new IdempotencyReservation($key, (string) $wanted->leaseToken);
+            }
             $stored = $this->find($key);
             if (null === $stored) {
-                if ($this->store->insert($wanted)) {
-                    $this->store->deleteCreatedBefore($this->cutoff($now));
-
-                    return new IdempotencyReservation($key, (string) $wanted->leaseToken);
-                }
                 continue;
             }
             if (!hash_equals($stored->owner, $owner)) {
@@ -137,6 +135,11 @@ final readonly class IdempotencyKeys
         }
 
         return $stored;
+    }
+
+    public function purge(): int
+    {
+        return $this->store->deleteCreatedBefore($this->cutoff($this->now()));
     }
 
     private function owner(UserInterface $user): string

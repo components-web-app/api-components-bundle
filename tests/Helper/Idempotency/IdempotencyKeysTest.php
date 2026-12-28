@@ -19,6 +19,7 @@ use Cwa\ApiBundle\Helper\Idempotency\IdempotencyReservation;
 use Cwa\ApiBundle\Helper\Idempotency\StoredIdempotencyKey;
 use Cwa\ApiBundle\Repository\Security\IdempotencyKeyRepository;
 use Cwa\ApiBundle\Tests\Doctrine\Extension\ORM\RouteDatabaseTrait;
+use Cwa\ApiBundle\Tests\Functional\TestBundle\Doctrine\QueryCountingMiddleware;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Cwa\ApiBundle\Tests\Security\AttemptCounterDatabase;
 use Doctrine\ORM\EntityManager;
@@ -251,15 +252,39 @@ final class IdempotencyKeysTest extends TestCase
         self::assertFalse($reservation->completed);
     }
 
-    public function test_a_new_key_deletes_the_keys_older_than_a_day(): void
+    public function test_a_new_key_deletes_nothing_and_the_purge_deletes_the_keys_older_than_a_day(): void
     {
         $keys = $this->keys();
         $keys->reserve(self::KEY, self::alice(), self::request(), null);
-        $this->clock->modify('+86401 seconds');
-
+        $this->clock->modify('+86400 seconds');
         $keys->reserve('0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', self::alice(), self::request(), null);
+        $kept = $keys->purge();
+        $this->clock->modify('+1 second');
+        $keys->reserve('1a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', self::alice(), self::request(), null);
+        $before = $this->storedKeys();
 
-        self::assertSame(['0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'], $this->entityManager->getConnection()->fetchFirstColumn('SELECT idempotency_key FROM _acb_idempotency_key'));
+        $deleted = $keys->purge();
+
+        self::assertSame([0, 3, 1], [$kept, \count($before), $deleted]);
+        self::assertSame(['0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', '1a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'], $this->storedKeys());
+    }
+
+    public function test_a_first_use_is_one_insert(): void
+    {
+        $keys = $this->keys();
+        QueryCountingMiddleware::reset();
+
+        $keys->reserve(self::KEY, self::alice(), self::request(), null);
+
+        self::assertSame(['INSERT'], array_map(static fn (string $sql): string => strtok($sql, ' '), QueryCountingMiddleware::queries()));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedKeys(): array
+    {
+        return array_map(strval(...), $this->entityManager->getConnection()->fetchFirstColumn('SELECT idempotency_key FROM _acb_idempotency_key ORDER BY idempotency_key'));
     }
 
     public function test_a_key_is_never_reserved_inside_a_transaction(): void

@@ -50,6 +50,7 @@ use Cwa\ApiBundle\Command\FormCachePurgeCommand;
 use Cwa\ApiBundle\Command\GenerateFixturesCommand;
 use Cwa\ApiBundle\Command\PrefixPageUiComponentsCommand;
 use Cwa\ApiBundle\Command\PruneFixtureAssetsCommand;
+use Cwa\ApiBundle\Command\PurgeIdempotencyKeysCommand;
 use Cwa\ApiBundle\Command\RefreshTokensExpireCommand;
 use Cwa\ApiBundle\Command\UserCreateCommand;
 use Cwa\ApiBundle\DataCollector\CwaCollectorData;
@@ -2379,6 +2380,9 @@ return static function (ContainerConfigurator $configurator) {
     $services->set('cwa_api.helper.idempotency.keys', IdempotencyKeys::class)
         ->args(['$store' => new Reference('cwa_api.repository.idempotency_key'), '$clock' => new Reference('clock'), '$secret' => '%kernel.secret%']);
     $services->alias(IdempotencyKeys::class, 'cwa_api.helper.idempotency.keys');
+    $services->set('cwa_api.command.purge_idempotency_keys', PurgeIdempotencyKeysCommand::class)
+        ->args(['$keys' => new Reference(IdempotencyKeys::class)])
+        ->tag('console.command', ['command' => PurgeIdempotencyKeysCommand::NAME]);
     $services
         ->set('cwa_api.api_platform.state_provider.idempotency_key')
         ->class(IdempotencyKeyStateProvider::class)

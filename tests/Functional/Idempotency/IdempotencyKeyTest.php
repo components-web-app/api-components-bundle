@@ -232,6 +232,18 @@ final class IdempotencyKeyTest extends FunctionalTestCase
         self::assertSame(['<p>Before</p>', 1], self::stored($component));
     }
 
+    public function test_a_first_use_costs_one_insert_before_the_write_and_one_update_with_it(): void
+    {
+        $client = static::createClient();
+        self::loginAsAdmin($client);
+        $component = self::component();
+        QueryCountingMiddleware::reset();
+
+        self::assertSame(200, self::patch($client, $component, self::BODY, '"1"', self::KEY)->getStatusCode());
+
+        self::assertSame(['INSERT', 'UPDATE'], array_map(static fn (string $sql): string => (string) strtok(ltrim($sql), ' '), QueryCountingMiddleware::queriesOnTable(static::getEntityManager()->getClassMetadata(IdempotencyKey::class)->getTableName())));
+    }
+
     public function test_a_write_without_a_key_never_touches_the_key_table(): void
     {
         $client = static::createClient();

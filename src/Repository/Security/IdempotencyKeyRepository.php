@@ -148,10 +148,11 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
         $connection->executeStatement(\sprintf('DELETE FROM %s WHERE %s = ? AND %s < ?', $table, $columns['key'], $columns['createdAt']), [$key, self::utc($cutoff)]);
     }
 
-    public function deleteCreatedBefore(\DateTimeImmutable $cutoff): void
+    public function deleteCreatedBefore(\DateTimeImmutable $cutoff): int
     {
         [$connection, $table, $columns] = $this->table();
-        $connection->executeStatement(\sprintf('DELETE FROM %s WHERE %s < ?', $table, $columns['createdAt']), [self::utc($cutoff)]);
+
+        return (int) $connection->executeStatement(\sprintf('DELETE FROM %s WHERE %s < ?', $table, $columns['createdAt']), [self::utc($cutoff)]);
     }
 
     /**
