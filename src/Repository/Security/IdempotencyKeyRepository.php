@@ -15,9 +15,9 @@ use Cwa\ApiBundle\Entity\Security\IdempotencyKey;
 use Cwa\ApiBundle\Helper\Idempotency\StoredIdempotencyKey;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\Persistence\ManagerRegistry;
@@ -59,24 +59,23 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
         foreach (self::FIELDS as $field) {
             $values[$columns[$field]] = self::value($row->{$field});
         }
-        $platform = $connection->getDatabasePlatform();
-        $types = array_map(self::type(...), array_values($values));
-        $insert = \sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(', ', array_keys($values)), implode(', ', array_fill(0, \count($values), '?')));
-        $unlessStored = match (true) {
-            $platform instanceof PostgreSQLPlatform, $platform instanceof SQLitePlatform => \sprintf('%s ON CONFLICT (%s) DO NOTHING', $insert, $columns['key']),
-            $platform instanceof AbstractMySQLPlatform => \sprintf('%1$s ON DUPLICATE KEY UPDATE %2$s = %2$s', $insert, $columns['key']),
-            default => null,
-        };
-        if (null !== $unlessStored) {
-            return 1 === (int) $connection->executeStatement($unlessStored, array_values($values), $types);
-        }
-        try {
-            $connection->executeStatement($insert, array_values($values), $types);
-        } catch (UniqueConstraintViolationException) {
-            return false;
-        }
+        $sql = self::insertUnlessStoredSql($connection->getDatabasePlatform(), $table, array_keys($values), $columns['key']);
 
-        return true;
+        return 1 === (int) $connection->executeStatement($sql, array_values($values), array_map(self::type(...), array_values($values)));
+    }
+
+    /**
+     * @param list<string> $columns
+     */
+    public static function insertUnlessStoredSql(AbstractPlatform $platform, string $table, array $columns, string $keyColumn): string
+    {
+        $insert = \sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(', ', $columns), implode(', ', array_fill(0, \count($columns), '?')));
+
+        return match (true) {
+            $platform instanceof PostgreSQLPlatform, $platform instanceof SQLitePlatform => \sprintf('%s ON CONFLICT (%s) DO NOTHING', $insert, $keyColumn),
+            $platform instanceof AbstractMySQLPlatform => \sprintf('%1$s ON DUPLICATE KEY UPDATE %2$s = %2$s', $insert, $keyColumn),
+            default => throw new \LogicException(\sprintf('Idempotency keys cannot be stored on %s.', $platform::class)),
+        };
     }
 
     public function findStored(string $key): ?StoredIdempotencyKey

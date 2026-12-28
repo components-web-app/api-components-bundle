@@ -269,6 +269,29 @@ final class IdempotencyKeysTest extends TestCase
         self::assertSame(['0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', '1a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'], $this->storedKeys());
     }
 
+    public function test_a_takeover_another_request_won_first_is_answered_from_the_winner(): void
+    {
+        $keys = $this->keys();
+        $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $this->clock->modify('+61 seconds');
+        $connection = $this->entityManager->getConnection();
+        QueryCountingMiddleware::beforeNextQueryMatching(static function (string $sql) use ($connection): bool {
+            if (!str_starts_with($sql, 'UPDATE')) {
+                return false;
+            }
+            $connection->executeStatement("UPDATE _acb_idempotency_key SET lease_token = 'winner', lease_expires_at = '2999-01-01 00:00:00'");
+
+            return true;
+        });
+
+        try {
+            $keys->reserve(self::KEY, self::alice(), self::request(), null);
+            self::fail('The reservation was taken.');
+        } catch (IdempotencyKeyException $exception) {
+            self::assertSame(IdempotencyKeyException::IN_PROGRESS, $exception->reason);
+        }
+    }
+
     public function test_a_first_use_is_one_insert(): void
     {
         $keys = $this->keys();
