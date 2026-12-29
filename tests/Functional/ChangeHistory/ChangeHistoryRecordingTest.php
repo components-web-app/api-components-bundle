@@ -195,6 +195,28 @@ final class ChangeHistoryRecordingTest extends FunctionalTestCase
         ], array_map(static fn (array $entry): array => [$entry['user']['username'], $entry['before'], $entry['after']], $entries));
     }
 
+    public function test_a_new_draft_after_its_draft_was_deleted_starts_its_own_entry(): void
+    {
+        $client = self::createHistoryClient();
+        self::loginAsAdmin($client);
+        $published = self::iriOf(self::createPublishable(new \DateTime('-1 day')));
+        self::clearHistory();
+        static::rebootKernel();
+
+        self::requestJsonLd($client, 'PATCH', $published, ['reference' => 'one']);
+        $draft = self::jsonFrom($client)['@id'];
+        self::requestJsonLd($client, 'PATCH', $draft, ['reference' => 'two']);
+        self::requestJsonLd($client, 'DELETE', $draft);
+        self::assertResponseStatusCodeSame(204);
+        self::requestJsonLd($client, 'PATCH', $published, ['reference' => 'three']);
+        self::assertNotSame($draft, self::jsonFrom($client)['@id']);
+
+        self::assertSame([
+            [['reference' => 'is_published'], ['reference' => 'three'], 1],
+            [['reference' => 'is_published'], ['reference' => 'two'], 2],
+        ], array_map(static fn (array $entry): array => [$entry['before'], $entry['after'], $entry['changeCount']], self::entriesFor($client, $published)));
+    }
+
     public function test_an_entry_stays_when_its_user_is_deleted_and_names_them_by_the_audit_log_pseudonym(): void
     {
         $client = self::createHistoryClient();

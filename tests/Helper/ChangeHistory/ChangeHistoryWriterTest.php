@@ -100,6 +100,15 @@ final class ChangeHistoryWriterTest extends TestCase
         self::assertSame([['first-id', '{"x":2}'], ['second-id', '{"x":4}']], array_map(static fn (array $row): array => [$row['resource_id'], $row['after_data']], $this->rows()));
     }
 
+    public function test_the_first_update_of_a_new_draft_starts_a_new_entry_and_its_next_update_merges_into_it(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2])], self::ADMIN, true);
+        $this->writer()->write([['newDraft' => true] + self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 3])], self::ADMIN, true);
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 3], ['x' => 4])], self::ADMIN, true);
+
+        self::assertSame([['{"x":2}', 1], ['{"x":4}', 2]], array_map(static fn (array $row): array => [$row['after_data'], (int) $row['change_count']], $this->rows()));
+    }
+
     public function test_an_update_after_a_publish_starts_a_new_entry(): void
     {
         $this->writer()->write([self::change('/a', ChangeHistoryRecorder::PUBLISH, ['x' => 1], ['x' => 2])], self::ADMIN, true);
