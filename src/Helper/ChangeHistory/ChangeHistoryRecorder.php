@@ -33,7 +33,7 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * @phpstan-type Author array{userId: ?string, username: ?string, agentId: ?string, agentName: ?string, contributors?: list<array{id: string, username: ?string}>}
- * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, resourceId?: ?string, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string, version?: string}}
+ * @phpstan-type Change array{resourceIri: string, resourceClass: string, kind: string, resourceId?: ?string, newDraft?: true, label: ?string, before: ?array<string, mixed>, after: ?array<string, mixed>, restoredFrom?: array{id: string, createdAt: string, version?: string}}
  */
 final class ChangeHistoryRecorder implements ResetInterface
 {
@@ -239,7 +239,9 @@ final class ChangeHistoryRecorder implements ResetInterface
                 $after[$field] = Snapshots::value($this->publicationDate($entity));
             }
 
-            return $this->change($published, $this->snapshots->iri($published), $kind, $before, $after);
+            $change = $this->change($published, $this->snapshots->iri($published), $kind, $before, $after);
+
+            return null === $change ? null : ['newDraft' => true] + $change;
         }
         if ($this->isPartOfAnotherInsert($entity, $inserted)) {
             return null;
