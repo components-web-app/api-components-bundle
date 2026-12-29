@@ -20,7 +20,7 @@ use Doctrine\ORM\Event\PostFlushEventArgs;
 
 final class UserDeletionListener
 {
-    /** @var \WeakMap<object, list<array{ErasedUser, list<string>}>> */
+    /** @var \WeakMap<object, list<array{ErasedUser, list<string>, list<string>}>> */
     private \WeakMap $pending;
 
     public function __construct(
@@ -37,7 +37,7 @@ final class UserDeletionListener
         $deleted = [];
         foreach ($entityManager->getUnitOfWork()->getScheduledEntityDeletions() as $entity) {
             if ($entity instanceof AbstractUser) {
-                $deleted[] = [ErasedUser::of($entity, $this->auditLog->iri($entity)), $this->erasure->changeHistoryIdsOf($entity)];
+                $deleted[] = [ErasedUser::of($entity, $this->auditLog->iri($entity)), $this->erasure->changeHistoryIdsOf($entity), $this->erasure->changeHistoryContributionIdsOf($entity)];
             }
         }
         if ([] !== $deleted) {
@@ -50,8 +50,8 @@ final class UserDeletionListener
         $entityManager = $eventArgs->getObjectManager();
         $deleted = $this->pending[$entityManager] ?? [];
         unset($this->pending[$entityManager]);
-        foreach ($deleted as [$user, $changeHistoryIds]) {
-            $this->erasure->pseudonymise($user, $changeHistoryIds);
+        foreach ($deleted as [$user, $changeHistoryIds, $contributionIds]) {
+            $this->erasure->pseudonymise($user, $changeHistoryIds, $contributionIds);
         }
     }
 

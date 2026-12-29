@@ -11,11 +11,13 @@
 
 namespace Cwa\ApiBundle\Tests\Helper\ChangeHistory;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryContributor;
 use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryRecorder;
 use Cwa\ApiBundle\Helper\ChangeHistory\ChangeHistoryWriter;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\User;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Index;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -135,8 +137,66 @@ final class ChangeHistoryWriterTest extends TestCase
         self::assertSame([2, 1], array_map(static fn (array $row): int => (int) $row['change_count'], $this->rows()));
     }
 
+    public function test_the_contributors_of_a_save_are_stored_with_its_entry(): void
+    {
+        $bea = $this->user('bea');
+        $cal = $this->user('cal');
+
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2]), self::change('/b', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2])], self::ADMIN + ['contributors' => [['id' => (string) $cal->getId(), 'username' => 'cal'], ['id' => (string) $bea->getId(), 'username' => 'bea']]], true);
+
+        self::assertSame([['/a', 'bea'], ['/a', 'cal'], ['/b', 'bea'], ['/b', 'cal']], $this->contributions());
+    }
+
+    public function test_a_merged_save_adds_only_the_contributors_its_entry_does_not_hold(): void
+    {
+        $bea = $this->user('bea');
+        $cal = $this->user('cal');
+        $dee = $this->user('dee');
+
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2])], self::ADMIN + ['contributors' => [['id' => (string) $bea->getId(), 'username' => 'bea'], ['id' => (string) $cal->getId(), 'username' => 'cal']]], true);
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 2], ['x' => 3])], self::ADMIN + ['contributors' => [['id' => strtoupper((string) $cal->getId()), 'username' => 'cal'], ['id' => (string) $dee->getId(), 'username' => 'dee']]], true);
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 3], ['x' => 4])], self::ADMIN, true);
+
+        self::assertCount(1, $this->rows());
+        self::assertSame([['/a', 'bea'], ['/a', 'cal'], ['/a', 'dee']], $this->contributions());
+    }
+
+    public function test_a_save_with_no_contributors_stores_none(): void
+    {
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2])], self::ADMIN + ['contributors' => []], true);
+
+        self::assertSame([], $this->contributions());
+    }
+
+    public function test_a_contribution_keeps_its_username_when_the_user_is_deleted_and_goes_with_its_entry(): void
+    {
+        $bea = $this->user('bea');
+        $this->writer()->write([self::change('/a', ChangeHistoryRecorder::UPDATE, ['x' => 1], ['x' => 2])], self::ADMIN + ['contributors' => [['id' => (string) $bea->getId(), 'username' => 'bea']]], true);
+        $connection = $this->entityManager->getConnection();
+        if ($connection->getDatabasePlatform() instanceof SQLitePlatform) {
+            $connection->executeStatement('PRAGMA foreign_keys = ON');
+        }
+
+        $connection->executeStatement('DELETE FROM ' . $this->entityManager->getClassMetadata(User::class)->getTableName() . ' WHERE username = ?', ['bea']);
+        self::assertSame([[null, 'bea']], array_map(static fn (array $row): array => [$row['user_id'], $row['username']], $connection->fetchAllAssociative('SELECT user_id, username FROM _acb_change_history_contributor')));
+
+        $connection->executeStatement('DELETE FROM _acb_change_history_entry');
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM _acb_change_history_contributor'));
+    }
+
+    public function test_the_contributor_table_names_its_columns_and_its_join_targets(): void
+    {
+        [$connection, $table, $columns] = $this->contributorRepository()->table();
+
+        self::assertInstanceOf(Connection::class, $connection);
+        self::assertSame('_acb_change_history_contributor', $table);
+        self::assertSame(['id' => 'id', 'entry' => 'entry_id', 'user' => 'user_id', 'username' => 'username'], $columns);
+        self::assertSame(User::class, $this->entityManager->getClassMetadata(ChangeHistoryContributor::class)->getAssociationTargetClass('user'));
+    }
+
     public function test_a_failed_write_is_logged_and_never_thrown(): void
     {
+        $this->entityManager->getConnection()->executeStatement('DROP TABLE _acb_change_history_contributor');
         $this->entityManager->getConnection()->executeStatement('DROP TABLE _acb_change_history_entry');
         $logger = new class extends AbstractLogger {
             /** @var list<string> */
@@ -148,7 +208,7 @@ final class ChangeHistoryWriterTest extends TestCase
             }
         };
 
-        new ChangeHistoryWriter($this->repository(), $this->clock, $logger)->write([self::change('/a', ChangeHistoryRecorder::UPDATE, [], [])], self::ADMIN, true);
+        new ChangeHistoryWriter($this->repository(), $this->contributorRepository(), $this->clock, $logger)->write([self::change('/a', ChangeHistoryRecorder::UPDATE, [], [])], self::ADMIN, true);
 
         self::assertSame(['error The change history could not be written: {message}'], $logger->records);
     }
@@ -173,6 +233,14 @@ final class ChangeHistoryWriterTest extends TestCase
     private static function change(string $iri, string $kind, ?array $before, ?array $after, ?string $label = null): array
     {
         return ['resourceIri' => $iri, 'resourceClass' => 'App\Component', 'kind' => $kind, 'label' => $label, 'before' => $before, 'after' => $after];
+    }
+
+    /**
+     * @return list<array{string, string}>
+     */
+    private function contributions(): array
+    {
+        return array_map(static fn (array $row): array => [(string) $row['resource_iri'], (string) $row['username']], $this->entityManager->getConnection()->fetchAllAssociative('SELECT e.resource_iri, c.username FROM _acb_change_history_contributor c JOIN _acb_change_history_entry e ON e.id = c.entry_id ORDER BY e.resource_iri, c.username'));
     }
 
     private function user(string $username): User

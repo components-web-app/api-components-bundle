@@ -28,7 +28,7 @@ final class AuditLogPseudonymCommand extends Command
         parent::__construct(self::NAME);
         $this->setDescription('Prints the label a deleted user is given in the audit log and the change history, to find their entries. Reads nothing else and changes nothing.');
         $this->addArgument('id', InputArgument::REQUIRED, 'The user\'s id (a UUID)');
-        $this->addOption('entries', null, InputOption::VALUE_NONE, 'Also count the audit log entries (as actor, target or impersonator) and change history entries carrying the label');
+        $this->addOption('entries', null, InputOption::VALUE_NONE, 'Also count the audit log entries (as actor, target or impersonator) change history entries and contributions carrying the label');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -44,6 +44,7 @@ final class AuditLogPseudonymCommand extends Command
         if ($input->getOption('entries')) {
             $output->writeln('Audit log entries: ' . $this->erasure->auditEntriesLabelled($label));
             $output->writeln('Change history entries: ' . ($this->erasure->changeHistoryEntriesLabelled($label) ?? 'off'));
+            $output->writeln('Change history contributions: ' . ($this->erasure->changeHistoryContributionsLabelled($label) ?? 'off'));
         }
 
         return self::SUCCESS;

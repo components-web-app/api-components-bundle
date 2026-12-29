@@ -11,10 +11,12 @@
 
 namespace Cwa\ApiBundle\Helper\Privacy;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryContributor;
 use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Entity\AuditLog\AuditLogEntry;
 use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
 use Cwa\ApiBundle\Entity\Security\AttemptCount;
+use Cwa\ApiBundle\Entity\Security\IdempotencyKey;
 use Cwa\ApiBundle\Entity\Sso\SsoAuthorizationRequest;
 use Cwa\ApiBundle\Entity\Sso\SsoIdentity;
 use Cwa\ApiBundle\Entity\TwoFactor\TwoFactorPasskey;
@@ -38,6 +40,7 @@ final class PersonalDataInventory
     private const string KEPT_HISTORY = self::KEPT . 'the edit stays restorable; it names no one once the user is forgotten.';
     private const string KEPT_REQUEST = self::KEPT . 'expires within minutes.';
     private const string KEPT_THROTTLE = self::KEPT . 'a keyed hash that expires a day after its window starts.';
+    private const string KEPT_IDEMPOTENCY = self::KEPT . 'names the user only by a keyed hash and is deleted a day after the request.';
 
     private const string ACCOUNT = 'Until the account is deleted.';
     private const string WITH_ACCOUNT = 'Deleted with the account.';
@@ -128,6 +131,12 @@ final class PersonalDataInventory
             'createdAt' => ['When the change started.', self::HISTORY, 'changeHistory[].createdAt', self::KEPT_HISTORY],
             'modifiedAt' => ['When the change last grew.', self::HISTORY, 'changeHistory[].modifiedAt', self::KEPT_HISTORY],
         ],
+        ChangeHistoryContributor::class => [
+            'id' => ['Identifies the contribution.', self::HISTORY, self::NEVER, self::KEPT_HISTORY],
+            'entry' => ['The change they contributed to.', self::HISTORY, 'changeHistoryContributions[].resource', self::KEPT_HISTORY],
+            'user' => ['Who a co-editing service vouched typed part of the change.', self::HISTORY, 'changeHistoryContributions', self::CLEARED],
+            'username' => ['Who typed part of the change, as they were named then.', self::HISTORY, 'changeHistoryContributions[].username', self::PSEUDONYMISED],
+        ],
         AssistantConnection::class => [
             'id' => ['Identifies the connection.', self::ASSISTANT_CONNECTION, 'assistantConnections[].id', self::DELETED],
             'user' => ['The account the assistant acts for.', self::ASSISTANT_CONNECTION, 'assistantConnections', self::DELETED],
@@ -213,6 +222,21 @@ final class PersonalDataInventory
             'key' => ['SHA-256 hash of the username, user id or network address being throttled.', 'One day after its window starts.', self::NEVER, self::KEPT_THROTTLE],
             'count' => ['Attempts in the window.', 'One day after its window starts.', self::NEVER, self::KEPT_THROTTLE],
             'windowStart' => ['When the window started.', 'One day after its window starts.', self::NEVER, self::KEPT_THROTTLE],
+        ],
+        IdempotencyKey::class => [
+            'key' => ['The idempotency key the client sent.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'owner' => ['Keyed hash of the user who sent the request.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'fingerprint' => ['SHA-256 hash of the method, path, query string and body.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'method' => ['The request method.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'path' => ['The request path.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'resourceClass' => ['The resource class the request wrote.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'status' => ['Whether the request is in progress or completed.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'leaseToken' => ['A random token held while the request is in progress.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'leaseExpiresAt' => ['When an uncommitted request stops holding the key.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'responseStatus' => ['The status the request was answered with.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'resource' => ['The IRI of the resource the request wrote.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'version' => ['The version the request made.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'createdAt' => ['When the key was first used.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
         ],
     ];
 }

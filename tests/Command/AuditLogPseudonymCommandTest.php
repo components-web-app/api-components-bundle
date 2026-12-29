@@ -73,14 +73,16 @@ final class AuditLogPseudonymCommandTest extends TestCase
         $this->auditWriter->write(new AuditLogRecord(AuditLog::SIGN_IN, actorUsername: 'someone-else'));
         $mine = $this->persistChange($this->persistUser('other'), '/page/1', 1);
         $mine->username = $label;
-        $this->persistChange($this->persistUser('another'), '/page/2', 2);
+        $other = $this->persistChange($this->persistUser('another'), '/page/2', 2);
+        $this->persistContribution($this->persistUser('third'), $other)->username = $label;
+        $this->persistContribution($this->persistUser('fourth'), $other);
         $this->entityManager->flush();
         $before = [$this->auditRows(), $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM _acb_change_history_entry')];
 
         $tester = $this->runCommand([self::ID, '--entries' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertSame($label . "\nAudit log entries: 4\nChange history entries: 1\n", $tester->getDisplay());
+        self::assertSame($label . "\nAudit log entries: 4\nChange history entries: 1\nChange history contributions: 1\n", $tester->getDisplay());
         self::assertSame($before, [$this->auditRows(), $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM _acb_change_history_entry')]);
     }
 
@@ -89,7 +91,7 @@ final class AuditLogPseudonymCommandTest extends TestCase
         $tester = new CommandTester(new AuditLogPseudonymCommand($this->erasure(changeHistoryEnabled: false)));
         $tester->execute(['id' => self::ID, '--entries' => true]);
 
-        self::assertSame($this->erasure()->pseudonym(self::ID) . "\nAudit log entries: 0\nChange history entries: off\n", $tester->getDisplay());
+        self::assertSame($this->erasure()->pseudonym(self::ID) . "\nAudit log entries: 0\nChange history entries: off\nChange history contributions: off\n", $tester->getDisplay());
     }
 
     /**

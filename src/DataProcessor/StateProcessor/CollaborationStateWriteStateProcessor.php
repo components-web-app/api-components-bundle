@@ -13,13 +13,17 @@ namespace Cwa\ApiBundle\DataProcessor\StateProcessor;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use ApiPlatform\Validator\Exception\ValidationException;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 use Cwa\ApiBundle\Entity\Core\CollaborationState;
 use Cwa\ApiBundle\Exception\ResourceVersionConflictException;
 use Cwa\ApiBundle\Model\CollaborationState\CollaborationStateWrite;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
 
 /**
  * @implements ProcessorInterface<mixed, mixed>
@@ -37,6 +41,9 @@ final readonly class CollaborationStateWriteStateProcessor implements ProcessorI
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
+        if ($data instanceof CollaborationState) {
+            return $this->processState($data, $operation, $uriVariables, $context);
+        }
         if (!$data instanceof AbstractComponent && !$data instanceof AbstractPageData) {
             return $this->decorated->process($data, $operation, $uriVariables, $context);
         }
@@ -51,8 +58,33 @@ final readonly class CollaborationStateWriteStateProcessor implements ProcessorI
                 $manager->persist($this->applied($manager, $data, (string) $field, $write)->markSavedWithContent());
             }
         }
+        try {
+            return $this->decorated->process($data, $operation, $uriVariables, $context);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ([] === $writes) {
+                throw $exception;
+            }
+            throw new ResourceVersionConflictException($exception);
+        }
+    }
 
-        return $this->decorated->process($data, $operation, $uriVariables, $context);
+    /**
+     * @param array<string, mixed> $uriVariables
+     * @param array<string, mixed> $context
+     */
+    private function processState(CollaborationState $state, Operation $operation, array $uriVariables, array $context): mixed
+    {
+        $manager = $this->registry->getManagerForClass(CollaborationState::class);
+        $creates = $manager instanceof EntityManagerInterface && !$manager->contains($state);
+        try {
+            return $this->decorated->process($state, $operation, $uriVariables, $context);
+        } catch (UniqueConstraintViolationException $exception) {
+            if (!$creates) {
+                throw $exception;
+            }
+            [$property, $message] = null === $state->getComponent() ? ['pageData', CollaborationState::PAGE_DATA_FIELD_TAKEN] : ['component', CollaborationState::COMPONENT_FIELD_TAKEN];
+            throw new ValidationException(new ConstraintViolationList([new ConstraintViolation($message, $message, [], $state, $property, 'component' === $property ? $state->getComponent() : $state->getPageData())]), previous: $exception);
+        }
     }
 
     private function applied(EntityManagerInterface $manager, AbstractComponent|AbstractPageData $resource, string $field, CollaborationStateWrite $write): CollaborationState

@@ -4,6 +4,21 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-beta.4](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.3...2.0.0-beta.4) - 2026-12-29
+
+### Fixed
+
+- A collaboration state create that loses a race for the same field is a 422 at `component` or `pageData`, as a repeat create is, and a write carrying `collaborationStates` that loses one is a 412, instead of a 422 with the database's error and no violation ([#830](https://github.com/components-web-app/api-components-bundle/pull/830))
+
+### Added
+
+- An unsafe API request from a signed-in user may carry an `Idempotency-Key` header: a repeat is answered from the first request's outcome, recorded in the same transaction as its write, and `GET /_/idempotency_keys/{key}` reports it; add the `_acb_idempotency_key` table with a migration and run `cwa:api:purge-idempotency-keys` on a schedule ([#831](https://github.com/components-web-app/api-components-bundle/pull/831))
+- A change history entry can name who typed a save: with `change_history.contributors.public_key` set (and any `additional_public_keys`, for rotating), a write carrying a valid `X-CWA-Contributors` header signed by a trusted co-editing service records those users as the entry's `contributors`; a header that fails a check is a 400 with `reason: contributors_claim_refused` and writes nothing, and a contributor no longer stored is left out. New table `_acb_change_history_contributor`: generate and run a migration ([#829](https://github.com/components-web-app/api-components-bundle/pull/829))
+
+### Changed
+
+- `UPGRADE.md` names `@cwa/nuxt-tiptap` 0.1.0-alpha.14 as the first version that saves collaboration states on beta.2 and later ([#828](https://github.com/components-web-app/api-components-bundle/pull/828))
+
 ## [2.0.0-beta.3](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.2...2.0.0-beta.3) - 2026-12-26
 
 Updating from beta.2? Follow [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.3/UPGRADE.md).

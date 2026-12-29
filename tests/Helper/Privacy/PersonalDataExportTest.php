@@ -52,7 +52,7 @@ final class PersonalDataExportTest extends TestCase
 
         $export = $this->export()->export($user, true);
 
-        self::assertSame(['exportedAt', 'user', 'sessions', 'twoFactor', 'ssoIdentities', 'assistantConnections', 'assistantAllowedHosts', 'auditLog', 'changeHistory', 'truncated'], array_keys($export));
+        self::assertSame(['exportedAt', 'user', 'sessions', 'twoFactor', 'ssoIdentities', 'assistantConnections', 'assistantAllowedHosts', 'auditLog', 'changeHistory', 'changeHistoryContributions', 'truncated'], array_keys($export));
         self::assertMatchesRegularExpression('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}\z/', $export['exportedAt']);
         self::assertSame([
             '@id' => '/users/' . $user->getId(),
@@ -134,7 +134,16 @@ final class PersonalDataExportTest extends TestCase
                 'modifiedAt' => '2026-11-01T11:00:00.000+00:00',
             ],
         ], $export['changeHistory']);
-        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false], $export['truncated']);
+        self::assertSame([[
+            'resource' => '/page/1',
+            'resourceClass' => 'App\\Entity\\Page',
+            'kind' => 'updated',
+            'label' => 'Label 1',
+            'username' => 'user',
+            'createdAt' => '2026-11-01T10:00:00.000+00:00',
+            'modifiedAt' => '2026-11-01T11:00:00.000+00:00',
+        ]], $export['changeHistoryContributions']);
+        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false, 'changeHistoryContributions' => false], $export['truncated']);
         $json = (string) json_encode($export);
         foreach ([(string) $user->getTwoFactorSecret(), 'credential-id', 'public-key', 'user-handle', 'secret-before', 'secret-after', 'hash'] as $secret) {
             self::assertStringNotContainsString($secret, $json);
@@ -207,20 +216,21 @@ final class PersonalDataExportTest extends TestCase
         $user = $this->persistUser();
         foreach ([1, 2, 3] as $day) {
             $this->persistRefreshToken($user, '2026-11-0' . $day, '2100-01-01');
-            $this->persistChange($user, '/page/' . $day, $day);
+            $this->persistContribution($user, $this->persistChange($user, '/page/' . $day, $day));
             $this->writeAudit(AuditLog::SIGN_IN, $user, $user, '192.0.2.' . $day);
         }
 
         $cut = $this->export(2)->export($user, true);
         $whole = $this->export(3)->export($user, true);
 
-        self::assertSame(['sessions' => true, 'auditLog' => true, 'changeHistory' => true], $cut['truncated']);
-        self::assertSame([2, 2, 2], [\count($cut['sessions']), \count($cut['auditLog']), \count($cut['changeHistory'])]);
+        self::assertSame(['sessions' => true, 'auditLog' => true, 'changeHistory' => true, 'changeHistoryContributions' => true], $cut['truncated']);
+        self::assertSame([2, 2, 2, 2], [\count($cut['sessions']), \count($cut['auditLog']), \count($cut['changeHistory']), \count($cut['changeHistoryContributions'])]);
+        self::assertSame(['/page/3', '/page/2'], array_column($cut['changeHistoryContributions'], 'resource'));
         self::assertSame(['2026-11-03T00:00:00.000+00:00', '2026-11-02T00:00:00.000+00:00'], array_column($cut['sessions'], 'createdAt'));
         self::assertSame(['/page/3', '/page/2'], array_column($cut['changeHistory'], 'resource'));
         self::assertSame(['192.0.2.3', '192.0.2.2'], array_column($cut['auditLog'], 'clientAddress'));
-        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false], $whole['truncated']);
-        self::assertSame([3, 3, 3], [\count($whole['sessions']), \count($whole['auditLog']), \count($whole['changeHistory'])]);
+        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false, 'changeHistoryContributions' => false], $whole['truncated']);
+        self::assertSame([3, 3, 3, 3], [\count($whole['sessions']), \count($whole['auditLog']), \count($whole['changeHistory']), \count($whole['changeHistoryContributions'])]);
     }
 
     public function test_sessions_change_history_and_assistants_are_empty_when_not_configured(): void
@@ -229,8 +239,8 @@ final class PersonalDataExportTest extends TestCase
 
         $export = $this->export(changeHistoryEnabled: false, refreshTokens: false, assistants: false)->export($user, true);
 
-        self::assertSame([[], [], [], []], [$export['sessions'], $export['changeHistory'], $export['assistantConnections'], $export['assistantAllowedHosts']]);
-        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false], $export['truncated']);
+        self::assertSame([[], [], [], [], []], [$export['sessions'], $export['changeHistory'], $export['changeHistoryContributions'], $export['assistantConnections'], $export['assistantAllowedHosts']]);
+        self::assertSame(['sessions' => false, 'auditLog' => false, 'changeHistory' => false, 'changeHistoryContributions' => false], $export['truncated']);
     }
 
     public function test_another_users_records_are_not_exported(): void
@@ -238,12 +248,12 @@ final class PersonalDataExportTest extends TestCase
         $user = $this->persistUser();
         $other = $this->persistUser('other');
         $this->persistRefreshToken($other, '2026-11-01', '2100-01-01');
-        $this->persistChange($other, '/page/1', 1);
+        $this->persistContribution($other, $this->persistChange($other, '/page/1', 1));
         $this->writeAudit(AuditLog::SIGN_IN, $other, $other, '192.0.2.1');
 
         $export = $this->export()->export($user, true);
 
-        self::assertSame([[], [], []], [$export['sessions'], $export['changeHistory'], $export['auditLog']]);
+        self::assertSame([[], [], [], []], [$export['sessions'], $export['changeHistory'], $export['changeHistoryContributions'], $export['auditLog']]);
     }
 
     /**

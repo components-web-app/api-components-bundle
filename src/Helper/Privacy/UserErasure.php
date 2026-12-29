@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\UrlGeneratorInterface;
 use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Cwa\ApiBundle\Helper\AuditLog\AuditLog;
 use Cwa\ApiBundle\Repository\AuditLog\AuditLogEntryRepository;
+use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryContributorRepository;
 use Cwa\ApiBundle\Repository\ChangeHistory\ChangeHistoryEntryRepository;
 use Cwa\ApiBundle\Security\DerivedKey;
 
@@ -39,6 +40,7 @@ final readonly class UserErasure
         #[\SensitiveParameter]
         string $secret,
         private ?ChangeHistoryEntryRepository $changeHistory = null,
+        private ?ChangeHistoryContributorRepository $changeHistoryContributors = null,
     ) {
         $this->pseudonymKey = DerivedKey::from($secret, self::PSEUDONYM_PURPOSE);
     }
@@ -58,6 +60,11 @@ final readonly class UserErasure
         return $this->changeHistory?->countByUsername($label);
     }
 
+    public function changeHistoryContributionsLabelled(string $label): ?int
+    {
+        return $this->changeHistoryContributors?->countByUsername($label);
+    }
+
     /**
      * @return list<string>
      */
@@ -67,9 +74,18 @@ final readonly class UserErasure
     }
 
     /**
-     * @param list<string> $changeHistoryIds
+     * @return list<string>
      */
-    public function pseudonymise(ErasedUser $user, array $changeHistoryIds = []): void
+    public function changeHistoryContributionIdsOf(AbstractUser $user): array
+    {
+        return $this->changeHistoryContributors?->idsByUser($user) ?? [];
+    }
+
+    /**
+     * @param list<string> $changeHistoryIds
+     * @param list<string> $contributionIds
+     */
+    public function pseudonymise(ErasedUser $user, array $changeHistoryIds = [], array $contributionIds = []): void
     {
         if (null !== $user->id) {
             $pseudonym = $this->pseudonym($user->id);
@@ -80,6 +96,7 @@ final readonly class UserErasure
             }
         }
         $this->changeHistory?->pseudonymise($changeHistoryIds, null === $user->id ? self::FORGOTTEN : $this->pseudonym($user->id));
+        $this->changeHistoryContributors?->pseudonymise($contributionIds, null === $user->id ? self::FORGOTTEN : $this->pseudonym($user->id));
     }
 
     /**
@@ -112,6 +129,7 @@ final readonly class UserErasure
         }
         if ([] !== $user->names) {
             $this->changeHistory?->pseudonymiseNamed($user->names, $pseudonym);
+            $this->changeHistoryContributors?->pseudonymiseNamed($user->names, $pseudonym);
         }
         $needles = array_map(mb_strtolower(...), [...$user->names, ...(null === $user->iri ? [] : [$user->iri])]);
         if ([] !== $needles) {

@@ -60,6 +60,7 @@ final class ChangeHistoryReaderTest extends TestCase
             'label' => 'Label',
             'user' => ['@id' => '/user/' . $user->getId(), 'username' => 'editor'],
             'agent' => ['id' => 'connection', 'name' => 'Claude'],
+            'contributors' => [],
             'changeCount' => 1,
             'createdAt' => '2026-12-01T12:00:00+00:00',
             'modifiedAt' => '2026-12-01T12:00:00+00:00',
@@ -355,7 +356,7 @@ final class ChangeHistoryReaderTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => '/_/change_history_entries/' . $parameters['id']);
 
-        return new ChangeHistoryReader($this->repository(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker($roles));
+        return new ChangeHistoryReader($this->repository(), $this->contributorRepository(), $this->registry, $iriConverter, $urlGenerator, User::class, $fieldAccess ?? $this->fieldAccess(), $this->statusChecker($roles));
     }
 
     private function user(string $username = 'editor'): User

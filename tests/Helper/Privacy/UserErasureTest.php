@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Tests\Helper\Privacy;
 
+use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryContributor;
 use Cwa\ApiBundle\ChangeHistory\Entity\ChangeHistoryEntry;
 use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
 use Cwa\ApiBundle\Entity\User\AbstractUser;
@@ -262,6 +263,7 @@ final class UserErasureTest extends TestCase
         $entry->before = ['author' => 'user'];
         $entry->after = ['email' => 'user@example.com'];
         $entry->restoredFrom = ['by' => 'user'];
+        $this->persistContribution($user, $entry);
         $this->entityManager->flush();
         $id = strtolower((string) $user->getId());
         $iri = '/users/' . $id;
@@ -283,9 +285,10 @@ final class UserErasureTest extends TestCase
                 $column = $metadata->hasAssociation($field) ? $metadata->getSingleAssociationJoinColumnName($field) : $metadata->getColumnName($field);
                 $table = $metadata->getTableName();
                 $connection = $this->entityManager->getConnection();
-                $about = ChangeHistoryEntry::class === $class || str_starts_with($field, 'impersonator') ? '1 = 1' : "(actor_id = '" . $id . "' OR target_iri = '" . $iri . "' OR impersonator_username = '" . $pseudonym . "')";
+                $isHistory = \in_array($class, [ChangeHistoryEntry::class, ChangeHistoryContributor::class], true);
+                $about = $isHistory || str_starts_with($field, 'impersonator') ? '1 = 1' : "(actor_id = '" . $id . "' OR target_iri = '" . $iri . "' OR impersonator_username = '" . $pseudonym . "')";
                 $pseudonymised = match (true) {
-                    ChangeHistoryEntry::class === $class => \sprintf('SELECT %s FROM %s', $column, $table),
+                    $isHistory => \sprintf('SELECT %s FROM %s', $column, $table),
                     'impersonatorUsername' === $field => \sprintf('SELECT %s FROM %s WHERE %s IS NOT NULL', $column, $table, $column),
                     'actorUsername' === $field => \sprintf("SELECT %s FROM %s WHERE actor_id = '%s'", $column, $table, $id),
                     default => \sprintf("SELECT %s FROM %s WHERE target_iri = '%s'", $column, $table, $iri),
