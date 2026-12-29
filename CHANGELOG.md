@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-beta.4](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.3...2.0.0-beta.4) - 2026-12-29
+
 ### Fixed
 
 - A collaboration state create that loses a race for the same field is a 422 at `component` or `pageData`, as a repeat create is, and a write carrying `collaborationStates` that loses one is a 412, instead of a 422 with the database's error and no violation ([#830](https://github.com/components-web-app/api-components-bundle/pull/830))
