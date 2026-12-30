@@ -18,7 +18,10 @@ use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Helper\Idempotency\StoredIdempotencyKey;
 use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
 use Cwa\ApiBundle\Tests\Helper\Idempotency\InMemoryIdempotencyKeys;
+use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -32,12 +35,13 @@ final class IdempotencyKeyListenerTest extends TestCase
     private const string KEY = '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 
     private IdempotencyKeys $keys;
+    private EntityManager $entityManager;
     /** @var list<Request> */
     private array $subRequests = [];
 
     protected function setUp(): void
     {
-        [$this->keys] = InMemoryIdempotencyKeys::create();
+        [$this->keys, $this->entityManager] = InMemoryIdempotencyKeys::create();
     }
 
     public function test_a_replay_is_the_first_status_with_the_current_resource_read_without_the_request_headers(): void
@@ -57,6 +61,67 @@ final class IdempotencyKeyListenerTest extends TestCase
         foreach (['Idempotency-Key', 'If-Match', 'X-CWA-Contributors', 'Content-Type'] as $header) {
             self::assertFalse($read->headers->has($header), $header);
         }
+    }
+
+    public function test_a_replay_of_a_recorded_response_is_that_response_exactly_with_no_read(): void
+    {
+        $first = new StoredIdempotencyKey(self::KEY, 'owner', 'fingerprint', 'POST', '/orders/1/payments', null, 'completed', null, null, 502, null, 4, new \DateTimeImmutable(), ['Content-Type' => ['application/problem+json'], 'Link' => ['<a>', '<b>']], '{"status":502}', new \DateTimeImmutable());
+        $event = $this->exceptionEvent(Request::create('/orders/1/payments', 'POST'), new IdempotentReplayException($first));
+
+        $this->listener(new Response('{"html":"now"}'))->onKernelException($event);
+
+        $response = $event->getResponse();
+        self::assertNotNull($response);
+        self::assertSame([502, '{"status":502}', 'application/problem+json', ['<a>', '<b>'], 'true', '4'], [$response->getStatusCode(), $response->getContent(), $response->headers->get('Content-Type'), $response->headers->all('link'), $response->headers->get('Idempotent-Replayed'), $response->headers->get('X-CWA-Idempotent-Version')]);
+        self::assertSame(['no-store' => true, 'private' => true], self::cacheControl($response));
+        self::assertTrue($event->isAllowingCustomResponseCode());
+        self::assertSame([], $this->subRequests);
+    }
+
+    public function test_the_response_to_a_completed_write_is_recorded_as_it_was_sent(): void
+    {
+        $request = $this->reserved();
+        $this->keys->complete($request->attributes->get(IdempotencyKeys::REQUEST_ATTRIBUTE), 201, '/x', 6);
+
+        $this->listener(new Response())->onLateKernelResponse($this->responseEvent($request, new Response('{"status":"failed"}', 422, ['Content-Type' => 'application/problem+json'])));
+
+        $stored = $this->keys->find(self::KEY);
+        self::assertSame([422, '{"status":"failed"}', ['Content-Type' => ['application/problem+json']]], [$stored?->responseStatus, $stored?->responseBody, $stored?->responseHeaders]);
+    }
+
+    public function test_no_response_is_recorded_for_a_sub_request_or_a_reservation_that_did_not_complete(): void
+    {
+        $request = $this->reserved();
+        $completed = $this->reserved('0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d');
+        $this->keys->complete($completed->attributes->get(IdempotencyKeys::REQUEST_ATTRIBUTE), 200, '/x', 6);
+
+        $this->listener(new Response())->onLateKernelResponse($this->responseEvent($request, new Response('{}')));
+        $this->listener(new Response())->onLateKernelResponse(new ResponseEvent($this->createStub(HttpKernelInterface::class), $completed, HttpKernelInterface::SUB_REQUEST, new Response('{}')));
+        $this->listener(new Response())->onLateKernelResponse($this->responseEvent(Request::create('/x', 'PATCH'), new Response('{}')));
+
+        self::assertSame(['in_progress', false], [$this->keys->find(self::KEY)?->status, $this->keys->find(self::KEY)?->isResponded()]);
+        self::assertFalse($this->keys->find('0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')?->isResponded());
+    }
+
+    public function test_a_response_that_cannot_be_recorded_is_logged_and_still_sent(): void
+    {
+        $request = $this->reserved();
+        $this->keys->complete($request->attributes->get(IdempotencyKeys::REQUEST_ATTRIBUTE), 200, '/x', 6);
+        $this->entityManager->getConnection()->executeStatement('DROP TABLE _acb_idempotency_key');
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $records = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->records[] = $level . ' ' . $message;
+            }
+        };
+
+        $this->listener(new Response(), $logger)->onLateKernelResponse($event = $this->responseEvent($request, new Response('{}')));
+
+        self::assertSame('{}', $event->getResponse()->getContent());
+        self::assertSame(['error The response to a request with an idempotency key could not be recorded: {message}'], $logger->records);
     }
 
     public function test_a_replay_with_no_content_or_no_resource_or_one_no_longer_readable_has_no_body(): void
@@ -180,7 +245,7 @@ final class IdempotencyKeyListenerTest extends TestCase
         return new ResponseEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST, $response);
     }
 
-    private function listener(Response|\Throwable $answer): IdempotencyKeyListener
+    private function listener(Response|\Throwable $answer, ?LoggerInterface $logger = null): IdempotencyKeyListener
     {
         $kernel = $this->createStub(HttpKernelInterface::class);
         $kernel->method('handle')->willReturnCallback(function (Request $request) use ($answer): Response {
@@ -192,6 +257,6 @@ final class IdempotencyKeyListenerTest extends TestCase
             return $answer;
         });
 
-        return new IdempotencyKeyListener($this->keys, new SubRequestKernel($kernel));
+        return new IdempotencyKeyListener($this->keys, new SubRequestKernel($kernel), $logger);
     }
 }

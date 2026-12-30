@@ -19,6 +19,7 @@ use Cwa\ApiBundle\Security\DerivedKey;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final readonly class IdempotencyKeys
@@ -29,6 +30,8 @@ final readonly class IdempotencyKeys
     public const string REQUEST_ATTRIBUTE = '_cwa_idempotency_reservation';
     public const int LEASE_SECONDS = 60;
     public const int KEEP_SECONDS = 86400;
+    public const int MAX_RESPONSE_BODY_BYTES = 16777215;
+    public const array RECORDED_RESPONSE_HEADERS = ['Content-Type', 'Content-Language', 'Content-Location', 'Location', 'ETag', 'Link'];
 
     private string $ownerKey;
 
@@ -77,7 +80,10 @@ final readonly class IdempotencyKeys
                 throw IdempotencyKeyException::otherUser($stored);
             }
             if ($stored->isCompleted()) {
-                throw hash_equals($stored->fingerprint, $fingerprint) ? new IdempotentReplayException($stored) : IdempotencyKeyException::reused($stored);
+                if (!hash_equals($stored->fingerprint, $fingerprint)) {
+                    throw IdempotencyKeyException::reused($stored);
+                }
+                throw $stored->isResponded() ? new IdempotentReplayException($stored) : IdempotencyKeyException::inProgress(1);
             }
             if (null !== $stored->leaseExpiresAt && $stored->leaseExpiresAt <= $now) {
                 if ($this->store->takeOver($stored, $wanted, $now)) {
@@ -100,6 +106,26 @@ final readonly class IdempotencyKeys
         $reservation->markCompleted($version);
 
         return true;
+    }
+
+    public function recordResponse(IdempotencyReservation $reservation, Response $response): bool
+    {
+        if (!$reservation->completed) {
+            return false;
+        }
+        $headers = [];
+        foreach (self::RECORDED_RESPONSE_HEADERS as $name) {
+            $values = array_values(array_filter($response->headers->all($name), static fn (?string $value): bool => null !== $value));
+            if ([] !== $values) {
+                $headers[$name] = $values;
+            }
+        }
+        $body = $response->getContent();
+        if (!\is_string($body) || \strlen($body) > self::MAX_RESPONSE_BODY_BYTES) {
+            $body = null;
+        }
+
+        return $this->store->recordResponse($reservation->key, $this->now(), $response->getStatusCode(), $headers, $body);
     }
 
     /**

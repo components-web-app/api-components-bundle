@@ -11,6 +11,9 @@
 
 namespace Cwa\ApiBundle\Helper\Idempotency;
 
+/**
+ * @property array<string, list<string>>|null $responseHeaders
+ */
 final readonly class StoredIdempotencyKey
 {
     public const string IN_PROGRESS = 'in_progress';
@@ -30,11 +33,19 @@ final readonly class StoredIdempotencyKey
         public ?string $resource,
         public ?int $version,
         public \DateTimeImmutable $createdAt,
+        public ?array $responseHeaders = null,
+        public ?string $responseBody = null,
+        public ?\DateTimeImmutable $respondedAt = null,
     ) {
     }
 
     public function isCompleted(): bool
     {
         return self::COMPLETED === $this->status;
+    }
+
+    public function isResponded(): bool
+    {
+        return null !== $this->respondedAt;
     }
 }

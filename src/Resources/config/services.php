@@ -2407,9 +2407,10 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('cwa_api.event_listener.idempotency.key')
         ->class(IdempotencyKeyListener::class)
-        ->args(['$keys' => new Reference(IdempotencyKeys::class), '$subRequestKernel' => new Reference(SubRequestKernel::class)])
+        ->args(['$keys' => new Reference(IdempotencyKeys::class), '$subRequestKernel' => new Reference(SubRequestKernel::class), '$logger' => new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)])
         ->tag('kernel.event_listener', ['event' => ExceptionEvent::class, 'priority' => 10, 'method' => 'onKernelException'])
-        ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -20, 'method' => 'onKernelResponse']);
+        ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -20, 'method' => 'onKernelResponse'])
+        ->tag('kernel.event_listener', ['event' => ResponseEvent::class, 'priority' => -1000, 'method' => 'onLateKernelResponse']);
     $services->alias(IdempotencyKeyListener::class, 'cwa_api.event_listener.idempotency.key');
     $services->set(IdempotencyKeyOutcomeStateProvider::class)
         ->autoconfigure(false)
