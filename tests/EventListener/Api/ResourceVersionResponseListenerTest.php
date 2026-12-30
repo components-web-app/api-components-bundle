@@ -14,6 +14,7 @@ namespace Cwa\ApiBundle\Tests\EventListener\Api;
 use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 use Cwa\ApiBundle\EventListener\Api\ResourceVersionResponseListener;
 use Cwa\ApiBundle\Exception\ResourceVersionConflictException;
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
 use Cwa\ApiBundle\Tests\Functional\TestBundle\Entity\DummyComponent;
 use Doctrine\ORM\EntityManagerInterface;
@@ -50,6 +51,16 @@ final class ResourceVersionResponseListenerTest extends TestCase
         $this->listener()->onKernelResponse($event);
 
         self::assertSame('"4"', $event->getResponse()->getEtag());
+    }
+
+    public function test_a_replayed_response_keeps_the_etag_it_was_first_sent_with(): void
+    {
+        $this->signIn();
+        $response = new Response('{}', 200, [IdempotencyKeys::REPLAYED_HEADER => 'true', 'ETag' => '"2"']);
+
+        $this->listener()->onKernelResponse($this->responseEvent(self::component(4), $response));
+
+        self::assertSame('"2"', $response->getEtag());
     }
 
     public function test_an_anonymous_response_keeps_its_etag(): void

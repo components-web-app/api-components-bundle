@@ -28,7 +28,7 @@ use Doctrine\Persistence\ManagerRegistry;
 class IdempotencyKeyRepository extends ServiceEntityRepository
 {
     private const string FORMAT = 'Y-m-d H:i:s';
-    private const array FIELDS = ['key', 'owner', 'fingerprint', 'method', 'path', 'resourceClass', 'status', 'leaseToken', 'leaseExpiresAt', 'responseStatus', 'resource', 'version', 'createdAt'];
+    private const array FIELDS = ['key', 'owner', 'fingerprint', 'method', 'path', 'resourceClass', 'status', 'leaseToken', 'leaseExpiresAt', 'responseStatus', 'resource', 'version', 'createdAt', 'responseHeaders', 'responseBody', 'respondedAt'];
 
     public function __construct(ManagerRegistry $registry)
     {
@@ -102,6 +102,9 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
             self::nullableString($value('resource')),
             self::nullableInt($value('version')),
             self::time($value('createdAt')) ?? throw new \LogicException('An idempotency key has no creation time.'),
+            self::headers($value('responseHeaders')),
+            self::nullableString($value('responseBody')),
+            self::time($value('respondedAt')),
         );
     }
 
@@ -146,6 +149,19 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
         );
     }
 
+    /**
+     * @param array<string, list<string>> $headers
+     */
+    public function recordResponse(string $key, \DateTimeImmutable $now, int $status, array $headers, ?string $body): bool
+    {
+        [$connection, $table, $columns] = $this->table();
+
+        return 1 === (int) $connection->executeStatement(
+            \sprintf('UPDATE %1$s SET %2$s = ?, %3$s = ?, %4$s = ?, %5$s = ? WHERE %6$s = ? AND %7$s = ? AND %5$s IS NULL', $table, $columns['responseStatus'], $columns['responseHeaders'], $columns['responseBody'], $columns['respondedAt'], $columns['key'], $columns['status']),
+            [$status, json_encode($headers, \JSON_THROW_ON_ERROR), $body, self::utc($now), $key, StoredIdempotencyKey::COMPLETED],
+        );
+    }
+
     public function release(string $key, string $leaseToken): void
     {
         [$connection, $table, $columns] = $this->table();
@@ -185,6 +201,16 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
     private static function value(mixed $value): mixed
     {
         return $value instanceof \DateTimeImmutable ? self::utc($value) : $value;
+    }
+
+    /**
+     * @return array<string, list<string>>|null
+     */
+    private static function headers(mixed $value): ?array
+    {
+        $headers = \is_string($value) ? json_decode($value, true, flags: \JSON_THROW_ON_ERROR) : null;
+
+        return \is_array($headers) ? $headers : null;
     }
 
     private static function type(mixed $value): ParameterType

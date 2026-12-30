@@ -41,6 +41,7 @@ final class PersonalDataInventory
     private const string KEPT_REQUEST = self::KEPT . 'expires within minutes.';
     private const string KEPT_THROTTLE = self::KEPT . 'a keyed hash that expires a day after its window starts.';
     private const string KEPT_IDEMPOTENCY = self::KEPT . 'names the user only by a keyed hash and is deleted a day after the request.';
+    private const string KEPT_IDEMPOTENCY_RESPONSE = self::KEPT . 'is a copy of a response already sent to the user, replayed only to them, and is deleted a day after the request.';
 
     private const string ACCOUNT = 'Until the account is deleted.';
     private const string WITH_ACCOUNT = 'Deleted with the account.';
@@ -237,6 +238,9 @@ final class PersonalDataInventory
             'resource' => ['The IRI of the resource the request wrote.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
             'version' => ['The version the request made.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
             'createdAt' => ['When the key was first used.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
+            'responseHeaders' => ['The headers describing the first response\'s body.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY_RESPONSE],
+            'responseBody' => ['The body of the first response, holding whatever that response held.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY_RESPONSE],
+            'respondedAt' => ['When the first response was recorded.', 'A day after the request.', self::NEVER, self::KEPT_IDEMPOTENCY],
         ],
     ];
 }

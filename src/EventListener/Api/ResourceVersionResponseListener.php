@@ -13,6 +13,7 @@ namespace Cwa\ApiBundle\EventListener\Api;
 
 use Cwa\ApiBundle\Entity\Utility\VersionedInterface;
 use Cwa\ApiBundle\Exception\ResourceVersionConflictException;
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Helper\SubRequest\EntityManagers;
 use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
 use Doctrine\Persistence\ManagerRegistry;
@@ -53,6 +54,7 @@ final readonly class ResourceVersionResponseListener
             !$data instanceof VersionedInterface
             || !$response->isSuccessful()
             || Response::HTTP_NO_CONTENT === $response->getStatusCode()
+            || $response->headers->has(IdempotencyKeys::REPLAYED_HEADER)
             || !$this->tokenStorage->getToken()?->getUser() instanceof UserInterface
         ) {
             return;

@@ -4,6 +4,10 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+### Changed
+
+- A repeat of a request with an `Idempotency-Key` gets the first response exactly (status, body and the headers that describe it), as the Idempotency-Key convention expects, instead of the first status with the resource as it is now, so an outcome that is not a resource, or an error answered after the write committed, replays too; a repeat that arrives before the first response is recorded is a 409 `idempotency_key_in_progress` with `Retry-After: 1`. `_acb_idempotency_key` gains `response_headers`, `response_body` and `responded_at`: generate and run a migration ([#836](https://github.com/components-web-app/api-components-bundle/pull/836))
+
 ## [2.0.0-beta.5](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.4...2.0.0-beta.5) - 2026-12-30
 
 ### Fixed
