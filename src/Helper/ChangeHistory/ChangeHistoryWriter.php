@@ -43,7 +43,7 @@ final readonly class ChangeHistoryWriter
         $now = $this->clock->now();
         try {
             foreach ($changes as $change) {
-                $entryId = $merge && ChangeHistoryRecorder::UPDATE === $change['kind'] ? $this->merged($change, $author, $now) : null;
+                $entryId = $merge && ChangeHistoryRecorder::UPDATE === $change['kind'] && !isset($change['newDraft']) ? $this->merged($change, $author, $now) : null;
                 if (null === $entryId) {
                     $entryId = Uuid::uuid4()->toString();
                     $this->repository->insert($entryId, $change, $author, self::sequence($now), $now);

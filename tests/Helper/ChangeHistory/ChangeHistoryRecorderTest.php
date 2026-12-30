@@ -205,6 +205,32 @@ final class ChangeHistoryRecorderTest extends TestCase
         self::assertSame([['update', 'live', '{"reference":"live"}', '{"reference":"draft"}']], $this->summary('/dummypublishablecomponent/' . $published->getId()));
     }
 
+    public function test_a_new_draft_starts_its_own_entry_and_edits_to_it_merge_into_that_entry(): void
+    {
+        $published = new DummyPublishableComponent();
+        $published->reference = 'live';
+        $published->setPublishedAt(new \DateTime('-1 day'));
+        $this->persist($published);
+        $this->clearEntries();
+        $first = new DummyPublishableComponent();
+        $first->reference = 'one';
+        $first->setPublishedResource($published);
+        $this->persist($first);
+        $first->reference = 'two';
+        $this->entityManager->flush();
+        $this->entityManager->createQuery(\sprintf('DELETE FROM %s c WHERE c.id = :id', DummyPublishableComponent::class))->setParameter('id', $first->getId())->execute();
+        $this->entityManager->clear();
+        $published = $this->entityManager->find(DummyPublishableComponent::class, $published->getId());
+        $second = new DummyPublishableComponent();
+        $second->reference = 'three';
+        $second->setPublishedResource($published);
+        $this->persist($second);
+        $second->reference = 'four';
+        $this->entityManager->flush();
+
+        self::assertSame([['{"reference":"two"}', 2], ['{"reference":"four"}', 2]], array_map(static fn (array $row): array => [$row['after_data'], (int) $row['change_count']], $this->entries('/dummypublishablecomponent/' . $published->getId())));
+    }
+
     public function test_a_written_file_is_recorded_under_its_upload_field_and_a_moved_path_is_not(): void
     {
         $component = new DummyImageComponent();
