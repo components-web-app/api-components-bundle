@@ -158,8 +158,7 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
 
         return 1 === (int) $connection->executeStatement(
             \sprintf('UPDATE %1$s SET %2$s = ?, %3$s = ?, %4$s = ?, %5$s = ? WHERE %6$s = ? AND %7$s = ? AND %5$s IS NULL', $table, $columns['responseStatus'], $columns['responseHeaders'], $columns['responseBody'], $columns['respondedAt'], $columns['key'], $columns['status']),
-            [$status, json_encode($headers, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE), $body, self::utc($now), $key, StoredIdempotencyKey::COMPLETED],
-            [ParameterType::INTEGER, ParameterType::STRING, null === $body ? ParameterType::NULL : ParameterType::STRING, ParameterType::STRING, ParameterType::STRING, ParameterType::STRING],
+            [$status, json_encode($headers, \JSON_THROW_ON_ERROR), $body, self::utc($now), $key, StoredIdempotencyKey::COMPLETED],
         );
     }
 
@@ -201,11 +200,7 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
 
     private static function value(mixed $value): mixed
     {
-        return match (true) {
-            $value instanceof \DateTimeImmutable => self::utc($value),
-            \is_array($value) => json_encode($value, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE),
-            default => $value,
-        };
+        return $value instanceof \DateTimeImmutable ? self::utc($value) : $value;
     }
 
     /**
@@ -213,10 +208,7 @@ class IdempotencyKeyRepository extends ServiceEntityRepository
      */
     private static function headers(mixed $value): ?array
     {
-        if (null === $value) {
-            return null;
-        }
-        $headers = json_decode((string) $value, true, 512, \JSON_THROW_ON_ERROR);
+        $headers = \is_string($value) ? json_decode($value, true, flags: \JSON_THROW_ON_ERROR) : null;
 
         return \is_array($headers) ? $headers : null;
     }

@@ -140,7 +140,9 @@ final class IdempotencyKeysTest extends TestCase
         self::assertNotNull($stored);
         self::assertSame([true, false], [$recorded, $again]);
         self::assertSame([502, '{"status":"failed"}', '2026-12-01T12:00:02+00:00', true], [$stored->responseStatus, $stored->responseBody, $stored->respondedAt?->format(\DATE_ATOM), $stored->isResponded()]);
-        self::assertSame(['Content-Type' => ['application/problem+json'], 'Content-Language' => ['en'], 'Content-Location' => ['/payments/1'], 'Location' => ['/payments/1'], 'ETag' => ['"4"'], 'Link' => ['</hub>; rel="mercure"']], $stored->responseHeaders);
+        $headers = $stored->responseHeaders ?? [];
+        ksort($headers);
+        self::assertSame(['Content-Language' => ['en'], 'Content-Location' => ['/payments/1'], 'Content-Type' => ['application/problem+json'], 'ETag' => ['"4"'], 'Link' => ['</hub>; rel="mercure"'], 'Location' => ['/payments/1']], $headers);
     }
 
     public function test_a_response_body_that_is_streamed_or_too_large_is_recorded_without_it(): void
@@ -170,6 +172,19 @@ final class IdempotencyKeysTest extends TestCase
         $keys->recordResponse($reservation, new Response(str_repeat('a', IdempotencyKeys::MAX_RESPONSE_BODY_BYTES), 200));
 
         self::assertSame(IdempotencyKeys::MAX_RESPONSE_BODY_BYTES, \strlen((string) $keys->find(self::KEY)?->responseBody));
+    }
+
+    public function test_a_request_that_lost_its_lease_never_records_its_response_over_the_winner(): void
+    {
+        $keys = $this->keys();
+        $loser = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $this->clock->modify('+61 seconds');
+        $winner = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $keys->complete($winner, 200, '/component/x', 4);
+
+        self::assertFalse($keys->recordResponse($loser, new Response('{"lost":true}', 409)));
+        self::assertTrue($keys->recordResponse($winner, new Response('{"won":true}', 200)));
+        self::assertSame([200, '{"won":true}'], [$keys->find(self::KEY)?->responseStatus, $keys->find(self::KEY)?->responseBody]);
     }
 
     public function test_a_response_is_never_recorded_for_a_reservation_that_did_not_complete(): void

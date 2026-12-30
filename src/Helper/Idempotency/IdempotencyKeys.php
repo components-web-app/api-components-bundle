@@ -83,7 +83,7 @@ final readonly class IdempotencyKeys
                 if (!hash_equals($stored->fingerprint, $fingerprint)) {
                     throw IdempotencyKeyException::reused($stored);
                 }
-                throw $stored->isResponded() ? new IdempotentReplayException($stored) : IdempotencyKeyException::inProgress(1);
+                throw $stored->isResponded() ? new IdempotentReplayException($stored) : IdempotencyKeyException::responsePending();
             }
             if (null !== $stored->leaseExpiresAt && $stored->leaseExpiresAt <= $now) {
                 if ($this->store->takeOver($stored, $wanted, $now)) {
@@ -115,7 +115,7 @@ final readonly class IdempotencyKeys
         }
         $headers = [];
         foreach (self::RECORDED_RESPONSE_HEADERS as $name) {
-            $values = array_values(array_filter($response->headers->all($name), static fn (?string $value): bool => null !== $value));
+            $values = $response->headers->all($name);
             if ([] !== $values) {
                 $headers[$name] = $values;
             }

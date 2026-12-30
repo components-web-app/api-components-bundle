@@ -114,14 +114,16 @@ final class IdempotencyKeyListenerTest extends TestCase
 
             public function log($level, \Stringable|string $message, array $context = []): void
             {
-                $this->records[] = $level . ' ' . $message;
+                $this->records[] = $level . ' ' . strtr((string) $message, ['{message}' => \is_string($context['message'] ?? null) ? $context['message'] : '']) . ' ' . (($context['exception'] ?? null) instanceof \Throwable ? 'exception' : '');
             }
         };
 
         $this->listener(new Response(), $logger)->onLateKernelResponse($event = $this->responseEvent($request, new Response('{}')));
 
         self::assertSame('{}', $event->getResponse()->getContent());
-        self::assertSame(['error The response to a request with an idempotency key could not be recorded: {message}'], $logger->records);
+        self::assertCount(1, $logger->records);
+        self::assertMatchesRegularExpression('/^error The response to a request with an idempotency key could not be recorded: .*_acb_idempotency_key.* exception$/s', $logger->records[0]);
+        $this->listener(new Response())->onLateKernelResponse($this->responseEvent($request, new Response('{}')));
     }
 
     public function test_a_replay_with_no_content_or_no_resource_or_one_no_longer_readable_has_no_body(): void
