@@ -30,7 +30,7 @@ final readonly class IdempotencyKeys
     public const string REQUEST_ATTRIBUTE = '_cwa_idempotency_reservation';
     public const int LEASE_SECONDS = 60;
     public const int KEEP_SECONDS = 86400;
-    public const int MAX_RESPONSE_BODY_BYTES = 16777215;
+    public const int MAX_RESPONSE_BODY_BYTES = 12582912;
     public const array RECORDED_RESPONSE_HEADERS = ['Content-Type', 'Content-Language', 'Content-Location', 'Location', 'ETag', 'Link'];
 
     private string $ownerKey;
