@@ -123,7 +123,7 @@ final class IdempotencyKeysTest extends TestCase
 
         $refusal = $this->refusal(static fn () => $keys->reserve(self::KEY, self::alice(), self::request(), null));
 
-        self::assertSame([IdempotencyKeyException::IN_PROGRESS, ['Retry-After' => '1']], [$refusal->reason, $refusal->getHeaders()]);
+        self::assertSame([IdempotencyKeyException::IN_PROGRESS, 409, ['status' => 'in_progress'], ['Retry-After' => '1']], [$refusal->reason, $refusal->getStatusCode(), $refusal->first, $refusal->getHeaders()]);
     }
 
     public function test_the_first_response_is_recorded_once_with_its_status_body_and_only_the_headers_that_describe_it(): void
