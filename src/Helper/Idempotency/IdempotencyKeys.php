@@ -83,7 +83,7 @@ final readonly class IdempotencyKeys
                 if (!hash_equals($stored->fingerprint, $fingerprint)) {
                     throw IdempotencyKeyException::reused($stored);
                 }
-                throw $stored->isResponded() ? new IdempotentReplayException($stored) : IdempotencyKeyException::responsePending();
+                throw $stored->isResponded() || $stored->createdAt <= $now->modify(\sprintf('-%d seconds', self::LEASE_SECONDS)) ? new IdempotentReplayException($stored) : IdempotencyKeyException::responsePending();
             }
             if (null !== $stored->leaseExpiresAt && $stored->leaseExpiresAt <= $now) {
                 if ($this->store->takeOver($stored, $wanted, $now)) {

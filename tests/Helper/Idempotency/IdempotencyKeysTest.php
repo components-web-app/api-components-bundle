@@ -126,6 +126,22 @@ final class IdempotencyKeysTest extends TestCase
         self::assertSame([IdempotencyKeyException::IN_PROGRESS, 409, ['status' => 'in_progress'], ['Retry-After' => '1']], [$refusal->reason, $refusal->getStatusCode(), $refusal->first, $refusal->getHeaders()]);
     }
 
+    public function test_a_completed_key_whose_response_was_never_recorded_is_replayed_from_its_resource_once_its_lease_would_have_ended(): void
+    {
+        $keys = $this->keys();
+        $keys->complete($keys->reserve(self::KEY, self::alice(), self::request(), null), 200, '/component/x', 4);
+        $this->clock->modify('+59 seconds');
+        $pending = $this->refusal(static fn () => $keys->reserve(self::KEY, self::alice(), self::request(), null));
+        $this->clock->modify('+1 second');
+
+        try {
+            $keys->reserve(self::KEY, self::alice(), self::request(), null);
+            self::fail('No replay was thrown.');
+        } catch (IdempotentReplayException $exception) {
+            self::assertSame([IdempotencyKeyException::IN_PROGRESS, 200, '/component/x', 4, null], [$pending->reason, $exception->first->responseStatus, $exception->first->resource, $exception->first->version, $exception->first->responseBody]);
+        }
+    }
+
     public function test_the_first_response_is_recorded_once_with_its_status_body_and_only_the_headers_that_describe_it(): void
     {
         $keys = $this->keys();
