@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-beta.5](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.4...2.0.0-beta.5) - 2026-12-30
+
 ### Fixed
 
 - A new draft of a published component starts its own change history entry, so the first save after its draft was deleted no longer merges into the entry before the delete and loses that entry's last version ([#834](https://github.com/components-web-app/api-components-bundle/pull/834))
