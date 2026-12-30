@@ -45,6 +45,11 @@ final class IdempotencyKeyException extends \RuntimeException implements HttpExc
         return new self('This idempotency key was already used by another user.', self::OTHER_USER, 422, ['status' => $first->status]);
     }
 
+    public static function responsePending(): self
+    {
+        return new self('The first request with this idempotency key is still in progress.', self::IN_PROGRESS, 409, ['status' => StoredIdempotencyKey::IN_PROGRESS], 1);
+    }
+
     public static function inProgress(int $retryAfter): self
     {
         return new self('The first request with this idempotency key is still in progress.', self::IN_PROGRESS, 409, ['status' => StoredIdempotencyKey::IN_PROGRESS], max(1, $retryAfter));

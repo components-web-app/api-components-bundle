@@ -29,6 +29,8 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -102,7 +104,9 @@ final class IdempotencyKeysTest extends TestCase
     public function test_a_repeat_of_a_completed_request_is_a_replay_of_its_outcome(): void
     {
         $keys = $this->keys();
-        $keys->complete($keys->reserve(self::KEY, self::alice(), self::request(), null), 200, '/component/x', 4);
+        $reservation = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $keys->complete($reservation, 200, '/component/x', 4);
+        $keys->recordResponse($reservation, new Response('{}', 200));
 
         try {
             $keys->reserve(self::KEY, self::alice(), self::request(), null);
@@ -110,6 +114,102 @@ final class IdempotencyKeysTest extends TestCase
         } catch (IdempotentReplayException $exception) {
             self::assertSame([200, '/component/x', 4], [$exception->first->responseStatus, $exception->first->resource, $exception->first->version]);
         }
+    }
+
+    public function test_a_completed_key_whose_response_is_not_recorded_yet_is_in_progress_for_a_second(): void
+    {
+        $keys = $this->keys();
+        $keys->complete($keys->reserve(self::KEY, self::alice(), self::request(), null), 200, '/component/x', 4);
+
+        $refusal = $this->refusal(static fn () => $keys->reserve(self::KEY, self::alice(), self::request(), null));
+
+        self::assertSame([IdempotencyKeyException::IN_PROGRESS, 409, ['status' => 'in_progress'], ['Retry-After' => '1']], [$refusal->reason, $refusal->getStatusCode(), $refusal->first, $refusal->getHeaders()]);
+    }
+
+    public function test_a_completed_key_whose_response_was_never_recorded_is_replayed_from_its_resource_once_its_lease_would_have_ended(): void
+    {
+        $keys = $this->keys();
+        $keys->complete($keys->reserve(self::KEY, self::alice(), self::request(), null), 200, '/component/x', 4);
+        $this->clock->modify('+59 seconds');
+        $pending = $this->refusal(static fn () => $keys->reserve(self::KEY, self::alice(), self::request(), null));
+        $this->clock->modify('+1 second');
+
+        try {
+            $keys->reserve(self::KEY, self::alice(), self::request(), null);
+            self::fail('No replay was thrown.');
+        } catch (IdempotentReplayException $exception) {
+            self::assertSame([IdempotencyKeyException::IN_PROGRESS, 200, '/component/x', 4, null], [$pending->reason, $exception->first->responseStatus, $exception->first->resource, $exception->first->version, $exception->first->responseBody]);
+        }
+    }
+
+    public function test_the_first_response_is_recorded_once_with_its_status_body_and_only_the_headers_that_describe_it(): void
+    {
+        $keys = $this->keys();
+        $reservation = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $keys->complete($reservation, 201, '/component/x', 4);
+        $this->clock->modify('+2 seconds');
+
+        $recorded = $keys->recordResponse($reservation, new Response('{"status":"failed"}', 502, ['Content-Type' => 'application/problem+json', 'Content-Language' => 'en', 'Content-Location' => '/payments/1', 'Location' => '/payments/1', 'ETag' => '"4"', 'Link' => '</hub>; rel="mercure"', 'Set-Cookie' => 'a=b', 'Cache-Control' => 'public', 'X-Other' => 'x']));
+        $again = $keys->recordResponse($reservation, new Response('{"other":true}', 200));
+
+        $stored = $keys->find(self::KEY);
+        self::assertNotNull($stored);
+        self::assertSame([true, false], [$recorded, $again]);
+        self::assertSame([502, '{"status":"failed"}', '2026-12-01T12:00:02+00:00', true], [$stored->responseStatus, $stored->responseBody, $stored->respondedAt?->format(\DATE_ATOM), $stored->isResponded()]);
+        $headers = $stored->responseHeaders ?? [];
+        ksort($headers);
+        self::assertSame(['Content-Language' => ['en'], 'Content-Location' => ['/payments/1'], 'Content-Type' => ['application/problem+json'], 'ETag' => ['"4"'], 'Link' => ['</hub>; rel="mercure"'], 'Location' => ['/payments/1']], $headers);
+    }
+
+    public function test_a_response_body_that_is_streamed_or_too_large_is_recorded_without_it(): void
+    {
+        $keys = $this->keys();
+        $streamed = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $keys->complete($streamed, 200, '/component/x', 4);
+        $large = $keys->reserve('0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', self::alice(), self::request(), null);
+        $keys->complete($large, 200, '/component/x', 4);
+
+        $keys->recordResponse($streamed, new StreamedResponse(static function (): void {}, 200, ['Content-Type' => 'text/plain']));
+        $keys->recordResponse($large, new Response(str_repeat('a', IdempotencyKeys::MAX_RESPONSE_BODY_BYTES + 1), 200));
+
+        foreach ([self::KEY, '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'] as $key) {
+            $stored = $keys->find($key);
+            self::assertNotNull($stored);
+            self::assertSame([200, null, true], [$stored->responseStatus, $stored->responseBody, $stored->isResponded()]);
+        }
+    }
+
+    public function test_a_body_of_exactly_the_largest_size_is_recorded(): void
+    {
+        $keys = $this->keys();
+        $reservation = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $keys->complete($reservation, 200, '/component/x', 4);
+
+        $keys->recordResponse($reservation, new Response(str_repeat('a', IdempotencyKeys::MAX_RESPONSE_BODY_BYTES), 200));
+
+        self::assertSame(IdempotencyKeys::MAX_RESPONSE_BODY_BYTES, \strlen((string) $keys->find(self::KEY)?->responseBody));
+    }
+
+    public function test_a_request_that_lost_its_lease_never_records_its_response_over_the_winner(): void
+    {
+        $keys = $this->keys();
+        $loser = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $this->clock->modify('+61 seconds');
+        $winner = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+        $keys->complete($winner, 200, '/component/x', 4);
+
+        self::assertFalse($keys->recordResponse($loser, new Response('{"lost":true}', 409)));
+        self::assertTrue($keys->recordResponse($winner, new Response('{"won":true}', 200)));
+        self::assertSame([200, '{"won":true}'], [$keys->find(self::KEY)?->responseStatus, $keys->find(self::KEY)?->responseBody]);
+    }
+
+    public function test_a_response_is_never_recorded_for_a_reservation_that_did_not_complete(): void
+    {
+        $keys = $this->keys();
+        $reservation = $keys->reserve(self::KEY, self::alice(), self::request(), null);
+
+        self::assertFalse($keys->recordResponse($reservation, new Response('{}', 200)));
+        self::assertSame(['in_progress', null, false], [$keys->find(self::KEY)?->status, $keys->find(self::KEY)?->responseStatus, $keys->find(self::KEY)?->isResponded()]);
     }
 
     /**
@@ -174,7 +274,9 @@ final class IdempotencyKeysTest extends TestCase
     public function test_a_stored_user_is_the_same_owner_whatever_its_username_and_case_of_id(): void
     {
         $keys = $this->keys();
-        $keys->complete($keys->reserve(self::KEY, self::user('0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D', 'before'), self::request(), null), 200, '/component/x', 4);
+        $reservation = $keys->reserve(self::KEY, self::user('0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D', 'before'), self::request(), null);
+        $keys->complete($reservation, 200, '/component/x', 4);
+        $keys->recordResponse($reservation, new Response('{}', 200));
 
         $this->expectException(IdempotentReplayException::class);
 

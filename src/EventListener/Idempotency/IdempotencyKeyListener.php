@@ -16,6 +16,8 @@ use Cwa\ApiBundle\Exception\IdempotentReplayException;
 use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Helper\Idempotency\IdempotencyReservation;
 use Cwa\ApiBundle\Helper\SubRequest\SubRequestKernel;
+use Doctrine\DBAL\Exception as DBALException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,6 +44,7 @@ final readonly class IdempotencyKeyListener
     public function __construct(
         private IdempotencyKeys $keys,
         private SubRequestKernel $subRequestKernel,
+        private ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -86,12 +89,30 @@ final readonly class IdempotencyKeyListener
         }
     }
 
+    public function onLateKernelResponse(ResponseEvent $event): void
+    {
+        if (!$event->isMainRequest()) {
+            return;
+        }
+        $reservation = $event->getRequest()->attributes->get(IdempotencyKeys::REQUEST_ATTRIBUTE);
+        if (!$reservation instanceof IdempotencyReservation) {
+            return;
+        }
+        try {
+            $this->keys->recordResponse($reservation, $event->getResponse());
+        } catch (DBALException $exception) {
+            $this->logger?->error('The response to a request with an idempotency key could not be recorded: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
+        }
+    }
+
     private function replay(Request $request, IdempotentReplayException $exception): Response
     {
         $first = $exception->first;
         $status = $first->responseStatus ?? Response::HTTP_OK;
         $response = new Response('', $status);
-        if (null !== $first->resource && Response::HTTP_NO_CONTENT !== $status) {
+        if (null !== $first->responseBody) {
+            $response = new Response($first->responseBody, $status, $first->responseHeaders ?? []);
+        } elseif (null !== $first->resource && Response::HTTP_NO_CONTENT !== $status) {
             try {
                 $response = $this->subRequestKernel->handle($this->resourceRequest($request, $first->resource));
                 $response->setStatusCode($status);

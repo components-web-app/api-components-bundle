@@ -36,7 +36,7 @@ final class IdempotencyKeyTest extends FunctionalTestCase
     private const string KEY = '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
     private const string BODY = '{"html":"<p>After</p>"}';
 
-    public function test_a_repeated_write_is_answered_from_its_first_outcome_without_writing_again_or_a_412(): void
+    public function test_a_repeated_write_is_answered_with_its_first_response_exactly_without_writing_again_or_a_412(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -54,10 +54,11 @@ final class IdempotencyKeyTest extends FunctionalTestCase
         $headers = $repeat->getHeaders(false);
         self::assertSame('true', $headers['idempotent-replayed'][0] ?? null);
         self::assertSame('2', $headers['x-cwa-idempotent-version'][0] ?? null);
-        self::assertSame('"3"', $headers['etag'][0] ?? null);
+        self::assertSame('"2"', $headers['etag'][0] ?? null);
+        self::assertSame($first->getHeaders(false)['content-type'], $headers['content-type']);
         self::assertStringContainsString('no-store', $headers['cache-control'][0] ?? '');
-        self::assertJsonNodeSame('@id', $component);
-        self::assertJsonNodeSame('html', '<p>Outside</p>');
+        self::assertSame($first->getContent(false), $repeat->getContent(false));
+        self::assertJsonNodeSame('html', '<p>After</p>');
         self::assertSame(['<p>Outside</p>', 3], self::stored($component));
     }
 
@@ -232,7 +233,7 @@ final class IdempotencyKeyTest extends FunctionalTestCase
         self::assertSame(['<p>Before</p>', 1], self::stored($component));
     }
 
-    public function test_a_first_use_costs_one_insert_before_the_write_and_one_update_with_it(): void
+    public function test_a_first_use_costs_one_insert_before_the_write_one_update_with_it_and_one_to_record_its_response(): void
     {
         $client = static::createClient();
         self::loginAsAdmin($client);
@@ -241,7 +242,7 @@ final class IdempotencyKeyTest extends FunctionalTestCase
 
         self::assertSame(200, self::patch($client, $component, self::BODY, '"1"', self::KEY)->getStatusCode());
 
-        self::assertSame(['INSERT', 'UPDATE'], array_map(static fn (string $sql): string => (string) strtok(ltrim($sql), ' '), QueryCountingMiddleware::queriesOnTable(static::getEntityManager()->getClassMetadata(IdempotencyKey::class)->getTableName())));
+        self::assertSame(['INSERT', 'UPDATE', 'UPDATE'], array_map(static fn (string $sql): string => (string) strtok(ltrim($sql), ' '), QueryCountingMiddleware::queriesOnTable(static::getEntityManager()->getClassMetadata(IdempotencyKey::class)->getTableName())));
     }
 
     public function test_a_write_without_a_key_never_touches_the_key_table(): void

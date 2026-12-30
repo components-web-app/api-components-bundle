@@ -11,6 +11,7 @@
 
 namespace Cwa\ApiBundle\Entity\Security;
 
+use Cwa\ApiBundle\Helper\Idempotency\IdempotencyKeys;
 use Cwa\ApiBundle\Repository\Security\IdempotencyKeyRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -49,4 +50,11 @@ class IdempotencyKey
     public private(set) ?int $version;
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
+    /** @var array<string, list<string>>|null */
+    #[ORM\Column(name: 'response_headers', type: 'json', nullable: true)]
+    public private(set) ?array $responseHeaders;
+    #[ORM\Column(name: 'response_body', type: 'text', length: IdempotencyKeys::MAX_RESPONSE_BODY_BYTES, nullable: true)]
+    public private(set) ?string $responseBody;
+    #[ORM\Column(name: 'responded_at', type: 'datetime_immutable', nullable: true)]
+    public private(set) ?\DateTimeImmutable $respondedAt;
 }
