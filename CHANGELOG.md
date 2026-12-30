@@ -4,6 +4,8 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ## Unreleased
 
+## [2.0.0-beta.6](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.5...2.0.0-beta.6) - 2026-12-30
+
 ### Fixed
 
 - A completed idempotency key whose first response was never recorded (a worker stopped after the commit, a failed recording, or a key completed before the upgrade) is replayed with its first status and the current resource once its lease would have ended, instead of answering 409 until it is purged ([#838](https://github.com/components-web-app/api-components-bundle/pull/838))
