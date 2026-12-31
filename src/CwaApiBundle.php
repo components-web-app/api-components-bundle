@@ -20,6 +20,7 @@ use Cwa\ApiBundle\DependencyInjection\CompilerPass\DataCollectorCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\DoctrineOrmCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\FlysystemCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\ImagineCompilerPass;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\JWTUserProviderCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\McpCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\RealtimeHubCopyCompilerPass;
@@ -53,6 +54,7 @@ class CwaApiBundle extends Bundle
         $container->addCompilerPass(new AdminRoleHierarchyCompilerPass());
         $container->addCompilerPass(new DataCollectorCompilerPass());
         $container->addCompilerPass(new AuthenticationHandlerReferenceCompilerPass());
+        $container->addCompilerPass(new JWTUserProviderCompilerPass());
         $container->addCompilerPass(new RefreshTokenStorageCompilerPass());
 
         if (class_exists(DoctrineOrmMappingsPass::class)) {
