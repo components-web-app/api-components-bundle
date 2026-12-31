@@ -1,5 +1,7 @@
 # API Components Bundle
 
+The API half of [Components Web App](https://cwa.rocks/), a framework for building websites from reusable components.
+
 [![CI](https://github.com/components-web-app/api-components-bundle/workflows/CI/badge.svg?branch=main)](https://github.com/components-web-app/api-components-bundle/actions?query=workflow%3ACI)
 [![codecov](https://codecov.io/gh/components-web-app/api-components-bundle/branch/main/graph/badge.svg)](https://codecov.io/gh/components-web-app/api-components-bundle)
 
