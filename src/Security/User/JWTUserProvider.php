@@ -36,7 +36,7 @@ final readonly class JWTUserProvider implements PayloadAwareUserProviderInterfac
 
     public function supportsClass(string $class): bool
     {
-        return $class === $this->class || is_a($class, JWTUserInterface::class, true);
+        return is_a($class, JWTUserInterface::class, true);
     }
 
     public function refreshUser(UserInterface $user): UserInterface

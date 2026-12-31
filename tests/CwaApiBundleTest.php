@@ -12,6 +12,7 @@
 namespace Cwa\ApiBundle\Tests;
 
 use Cwa\ApiBundle\CwaApiBundle;
+use Cwa\ApiBundle\DependencyInjection\CompilerPass\JWTUserProviderCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\PublishableAwareHubCompilerPass;
 use Cwa\ApiBundle\DependencyInjection\CompilerPass\RealtimeHubCopyCompilerPass;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,7 @@ class CwaApiBundleTest extends TestCase
 
         $passes = array_map(static fn (CompilerPassInterface $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
         self::assertContains(PublishableAwareHubCompilerPass::class, $passes);
+        self::assertContains(JWTUserProviderCompilerPass::class, $passes);
     }
 
     public function test_the_realtime_hub_copy_loses_its_handlers_before_messenger_collects_them(): void
