@@ -22,7 +22,7 @@ use Symfony\Component\Messenger\DependencyInjection\MessengerPass;
 
 class CwaApiBundleTest extends TestCase
 {
-    public function test_the_hubs_are_decorated_before_the_container_is_optimised(): void
+    public function test_the_hubs_are_decorated_and_the_jwt_user_provider_replaced_before_the_container_is_optimised(): void
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.bundles', []);
