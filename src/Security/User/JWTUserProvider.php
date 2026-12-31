@@ -14,13 +14,17 @@ namespace Cwa\ApiBundle\Security\User;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\User\JWTUserInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\User\PayloadAwareUserProviderInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
-final readonly class JWTUserProvider implements PayloadAwareUserProviderInterface
+final class JWTUserProvider implements PayloadAwareUserProviderInterface, ResetInterface
 {
+    /** @var array<string, UserInterface> */
+    private array $users = [];
+
     /**
      * @param class-string<JWTUserInterface> $class
      */
-    public function __construct(private string $class)
+    public function __construct(private readonly string $class)
     {
     }
 
@@ -31,7 +35,7 @@ final readonly class JWTUserProvider implements PayloadAwareUserProviderInterfac
 
     public function loadUserByIdentifierAndPayload(string $identifier, array $payload): UserInterface
     {
-        return $this->class::createFromPayload($identifier, $payload);
+        return $this->users[$identifier] ??= $this->class::createFromPayload($identifier, $payload);
     }
 
     public function supportsClass(string $class): bool
@@ -42,5 +46,10 @@ final readonly class JWTUserProvider implements PayloadAwareUserProviderInterfac
     public function refreshUser(UserInterface $user): UserInterface
     {
         return $user;
+    }
+
+    public function reset(): void
+    {
+        $this->users = [];
     }
 }

@@ -6,7 +6,7 @@ Every change that reaches `main` adds a line under **Unreleased**. When a versio
 
 ### Fixed
 
-- A signed-in user is built from each request's own token, so a long-running worker (FrankenPHP worker mode) no longer keeps the user it first built for a username, with that token's id and roles, until it restarts ([#841](https://github.com/components-web-app/api-components-bundle/pull/841))
+- A signed-in user is built from each request's own token and kept for that request only, so a long-running worker (FrankenPHP worker mode) no longer keeps the user it first built for a username, with that token's id and roles, until it restarts ([#841](https://github.com/components-web-app/api-components-bundle/pull/841))
 
 ## [2.0.0-beta.6](https://github.com/components-web-app/api-components-bundle/compare/2.0.0-beta.5...2.0.0-beta.6) - 2026-12-30
 

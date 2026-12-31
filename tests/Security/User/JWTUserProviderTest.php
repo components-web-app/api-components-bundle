@@ -18,14 +18,16 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class JWTUserProviderTest extends TestCase
 {
-    public function test_each_load_builds_the_user_from_its_own_payload(): void
+    public function test_a_user_is_built_once_per_identifier_until_the_provider_is_reset(): void
     {
         $provider = new JWTUserProvider(JWTUser::class);
 
         $first = $provider->loadUserByIdentifierAndPayload('user', ['roles' => ['ROLE_ADMIN']]);
-        $second = $provider->loadUserByIdentifier('user', ['roles' => ['ROLE_USER']]);
+        $again = $provider->loadUserByIdentifier('user');
+        $provider->reset();
+        $next = $provider->loadUserByIdentifier('user', ['roles' => ['ROLE_USER']]);
 
-        self::assertSame([['user', ['ROLE_ADMIN']], ['user', ['ROLE_USER']]], [[$first->getUserIdentifier(), $first->getRoles()], [$second->getUserIdentifier(), $second->getRoles()]]);
+        self::assertSame([$first, ['ROLE_ADMIN'], ['ROLE_USER']], [$again, $first->getRoles(), $next->getRoles()]);
     }
 
     public function test_it_supports_its_class_and_any_jwt_user_and_refreshes_a_user_as_it_is(): void
